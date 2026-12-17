@@ -9,7 +9,7 @@
 # between them. Buildings are blocks with fronts and no interiors. The kerbs are flush, as on the street, and
 # hoardings close the crop where a street or the square runs on. People walk the sidewalks; the parked cars are static.
 #
-# Named for the versus cases (versus-plan.md, B6): the drone race (`air_a`, `air_b` to `air_goal`, about 100 m over
+# Named for the versus cases: the drone race (`air_a`, `air_b` to `air_goal`, about 100 m over
 # Vine and East Fifth's carriageways), the ground race (`ground_a`, `ground_b` to `ground_goal`, about 48 m round the
 # Carew Tower's corner on its sidewalks), the hunt's arena (`hunt_arena`, 60 x 40 m), its starts (`hunt_a`, `hunt_b`)
 # and the street-level places a supply pad may stand (`pad_1` to `pad_6`).
