@@ -1,0 +1,10 @@
+id: h3-find-place-place
+world: house
+# Tier 3 at a station, a Find and then two Places, until the dining table is clear: h2-find-place's two tasks, and then
+# the red block goes in the same tray, beside the green tin already there. Only a station's own robot can attempt one; the
+# scene is the station's composer's (rtb/core/station_blocks.py).
+robot: {name: b601, spawn: dining_arm, options: {camera: {hz: 5}}}
+tasks:
+  - find:green_tin
+  - place:green_tin>tray
+  - place:red_block>tray

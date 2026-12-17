@@ -1,0 +1,29 @@
+# The reBot B601-DM's PC (docker/b601.Dockerfile; rtb/kits/b601_realtime.py): LeRobot 0.7.0 as an owner installs it for
+# the arm, `lerobot[rebot]` (motorbridge for the follower, motorbridge-smart-servo for the reBot Arm 102 leader), with
+# pyzmq for LeRobot's zmq camera, which stands in for the D405 here, and PyTorch's CPU wheels (LeRobot imports torch; the
+# follower never uses a GPU). uv.lock beside this file was made from LeKiwi's host's (hosts/lekiwi/uv.lock), so every
+# version but LeRobot's and motorbridge's is the one LeKiwi's host runs. Its own environment, as LeKiwi's host's is: LeRobot 0.7.0 pins numpy below 2.3, and RTB needs no part
+# of it outside the arm's PC.
+[project]
+name = "rtb-b601-pc"
+version = "0.0.1"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "lerobot[rebot,pyzmq-dep]==0.7.0",
+    "torch==2.11.0",
+    "torchvision==0.26.0",
+]
+
+[tool.uv]
+package = false
+environments = ["sys_platform == 'linux' and platform_machine == 'x86_64'",
+                "sys_platform == 'linux' and platform_machine == 'aarch64'"]
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+torchvision = { index = "pytorch-cpu" }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true

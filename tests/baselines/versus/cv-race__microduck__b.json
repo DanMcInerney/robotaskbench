@@ -1,0 +1,76 @@
+{
+  "case": "cv-race",
+  "robot": "microduck",
+  "side": "b",
+  "engine": "mujoco",
+  "recorded_at": "2026-11-23T02:01:05",
+  "commit": "3fd7534f0fab2eb2b700b6cce4ec6125d19dafbf",
+  "seeds": {
+    "0": {
+      "success": false,
+      "time_to_success_s": null,
+      "contacts": 0,
+      "near_misses": 0,
+      "static_bumps": 0,
+      "falls": 0,
+      "outcome": "a",
+      "decided_by": "first_success",
+      "decided_t": 85.9
+    },
+    "1": {
+      "success": false,
+      "time_to_success_s": null,
+      "contacts": 0,
+      "near_misses": 0,
+      "static_bumps": 1,
+      "falls": 0,
+      "outcome": "a",
+      "decided_by": "first_success",
+      "decided_t": 85.1
+    },
+    "2": {
+      "success": false,
+      "time_to_success_s": null,
+      "contacts": 0,
+      "near_misses": 0,
+      "static_bumps": 0,
+      "falls": 0,
+      "outcome": "a",
+      "decided_by": "first_success",
+      "decided_t": 80.4
+    },
+    "100": {
+      "success": true,
+      "time_to_success_s": 88.1,
+      "contacts": 0,
+      "near_misses": 0,
+      "static_bumps": 0,
+      "falls": 0,
+      "outcome": "draw",
+      "decided_by": "same_tick",
+      "decided_t": 88.1
+    },
+    "101": {
+      "success": false,
+      "time_to_success_s": null,
+      "contacts": 0,
+      "near_misses": 0,
+      "static_bumps": 0,
+      "falls": 0,
+      "outcome": "a",
+      "decided_by": "first_success",
+      "decided_t": 86.65
+    },
+    "102": {
+      "success": true,
+      "time_to_success_s": 86.2,
+      "contacts": 0,
+      "near_misses": 0,
+      "static_bumps": 0,
+      "falls": 0,
+      "outcome": "b",
+      "decided_by": "first_success",
+      "decided_t": 86.2
+    }
+  }
+}

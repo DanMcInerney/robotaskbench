@@ -1,0 +1,152 @@
+kind: robot
+name: aloha
+description: Trossen ViperX-300S dual-arm bimanual tabletop manipulation station (MuJoCo
+  Menagerie ALOHA, L1/lerobot)
+model: menagerie:aloha:aloha
+traits:
+  name: aloha
+  onboarding_level: L1
+  bridge: lerobot
+  root_body: left/base_link
+  fixed_base: true
+  footprint_radius_m: 0.58
+  height_m: 0.55
+  mass_kg: 8.52
+  timestep_s: 0.002
+  locomotion:
+    kind: none
+    max_speed_mps: 0.0
+    max_yaw_rate_rad_s: 0.0
+    max_climb_mps: 0.0
+    wheelbase_m: null
+    track_m: null
+    max_steer_rad: null
+    cruise_z_m: null
+    turn_radius_m: null
+    actuators: {}
+  manipulators:
+  - name: left
+    dof: 6
+    reach_m: 0.65
+    reach_min_m: 0.08
+    gripper_max_m: 0.037
+    gripper_close_is_low: true
+    base_body: left/base_link
+    ee_body: left/gripper_base
+    ee_site: left/gripper
+    joints:
+    - left/waist
+    - left/shoulder
+    - left/elbow
+    - left/forearm_roll
+    - left/wrist_angle
+    - left/wrist_rotate
+    gripper_joints:
+    - left/left_finger
+    - left/right_finger
+    actuators:
+    - left/waist
+    - left/shoulder
+    - left/elbow
+    - left/forearm_roll
+    - left/wrist_angle
+    - left/wrist_rotate
+    gripper_actuators:
+    - left/gripper
+    tendon_actuators: {}
+  - name: right
+    dof: 6
+    reach_m: 0.65
+    reach_min_m: 0.08
+    gripper_max_m: 0.037
+    gripper_close_is_low: true
+    base_body: right/base_link
+    ee_body: right/gripper_base
+    ee_site: right/gripper
+    joints:
+    - right/waist
+    - right/shoulder
+    - right/elbow
+    - right/forearm_roll
+    - right/wrist_angle
+    - right/wrist_rotate
+    gripper_joints:
+    - right/left_finger
+    - right/right_finger
+    actuators:
+    - right/waist
+    - right/shoulder
+    - right/elbow
+    - right/forearm_roll
+    - right/wrist_angle
+    - right/wrist_rotate
+    gripper_actuators:
+    - right/gripper
+    tendon_actuators: {}
+  sensors:
+  - name: front
+    kind: rgbd
+    hz: 10.0
+    body: left/base_link
+    extra:
+      pos:
+      - 0.469
+      - -0.78
+      - 0.62
+      yaw_deg: 90.0
+      pitch_deg: -34.0
+      fovy: 74.0
+      depth: true
+  - name: wrist_left
+    kind: camera
+    hz: 10.0
+    body: left/gripper_base
+    extra:
+      pos:
+      - 0.02
+      - 0.0
+      - 0.06
+      pitch_deg: -15.0
+      fovy: 72.0
+  - name: wrist_right
+    kind: camera
+    hz: 10.0
+    body: right/gripper_base
+    extra:
+      pos:
+      - 0.02
+      - 0.0
+      - 0.06
+      pitch_deg: -15.0
+      fovy: 72.0
+  - name: wrist_ft
+    kind: force_torque
+    hz: 50.0
+    body: right/gripper_base
+    extra: {}
+  mounts: {}
+  radios: []
+  parts: []
+  model_file: null
+  menagerie_model: aloha
+  menagerie_entry: aloha
+  spawn_z_m: 0.0
+  keyframe: neutral_pose
+  default_qpos:
+    left/waist: 0.0
+    left/shoulder: -0.96
+    left/elbow: 1.16
+    left/forearm_roll: 0.0
+    left/wrist_angle: -0.3
+    left/wrist_rotate: 0.0
+    left/left_finger: 0.037
+    left/right_finger: 0.037
+    right/waist: 0.0
+    right/shoulder: -0.96
+    right/elbow: 1.16
+    right/forearm_roll: 0.0
+    right/wrist_angle: -0.3
+    right/wrist_rotate: 0.0
+    right/left_finger: 0.037
+    right/right_finger: 0.037
+  extra: {}

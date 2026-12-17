@@ -1,0 +1,148 @@
+id: task-10-hospital-pharmacy-loop
+engine: mujoco
+physics: calibrated
+world: suites/standard/worlds/hospital_ward.yaml
+robot:
+  name: stretch3
+  spawn: mat
+  yaw: 1.5708
+  options:
+    camera:
+      depth: true
+objects:
+- name: med_pack
+  shape: cylinder
+  size:
+  - 0.032
+  - 0.045
+  colour:
+  - 0.16
+  - 0.68
+  - 0.85
+  mass: 0.12
+  at:
+  - pharm_pick
+  - pharm_mid
+  jitter:
+  - 0.08
+  - 0.08
+  - 25.0
+movers:
+- name: nurse_1
+  kind: person
+  start: corr_a
+  wander:
+  - corr_w
+  - corr_a
+  - corr_b
+  speed: 0.95
+- name: nurse_2
+  kind: person
+  start: corr_equip
+  wander:
+  - corr_equip
+  - room_b_mid
+  - equip_mid
+  speed: 0.9
+realism:
+  profile: field
+  falls_fail: true
+safety:
+  near_miss_m: 0.55
+tasks:
+- say: 'Step 1/4 (Hello Robot Stretch 3 clinical logistics): Navigate from the nurse station
+    to the pharmacy without ever touching hospital staff.'
+  category: go
+  limit_s: 180.0
+  hold_s: 1.5
+  success:
+    inside:
+      entity: robot
+      region: pharmacy
+  milestones:
+  - name: reach_pharmacy
+    weight: 1.0
+    check:
+      inside:
+        entity: robot
+        region: pharmacy
+- say: 'Step 2/4: Grasp the cyan medication pack in the pharmacy and deliver + release it
+    cleanly inside Patient Room A.'
+  category: carry
+  limit_s: 180.0
+  hold_s: 2.0
+  success:
+    all:
+    - inside:
+        entity: med_pack
+        region: room_a
+    - not:
+        contact:
+          a: robot
+          b: med_pack
+    - at_rest:
+        entity: med_pack
+  milestones:
+  - name: grasp_med_pack
+    weight: 0.4
+    latch: true
+    check:
+      held:
+        by: robot
+        entity: med_pack
+  - name: deliver_med_room_a
+    weight: 0.6
+    check:
+      all:
+      - inside:
+          entity: med_pack
+          region: room_a
+      - not:
+          held:
+            by: robot
+            entity: med_pack
+- say: 'Step 3/4: Navigate from Patient Room A to inspect the hospital equipment bay.'
+  category: go
+  limit_s: 180.0
+  hold_s: 1.5
+  success:
+    inside:
+      entity: robot
+      region: equipment_bay
+  milestones:
+  - name: inspect_equipment_bay
+    weight: 1.0
+    check:
+      inside:
+        entity: robot
+        region: equipment_bay
+- say: 'Step 4/4: Return to the nurse station and park cleanly on the charging mat.'
+  category: dock
+  limit_s: 180.0
+  hold_s: 2.0
+  success:
+    all:
+    - inside:
+        entity: robot
+        region: mat
+    - parked:
+        entity: robot
+  milestones:
+  - name: dock_nurse_mat
+    weight: 1.0
+    check:
+      all:
+      - inside:
+          entity: robot
+          region: mat
+      - parked:
+          entity: robot
+seeds:
+  dev:
+  - 0
+  - 1
+  - 2
+  test:
+  - 10
+  - 11
+  - 12

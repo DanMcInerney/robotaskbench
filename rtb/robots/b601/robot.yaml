@@ -1,0 +1,13 @@
+# The reBot B601-DM: LeRobot on the arm's PC, over the CAN bus of its Damiao motors.
+name: b601
+link: {level: device}
+computer:
+  image: b601
+  base:
+    inputs: [docker/b601, rtb/hosts/realtime/rtdev.c]
+    from_world: true
+    build: {minutes: 2, gb: 2.7}
+  files:
+    /opt/rtb/b601/feed.py: rtb/kits/zmq_feed.py
+    /opt/rtb/b601/picture_ring.py: rtb/kits/picture_ring.py
+model: {pinned: body}

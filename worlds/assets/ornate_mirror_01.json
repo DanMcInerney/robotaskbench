@@ -1,0 +1,9 @@
+{
+  "id": "ornate_mirror_01",
+  "source": "polyhaven",
+  "license": "CC0",
+  "res": "1k",
+  "bbox": [0.486, 0.026, 0.744],
+  "triangles": 14246,
+  "collision": {"mode": "none"}
+}

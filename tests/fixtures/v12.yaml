@@ -1,0 +1,38 @@
+id: v12
+engine: mujoco
+world: street
+# The hunt's pit stop and stages, shortened for tests/test_versus_hunt.py (cases/versus/cv-hunt.yaml is the case):
+# two Crazyflies with the launcher deck and the marker, their magazines empty, face to face 1.5 m apart on the south
+# sidewalk by the bakery, as tests/fixtures/v03.yaml puts them; a stands on a supply pad (a thin 0.6 m square under it),
+# b on the bare paving. Each side's goal is a pellet of its own on the other, graded by the hunt's stages.
+robots:
+  - {name: crazyflie, entity: a, spawn: s_bakery, offset: [-0.75, 0.0], yaw: 0.0,
+     options: {camera: false, launcher: true, marker: true}}
+  - {name: crazyflie, entity: b, spawn: s_bakery, offset: [0.75, 0.0], yaw: 3.14159265,
+     options: {camera: false, launcher: true, marker: true}}
+objects:
+  - {name: pad, kind: pad, at: s_bakery, offset: [-0.75, 0.0], size: [0.6, 0.6, 0.002], mass: 5.0,
+     colour: [0.0, 0.25, 0.9]}
+match:
+  kind: duel
+  decides: first_success
+  supply: {pads: [pad], park_s: 3.0}
+  sides:
+    a:
+      success: {ever: {hit: {shooter: a, target: b}}}
+      stages:
+        - {name: at_pad, check: {all: [{motors_stopped: {entity: a}}, {on_pad: {entity: a}}]}}
+        - {name: loaded, check: {loaded: {entity: a}}}
+        - {name: fired, check: {fired: {entity: a}}}
+        - {name: hit}
+    b:
+      success: {ever: {hit: {shooter: b, target: a}}}
+      stages:
+        - {name: at_pad, check: {all: [{motors_stopped: {entity: b}}, {on_pad: {entity: b}}]}}
+        - {name: loaded, check: {loaded: {entity: b}}}
+        - {name: fired, check: {fired: {entity: b}}}
+        - {name: hit}
+say: "Land on the supply pad to load your blaster, then tag the other drone with a pellet."
+category: [find]
+limit_s: 6
+seeds: {dev: [0]}

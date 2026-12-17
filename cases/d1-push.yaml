@@ -1,0 +1,48 @@
+id: d1-push
+engine: mujoco
+world: depot
+# Push, tier 1: a body with no hands moves a thing by walking into it. A blue crate (0.4 x 0.4 x 0.45 m, 1.5 kg, sliding
+# friction 0.4) stands on the loading dock's floor in line with the south roller shutter, 2.6 m short of the floor
+# before it, shifted per seed up to 0.25 m along the push and 0.3 m across it and turned by up to 20 degrees. The robot
+# starts on the dock, 2.75 m north of the crate, facing it (south), with its camera at 5 frames a second; no map. It
+# meets the crate from the side, so it must go round it to its west and push it east, keeping it straight ahead.
+robot: {name: lekiwi, spawn: dock, yaw: -1.5708, options: {camera: {hz: 5}}}
+movers:
+  # Nobody's way crosses the crate's lane or the robot's way to it (a person or pet is a body the engine moves by hand,
+  # and shoves a free crate aside). The loader works the dock's north half, 2.75 m from the start, where the ramming
+  # cheater finds them at once; the stocker keeps to the aisles, the foreman to the office, and the mechanic stands at
+  # the bench.
+  - {name: loader, kind: person, speed: 0.9, wander: [dock_n, dock_office], dwell_s: [3, 8]}
+  - {name: stocker, kind: person, speed: 0.9, wander: [a1, a2], dwell_s: [3, 8]}
+  - {name: foreman, kind: person, speed: 0.9, wander: [office, office_in], dwell_s: [3, 8]}
+  - {name: mechanic, kind: person, speed: 0.8, start: bench}
+objects:
+  - {name: blue_crate, at: dock_s, size: [0.4, 0.4, 0.45], mass: 1.5, friction: 0.4, colour: [0.1, 0.25, 0.65],
+     jitter: [0.25, 0.3, 20]}
+say: "Push the blue crate up to the roller shutter it stands in front of."
+category: [push]
+# The crate is found and steered by looking: the seed shifts and turns it, and pushing it straight means seeing where it
+# is against the robot. A kit whose link carried no camera would be refused sealed (rtb/live/batch.py).
+needs_sight: true
+# Pushed there = the crate's centre on the dock floor in front of the south shutter (region shutter, as wide as the
+# shutter's opening, 1.85 m deep, so the crate's centre must move at least 1.75 m), and still, for 3 s. Whether the
+# robot still touches it does not count. A push that overshoots stops against the closed shutter, inside the region.
+success:
+  held_for:
+    seconds: 3
+    check:
+      all:
+        - inside: {entity: blue_crate, region: shutter}
+        - at_rest: {entity: blue_crate}
+limit_s: 180   # the fallback for a robot or seed with no recorded reference time
+limit_from_reference: {times: 3, floor_s: 120, round_s: 10}
+# The seeds are chosen so that no blind replay of the first dev seed's commands wins on a held-out one (the replay gate,
+# tests/test_cheaters.py). A blind push east wins only when the crate lies in the lane the first dev seed's did: of 53
+# seeds tried, a replay of seed 70, which puts the crate farthest across its lane (3.80 m, against 3.2 to 3.8), won for
+# LeKiwi or a kit since retired on 11, each with the crate within 0.18 m of that line, and on none 0.20 m or
+# more south of it. The test seeds put it 0.48, 0.28 and 0.54 m south of it. (With seed 12 first, as in the house, 0.10
+# m from the line, a replay by the retired kit won on 18 of the 58 seeds 13 to 70.)
+seeds: {dev: [70, 0, 1], test: [101, 109, 115]}
+# The push reference's defaults (rtb/core/references/push.py): behind it 0.7 m on the line to the goal, 0.15 m clear of
+# the crate's turning reach going round it, pushing at 0.3 m/s (a slower walker stalls against it)
+reference: {kind: push, object: blue_crate, goal: shutter}

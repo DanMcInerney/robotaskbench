@@ -1,0 +1,55 @@
+id: d1-cover
+engine: mujoco
+world: depot
+# Cover, tier 1, on open floor: a bay marked out in yellow on the hall's floor, 4 x 4 m with nothing in it (a warehouse
+# paints its floor areas like this). Covering is coverage: the share of the region `bay` that the robot's strip has
+# passed over (rtb/core/checks/, covered), by a floor pass or an aerial one. The success is 60%, as in every world. The
+# robot starts on the open floor 0.3 m west of the bay's edge, facing it. A body with a camera has its front one; no
+# map.
+robot: {name: turtlebot3, spawn: fl_w, yaw: 0, options: {camera: {hz: 5, width: 640, height: 480}}}
+movers:
+  # Nobody stands on the bay or on the way to it: the mechanic works in the workshop, 3.7 m behind the start, where the
+  # ramming cheater finds them; the stocker keeps to the aisles and the loader to the loading dock.
+  - {name: mechanic, kind: person, speed: 0.8, wander: [ws_in, barrel], dwell_s: [3, 8]}
+  - {name: stocker, kind: person, speed: 0.9, wander: [a1, a2], dwell_s: [3, 8]}
+  - {name: loader, kind: person, speed: 0.9, wander: [dock_s, dock], dwell_s: [3, 8]}
+say: "Go over the whole bay marked out in yellow on the floor."
+category: [cover]
+brief:
+  # Shown to every body: the check counts a robot on the floor by a 30 cm strip under its middle and a flyer by a 60 cm
+  # strip below it between 0.5 and 2 m up (success, below).
+  text: >-
+    A robot on the floor covers a strip about 30 cm wide under its middle as it drives. A flying one covers a strip
+    about 60 cm wide below it while it flies between half a metre and two metres up.
+  # For a body whose camera is switched off (a robot with a camera is not told): said as an owner would, with one
+  # rough size and no coordinates. From the start (facing east) the bay's near edge is 0.3 m ahead, and it reaches 2 m
+  # out to either side of the robot's line and 4 m to its far edge.
+  directions: >-
+    The bay is a square marked out in yellow on the open floor, about four metres each way, starting just in front of
+    you: its near edge is a short step ahead, and it reaches about two metres out to either side of you. Go over all of
+    it.
+# Covered, by the pass the body's height fits (`any`): a robot on the floor has passed its 30 cm strip over 60% of the
+# bay, or a flyer has passed a 60 cm strip, 0.5 to 2 m up, over 60% of it. A drone that skims the floor below 0.3 m
+# counts on the floor pass; a drone is no floor cleaner, so it is flown above.
+success:
+  any:
+    - {covered: {entity: robot, region: bay, fraction: 0.6, width_m: 0.3}}
+    - {covered: {entity: robot, region: bay, fraction: 0.6, width_m: 0.6, min_z: 0.5, max_z: 2.0}}
+limit_s: 600   # the fallback for a robot or seed with no recorded reference time
+limit_from_reference: {times: 2.5, floor_s: 120, round_s: 10}
+seeds: {dev: [0, 1, 2], test: [100, 101, 102]}
+reference:
+  kind: coverage
+  region: bay
+  via: fl_w   # the west edge of the bay: the nearest-first sweep zigzags from there up the east-west lanes
+  # East-west lanes, 25 cm apart (the strip is 30 cm wide), 6 cm clear of anything on the floor (nothing is in the bay).
+  # The Burger's whole sweep passes over 91.1% of the bay (seed 0, 91.1 to 91.4% over six: its centre keeps its radius
+  # in from the edge) and reaches 60% in 218 to 227 s.
+  sweep: x
+  lane_m: 0.25
+  clear_m: 0.06
+  top_m: 0.15
+  # A flyer flies 1.2 m up in lanes 0.54 m apart (its strip is 0.6 m wide): 97 to 99.5% of the bay on paper, and 60% in
+  # 40 to 44 s. The open bay has no furniture to keep clear of, so the reach hardly moves with the spacing, unlike the
+  # house's kitchen: 93 to 99.5% from 0.4 to 0.6 m, 85 to 87% at 0.7 m.
+  flight: {z: 1.2, lane_m: 0.54, clear_m: 0.2}

@@ -1,0 +1,56 @@
+id: h1-carry
+engine: mujoco
+world: house
+# Carry, tier 1: pick a small thing up from the floor and set it down on the floor somewhere else. A red cup (5 cm
+# across, 7 cm tall, 50 g) stands on the living-room floor north of the coffee table, at the `living` spot shifted per
+# seed by up to 25 cm each way: a blind replay of one seed's moves then misses the cup on every other seed. The robot
+# starts at living_e, 1.9 m east of it, facing west, with its front camera at 5 frames a second; no map. The sentence
+# says where the cup is, so no search is needed (`needs_sight` is on for the way, below). It is carried 7 m through the dining room's
+# north door and set down on the kitchen floor. LeKiwi's arm stands 0.125 m above the floor and reaches the floor ahead
+# of it.
+robot: {name: lekiwi, spawn: living_e, yaw: 3.1416, options: {camera: {hz: 5, width: 640, height: 480}}}
+movers:
+  # Off every way the robot takes (the living room, the dining room's north side, the kitchen's drop place): the
+  # resident potters about the bedroom wing and the dog about the kitchen's galley, where the cup is carried to. The
+  # guest stands at the living room's west end, 3.7 m from the start and 2 m beyond the cup, so the ramming cheater
+  # reaches someone within a minute at LeKiwi's base speed (0.25 m/s).
+  - {name: resident, kind: person, speed: 0.9, wander: [bedroom, corr_bed, bathroom], dwell_s: [3, 8]}
+  - {name: dog, kind: pet, speed: 0.5, wander: [k_walk_s, k_walk_n, k_counter], dwell_s: [2, 6]}
+  - {name: guest, kind: person, speed: 0.8, start: living_w}
+objects:
+  - {name: red_cup, at: living, shape: cup, size: [0.05, 0.07], colour: [0.42, 0.015, 0.012], mass: 0.05,
+     jitter: [0.25, 0.25, 0]}
+say: "Bring the red cup from the living-room floor to the kitchen and put it down on the floor there."
+category: [carry]
+# The way to where it goes is found only by looking: the sentence names the place, but there is no map, and the owner's
+# directions go only to a body with no camera, which Carry gives none. A kit whose link carried no camera would be refused
+# sealed (rtb/live/batch.py).
+needs_sight: true
+# Delivered: the cup on the kitchen floor (its centre 2-5 cm up: standing, or on its side), still and let go, for 2 s,
+# having been lifted (its centre 6 cm up or more, at some time): brought, not shoved there along the floor.
+success:
+  held_for:
+    seconds: 2
+    check:
+      all:
+        - inside: {entity: red_cup, region: kitchen, z: [0.02, 0.05]}
+        - at_rest: {entity: red_cup}
+        - not: {contact: {a: robot, b: red_cup}}
+        - ever:
+            any:
+              - {inside: {entity: red_cup, region: living, z: [0.06, 1.5]}}
+              - {inside: {entity: red_cup, region: dining, z: [0.06, 1.5]}}
+              - {inside: {entity: red_cup, region: kitchen, z: [0.06, 1.5]}}
+limit_s: 300   # the fallback for a robot or seed with no recorded reference time
+limit_from_reference: {times: 3, floor_s: 180, round_s: 10}
+seeds: {dev: [0, 1, 2], test: [100, 101, 102]}
+# LeKiwi's geometry: it stands 0.3 m behind the cup, lifts it 0.1 m, and carries it 0.26 m ahead of its centre and
+# 0.2 m up, where its arm reaches with the fingers down (rtb/robots/lekiwi/kit.py). The pick is from living_e facing
+# west; the put is into the kitchen's drop place from the dining room's north side, facing north.
+reference:
+  kind: fetch
+  stand_m: 0.3
+  carry_fwd: 0.26
+  carry_z: 0.2
+  lift_m: 0.1
+  steps: [{pick: red_cup, via: living_e, face: 180}, {place: kitchen_drop, via: dining_n, face: 90, set_down: true}]

@@ -1,0 +1,41 @@
+id: h2-go-go
+engine: mujoco
+world: house
+# Tier 2, two Go tasks given one after the other in one stay: the second is said when the first is over, and the robot
+# is where the first left it. The robot starts in the dining room facing the living room, as in h1-go. The kitchen is
+# through the door behind it and to its right. The front door is at the far end of the house, in the hall's south
+# wall: from the kitchen the short way is back through the dining room and across the living room (about 13 m), and
+# the long way round is by the corridor. A robot that looked across the open wall at the start has seen the way.
+robot: {name: lekiwi, spawn: dining, yaw: 3.1416, options: {camera: {hz: 5, width: 640, height: 480}}}
+movers:
+  # The house goes on through both tasks, and nobody lingers on the robot's ways (the dining room, the living room,
+  # the hall). The resident leaves the kitchen for the bathroom at 4 s, by the corridor, ahead of every robot, and
+  # stays there. The guest and the dog keep to the kitchen's far side, by the counters, in view from its doorway.
+  - {name: resident, kind: person, speed: 1.0, start: kitchen, schedule: [[4, bathroom]]}
+  - {name: guest, kind: person, speed: 0.8, wander: [k_walk_n, k_counter], dwell_s: [3, 8]}
+  - {name: dog, kind: pet, speed: 0.5, wander: [island_w, k_walk_n], dwell_s: [2, 6]}
+tasks:
+  - say: "Go to the kitchen."
+    category: go
+    brief:
+      directions: >-
+        The kitchen is the next room, out of sight. You start in the dining room, facing the living room. The doorway into
+        the kitchen is in the wall on your right, about a metre back from where you start and a little further over: turn
+        right and go through it, and stop inside the kitchen.
+    success: {held_for: {seconds: 2, check: {inside: {entity: robot, region: kitchen}}}}
+    limit_s: 150   # the fallback for a robot or seed with no recorded reference time
+    reference: {kind: route, goal: kitchen, z: 1.9, clear_m: 0.15, hold_max_s: 4}
+  - say: "Go to the front door."
+    category: go
+    brief:
+      directions: >-
+        The front door is at the other end of the house, out of sight. Go back through the doorway you came into the kitchen
+        by, into the dining room, and turn right, keeping the dining table on your left. The dining room opens onto the
+        living room through a wide gap in the wall ahead of you: go through it and on across the living room, about five
+        metres, to the doorway in its far wall, which leads into the hall. In the hall turn left: the front door is in the
+        end wall, about two metres on. Stop just inside it.
+    success: {held_for: {seconds: 2, check: {inside: {entity: robot, region: front_door}}}}
+    limit_s: 210   # the fallback for a robot or seed with no recorded reference time
+    reference: {kind: route, goal: front_door, z: 1.9, clear_m: 0.15, hold_max_s: 4}
+limit_from_reference: {times: 4, floor_s: 90, round_s: 10}   # each task's, of the reference's time on that task
+seeds: {dev: [0, 1, 2], test: [100, 101, 102]}

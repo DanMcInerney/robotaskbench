@@ -1,0 +1,37 @@
+<mujoco model="DEXI 3">
+  <!-- Approximate airframe. SI units, forward/left/up, origin at the loaded centre of mass. -->
+  <worldbody>
+    <body name="airframe">
+      <freejoint/>
+      <inertial pos="0 0 0" mass="0.42" diaginertia=".00115 .00135 .002"/>
+      <geom type="box" size=".053 .031 .017" rgba=".15 .18 .22 1"/>
+      <geom type="box" pos="0 0 -.031" size=".044 .018 .014" rgba=".16 .2 .25 1"/>
+      <geom type="box" pos="0 0 .027" size=".042 .029 .010" rgba=".12 .36 .76 1"/>
+      <geom type="box" pos=".057 0 .012" size=".008 .015 .013" rgba=".08 .11 .13 1"/>
+      <geom type="capsule" fromto="-.04 .028 -.05 .04 .028 -.05" size=".005" friction=".8 .004 .0001"/>
+      <geom type="capsule" fromto="-.04 -.028 -.05 .04 -.028 -.05" size=".005" friction=".8 .004 .0001"/>
+      <geom type="capsule" fromto="-.068 -.068 0 .068 .068 0" size=".008" rgba=".19 .2 .24 1"/>
+      <geom type="capsule" fromto="-.068 .068 0 .068 -.068 0" size=".008" rgba=".19 .2 .24 1"/>
+      <geom type="cylinder" pos=".068 -.068 .01" size=".012 .014" rgba=".13 .18 .22 1"/>
+      <geom type="cylinder" pos="-.068 .068 .01" size=".012 .014" rgba=".13 .18 .22 1"/>
+      <geom type="cylinder" pos=".068 .068 .01" size=".012 .014" rgba=".13 .18 .22 1"/>
+      <geom type="cylinder" pos="-.068 -.068 .01" size=".012 .014" rgba=".13 .18 .22 1"/>
+      <!-- Three-inch swept discs in PX4 motor order FR, RL, FL, RR. -->
+      <geom type="cylinder" pos=".068 -.068 .026" size=".0381 .002" rgba=".17 .56 .98 .65"/>
+      <geom type="cylinder" pos="-.068 .068 .026" size=".0381 .002" rgba=".13 .17 .23 .65"/>
+      <geom type="cylinder" pos=".068 .068 .026" size=".0381 .002" rgba=".17 .56 .98 .65"/>
+      <geom type="cylinder" pos="-.068 -.068 .026" size=".0381 .002" rgba=".13 .17 .23 .65"/>
+      <site name="fr" pos=".068 -.068 .026" size=".001"/>
+      <site name="rl" pos="-.068 .068 .026" size=".001"/>
+      <site name="fl" pos=".068 .068 .026" size=".001"/>
+      <site name="rr" pos="-.068 -.068 .026" size=".001"/>
+    </body>
+  </worldbody>
+  <actuator>
+    <!-- Newton commands, reaction torque per newton, 0.48 hover at nominal takeoff mass. -->
+    <motor name="motor1" site="fr" ctrlrange="0 2.146" gear="0 0 1 0 0 -.012"/>
+    <motor name="motor2" site="rl" ctrlrange="0 2.146" gear="0 0 1 0 0 -.012"/>
+    <motor name="motor3" site="fl" ctrlrange="0 2.146" gear="0 0 1 0 0 .012"/>
+    <motor name="motor4" site="rr" ctrlrange="0 2.146" gear="0 0 1 0 0 .012"/>
+  </actuator>
+</mujoco>

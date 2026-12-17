@@ -1,0 +1,7 @@
+id: s1-place
+world: street
+# Tier 1, a Place: the reBot B601-DM bolted to the cafe table picks the silver can up and puts it in the station's blue
+# tray. Only a station's own robot can attempt one. The scene is the station's composer's (rtb/core/station_blocks.py).
+robot: {name: b601, spawn: cafe_arm, options: {camera: {hz: 5}}}
+tasks:
+  - place:silver_can>tray

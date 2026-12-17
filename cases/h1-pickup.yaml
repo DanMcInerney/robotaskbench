@@ -1,0 +1,8 @@
+id: h1-pickup
+world: house
+# Tier 1, a Pickup: h1-carry's cup where h1-carry puts it, on the living-room floor north of the coffee table, from
+# h1-carry's start. Only a robot with an arm and a gripper can attempt it. The scene is the composer's
+# (rtb/core/compose.py).
+robot: {name: lekiwi, spawn: living_e, yaw: 3.1416, options: {camera: {hz: 5, width: 640, height: 480}}}
+tasks:
+  - pickup:red_cup

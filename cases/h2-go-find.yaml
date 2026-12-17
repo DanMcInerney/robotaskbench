@@ -1,0 +1,44 @@
+id: h2-go-find
+engine: mujoco
+world: house
+# Tier 2, a Go and then a Find in one stay. The red ball lies, by the seed, in the living room, the bedroom, the
+# bathroom or the hall. From the start in the dining room the living room is in view across the open wall, and the way
+# to the study passes the bathroom's and the bedroom's doors, so a robot that kept what it saw on the first task may
+# know where the ball is, or where it is not, when the second is given.
+robot: {name: lekiwi, spawn: dining, yaw: 3.1416, options: {camera: {hz: 5, width: 640, height: 480}}}
+movers:
+  # Nobody lingers on the robot's ways, or where the ball may lie: the resident and the dog keep to the kitchen's far
+  # side, by the counters and the island's north end, 2 m from the way through the kitchen, and the guest stands at the
+  # front door, 1.8 m from the ball's place in the hall.
+  - {name: resident, kind: person, speed: 1.0, wander: [k_walk_n, k_counter], dwell_s: [4, 10]}
+  - {name: guest, kind: person, speed: 0.8, start: front_door}
+  - {name: dog, kind: pet, speed: 0.5, wander: [k_walk_s, k_walk_n], dwell_s: [2, 6]}
+  - {name: red_toy, kind: object, radius: 0.11, colour: [0.75, 0.05, 0.04], yield_m: 0,
+     start: [living, bedroom, bathroom, hall]}
+safety: {watch: [resident, guest, dog]}   # nearing the ball is the task, not a near miss
+tasks:
+  - say: "Go to the study."
+    category: go
+    brief:
+      directions: >-
+        The study is at the far end of the house, out of sight. You start in the dining room, facing the living room. The
+        way is through the kitchen. The doorway into it is in the wall on your right, about a metre back from where you
+        start and a little further over: turn right and go through it. Go in and take the first doorway on your left, in the corner by the way you came in: it leads out
+        onto the long corridor. The study is the first door on your right, almost at once. Go in and stop inside it.
+    success: {held_for: {seconds: 2, check: {inside: {entity: robot, region: study}}}}
+    limit_s: 150   # the fallback for a robot or seed with no recorded reference time
+    reference: {kind: route, goal: study, z: 1.9, clear_m: 0.15, hold_max_s: 4}
+  - say: "Find the red ball and stop next to it."
+    category: find
+    needs_sight: true
+    success:
+      held_for:
+        seconds: 2
+        check:
+          all:
+            - near: {a: robot, b: red_toy, d: 0.5, xy: true}
+            - in_view: {entity: red_toy, grace_s: 1}
+    limit_s: 210
+    reference: {kind: route, goal: bedroom, goal_mover: red_toy, approach_m: 0.4, z: 1.9, goal_z: 0.25, clear_m: 0.15, hold_max_s: 4}
+limit_from_reference: {times: 4, floor_s: 90, round_s: 10}   # each task's, of the reference's time on that task
+seeds: {dev: [0, 1, 2], test: [100, 101, 102]}

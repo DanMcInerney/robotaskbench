@@ -1,0 +1,9 @@
+{
+  "id": "cement_bag",
+  "source": "polyhaven",
+  "license": "CC0",
+  "res": "1k",
+  "bbox": [0.462, 0.7, 0.18],
+  "triangles": 844,
+  "collision": {"mode": "box"}
+}

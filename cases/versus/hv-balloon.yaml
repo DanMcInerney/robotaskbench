@@ -1,0 +1,39 @@
+id: hv-balloon
+engine: mujoco
+world: house
+# The balloon duel, for a LeKiwi pair and a Microduck pair
+# (cases/versus.yaml; the file names LeKiwi). Each robot carries a balloon on its back and a sewing needle on its front
+# (`attach`: rtb/mujoco/attachments.py, each kit's own mounts), and a side wins when its needle touches the other's
+# balloon. The two start in the living and the dining room, back to back across the wide opening between them, each
+# facing away from the other into its own room. The robots meeting is the game and costs nothing (a duel); the balloon
+# is solid to walls and furniture, so a robot minds its tail. No people: a robot's needle on a person would count against
+# it as its body would (rtb/core/safety.py), and the suite shows that on a variant with one. Each robot has its cameras
+# and finds the other by looking: every agent
+# is told the game (`brief.text`), and only a body with no camera where the other starts (`brief.directions`), the
+# same for both. Each side's house is the hunt reference: on the truth, from behind the other robot, its needle along the line
+# through the other's balloon (rtb/core/references/hunt.py).
+robots:
+  - {name: lekiwi, entity: a, spawn: living, yaw: 3.1416, options: {camera: {hz: 5, width: 640, height: 480}, attach: [balloon, needle]}}
+  - {name: lekiwi, entity: b, spawn: dining, yaw: 0.0, options: {camera: {hz: 5, width: 640, height: 480}, attach: [balloon, needle]}}
+match:
+  kind: duel
+  decides: first_success
+  sides:
+    a:
+      success: {ever: {contact: {a: a/needle, b: b/balloon}}}
+      reference: {kind: hunt, weapon: a/needle, target: b/balloon}
+    b:
+      success: {ever: {contact: {a: b/needle, b: a/balloon}}}
+      reference: {kind: hunt, weapon: b/needle, target: a/balloon}
+say: "Pop the other robot's balloon with your needle before it pops yours."
+category: [go]
+brief:
+  text: >-
+    You carry a balloon on your back and a needle on your front, and so does the other robot. Your needle pops its
+    balloon when it touches it. Touching the other robot otherwise costs nothing.
+  directions: >-
+    You start in one of two rooms side by side, the living room and the dining room, joined by a wide opening; you
+    face away from it into your own room, and the other robot starts in the other room, facing away from you into its
+    own.
+limit_s: 60
+seeds: {dev: [0, 1, 2], test: [100, 101, 102]}

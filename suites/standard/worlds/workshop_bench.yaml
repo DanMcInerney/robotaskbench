@@ -1,0 +1,893 @@
+name: workshop_bench
+spots:
+  workshop_room:
+  - 2.5
+  - 2.2
+  - 0.0
+  shop_door:
+  - 2.5
+  - 0.0
+  - 0.0
+  esd_bench_front:
+  - 2.2
+  - 0.98
+  - 0.0
+  parts_drawer_front:
+  - 2.4
+  - 1.38
+  - 0.0
+  power_switch_front:
+  - 2.715
+  - 2.01
+  - 0.0
+  qa_button_front:
+  - 2.84
+  - 2.01
+  - 0.0
+  part_slot_a:
+  - 2.15
+  - 1.9
+  - 0.85
+  part_slot_b:
+  - 2.25
+  - 1.9
+  - 0.85
+  clutter_spot:
+  - 2.08
+  - 1.86
+  - 0.85
+  qa_center:
+  - 1.96
+  - 1.86
+  - 0.85
+  floor_entry:
+  - 2.2
+  - 0.9
+regions:
+  workshop_room:
+    min:
+    - 0.0
+    - 0.0
+    max:
+    - 5.0
+    - 4.4
+  esd_bench:
+    min:
+    - 1.4
+    - 1.58
+    - 0.82
+    max:
+    - 3.0
+    - 2.46
+    - 1.15
+  parts_drawer:
+    min:
+    - 2.06
+    - 1.69
+    max:
+    - 2.74
+    - 2.35
+  power_switch:
+    min:
+    - 1.845
+    - 1.725
+    max:
+    - 2.415
+    - 2.295
+  qa_button:
+    min:
+    - 1.96
+    - 1.72
+    max:
+    - 2.54
+    - 2.3
+  arena:
+    min:
+    - 0.0
+    - 0.0
+    max:
+    - 5.0
+    - 4.4
+  qa_tray:
+    min:
+    - 1.86
+    - 1.77
+    - 0.84
+    max:
+    - 2.06
+    - 1.95
+    - 1.15
+  staging_pad:
+    min:
+    - 2.06
+    - 1.82
+    - 0.84
+    max:
+    - 2.32
+    - 1.97
+    - 1.15
+  drawer_zone:
+    min:
+    - 2.3
+    - 1.78
+    - 0.84
+    max:
+    - 2.5
+    - 2.12
+    - 1.15
+  switch_panel:
+    min:
+    - 2.06
+    - 1.95
+    - 0.84
+    max:
+    - 2.32
+    - 2.08
+    - 1.08
+edges:
+- - workshop_room
+  - shop_door
+place:
+  name: workshop_bench
+  size:
+  - 5.0
+  - 4.4
+  floor: true
+  floor_material: concrete_worn
+  outdoor: false
+  floor_color:
+  - 0.68
+  - 0.7
+  - 0.72
+  - 1.0
+  rooms:
+  - name: workshop_room
+    vertices:
+    - - 0.0
+      - 0.0
+    - - 5.0
+      - 0.0
+    - - 5.0
+      - 4.4
+    - - 0.0
+      - 4.4
+    height_m: 2.9
+    wall_thickness_m: 0.12
+    floor_z: 0.0
+    openings:
+    - edge_index: 0
+      offset_m: null
+      width_m: 1.3
+      height_m: 2.2
+      name: shop_door
+    wall_color:
+    - 0.76
+    - 0.78
+    - 0.8
+    - 1.0
+    wall_material: painted_plaster
+    baseboard: true
+    floor_color:
+    - 0.48
+    - 0.5
+    - 0.52
+    - 1.0
+  ramps: []
+  stairs: []
+  heightfields: []
+  roads: []
+  surfaces:
+  - name: esd_bench
+    pos:
+    - 2.2
+    - 2.02
+    - 0.85
+    size:
+    - 1.6
+    - 0.88
+    - 0.06
+    legs: true
+    material: oak_wood
+    leg_material: dark_steel
+    color:
+    - 0.92
+    - 0.88
+    - 0.82
+    - 1.0
+    tray_pos: null
+    tray_size:
+    - 0.18
+    - 0.18
+  props:
+  - name: parts_drawer
+    kind: drawer_cabinet
+    pos:
+    - 2.4
+    - 2.02
+    - 0.85
+    yaw: -1.5707963267948966
+    size:
+    - 0.18
+    - 0.16
+    - 0.1
+    color:
+    - 0.56
+    - 0.6
+    - 0.66
+    - 1.0
+    mesh_package: null
+    movable: false
+    mass: 0.5
+    affordances: []
+    params:
+      travel_m: 0.12
+      drawer_color:
+      - 0.85
+      - 0.42
+      - 0.16
+      - 1.0
+      damping: 1.4
+  - name: power_switch
+    kind: lever_switch
+    pos:
+    - 2.13
+    - 2.01
+    - 0.85
+    yaw: 0.0
+    size:
+    - 0.07
+    - 0.07
+    - 0.05
+    color:
+    - 0.42
+    - 0.46
+    - 0.52
+    - 1.0
+    mesh_package: null
+    movable: false
+    mass: 0.5
+    affordances: []
+    params:
+      lever_color:
+      - 0.88
+      - 0.16
+      - 0.14
+      - 1.0
+      damping: 0.6
+  - name: qa_button
+    kind: push_button
+    pos:
+    - 2.25
+    - 2.01
+    - 0.85
+    yaw: 0.0
+    size:
+    - 0.08
+    - 0.08
+    - 0.045
+    color:
+    - 0.42
+    - 0.46
+    - 0.52
+    - 1.0
+    mesh_package: null
+    movable: false
+    mass: 0.5
+    affordances: []
+    params:
+      cap_color:
+      - 0.18
+      - 0.78
+      - 0.28
+      - 1.0
+      stiffness: 150.0
+      damping: 1.0
+  - name: oscilloscope
+    kind: box
+    pos:
+    - 1.58
+    - 2.28
+    - 0.85
+    yaw: 0.0
+    size:
+    - 0.3
+    - 0.18
+    - 0.22
+    color:
+    - 0.22
+    - 0.24
+    - 0.28
+    - 1.0
+    mesh_package: null
+    movable: false
+    mass: 0.5
+    affordances: []
+    params: {}
+  - name: solder_station
+    kind: box
+    pos:
+    - 2.78
+    - 2.22
+    - 0.85
+    yaw: 0.0
+    size:
+    - 0.16
+    - 0.18
+    - 0.12
+    color:
+    - 0.16
+    - 0.42
+    - 0.72
+    - 1.0
+    mesh_package: null
+    movable: false
+    mass: 0.5
+    affordances: []
+    params: {}
+  - name: bench_back_pegboard
+    kind: box
+    pos:
+    - 2.2
+    - 2.45
+    - 1.05
+    size:
+    - 1.56
+    - 0.03
+    - 0.62
+    color:
+    - 0.78
+    - 0.82
+    - 0.86
+    - 1.0
+    material: brushed_steel
+    visual_only: true
+  - name: bench_led_taskbar
+    kind: box
+    pos:
+    - 2.2
+    - 2.38
+    - 1.68
+    size:
+    - 1.44
+    - 0.08
+    - 0.025
+    color:
+    - 0.96
+    - 0.98
+    - 1.0
+    - 1.0
+    material: led_panel
+    emission: 0.65
+    visual_only: true
+  - name: oscilloscope_screen
+    kind: box
+    pos:
+    - 1.56
+    - 2.185
+    - 0.92
+    size:
+    - 0.16
+    - 0.012
+    - 0.11
+    color:
+    - 0.12
+    - 0.92
+    - 0.44
+    - 1.0
+    material: emissive_screen
+    emission: 0.55
+    visual_only: true
+  - name: solder_display
+    kind: box
+    pos:
+    - 2.78
+    - 2.125
+    - 0.9
+    size:
+    - 0.08
+    - 0.012
+    - 0.045
+    color:
+    - 0.16
+    - 0.78
+    - 0.98
+    - 1.0
+    material: emissive_screen
+    emission: 0.48
+    visual_only: true
+  - name: smd_bin_red
+    kind: box
+    pos:
+    - 1.52
+    - 1.98
+    - 0.85
+    size:
+    - 0.11
+    - 0.14
+    - 0.07
+    color:
+    - 0.82
+    - 0.2
+    - 0.16
+    - 1.0
+    material: matte_plastic
+    visual_only: true
+  - name: smd_bin_blue
+    kind: box
+    pos:
+    - 1.52
+    - 1.82
+    - 0.85
+    size:
+    - 0.11
+    - 0.14
+    - 0.07
+    color:
+    - 0.18
+    - 0.48
+    - 0.84
+    - 1.0
+    material: matte_plastic
+    visual_only: true
+  - name: smd_bin_yellow
+    kind: box
+    pos:
+    - 2.88
+    - 1.96
+    - 0.85
+    size:
+    - 0.11
+    - 0.14
+    - 0.07
+    color:
+    - 0.92
+    - 0.76
+    - 0.14
+    - 1.0
+    material: matte_plastic
+    visual_only: true
+  - name: peg_wrench_1
+    kind: box
+    pos:
+    - 1.82
+    - 2.425
+    - 1.24
+    size:
+    - 0.025
+    - 0.012
+    - 0.22
+    color:
+    - 0.8
+    - 0.83
+    - 0.87
+    - 1.0
+    material: chrome
+    visual_only: true
+  - name: peg_wrench_2
+    kind: box
+    pos:
+    - 1.92
+    - 2.425
+    - 1.26
+    size:
+    - 0.022
+    - 0.012
+    - 0.18
+    color:
+    - 0.8
+    - 0.83
+    - 0.87
+    - 1.0
+    material: chrome
+    visual_only: true
+  - name: peg_driver_red
+    kind: cylinder
+    pos:
+    - 2.56
+    - 2.425
+    - 1.22
+    size:
+    - 0.024
+    - 0.024
+    - 0.18
+    color:
+    - 0.84
+    - 0.18
+    - 0.16
+    - 1.0
+    material: matte_plastic
+    visual_only: true
+  - name: tool_chest_pull_1
+    kind: box
+    pos:
+    - 0.55
+    - 3.33
+    - 0.78
+    size:
+    - 0.68
+    - 0.025
+    - 0.025
+    color:
+    - 0.85
+    - 0.88
+    - 0.92
+    - 1.0
+    material: chrome
+    visual_only: true
+  - name: tool_chest_pull_2
+    kind: box
+    pos:
+    - 0.55
+    - 3.33
+    - 0.56
+    size:
+    - 0.68
+    - 0.025
+    - 0.025
+    color:
+    - 0.85
+    - 0.88
+    - 0.92
+    - 1.0
+    material: chrome
+    visual_only: true
+  - name: tool_chest_pull_3
+    kind: box
+    pos:
+    - 0.55
+    - 3.33
+    - 0.34
+    size:
+    - 0.68
+    - 0.025
+    - 0.025
+    color:
+    - 0.85
+    - 0.88
+    - 0.92
+    - 1.0
+    material: chrome
+    visual_only: true
+  - name: floor_safety_strip_f
+    kind: box
+    pos:
+    - 2.2
+    - 1.38
+    - 0.0
+    size:
+    - 2.0
+    - 0.05
+    - 0.004
+    color:
+    - 0.95
+    - 0.78
+    - 0.12
+    - 1.0
+    material: safety_yellow
+    visual_only: true
+  - name: pbr_extinguisher
+    kind: mesh
+    mesh_package: korean_fire_extinguisher_01
+    pos:
+    - 4.62
+    - 0.55
+    - 0.0
+    yaw: 0.0
+    height_m: 0.56
+    size:
+    - 0.2
+    - 0.2
+    - 0.56
+    color:
+    - 0.84
+    - 0.14
+    - 0.14
+    - 1.0
+    visual_only: true
+  - name: pbr_desk_lamp
+    kind: mesh
+    mesh_package: desk_lamp_arm_01
+    pos:
+    - 1.46
+    - 2.3
+    - 0.85
+    size:
+    - 0.22
+    - 0.45
+    - 0.68
+    yaw: -40.0
+    visual_only: true
+  - name: pbr_toolbox
+    kind: mesh
+    mesh_package: metal_toolbox
+    pos:
+    - 2.86
+    - 2.28
+    - 0.85
+    size:
+    - 0.34
+    - 0.22
+    - 0.24
+    yaw: -22.0
+    visual_only: true
+  - name: pbr_power_box
+    kind: mesh
+    mesh_package: power_box_01
+    pos:
+    - 3.95
+    - 2.95
+    - 0.0
+    size:
+    - 0.46
+    - 0.4
+    - 0.5
+    yaw: -90.0
+    visual_only: true
+  - name: pbr_tool_chest
+    kind: mesh
+    mesh_package: metal_tool_chest
+    pos:
+    - 0.65
+    - 3.65
+    - 0.0
+    size:
+    - 0.72
+    - 0.44
+    - 0.78
+    yaw: 0.0
+    visual_only: true
+  - name: pbr_tool_cart
+    kind: mesh
+    mesh_package: tool_cart
+    pos:
+    - 4.2
+    - 1.45
+    - 0.0
+    size:
+    - 1.1
+    - 0.68
+    - 0.92
+    yaw: 180.0
+    visual_only: true
+  - name: pbr_metal_rack
+    kind: mesh
+    mesh_package: worn_metal_rack
+    pos:
+    - 4.3
+    - 3.55
+    - 0.0
+    size:
+    - 0.92
+    - 0.58
+    - 1.85
+    yaw: 180.0
+    visual_only: true
+  - name: pbr_ceiling_light_1
+    kind: mesh
+    mesh_package: mounted_fluorescent_lights
+    pos:
+    - 2.2
+    - 2.02
+    - 2.75
+    size:
+    - 0.95
+    - 0.62
+    - 0.05
+    yaw: 0.0
+    visual_only: true
+  - name: pbr_wall_clock
+    kind: mesh
+    mesh_package: wall_clock
+    pos:
+    - 2.2
+    - 4.3
+    - 2.15
+    size:
+    - 0.34
+    - 0.05
+    - 0.34
+    yaw: 180.0
+    visual_only: true
+  lights: []
+  wind: null
+  randomize: null
+  spots:
+    part_slot_a:
+    - 2.15
+    - 1.9
+    - 0.85
+    part_slot_b:
+    - 2.25
+    - 1.9
+    - 0.85
+    clutter_spot:
+    - 2.08
+    - 1.86
+    - 0.85
+    qa_center:
+    - 1.96
+    - 1.86
+    - 0.85
+    floor_entry:
+    - 2.2
+    - 0.9
+  regions:
+    arena:
+      min:
+      - 0.0
+      - 0.0
+      max:
+      - 5.0
+      - 4.4
+    qa_tray:
+      min:
+      - 1.86
+      - 1.77
+      - 0.84
+      max:
+      - 2.06
+      - 1.95
+      - 1.15
+    staging_pad:
+      min:
+      - 2.06
+      - 1.82
+      - 0.84
+      max:
+      - 2.32
+      - 1.97
+      - 1.15
+    drawer_zone:
+      min:
+      - 2.3
+      - 1.78
+      - 0.84
+      max:
+      - 2.5
+      - 2.12
+      - 1.15
+    switch_panel:
+      min:
+      - 2.06
+      - 1.95
+      - 0.84
+      max:
+      - 2.32
+      - 2.08
+      - 1.08
+  edges: []
+  stations:
+    bench_arm:
+      say: the ESD workbench
+      robots:
+      - b601
+      - so101
+      mount:
+      - 2.2
+      - 1.72
+      yaw: 90.0
+      surface: 0.85
+      places:
+        part_slot_a:
+        - 2.15
+        - 1.9
+        part_slot_b:
+        - 2.25
+        - 1.9
+        clutter_spot:
+        - 2.08
+        - 1.86
+      tray:
+      - 1.86
+      - 1.77
+      - 2.06
+      - 1.95
+      things:
+        red_part:
+          say: the red sensor module
+          object:
+            shape: box
+            size:
+            - 0.022
+            - 0.022
+            - 0.022
+            colour:
+            - 0.85
+            - 0.2
+            - 0.18
+            mass: 0.07
+        yellow_part:
+          say: the yellow relay module
+          object:
+            shape: box
+            size:
+            - 0.022
+            - 0.022
+            - 0.022
+            colour:
+            - 0.9
+            - 0.74
+            - 0.14
+            mass: 0.07
+    panda_mount: &id002
+      say: the Panda ESD workbench
+      robots:
+      - franka_panda
+      mount:
+      - 2.2
+      - 1.62
+      yaw: 90.0
+      surface: 0.85
+      places:
+        part_slot_a:
+        - 2.15
+        - 1.9
+        part_slot_b:
+        - 2.25
+        - 1.9
+        clutter_spot:
+        - 2.08
+        - 1.86
+      tray:
+      - 1.86
+      - 1.77
+      - 2.06
+      - 1.95
+      things: &id001
+        red_part:
+          say: the red sensor module
+          object:
+            shape: box
+            size:
+            - 0.022
+            - 0.022
+            - 0.022
+            colour:
+            - 0.85
+            - 0.2
+            - 0.18
+            mass: 0.07
+        yellow_part:
+          say: the yellow relay module
+          object:
+            shape: box
+            size:
+            - 0.022
+            - 0.022
+            - 0.022
+            colour:
+            - 0.9
+            - 0.74
+            - 0.14
+            mass: 0.07
+  lighting_preset: workshop_industrial
+stations:
+  bench_arm:
+    say: the ESD workbench
+    robots:
+    - b601
+    - so101
+    - franka_panda
+    - aloha
+    mount:
+    - 2.2
+    - 1.72
+    yaw: 90.0
+    surface: 0.85
+    places:
+      part_slot_a:
+      - 2.15
+      - 1.9
+      part_slot_b:
+      - 2.25
+      - 1.9
+      clutter_spot:
+      - 2.08
+      - 1.86
+    tray:
+    - 1.86
+    - 1.77
+    - 2.06
+    - 1.95
+    things: *id001
+  panda_mount: *id002

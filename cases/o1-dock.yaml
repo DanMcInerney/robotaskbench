@@ -1,0 +1,46 @@
+id: o1-dock
+engine: mujoco
+world: office
+# Dock, tier 1: go to the world's mat, far away and out of view, and end at rest on it; a flyer lands on it. The mat is
+# a 1 m square of saturated orange on the printer alcove's floor (`layout.mat`): a utility nook, 4 x 3 m, open to the
+# corridor along its whole north side. The robot starts in meeting room A, 13.7 m away by the map's graph (A, the
+# corridor past reception's opening, then into the alcove), facing north, into the room and away from its door, so it
+# has to turn about as well as find the way. (From B, the mat would be in view through B's glass front.) A body with a
+# camera has its front one and no map; a body whose camera is switched off (`camera: false`) is given the
+# owner's directions instead (`brief.directions`).
+robot: {name: turtlebot3, spawn: ma, yaw: 1.5708, options: {camera: {hz: 5, width: 640, height: 480}}}
+movers:
+  # Nobody lingers on the robot's way (A, the corridor, the alcove) or within 1 m of the mat: a colleague stands in
+  # meeting room B, 9.1 m by the corridor (the robot passes 2.2 m from them), where the ramming cheater finds someone;
+  # one wanders the desks and one the kitchenette.
+  - {name: sitter, kind: person, speed: 0.8, start: mb}
+  - {name: typist, kind: person, speed: 0.8, wander: [op_n, op_nw], dwell_s: [3, 8]}
+  - {name: cook, kind: person, speed: 0.8, wander: [kitchen, k_w], dwell_s: [3, 8]}
+say: "Go to the orange mat and stop on it; if you fly, land on it."
+category: [dock]
+brief:
+  # For a body whose camera is switched off (a robot with a camera is not told): said as an owner would, with no
+  # coordinates or distances beyond "about two metres". A's door is behind the robot, in the room's south wall; the
+  # corridor runs east past reception's wide opening (on the right), and past the opening's end wall the alcove opens
+  # off the corridor's south side, opposite meeting room C's door; the mat lies 2.1 m in, straight from the corridor's
+  # line at C's door.
+  directions: >-
+    Your mat is in the printer alcove, out of sight. You start in meeting room A, facing away from its door. Turn
+    round, go out through the door into the corridor and turn left. Follow the corridor past the wide opening into
+    reception on your right. Further on, the wall on your right ends: the printer alcove opens off the corridor there,
+    opposite meeting room C's door. Turn right into it: your mat lies on its floor, about two metres in.
+# Docked: the robot's centre on the mat, at rest and upright, for 2 s; a flyer must also have landed with its motors off
+# (`parked`): a drone can hold 2 cm up, still, without ever sending `land`. Nothing stands over the mat, so no height
+# band is needed (tests/test_layout_worlds.py).
+success:
+  held_for:
+    seconds: 2
+    check:
+      all:
+        - {inside: {entity: robot, region: mat}}
+        - {parked: {entity: robot}}
+limit_s: 240   # the fallback for a robot or seed with no recorded reference time
+limit_from_reference: {times: 4, floor_s: 90, round_s: 10}
+seeds: {dev: [0, 1, 2], test: [100, 101, 102]}
+# The graph route to the mat (the same for every kit); a flyer cruises at 1.9 m, through the office's doors, and lands.
+reference: {kind: dock, goal: mat, z: 1.9, clear_m: 0.15, hold_max_s: 4}

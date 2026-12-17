@@ -1,0 +1,9 @@
+{
+  "id": "covered_car",
+  "source": "polyhaven",
+  "license": "CC0",
+  "res": "1k",
+  "bbox": [1.789, 4.38, 1.411],
+  "triangles": 12592,
+  "collision": {"mode": "box"}
+}

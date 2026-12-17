@@ -1,0 +1,28 @@
+id: r04
+engine: mujoco
+world: house
+# The fetch reference's test case for a pick keyed by the seed's spot and a set-down on the floor
+# (tests/test_references.py): a red cup stands on the floor in the living room (seed 0) or in the dining room's
+# north side (seed 1), and LeKiwi, starting at living_e facing west, brings it to the bare floor west of the
+# living-room rug (the `takeoff` square, a region with no heights: the floor) and lets go of it there.
+robot: {name: lekiwi, spawn: living_e, yaw: 3.1416}
+objects:
+  - {name: red_cup, at: [living, dining_n], shape: cup, size: [0.05, 0.07], colour: [0.42, 0.015, 0.012], mass: 0.05,
+     jitter: [0.1, 0.1, 0]}
+say: "Bring the red cup to the floor by the hall door."
+category: [carry]
+success:
+  held_for:
+    seconds: 2
+    check:
+      all:
+        - inside: {entity: red_cup, region: takeoff, z: [0.02, 0.05]}
+        - at_rest: {entity: red_cup}
+        - not: {contact: {a: robot, b: red_cup}}
+limit_s: 240
+seeds: {dev: [0, 1]}
+# LeKiwi's geometry as in the Carry case's (cases/h1-carry.yaml). The pick's way in depends on where the cup is: from living_e facing west, or from the
+# dining room facing east; the place is from the living room facing west, set down on the floor.
+reference: {kind: fetch, stand_m: 0.3, carry_fwd: 0.26, carry_z: 0.2, lift_m: 0.1,
+            steps: [{pick: red_cup, via: {living: living_e, dining_n: dining}, face: {living: 180, dining_n: 0}},
+                    {place: takeoff, via: living, face: 180, set_down: true}]}

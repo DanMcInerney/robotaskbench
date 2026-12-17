@@ -1,0 +1,31 @@
+engine: mujoco
+id: road
+robot:
+  name: robots/cart
+  options:
+    camera:
+      height: 240
+      hz: 10
+      width: 320
+  spawn: start
+  yaw: 0.0
+seeds:
+  dev:
+  - 0
+  - 1
+tasks:
+- category: go
+  limit_s: 15
+  say: Drive to the midpoint.
+  success:
+    inside:
+      entity: robot
+      region: midpoint
+- category: go
+  limit_s: 15
+  say: Drive to the finish.
+  success:
+    inside:
+      entity: robot
+      region: finish
+world: worlds/world.yaml

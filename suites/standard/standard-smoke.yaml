@@ -1,0 +1,20 @@
+name: standard-smoke
+trials:
+- case: ./cases/task-01-desk-thin-knife-align.yaml
+  seeds:
+  - 0
+- case: ./cases/task-07-home-cup-delivery.yaml
+  seeds:
+  - 0
+- case: ./cases/task-14-lot-ackermann-parking.yaml
+  seeds:
+  - 0
+- case: ./cases/task-19-yard-fisheye-ramp.yaml
+  seeds:
+  - 0
+- case: ./cases/task-28-city-evasive-pursuit.yaml
+  seeds:
+  - 0
+- case: ./cases/task-31-house-inspect-qa.yaml
+  seeds:
+  - 0

@@ -1,0 +1,18 @@
+id: cy01
+engine: mujoco
+world: city
+# A lone Crazyflie in the city (tests/test_city.py), before any versus case: from the drone race's first start at
+# Vine's south end, 10 m north over Vine's west lane at 0.6 m to `air_vine`, the race's first leg and as short as shows
+# the flight and its sensors. Outdoors its down-ranger sees no farther than about 0.75 m, so the flyers cruise at 0.6 m,
+# as on the street (cases/s1-go.yaml). A person waits on the sidewalk beside the course. No camera, no map; no shipped
+# pair, so no baseline, and its limit is the fixed one.
+robot: {name: crazyflie, spawn: air_a, yaw: 1.5708}
+movers:
+  - {name: clerk, kind: person, speed: 0.8, start: vine_w_5th}
+say: "Fly up Vine Street over the road and stop a little way along it."
+category: [go]
+success:
+  held_for: {seconds: 2, check: {inside: {entity: robot, region: air_vine}}}
+limit_s: 60
+seeds: {dev: [0]}
+reference: {kind: route, goal: air_vine, z: 0.6, clear_m: 0.15, hold_max_s: 4}

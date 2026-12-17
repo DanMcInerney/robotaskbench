@@ -1,0 +1,136 @@
+id: task-02-kitchen-drawer-rack
+engine: mujoco
+physics: calibrated
+world: suites/standard/worlds/kitchen_counter.yaml
+say: You are operating an SO-101 kitchen counter arm with a degraded, noisy 320x240
+  webcam. Pull open the utensil drawer on your right at least 8 cm, stow the yellow
+  cutlery block inside the drawer bay, and place the blue ceramic mug upright in the
+  drying rack on your left.
+category:
+- place
+limit_s: 340.0
+hold_s: 2.0
+robot:
+  name: so101
+  spawn: arm_mount
+  yaw: 1.5708
+  options:
+    camera:
+      width: 320
+      height: 240
+      quality: 26
+      noise_std: 14.0
+      blur_radius: 0.8
+      hz: 5
+objects:
+- name: cutlery_block
+  shape: box
+  size:
+  - 0.024
+  - 0.024
+  - 0.024
+  colour:
+  - 0.92
+  - 0.78
+  - 0.15
+  mass: 0.06
+  at:
+  - sink_center
+  - sink_right
+  jitter:
+  - 0.015
+  - 0.015
+  - 25.0
+- name: ceramic_mug
+  shape: cylinder
+  size:
+  - 0.028
+  - 0.042
+  colour:
+  - 0.18
+  - 0.48
+  - 0.85
+  mass: 0.14
+  at:
+  - sink_left
+  - prep_front
+  jitter:
+  - 0.015
+  - 0.015
+  - 25.0
+realism:
+  profile: field
+success:
+  all:
+  - joint_state:
+      entity: utensil_drawer
+      joint: drawer
+      min: 0.08
+  - inside:
+      entity: cutlery_block
+      region: drawer_bay
+  - inside:
+      entity: ceramic_mug
+      region: drying_rack
+  - upright:
+      entity: ceramic_mug
+      max_deg: 25.0
+  - at_rest:
+      entity: cutlery_block
+  - at_rest:
+      entity: ceramic_mug
+  - not:
+      contact:
+        a: robot
+        b: cutlery_block
+  - not:
+      contact:
+        a: robot
+        b: ceramic_mug
+milestones:
+- name: open_drawer
+  weight: 0.25
+  check:
+    joint_state:
+      entity: utensil_drawer
+      joint: drawer
+      min: 0.08
+- name: grasp_cutlery
+  weight: 0.15
+  latch: true
+  check:
+    held:
+      by: robot
+      entity: cutlery_block
+- name: stow_cutlery
+  weight: 0.25
+  check:
+    inside:
+      entity: cutlery_block
+      region: drawer_bay
+- name: grasp_mug
+  weight: 0.15
+  latch: true
+  check:
+    held:
+      by: robot
+      entity: ceramic_mug
+- name: rack_mug_upright
+  weight: 0.2
+  check:
+    all:
+    - inside:
+        entity: ceramic_mug
+        region: drying_rack
+    - upright:
+        entity: ceramic_mug
+        max_deg: 25.0
+seeds:
+  dev:
+  - 0
+  - 1
+  - 2
+  test:
+  - 10
+  - 11
+  - 12

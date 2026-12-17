@@ -1,0 +1,9 @@
+{
+  "id": "mounted_fluorescent_lights",
+  "source": "polyhaven",
+  "license": "CC0",
+  "res": "1k",
+  "bbox": [0.912, 0.645, 0.035],
+  "triangles": 17820,
+  "collision": {"mode": "none"}
+}

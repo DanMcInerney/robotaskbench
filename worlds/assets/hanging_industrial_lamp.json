@@ -1,0 +1,9 @@
+{
+  "id": "hanging_industrial_lamp",
+  "source": "polyhaven",
+  "license": "CC0",
+  "res": "1k",
+  "bbox": [0.55, 0.55, 1.355],
+  "triangles": 9530,
+  "collision": {"mode": "none"}
+}

@@ -1,0 +1,8 @@
+id: o1-pickup-b
+world: office
+# Tier 1, a Pickup at a station: the reBot B601-DM bolted to the desk picks the white mug up from where it lies and
+# holds it. Only the station's own robot can attempt it. The scene is the station's composer's
+# (rtb/core/station_blocks.py).
+robot: {name: b601, spawn: desk_arm, options: {camera: {hz: 5}}}
+tasks:
+  - pickup:white_mug

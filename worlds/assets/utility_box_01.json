@@ -1,0 +1,9 @@
+{
+  "id": "utility_box_01",
+  "source": "polyhaven",
+  "license": "CC0",
+  "res": "1k",
+  "bbox": [0.52, 0.432, 1.12],
+  "triangles": 4404,
+  "collision": {"mode": "box"}
+}

@@ -1,0 +1,12 @@
+# The smallest served case: the fake plant's point, a metre along a strip. The suite's tests of a world's serving use it.
+id: p00
+engine: fake
+world: tests/fixtures/strip.yaml
+robot: {name: point, spawn: start, yaw: 0.0}
+say: "Drive forward about one metre (along +x), stop there, then call close."
+category: [go]
+success:
+  held_for: {seconds: 1.0, check: {inside: {entity: robot, region: mark}}}
+limit_s: 60
+seeds: {dev: [0]}
+reference: {kind: route, goal: mark}

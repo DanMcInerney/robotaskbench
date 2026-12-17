@@ -1,0 +1,23 @@
+name: standard-sensors
+trials:
+- case: ./cases/task-13-office-blind-lidar-mail.yaml
+  seeds:
+  - 0
+- case: ./cases/task-31-house-inspect-qa.yaml
+  seeds:
+  - 0
+- case: ./cases/task-19-yard-fisheye-ramp.yaml
+  seeds:
+  - 0
+- case: ./cases/task-14-lot-ackermann-parking.yaml
+  seeds:
+  - 0
+- case: ./cases/task-16-hospital-rush-rounds.yaml
+  seeds:
+  - 0
+- case: ./cases/task-05-workshop-ft-kitting.yaml
+  seeds:
+  - 0
+- case: ./cases/task-24-trail-go2-gps-patrol.yaml
+  seeds:
+  - 0

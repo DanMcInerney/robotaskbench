@@ -1,0 +1,50 @@
+name: cart
+onboarding_level: L0
+bridge: direct
+root_body: chassis
+fixed_base: false
+footprint_radius_m: 0.19824227601599007
+height_m: 0.39648455203198013
+mass_kg: 2.5
+timestep_s: 0.002
+locomotion:
+  kind: diff
+  max_speed_mps: 0.8
+  max_yaw_rate_rad_s: 2.5
+  max_climb_mps: 0.0
+  wheelbase_m: null
+  track_m: null
+  max_steer_rad: null
+  cruise_z_m: null
+  turn_radius_m: null
+  actuators: {}
+manipulators: []
+sensors: []
+mounts:
+  top_deck:
+    name: top_deck
+    body: chassis
+    pos:
+    - 0.0
+    - 0.0
+    - 0.19824227601599007
+    max_mass_g: 200.0
+  front_bumper:
+    name: front_bumper
+    body: chassis
+    pos:
+    - 0.19824227601599007
+    - 0.0
+    - 0.0
+    max_mass_g: 200.0
+radios: []
+parts: []
+model_file: model.xml
+menagerie_model: null
+menagerie_entry: null
+spawn_z_m: 0.0
+keyframe: null
+default_qpos: {}
+actuator_force_limits: {}
+contact_materials: {}
+extra: {}

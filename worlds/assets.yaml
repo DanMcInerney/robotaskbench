@@ -1,0 +1,100 @@
+# Prebuilt assets the worlds use. All come from Poly Haven (CC0: polyhaven.com/license) through api.polyhaven.com.
+# `rtb assets` downloads them into the cache (rtb/blender: cache_dir) and writes worlds/assets/<id>.json: the
+# normalised bounding box and the collision shapes MuJoCo uses (rtb/blender/assets.py).
+#
+# models: id -> {res, collision}
+#   res: the texture resolution to download (1k or 2k)
+#   collision: box   - one box, the model's bounding box (cabinets, shelves, appliances)
+#              hulls - convex parts from CoACD, so a low robot can pass under a table or a sofa, and a person's
+#                      capsule can stand between chair legs (tables, chairs, beds, sofas, desks)
+#              none  - visual only: things on walls or on top of furniture, which the furniture's own shape covers
+# textures: id -> res. hdris: id -> res.
+
+models:
+  # living room
+  Sofa_01: {res: 2k, collision: hulls}
+  ArmChair_01: {res: 2k, collision: hulls}
+  modern_coffee_table_01: {res: 2k, collision: hulls}
+  side_table_01: {res: 1k, collision: hulls}
+  Television_01: {res: 1k, collision: box}
+  wooden_bookshelf_worn: {res: 2k, collision: box}
+  throw_pillows_01: {res: 1k, collision: none}
+  modern_ceiling_lamp_01: {res: 1k, collision: box}
+  # dining room
+  dining_table: {res: 2k, collision: hulls}
+  dining_chair_02: {res: 2k, collision: hulls}
+  painted_wooden_cabinet_02: {res: 2k, collision: box}
+  Chandelier_03: {res: 1k, collision: box}
+  # kitchen
+  modern_wooden_cabinet: {res: 2k, collision: box}
+  electric_stove: {res: 1k, collision: box}
+  bar_chair_round_01: {res: 1k, collision: hulls}
+  # bedroom
+  GothicBed_01: {res: 2k, collision: hulls}
+  ClassicNightstand_01: {res: 1k, collision: box}
+  drawer_cabinet: {res: 2k, collision: box}
+  # study
+  metal_office_desk: {res: 2k, collision: hulls}
+  SchoolChair_01: {res: 1k, collision: hulls}
+  painted_wooden_shelves: {res: 2k, collision: box}
+  desk_lamp_arm_01: {res: 1k, collision: none}
+  # hall
+  painted_wooden_bench: {res: 1k, collision: hulls}
+  painted_wooden_cabinet: {res: 2k, collision: box}
+  ClassicConsole_01: {res: 1k, collision: hulls}
+  # plants and floor-standing things
+  potted_plant_01: {res: 1k, collision: box}
+  potted_plant_02: {res: 1k, collision: box}
+  potted_plant_04: {res: 1k, collision: box}
+  wicker_basket_01: {res: 1k, collision: box}
+  wicker_basket_02: {res: 1k, collision: box}
+  # loose objects for later tasks (not placed yet)
+  cardboard_box_01: {res: 1k, collision: box}
+  painted_wooden_stool: {res: 1k, collision: hulls}
+  # on walls
+  ornate_mirror_01: {res: 1k, collision: none}
+  hanging_picture_frame_01: {res: 1k, collision: none}
+  hanging_picture_frame_02: {res: 1k, collision: none}
+  hanging_picture_frame_03: {res: 1k, collision: none}
+  fancy_picture_frame_01: {res: 1k, collision: none}
+  wall_clock: {res: 1k, collision: none}
+  # on furniture
+  vintage_oil_lamp: {res: 1k, collision: none}
+  alarm_clock_01: {res: 1k, collision: none}
+  standing_picture_frame_01: {res: 1k, collision: none}
+  ceramic_vase_01: {res: 1k, collision: none}
+  ceramic_vase_04: {res: 1k, collision: none}
+  brass_vase_02: {res: 1k, collision: none}
+  book_encyclopedia_set_01: {res: 1k, collision: none}
+  mantel_clock_01: {res: 1k, collision: none}
+  carved_wooden_plate: {res: 1k, collision: none}
+  wine_bottles_01: {res: 1k, collision: none}
+  vintage_electric_kettle: {res: 1k, collision: none}
+  wooden_bowl_01: {res: 1k, collision: none}
+  food_apple_01: {res: 1k, collision: none}
+  brass_pan_01: {res: 1k, collision: none}
+  wooden_cutting_board: {res: 1k, collision: none}
+  tea_set_01: {res: 1k, collision: none}
+  jug_01: {res: 1k, collision: none}
+  classic_laptop: {res: 1k, collision: none}
+  binder_notebook: {res: 1k, collision: none}
+  multi_cleaner_bottle: {res: 1k, collision: none}
+  bleach_bottle: {res: 1k, collision: none}
+  rubber_duck_toy: {res: 1k, collision: none}
+
+textures:
+  laminate_floor_02: 2k
+  herringbone_parquet: 2k
+  plank_flooring_02: 2k
+  interior_tiles: 1k
+  floor_tiles_06: 1k
+  white_plaster_02: 2k
+  marble_01: 1k
+  fabric_pattern_05: 1k
+  fabric_pattern_07: 1k
+  floral_jacquard: 1k
+  oak_veneer_01: 1k
+  kitchen_wood: 1k
+
+hdris:
+  kloofendal_48d_partly_cloudy_puresky: 2k

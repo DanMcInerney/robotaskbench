@@ -1,0 +1,8 @@
+id: d1-find-b
+world: depot
+# Tier 1, a Find at a station: the reBot B601-DM bolted to the work shelf (depot's `stations:`, worlds/depot.yaml) finds
+# the orange block, which lies where its wrist camera does not see it from the arm's rest pose, and keeps it in view.
+# Only the station's own robot can attempt it. The scene is the station's composer's (rtb/core/station_blocks.py).
+robot: {name: b601, spawn: shelf_arm, options: {camera: {hz: 5}}}
+tasks:
+  - find:orange_block

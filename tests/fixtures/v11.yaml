@@ -1,0 +1,31 @@
+id: v11
+engine: fake
+world: tests/fixtures/lanes.yaml
+# v01's race, graded by stages (tests/test_versus_stages.py): each side's score is the stage it reached, a quarter of
+# the way down the lanes (`quarter`, 2.5 to 3.5 m on), half of it (`half`, 5.5 to 6.5 m on) and the finish, its
+# success. The stage regions are each a metre deep and apart, so a robot is in one at a time.
+robots:
+  - {name: point, entity: a, spawn: start_a, role: solver}
+  - {name: point, entity: b, spawn: start_b, role: solver}
+match:
+  kind: race
+  decides: first_success
+  sides:
+    a:
+      success: {held_for: {seconds: 1.0, check: {inside: {entity: a, region: finish}}}}
+      stages:
+        - {name: quarter, check: {inside: {entity: a, region: quarter}}}
+        - {name: half, check: {inside: {entity: a, region: half}}}
+        - {name: finish}
+      reference: {kind: route, goal: goal_a}
+    b:
+      success: {held_for: {seconds: 1.0, check: {inside: {entity: b, region: finish}}}}
+      stages:
+        - {name: quarter, check: {inside: {entity: b, region: quarter}}}
+        - {name: half, check: {inside: {entity: b, region: half}}}
+        - {name: finish}
+      reference: {kind: route, goal: goal_b}
+say: "Race the other robot to the finish line."
+category: [go]
+limit_s: 40
+seeds: {dev: [0, 1, 2]}

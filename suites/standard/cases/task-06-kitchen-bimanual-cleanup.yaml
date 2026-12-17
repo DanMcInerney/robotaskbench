@@ -1,0 +1,173 @@
+id: task-06-kitchen-bimanual-cleanup
+engine: mujoco
+physics: calibrated
+world: suites/standard/worlds/kitchen_counter.yaml
+say: You are operating a dual-arm bimanual ALOHA station with overhead RGB-D, left/right
+  wrist cameras, and wrist force/torque sensing under field noise and a mid-task counter
+  bump. Coordinate both arms to open the green compost bin lid and bin the red scrap
+  block, pull open the utensil drawer and stow the yellow cutlery block, and set the
+  blue ceramic mug upright inside the drying rack.
+category:
+- place
+limit_s: 440.0
+hold_s: 2.0
+robot:
+  name: aloha
+  spawn: bimanual_mount
+  yaw: 0.0
+  options:
+    camera:
+      depth: true
+objects:
+- name: ceramic_mug
+  shape: cylinder
+  size:
+  - 0.028
+  - 0.042
+  colour:
+  - 0.18
+  - 0.48
+  - 0.85
+  mass: 0.14
+  at: sink_left
+  jitter:
+  - 0.015
+  - 0.015
+  - 25.0
+- name: cutlery_block
+  shape: box
+  size:
+  - 0.024
+  - 0.024
+  - 0.024
+  colour:
+  - 0.92
+  - 0.78
+  - 0.15
+  mass: 0.06
+  at: sink_center
+  jitter:
+  - 0.015
+  - 0.015
+  - 25.0
+- name: scrap_block
+  shape: box
+  size:
+  - 0.024
+  - 0.024
+  - 0.024
+  colour:
+  - 0.85
+  - 0.22
+  - 0.18
+  mass: 0.06
+  at: sink_right
+  jitter:
+  - 0.015
+  - 0.015
+  - 25.0
+realism:
+  profile: field
+  shocks:
+  - t_s: 14.0
+    entity: ceramic_mug
+    accel_g:
+    - 0.45
+    - 0.0
+    - 0.0
+    duration_s: 0.2
+    label: counter_bump
+success:
+  all:
+  - ever:
+      joint_state:
+        entity: compost_bin
+        joint: lid
+        min: 0.65
+  - inside:
+      entity: scrap_block
+      region: compost_zone
+  - at_rest:
+      entity: scrap_block
+  - not:
+      contact:
+        a: robot
+        b: scrap_block
+  - joint_state:
+      entity: utensil_drawer
+      joint: drawer
+      min: 0.08
+  - inside:
+      entity: cutlery_block
+      region: drawer_bay
+  - at_rest:
+      entity: cutlery_block
+  - not:
+      contact:
+        a: robot
+        b: cutlery_block
+  - inside:
+      entity: ceramic_mug
+      region: drying_rack
+  - upright:
+      entity: ceramic_mug
+      max_deg: 25.0
+  - at_rest:
+      entity: ceramic_mug
+  - not:
+      contact:
+        a: robot
+        b: ceramic_mug
+milestones:
+- name: open_compost_lid
+  weight: 0.15
+  check:
+    joint_state:
+      entity: compost_bin
+      joint: lid
+      min: 0.65
+- name: dispose_scrap
+  weight: 0.18
+  check:
+    inside:
+      entity: scrap_block
+      region: compost_zone
+- name: open_utensil_drawer
+  weight: 0.15
+  check:
+    joint_state:
+      entity: utensil_drawer
+      joint: drawer
+      min: 0.08
+- name: stow_cutlery
+  weight: 0.2
+  check:
+    inside:
+      entity: cutlery_block
+      region: drawer_bay
+- name: grasp_mug
+  weight: 0.12
+  latch: true
+  check:
+    held:
+      by: robot
+      entity: ceramic_mug
+- name: rack_mug_upright
+  weight: 0.2
+  check:
+    all:
+    - inside:
+        entity: ceramic_mug
+        region: drying_rack
+    - upright:
+        entity: ceramic_mug
+        max_deg: 25.0
+seeds:
+  dev:
+  - 0
+  - 1
+  - 2
+  test:
+  - 10
+  - 11
+  - 12

@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>RTB watch</title>
+<!-- RoboTaskBench's view of a finished trial from outside (rtb/record/watch.py writes the trial's data into it): no
+     library, no network. -->
+<style>
+  :root { --bg: #f4f2ec; --panel: #ffffff; --ink: #222; --mute: #777; --line: #ddd; --a: #e4572e; --b: #2e86de; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; font: 13px/1.35 system-ui, -apple-system, "Segoe UI", sans-serif;
+               color: var(--ink); background: var(--bg); }
+  #app { display: grid; grid-template-columns: 1fr 330px; grid-template-rows: 1fr auto; height: 100vh; }
+  #stage { position: relative; overflow: hidden; }
+  #view { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; display: block; }
+  #view.dragging { cursor: grabbing; }
+  #hud { position: absolute; left: 10px; top: 10px; display: flex; gap: 6px; flex-wrap: wrap; }
+  #hud button, #bar button, #bar select { font: inherit; border: 1px solid #bbb; background: #fff; border-radius: 4px;
+                                          padding: 3px 8px; cursor: pointer; }
+  #hud button.on { background: #333; color: #fff; border-color: #333; }
+  #scale { position: absolute; left: 10px; bottom: 10px; background: rgba(255,255,255,.85); padding: 2px 6px;
+           border-radius: 3px; font-size: 11px; }
+  #north { position: absolute; right: 10px; top: 10px; width: 36px; height: 36px; }
+  #side { grid-row: 1 / span 2; grid-column: 2; background: var(--panel); border-left: 1px solid var(--line);
+          overflow-y: auto; padding: 10px 12px; }
+  #side h1 { font-size: 15px; margin: 0 0 2px; }
+  #side h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--mute); margin: 14px 0 4px; }
+  .mute { color: var(--mute); }
+  .card { border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; margin: 6px 0; }
+  .sw { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+  #outcome { font-weight: 600; font-size: 14px; }
+  table.kv { border-collapse: collapse; width: 100%; }
+  table.kv td { padding: 1px 0; vertical-align: top; }
+  table.kv td:first-child { color: var(--mute); padding-right: 8px; white-space: nowrap; }
+  #events { max-height: 260px; overflow-y: auto; }
+  img.eye { display: block; width: 100%; margin-top: 6px; border-radius: 4px; background: #000; }
+  .ev { cursor: pointer; padding: 1px 3px; border-radius: 3px; display: flex; gap: 6px; }
+  .ev:hover { background: #eee; }
+  .ev.past { color: #999; }
+  .ev .t { width: 52px; text-align: right; font-variant-numeric: tabular-nums; color: var(--mute); }
+  #toggles label { display: inline-block; margin-right: 10px; white-space: nowrap; }
+  #bar { grid-column: 1; display: flex; align-items: center; gap: 6px; padding: 6px 10px; background: var(--panel);
+         border-top: 1px solid var(--line); }
+  #clock { font-variant-numeric: tabular-nums; width: 128px; text-align: right; }
+  #timeline { flex: 1; height: 34px; cursor: pointer; }
+  #tip { position: absolute; pointer-events: none; background: rgba(30,30,30,.9); color: #fff; padding: 3px 6px;
+         border-radius: 3px; font-size: 11px; display: none; white-space: nowrap; z-index: 5; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage">
+    <canvas id="view"></canvas>
+    <div id="hud">
+      <button id="top" class="on" title="the view from above, north up (T)">Above</button>
+      <button id="orbit" title="a free view round the world: drag to turn, shift-drag or right-drag to pan (O)">Orbit</button>
+      <button id="fit" title="the whole world (Home)">Fit</button>
+      <span id="follows"></span>
+    </div>
+    <svg id="north" viewBox="-18 -18 36 36"><circle r="16" fill="rgba(255,255,255,.85)" stroke="#999"/>
+      <g id="needle"><path d="M0,-13 L5,3 L0,0 L-5,3 Z" fill="#c33"/><text y="12" text-anchor="middle" font-size="9">N</text></g></svg>
+    <div id="scale"></div>
+    <div id="tip"></div>
+  </div>
+  <div id="side">
+    <h1 id="title"></h1>
+    <div id="say" class="mute"></div>
+    <div class="card"><div id="outcome"></div><div id="decided" class="mute"></div></div>
+    <div id="sides"></div>
+    <h2>Selected</h2>
+    <div id="inspect" class="card mute">Click anything: a robot, a pellet, an object, a person, a goal, the world.</div>
+    <h2>Show</h2>
+    <div id="toggles"></div>
+    <h2>Events</h2>
+    <div id="events"></div>
+    <h2>Keys</h2>
+    <div class="mute">Space play or pause · ← → a tick · [ ] speed · T above · O orbit · F follow · Home fit</div>
+  </div>
+  <div id="bar">
+    <button id="back" title="a tick back (←)">&#9664;&#9646;</button>
+    <button id="play" title="play or pause (space)">&#9654;</button>
+    <button id="fwd" title="a tick on (→)">&#9646;&#9654;</button>
+    <select id="speed" title="speed ([ and ])"></select>
+    <span id="clock"></span>
+    <canvas id="timeline"></canvas>
+  </div>
+</div>
+<script>
+"use strict";
+const D = /*WATCH_DATA*/null;
+const F = D.frames, N = F.t.length, W = D.world_map;
+const SPEEDS = [0.25, 0.5, 1, 2, 4, 8];
+const FLOOR_TOP = 0.15;  // m: a static box whose top is under this is floor (paving, a road, a mat), drawn flat
+const KIND_COLOURS = { start: "#555", shot: "#f39c12", hit: "#c0392b", pellet: "#b9770e", contact: "#8e44ad",
+  pop: "#c0392b", pick: "#16a085", drop: "#16a085", near_misses: "#d68910", static_bumps: "#7f8c8d", falls: "#2c3e50",
+  falls_on: "#2c3e50", disqualified: "#000", stage: "#27ae60", success: "#27ae60", decision: "#111", end: "#111",
+  task: "#2980b9", settling: "#7f8c8d" };
+const S = { i: 0, playing: false, speed: 1, mode: "top", follow: null, sel: null,
+  show: { trails: true, regions: false, goals: true, labels: true, contacts: true, map: false, world: true },
+  top: { cx: 0, cy: 0, s: 10 }, orb: { tx: 0, ty: 0, tz: 0, yaw: -Math.PI / 2, pitch: 0.75, dist: 60 } };
+const sideOf = {}; D.sides.forEach(s => { sideOf[s.entity] = s; });
+const $ = id => document.getElementById(id);
+const cv = $("view"), ctx = cv.getContext("2d");
+const tl = $("timeline"), tctx = tl.getContext("2d");
+let Wpx = 0, Hpx = 0, dpr = 1;
+
+// ---------------------------------------------------------------------------------------------- helpers
+const fmt = (v, d = 2) => (v === null || v === undefined) ? "–" : Number(v).toFixed(d);
+const hyp = (x, y) => Math.sqrt(x * x + y * y);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+function rgbCss(c, a = 1) {
+  if (!c) return `rgba(120,120,120,${a})`;
+  const lin = v => Math.round(255 * Math.pow(Math.max(0, Math.min(1, v)), 1 / 2.2));
+  return `rgba(${lin(c[0])},${lin(c[1])},${lin(c[2])},${c.length > 3 ? c[3] * a : a})`;
+}
+function shade(hex, f) {  // a colour lighter (f > 0) or darker (f < 0)
+  const n = parseInt(hex.slice(1, 7), 16), a = hex.length > 7 ? parseInt(hex.slice(7, 9), 16) / 255 : 1;
+  let r = n >> 16, g = (n >> 8) & 255, b = n & 255;
+  const m = v => Math.round(f >= 0 ? v + (255 - v) * f : v * (1 + f));
+  return `rgba(${m(r)},${m(g)},${m(b)},${a})`;
+}
+function hull(pts) {  // the convex hull of 2-D points, Andrew's monotone chain
+  const p = pts.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  if (p.length < 3) return p;
+  const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lo = [], up = [];
+  for (const q of p) { while (lo.length >= 2 && cross(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }
+  for (let k = p.length - 1; k >= 0; k--) { const q = p[k];
+    while (up.length >= 2 && cross(up[up.length - 2], up[up.length - 1], q) <= 0) up.pop(); up.push(q); }
+  return lo.slice(0, -1).concat(up.slice(0, -1));
+}
+function quatRot(q, v) {  // MuJoCo's [w, x, y, z] applied to v
+  const [w, x, y, z] = q, [a, b, c] = v;
+  const ix = w * a + y * c - z * b, iy = w * b + z * a - x * c, iz = w * c + x * b - y * a, iw = -x * a - y * b - z * c;
+  return [ix * w + iw * -x + iy * -z - iz * -y, iy * w + iw * -y + iz * -x - ix * -z, iz * w + iw * -z + ix * -y - iy * -x];
+}
+function frameAt(t) {  // the last frame at or before t
+  let lo = 0, hi = N - 1;
+  if (t <= F.t[0]) return 0;
+  while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (F.t[mid] <= t + 1e-9) lo = mid; else hi = mid - 1; }
+  return lo;
+}
+const tNow = () => F.t[S.i];
+const tEnd = () => F.t[N - 1];
+
+// ---------------------------------------------------------------------------------------------- the cameras
+let cam = null;  // this frame's projection
+function makeCam() {
+  if (S.mode === "top") {
+    const { cx, cy, s } = S.top;
+    return { top: true, s, p: (x, y, z) => [Wpx / 2 + (x - cx) * s, Hpx / 2 - (y - cy) * s, -(z || 0)],
+             unp: (sx, sy) => [cx + (sx - Wpx / 2) / s, cy - (sy - Hpx / 2) / s] };
+  }
+  const o = S.orb, cp = Math.cos(o.pitch);
+  const eye = [o.tx + o.dist * cp * Math.cos(o.yaw), o.ty + o.dist * cp * Math.sin(o.yaw), o.tz + o.dist * Math.sin(o.pitch)];
+  let f = [o.tx - eye[0], o.ty - eye[1], o.tz - eye[2]]; const fl = hyp(hyp(f[0], f[1]), f[2]); f = f.map(v => v / fl);
+  let r = [f[1], -f[0], 0]; const rl = hyp(r[0], r[1]) || 1; r = r.map(v => v / rl);
+  const u = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]];
+  const focal = Math.min(Wpx, Hpx) / (2 * Math.tan(0.45));
+  return { top: false, eye, f, r, u, focal, s: focal / o.dist,
+    p: (x, y, z) => { const v = [x - eye[0], y - eye[1], (z || 0) - eye[2]];
+      const zc = v[0] * f[0] + v[1] * f[1] + v[2] * f[2];
+      if (zc < 0.05) return null;
+      return [Wpx / 2 + focal * (v[0] * r[0] + v[1] * r[1] + v[2] * r[2]) / zc,
+              Hpx / 2 - focal * (v[0] * u[0] + v[1] * u[1] + v[2] * u[2]) / zc, zc]; },
+    unp: (sx, sy) => {  // the ground point under the pixel
+      const dx = (sx - Wpx / 2) / focal, dy = -(sy - Hpx / 2) / focal;
+      const d = [f[0] + dx * r[0] + dy * u[0], f[1] + dx * r[1] + dy * u[1], f[2] + dx * r[2] + dy * u[2]];
+      if (d[2] >= -1e-6) return null;
+      const k = -eye[2] / d[2]; return [eye[0] + k * d[0], eye[1] + k * d[1]]; } };
+}
+function fit() {
+  const [x0, y0, x1, y1] = W.bounds;
+  S.top.cx = (x0 + x1) / 2; S.top.cy = (y0 + y1) / 2;
+  S.top.s = Math.min(Wpx / (x1 - x0), Hpx / (y1 - y0)) * 0.95;
+  S.orb.tx = S.top.cx; S.orb.ty = S.top.cy; S.orb.tz = 0; S.orb.dist = Math.max(x1 - x0, y1 - y0) * 1.1;
+  S.follow = null; drawFollows(); draw();
+}
+
+// ---------------------------------------------------------------------------------------------- the world
+const boxes = W.boxes.map(b => {
+  const [cx, cy, hx, hy, yaw, z0, z1, ci] = b, c = Math.cos(yaw), s = Math.sin(yaw);
+  const corners = [[-hx, -hy], [hx, -hy], [hx, hy], [-hx, hy]].map(([dx, dy]) => [cx + c * dx - s * dy, cy + s * dx + c * dy]);
+  return { cx, cy, z0, z1, corners, colour: W.colours[ci], floor: z1 < FLOOR_TOP };
+});
+const topOrder = boxes.slice().sort((a, b) => a.z1 - b.z1);
+function boxFill(b) {  // higher is lighter, so heights read from above
+  return b.floor ? b.colour : shade(b.colour, Math.min(0.55, 0.1 + b.z1 / 25));
+}
+function drawWorldTop() {
+  const [x0, y0, x1, y1] = W.bounds;
+  const a = cam.p(x0, y0), b = cam.p(x1, y1);
+  ctx.fillStyle = "#cfcabc"; ctx.fillRect(a[0], b[1], b[0] - a[0], a[1] - b[1]);
+  if (!S.show.world) return;
+  for (const bx of topOrder) {
+    ctx.beginPath();
+    bx.corners.forEach(([x, y], k) => { const q = cam.p(x, y, bx.z1); k ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]); });
+    ctx.closePath(); ctx.fillStyle = boxFill(bx); ctx.fill();
+    if (!bx.floor) { ctx.strokeStyle = "rgba(0,0,0,.25)"; ctx.lineWidth = 0.6; ctx.stroke(); }
+  }
+}
+function worldFaces() {  // the world's faces, each with its depth, for the orbit view's painter
+  const out = [];
+  const [x0, y0, x1, y1] = W.bounds;
+  const g = [cam.p(x0, y0, 0), cam.p(x1, y0, 0), cam.p(x1, y1, 0), cam.p(x0, y1, 0)];
+  if (g.every(q => q)) out.push({ d: 1e9, pts: g, fill: "#cfcabc" });
+  if (!S.show.world) return out;
+  const e = cam.eye;
+  for (const b of boxes) {
+    const top = b.corners.map(([x, y]) => cam.p(x, y, b.z1));
+    if (top.some(q => !q)) continue;
+    // the floors first, lowest first, under everything that stands on them
+    const dTop = b.floor ? 1e8 - b.z1 * 1e3 : hyp(hyp(b.cx - e[0], b.cy - e[1]), b.z1 - e[2]);
+    if (e[2] > b.z1) out.push({ d: dTop, pts: top, fill: boxFill(b), edge: !b.floor });
+    if (b.floor) continue;
+    const bot = b.corners.map(([x, y]) => cam.p(x, y, b.z0));
+    if (bot.some(q => !q)) continue;
+    for (let k = 0; k < 4; k++) {
+      const [ax, ay] = b.corners[k], [bx, by] = b.corners[(k + 1) % 4];
+      const nx = by - ay, ny = -(bx - ax);  // outward, the corners going anticlockwise
+      const mx = (ax + bx) / 2, my = (ay + by) / 2;
+      if (nx * (e[0] - mx) + ny * (e[1] - my) <= 0) continue;
+      out.push({ d: hyp(hyp(mx - e[0], my - e[1]), (b.z0 + b.z1) / 2 - e[2]), pts: [bot[k], bot[(k + 1) % 4], top[(k + 1) % 4], top[k]],
+                 fill: shade(b.colour, k % 2 ? -0.25 : -0.1), edge: true });
+    }
+  }
+  return out;
+}
+function poly(pts, fill, stroke, width) {
+  ctx.beginPath(); pts.forEach((q, k) => k ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.closePath();
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = width || 1; ctx.stroke(); }
+}
+function rectPts(mn, mx, z) { return [[mn[0], mn[1]], [mx[0], mn[1]], [mx[0], mx[1]], [mn[0], mx[1]]].map(([x, y]) => cam.p(x, y, z || 0.02)); }
+let placed = [];  // this frame's labels' boxes, so a label that would cover another moves off it
+function label(text, q, colour, dy = -10, bold = false) {
+  if (!q || !S.show.labels) return;
+  ctx.font = `${bold ? "600 " : ""}11px system-ui, sans-serif`; ctx.textAlign = "center";
+  const w = ctx.measureText(text).width + 4, h = 13;
+  let y = q[1] + dy;
+  const hits = yy => placed.some(b => Math.abs(b.x - q[0]) < (b.w + w) / 2 && Math.abs(b.y - yy) < h);
+  for (let k = 1; k <= 8 && hits(y); k++) y = q[1] + dy + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * h * (dy < 0 ? -1 : 1);
+  placed.push({ x: q[0], y, w });
+  ctx.lineWidth = 3; ctx.strokeStyle = "rgba(255,255,255,.85)"; ctx.strokeText(text, q[0], y);
+  ctx.fillStyle = colour || "#222"; ctx.fillText(text, q[0], y);
+}
+function drawMap() {
+  if (S.show.map) {
+    ctx.setLineDash([3, 3]); ctx.strokeStyle = "rgba(60,60,60,.45)"; ctx.lineWidth = 1;
+    for (const [a, b] of W.edges) {
+      const p = cam.p(...W.spots[a], 0.03), q = cam.p(...W.spots[b], 0.03);
+      if (p && q) { ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); ctx.stroke(); }
+    }
+    ctx.setLineDash([]);
+    for (const [n, xy] of Object.entries(W.spots)) {
+      const q = cam.p(xy[0], xy[1], 0.03); if (!q) continue;
+      ctx.fillStyle = "#555"; ctx.beginPath(); ctx.arc(q[0], q[1], 2, 0, 7); ctx.fill();
+      label(n, q, "#555", -5);
+    }
+  }
+  if (S.show.regions) {
+    for (const r of W.regions) {
+      const pts = rectPts(r.min, r.max); if (pts.some(q => !q)) continue;
+      poly(pts, null, "rgba(80,80,80,.55)", 0.8);
+      label(r.name, cam.p((r.min[0] + r.max[0]) / 2, r.max[1], 0.02), "#666", 11);
+    }
+  }
+  if (S.show.goals) {
+    for (const s of D.sides) for (const g of s.goals) {
+      const pts = rectPts(g.min, g.max); if (pts.some(q => !q)) continue;
+      ctx.setLineDash(g.kept_out ? [2, 3] : [6, 3]);
+      poly(pts, g.kept_out ? "rgba(200,0,0,.06)" : s.colour + "33", g.kept_out ? "#b00" : s.colour, 2);
+      ctx.setLineDash([]);
+      label(`${s.entity === "robot" ? "" : s.entity + "'s "}${g.kept_out ? "keep out: " : "goal: "}${g.region}`,
+            cam.p((g.min[0] + g.max[0]) / 2, g.min[1], 0.02), s.colour, 14, true);
+    }
+  }
+  for (const s of D.sides) {  // each side's start
+    if (!s.start) continue;
+    const [x, y, , yaw] = s.start, q = cam.p(x, y, 0.02); if (!q) continue;
+    const r = Math.max(7, s.radius * cam.s);
+    ctx.save(); ctx.translate(q[0], q[1]); ctx.rotate(cam.top ? -yaw : 0);
+    ctx.strokeStyle = s.colour; ctx.lineWidth = 1.5; ctx.setLineDash([2, 2]);
+    ctx.beginPath(); ctx.moveTo(r * 1.4, 0); ctx.lineTo(-r * 0.8, r * 0.8); ctx.lineTo(-r * 0.8, -r * 0.8); ctx.closePath(); ctx.stroke();
+    ctx.restore(); ctx.setLineDash([]);
+    label(`${s.entity === "robot" ? "" : s.entity + "'s "}start`, q, s.colour, r + 12);
+  }
+}
+
+// ---------------------------------------------------------------------------------------------- what moves
+function robotAt(e, i) { return F.robots[e][i]; }
+function speedOf(arr, i) {  // m/s, across the frames either side
+  const a = Math.max(0, i - 1), b = Math.min(N - 1, i + 1); if (b === a) return 0;
+  const p = arr[a], q = arr[b]; return hyp(hyp(q[0] - p[0], q[1] - p[1]), (q[2] || 0) - (p[2] || 0)) / (F.t[b] - F.t[a]);
+}
+function locate(name, i) {  // where a named thing is at frame i: [x, y, z]
+  if (F.robots[name]) return F.robots[name][i];
+  if (F.attachments[name]) return F.attachments[name][i];
+  if (F.objects[name]) return F.objects[name][i];
+  const m = D.movers.findIndex(mv => mv.name === name);
+  if (m >= 0) { const v = F.movers[i][m]; return [v[0], v[1], moverZ(D.movers[m])]; }
+  return null;
+}
+const moverZ = mv => mv.kind === "person" ? 0.9 : 0.25;
+const objShapes = {}; D.objects.forEach(o => { objShapes[o.name] = { ...o, reach: Math.max(0, ...o.points.map(v => hyp(v[0], v[1]))) }; });
+const POPS = {};  // each balloon's first pop: {t, by}, from the events
+D.events.forEach(ev => { if (ev.kind === "pop" && !POPS[ev.balloon]) POPS[ev.balloon] = { t: ev.t,
+  by: ev.by.includes("/") ? ev.by : `${ev.by} held by ${ev.side}` }; });  // a needle, or what a robot held (a knife)
+const popped = (name, i) => POPS[name] && F.t[i] >= POPS[name].t ? POPS[name] : null;
+const BIG_M = 0.25;  // an object reaching further from its centre than this is one a robot may stand on: picked last
+function objectOutline(o, i) {
+  const pose = F.objects[o.name][i]; if (!pose) return null;
+  const q = pose.slice(3, 7);
+  const pts = o.points.map(v => { const w = quatRot(q, v); return [pose[0] + w[0], pose[1] + w[1], pose[2] + w[2]]; });
+  const proj = pts.map(p => cam.p(p[0], p[1], p[2])); if (proj.some(x => !x)) return null;
+  return { pts: hull(proj.map(x => [x[0], x[1]])), z: Math.max(...pts.map(p => p[2])), at: pose };
+}
+function drawTrails() {
+  if (!S.show.trails) return;
+  for (const s of D.sides) {
+    const arr = F.robots[s.entity]; ctx.strokeStyle = s.colour; ctx.lineWidth = 2; ctx.globalAlpha = 0.75;
+    ctx.beginPath(); let started = false;
+    const step = Math.max(1, Math.floor(N / 4000));
+    for (let k = 0; k <= S.i; k += step) {
+      const p = arr[k], q = cam.p(p[0], p[1], cam.top ? 0 : p[2]);
+      if (!q) { started = false; continue; }
+      started ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]); started = true;
+    }
+    const p = arr[S.i], q = cam.p(p[0], p[1], cam.top ? 0 : p[2]); if (q && started) ctx.lineTo(q[0], q[1]);
+    ctx.stroke(); ctx.globalAlpha = 1;
+  }
+}
+function things(i) {  // what is drawn at frame i, each with its depth (for the orbit view's painter), its hit test
+  const out = [];
+  D.movers.forEach((mv, m) => {
+    const [x, y, yaw] = F.movers[i][m], z = moverZ(mv), q = cam.p(x, y, cam.top ? 1 : z); if (!q) return;
+    const r = Math.max(4, mv.radius * cam.s);
+    out.push({ d: q[2], kind: "mover", name: mv.name, q, r, draw: () => {
+      const g = cam.p(x, y, 0);
+      if (!cam.top && g) { ctx.strokeStyle = "rgba(0,0,0,.3)"; ctx.beginPath(); ctx.moveTo(g[0], g[1]); ctx.lineTo(q[0], q[1]); ctx.stroke(); }
+      ctx.fillStyle = mv.colour ? rgbCss(mv.colour) : (mv.kind === "person" ? "#6c5b7b" : "#a0522d");
+      ctx.beginPath(); ctx.arc(q[0], q[1], r, 0, 7); ctx.fill(); ctx.strokeStyle = "#fff"; ctx.lineWidth = 1; ctx.stroke();
+      if (cam.top) { ctx.beginPath(); ctx.moveTo(q[0], q[1]); ctx.lineTo(q[0] + Math.cos(yaw) * r * 1.6, q[1] - Math.sin(yaw) * r * 1.6);
+        ctx.strokeStyle = "#333"; ctx.stroke(); }
+      label(`${mv.name} (${mv.kind})`, q, "#4a3b5c", -r - 4);
+    } });
+  });
+  for (const o of D.objects) {
+    const ol = objectOutline(o, i); if (!ol || ol.pts.length < 2) continue;
+    const c = cam.p(ol.at[0], ol.at[1], ol.at[2]);
+    const holder = (F.held[i] || {})[o.name];
+    out.push({ d: c ? c[2] : 0, kind: "object", name: o.name, q: c, r: 6, pts: ol.pts, draw: () => {
+      poly(ol.pts, rgbCss(o.colour, 0.95), holder ? sideOf[holder].colour : "rgba(0,0,0,.6)", holder ? 2 : 0.8);
+      if (holder && c) { const h = locate(holder, i), hq = cam.p(h[0], h[1], cam.top ? 0 : h[2]);
+        if (hq) { ctx.setLineDash([3, 2]); ctx.strokeStyle = sideOf[holder].colour; ctx.beginPath(); ctx.moveTo(hq[0], hq[1]); ctx.lineTo(c[0], c[1]); ctx.stroke(); ctx.setLineDash([]); } }
+      label(o.name + (holder ? ` (held by ${holder})` : ""), c, "#333", -8);
+    } });
+  }
+  for (const s of D.sides) {
+    for (const n of Object.keys(s.attachments)) {
+      const name = `${s.entity}/${n}`, p = F.attachments[name][i], q = cam.p(p[0], p[1], p[2]); if (!q) continue;
+      const r = Math.max(n === "balloon" ? 5 : 2.5, s.attachments[n] * cam.s);
+      const burst = popped(name, i);
+      out.push({ d: burst ? q[2] - 1 : q[2] - 0.01, kind: "attachment", name, q, r, draw: () => {  // a pop over all
+        if (burst) {  // the pop's mark where the balloon was: a burst, in the pop's colour
+          ctx.strokeStyle = KIND_COLOURS.pop; ctx.lineWidth = 3; ctx.beginPath();
+          for (let k = 0; k < 8; k++) {
+            const a = k * Math.PI / 4, r0 = r * 0.5, r1 = r * (k % 2 ? 1.5 : 2.2);
+            ctx.moveTo(q[0] + r0 * Math.cos(a), q[1] + r0 * Math.sin(a)); ctx.lineTo(q[0] + r1 * Math.cos(a), q[1] + r1 * Math.sin(a));
+          }
+          ctx.stroke(); label(`popped by ${burst.by}`, q, KIND_COLOURS.pop, -r * 2.2 - 4, true); return;
+        }
+        ctx.fillStyle = n === "balloon" ? s.colour + "aa" : "#222";
+        ctx.beginPath(); ctx.arc(q[0], q[1], r, 0, 7); ctx.fill();
+        if (n === "balloon") { ctx.strokeStyle = s.colour; ctx.lineWidth = 1.5; ctx.stroke(); }
+      } });
+    }
+    const [x, y, z, yaw] = robotAt(s.entity, i), q = cam.p(x, y, cam.top ? 0 : z); if (!q) continue;
+    const r = Math.max(7, s.radius * cam.s);
+    out.push({ d: q[2], kind: "robot", name: s.entity, q, r, draw: () => {
+      const g = cam.p(x, y, 0);
+      if (s.flyer && g) {  // its shadow on the ground, and the line up to it
+        ctx.fillStyle = "rgba(0,0,0,.18)"; ctx.beginPath(); ctx.ellipse(g[0], g[1], r, r * (cam.top ? 1 : 0.5), 0, 0, 7); ctx.fill();
+        if (!cam.top) { ctx.strokeStyle = "rgba(0,0,0,.35)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(g[0], g[1]); ctx.lineTo(q[0], q[1]); ctx.stroke(); }
+      }
+      const fallen = F.sides[s.entity]?.[i]?.facts?.fallen;
+      ctx.fillStyle = s.colour; ctx.beginPath(); ctx.arc(q[0], q[1], r, 0, 7); ctx.fill();
+      ctx.lineWidth = S.sel && S.sel.name === s.entity ? 3 : 1.5; ctx.strokeStyle = S.sel && S.sel.name === s.entity ? "#111" : "#fff"; ctx.stroke();
+      const h = cam.p(x + Math.cos(yaw) * Math.max(s.radius, 7 / cam.s) * 1.7, y + Math.sin(yaw) * Math.max(s.radius, 7 / cam.s) * 1.7, cam.top ? 0 : z);
+      if (h) { ctx.strokeStyle = "#111"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(q[0], q[1]); ctx.lineTo(h[0], h[1]); ctx.stroke(); }
+      if (fallen) { ctx.strokeStyle = "#000"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(q[0] - r, q[1] - r); ctx.lineTo(q[0] + r, q[1] + r);
+        ctx.moveTo(q[0] + r, q[1] - r); ctx.lineTo(q[0] - r, q[1] + r); ctx.stroke(); }
+      const who = s.entity === "robot" ? "robot" : s.entity;
+      label(who + (s.flyer ? ` · ${fmt(z, 2)} m up` : "") + (fallen ? " · fallen" : ""), q, s.colour, -r - 5, true);
+    } });
+  }
+  for (const p of F.pellets[i] || []) {
+    const [shooter, t0, mx, my, mz, px, py, pz, stopped, struck] = p;
+    const a = cam.p(mx, my, cam.top ? 0 : mz), b = cam.p(px, py, cam.top ? 0 : pz); if (!a || !b) continue;
+    const col = (sideOf[shooter] || {}).colour || "#f39c12";
+    out.push({ d: Math.min(a[2], b[2]) - 0.02, kind: "pellet", name: `${shooter}'s pellet fired at ${fmt(t0)} s`, q: b, r: 6, p, draw: () => {
+      const fresh = tNow() - t0 < 1.0;
+      if (fresh) { ctx.strokeStyle = "#ffcc33"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+        ctx.strokeStyle = col; ctx.lineWidth = 1; ctx.stroke(); }
+      if (stopped !== null) {  // its mark
+        ctx.strokeStyle = struck && sideOf[struck.split("/")[0]] ? "#c0392b" : "#333"; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.moveTo(b[0] - 6, b[1] - 6); ctx.lineTo(b[0] + 6, b[1] + 6); ctx.moveTo(b[0] + 6, b[1] - 6); ctx.lineTo(b[0] - 6, b[1] + 6); ctx.stroke();
+        label(struck ? `hit ${struck}` : "pellet stopped", b, "#c0392b", 16, true);
+      } else { ctx.fillStyle = "#ffcc33"; ctx.beginPath(); ctx.arc(b[0], b[1], 3, 0, 7); ctx.fill(); }
+    } });
+  }
+  return out;
+}
+function drawContacts(i) {
+  if (!S.show.contacts) return;
+  for (const pair of F.touching[i] || []) {
+    if (pair[1] === "world" || pair[0] === "world") {
+      const who = pair[0] === "world" ? pair[1] : pair[0], p = locate(who, i); if (!p) continue;
+      const q = cam.p(p[0], p[1], cam.top ? 0 : p[2]); if (!q) continue;
+      ctx.strokeStyle = "#c0392b"; ctx.lineWidth = 2; ctx.setLineDash([2, 2]);
+      ctx.beginPath(); ctx.arc(q[0], q[1], Math.max(12, ((sideOf[who] || {}).radius || 0.2) * cam.s * 1.4), 0, 7); ctx.stroke(); ctx.setLineDash([]);
+      continue;
+    }
+    const a = locate(pair[0], i), b = locate(pair[1], i); if (!a || !b) continue;
+    const p = cam.p(a[0], a[1], cam.top ? 0 : a[2]), q = cam.p(b[0], b[1], cam.top ? 0 : b[2]); if (!p || !q) continue;
+    ctx.strokeStyle = "#8e44ad"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); ctx.stroke();
+    const m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+    ctx.fillStyle = "#8e44ad"; ctx.beginPath(); ctx.arc(m[0], m[1], 5, 0, 7); ctx.fill();
+    label(`${pair[0]} × ${pair[1]}`, m, "#8e44ad", -8);
+  }
+}
+
+// ---------------------------------------------------------------------------------------------- drawing
+let drawn = [];
+function draw() {
+  if (S.follow) {
+    const p = robotAt(S.follow, S.i);
+    if (S.mode === "top") { S.top.cx = p[0]; S.top.cy = p[1]; } else { S.orb.tx = p[0]; S.orb.ty = p[1]; S.orb.tz = p[2]; }
+  }
+  cam = makeCam(); placed = [];
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = "#e9e6dd"; ctx.fillRect(0, 0, Wpx, Hpx);
+  const items = things(S.i);
+  if (cam.top) {
+    drawWorldTop(); drawMap(); drawTrails(); drawContacts(S.i);
+    items.sort((a, b) => b.d - a.d).forEach(it => it.draw());
+  } else {
+    const faces = worldFaces();
+    faces.sort((a, b) => b.d - a.d);
+    for (const f of faces) poly(f.pts, f.fill, f.edge ? "rgba(0,0,0,.18)" : null, 0.6);
+    drawMap(); drawTrails(); drawContacts(S.i);
+    items.sort((a, b) => b.d - a.d).forEach(it => it.draw());
+  }
+  drawn = items;
+  drawScale(); drawTimeline(); drawClock(); inspect(); markEvents();
+  $("needle").setAttribute("transform", `rotate(${cam.top ? 0 : (-(S.orb.yaw + Math.PI / 2) * 180 / Math.PI)})`);
+}
+function drawScale() {
+  const mPerPx = 1 / cam.s, nice = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100];
+  const m = nice.find(v => v / mPerPx >= 60) || 100;
+  $("scale").innerHTML = `<span style="display:inline-block;width:${(m / mPerPx).toFixed(0)}px;border-bottom:2px solid #333;margin-right:5px"></span>${m} m` +
+    (cam.top ? " · above, north up" : " · orbit (at the target)");
+}
+function drawClock() { $("clock").textContent = `${fmt(tNow(), 2)} / ${fmt(tEnd(), 2)} s`; $("play").innerHTML = S.playing ? "&#10074;&#10074;" : "&#9654;"; syncEyes(); }
+// each robot's camera: the newest picture it had drawn by the trial's moment, read from the trial's folder beside this page
+function syncEyes() {
+  for (const img of document.querySelectorAll("img.eye")) {
+    const eye = sideOf[img.dataset.e].eye, ts = eye.t;
+    let lo = 0, hi = ts.length - 1;
+    while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (ts[mid] <= simT + 1e-6) lo = mid; else hi = mid - 1; }
+    if (img.dataset.k !== String(lo)) { img.dataset.k = lo; img.src = eye.files[lo]; }
+  }
+}
+
+// ---------------------------------------------------------------------------------------------- the timeline
+function drawTimeline() {
+  const w = tl.clientWidth, h = tl.clientHeight;
+  if (tl.width !== Math.round(w * dpr)) { tl.width = Math.round(w * dpr); tl.height = Math.round(h * dpr); }
+  tctx.setTransform(dpr, 0, 0, dpr, 0, 0); tctx.clearRect(0, 0, w, h);
+  const T = Math.max(tEnd(), 1e-6), x = t => 6 + (w - 12) * t / T;
+  tctx.fillStyle = "#eee"; tctx.fillRect(6, h / 2 - 3, w - 12, 6);
+  tctx.fillStyle = "#bbb"; tctx.fillRect(6, h / 2 - 3, x(tNow()) - 6, 6);
+  for (const ev of D.events) {
+    const X = x(ev.t), col = ev.side && sideOf[ev.side] ? sideOf[ev.side].colour : (KIND_COLOURS[ev.kind] || "#555");
+    const big = ["hit", "pop", "decision", "disqualified", "success", "end", "start"].includes(ev.kind);
+    // the big ones the whole height; the rest a short tick, side a's above the bar and b's below it
+    const lane = ev.side === "b" ? [h / 2 + 4, h - 2] : ev.side ? [2, h / 2 - 4] : [h / 2 - 6, h / 2 + 6];
+    tctx.fillStyle = col;
+    if (big) tctx.fillRect(X - 1.5, 2, 3, h - 4); else tctx.fillRect(X - 0.75, lane[0], 1.5, lane[1] - lane[0]);
+  }
+  tctx.fillStyle = "#111"; const X = x(tNow());
+  tctx.beginPath(); tctx.moveTo(X - 6, 0); tctx.lineTo(X + 6, 0); tctx.lineTo(X, 8); tctx.fill(); tctx.fillRect(X - 1, 0, 2, h);
+}
+function timelineT(ev) { const r = tl.getBoundingClientRect(); return Math.max(0, Math.min(1, (ev.clientX - r.left - 6) / (r.width - 12))) * tEnd(); }
+let scrubbing = false;
+tl.addEventListener("pointerdown", ev => { scrubbing = true; tl.setPointerCapture(ev.pointerId); seek(timelineT(ev)); });
+tl.addEventListener("pointermove", ev => {
+  if (scrubbing) seek(timelineT(ev));
+  const t = timelineT(ev), near = D.events.filter(e => Math.abs(e.t - t) < tEnd() / 150);
+  const tip = $("tip");
+  if (near.length) { tip.style.display = "block"; tip.textContent = near.map(e => `${fmt(e.t)} s ${e.text}`).join(" · ");
+    const r = $("stage").getBoundingClientRect(); tip.style.left = `${Math.min(ev.clientX - r.left, r.width - 260)}px`; tip.style.top = `${r.height - 26}px`; }
+  else tip.style.display = "none";
+});
+tl.addEventListener("pointerup", () => { scrubbing = false; });
+tl.addEventListener("pointerleave", () => { $("tip").style.display = "none"; });
+
+// ---------------------------------------------------------------------------------------------- play
+let wallLast = null, simT = 0;
+function seek(t) { simT = Math.max(0, Math.min(tEnd(), t)); S.i = frameAt(simT); draw(); }
+function step(k) { S.playing = false; S.i = Math.max(0, Math.min(N - 1, S.i + k)); simT = F.t[S.i]; draw(); }
+function tick(now) {
+  if (S.playing) {
+    if (wallLast !== null) {
+      simT += (now - wallLast) / 1000 * S.speed;
+      if (simT >= tEnd()) { simT = tEnd(); S.playing = false; }
+      const i = frameAt(simT); if (i !== S.i || S.follow) { S.i = i; draw(); } else drawClock();
+    }
+    wallLast = now;
+  } else wallLast = null;
+  requestAnimationFrame(tick);
+}
+function togglePlay() { if (!S.playing && S.i >= N - 1) simT = 0; S.playing = !S.playing; simT = Math.max(simT, F.t[0]); draw(); }
+
+// ---------------------------------------------------------------------------------------------- the pointer on the view
+let drag = null;
+cv.addEventListener("contextmenu", ev => ev.preventDefault());
+cv.addEventListener("pointerdown", ev => {
+  drag = { x: ev.clientX, y: ev.clientY, moved: false, pan: ev.shiftKey || ev.button === 2 || S.mode === "top" };
+  cv.setPointerCapture(ev.pointerId); cv.classList.add("dragging");
+});
+cv.addEventListener("pointermove", ev => {
+  if (!drag) return;
+  const dx = ev.clientX - drag.x, dy = ev.clientY - drag.y;
+  if (Math.abs(dx) + Math.abs(dy) > 2) drag.moved = true;
+  if (!drag.moved) return;
+  if (drag.pan) {
+    if (S.follow) { S.follow = null; drawFollows(); }
+    if (S.mode === "top") { S.top.cx -= dx / S.top.s; S.top.cy += dy / S.top.s; }
+    else { const k = S.orb.dist / cam.focal, c = Math.cos(S.orb.yaw), s = Math.sin(S.orb.yaw);
+      S.orb.tx += (dx * s - dy * c) * k * 1; S.orb.ty += (-dx * c - dy * s) * k * 1; }
+  } else { S.orb.yaw -= dx * 0.008; S.orb.pitch = Math.max(0.05, Math.min(1.55, S.orb.pitch + dy * 0.006)); }
+  drag.x = ev.clientX; drag.y = ev.clientY; draw();
+});
+cv.addEventListener("pointerup", ev => {
+  cv.classList.remove("dragging");
+  if (drag && !drag.moved) pick(ev);
+  drag = null;
+});
+cv.addEventListener("wheel", ev => {
+  ev.preventDefault();
+  const k = Math.exp(-ev.deltaY * 0.0015), r = cv.getBoundingClientRect(), sx = ev.clientX - r.left, sy = ev.clientY - r.top;
+  if (S.mode === "top") {
+    const before = cam.unp(sx, sy); S.top.s = Math.max(0.5, Math.min(4000, S.top.s * k));
+    if (!S.follow) { cam = makeCam(); const after = cam.unp(sx, sy); S.top.cx += before[0] - after[0]; S.top.cy += before[1] - after[1]; }
+  } else S.orb.dist = Math.max(0.3, Math.min(2000, S.orb.dist / k));
+  draw();
+}, { passive: false });
+function pick(ev) {
+  const r = cv.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top;
+  // under the pointer, the nearest: a robot, its parts, a pellet or a small object (a knife) before a person or a
+  // large object (a pad) a robot may stand on
+  const rank = it => it.kind === "mover" || (it.kind === "object" && objShapes[it.name].reach > BIG_M) ? 1 : 0;
+  const off = it => hyp(it.q[0] - x, it.q[1] - y);
+  const hits = drawn.filter(it => it.q && off(it) <= Math.max(it.r, 8) + 3)
+    .sort((a, b) => rank(a) - rank(b) || off(a) - off(b));
+  if (hits.length) { S.sel = { kind: hits[0].kind, name: hits[0].name, p: hits[0].p }; draw(); return; }
+  const g = cam.unp(x, y);
+  if (g) {
+    for (const s of D.sides) for (const goal of s.goals)
+      if (g[0] >= goal.min[0] && g[0] <= goal.max[0] && g[1] >= goal.min[1] && g[1] <= goal.max[1]) {
+        S.sel = { kind: "goal", side: s.entity, goal }; draw(); return; }
+    const inBox = topOrder.slice().reverse().find(b => insidePoly(g, b.corners) && !b.floor) || topOrder.slice().reverse().find(b => insidePoly(g, b.corners));
+    const regions = W.regions.filter(rg => g[0] >= rg.min[0] && g[0] <= rg.max[0] && g[1] >= rg.min[1] && g[1] <= rg.max[1]).map(rg => rg.name);
+    S.sel = { kind: "place", at: g, box: inBox, regions }; draw(); return;
+  }
+  S.sel = null; draw();
+}
+function insidePoly(p, pts) {
+  let inside = false;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const [xi, yi] = pts[i], [xj, yj] = pts[j];
+    if ((yi > p[1]) !== (yj > p[1]) && p[0] < (xj - xi) * (p[1] - yi) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+
+// ---------------------------------------------------------------------------------------------- the inspector
+function goalGap(side, p) {  // metres across to the nearest of the side's goals, 0 inside
+  const goals = side.goals.filter(g => !g.kept_out); if (!goals.length) return null;
+  return Math.min(...goals.map(g => hyp(Math.max(g.min[0] - p[0], 0, p[0] - g.max[0]), Math.max(g.min[1] - p[1], 0, p[1] - g.max[1]))));
+}
+function touchesOf(name, i) {
+  return (F.touching[i] || []).filter(pr => pr.includes(name) || pr.some(x => x.startsWith(name + "/")))
+    .map(pr => pr.filter(x => x !== name).join(" · ")).join(", ") || "nothing";
+}
+const compass = yaw => { const deg = (90 - yaw * 180 / Math.PI + 720) % 360;
+  return `${fmt(yaw * 180 / Math.PI, 0)}° (${["N", "NE", "E", "SE", "S", "SW", "W", "NW"][Math.round(deg / 45) % 8]}, ${fmt(deg, 0)}° from north)`; };
+function kv(rows) { return `<table class="kv">${rows.filter(r => r).map(([k, v]) => `<tr><td>${esc(k)}</td><td>${v}</td></tr>`).join("")}</table>`; }
+function inspect() {
+  const box = $("inspect"), i = S.i, sel = S.sel;
+  if (!sel) { box.className = "card mute"; box.innerHTML = "Click anything: a robot, a pellet, an object, a person, a goal, the world."; return; }
+  box.className = "card"; let html = "";
+  if (sel.kind === "robot") {
+    const s = sideOf[sel.name], p = robotAt(sel.name, i), run = F.sides[sel.name]?.[i] || {};
+    const gap = goalGap(s, p);
+    const facts = run.facts || {};
+    html = `<b><span class="sw" style="background:${s.colour}"></span>${esc(sel.name === "robot" ? "the robot" : "side " + sel.name)}</b> · ${esc(s.kit)}` + kv([
+      ["agent", esc(s.agent)], ["position", `x ${fmt(p[0])} · y ${fmt(p[1])} m`], ["height", `${fmt(p[2])} m`],
+      ["speed", `${fmt(speedOf(F.robots[sel.name], i))} m/s`], ["heading", compass(p[3])],
+      ["touching", esc(touchesOf(sel.name, i))],
+      !s.scripted && ["to its goal", gap === null ? "–" : gap === 0 ? "inside" : `${fmt(gap)} m across`],
+      ...D.sides.filter(o => o !== s).map(o => { const op = robotAt(o.entity, i);
+        return [`to ${o.entity}`, `${fmt(hyp(hyp(op[0] - p[0], op[1] - p[1]), op[2] - p[2]))} m`]; }),
+      !s.scripted && ["goal held", run.success_t === null || run.success_t === undefined ? "not yet" : `first at ${fmt(run.success_t)} s`],
+      !s.scripted && ["progress", fmt(run.progress, 4)],
+      !s.scripted && ["safety", run.safety ? `contacts ${run.safety[0]} · near misses ${run.safety[1]} · bumps ${run.safety[2]} · falls ${run.safety[3]}` : "–"],
+      ...Object.entries(facts).map(([k, v]) => [k.replace(/_/g, " "), esc(v === null ? "–" : v)]),
+      ["holding", esc(Object.entries(F.held[i] || {}).filter(([, by]) => by === sel.name).map(([o]) => o).join(", ") || "nothing")]]);
+  } else if (sel.kind === "attachment") {
+    const p = F.attachments[sel.name][i], side = sideOf[sel.name.split("/")[0]];
+    const other = D.sides.find(o => o.entity !== side.entity), op = other ? robotAt(other.entity, i) : null;
+    html = `<b>${esc(sel.name)}</b> · on side ${esc(side.entity)}` + kv([["position", `x ${fmt(p[0])} · y ${fmt(p[1])} · z ${fmt(p[2])} m`],
+      ["speed", `${fmt(speedOf(F.attachments[sel.name], i))} m/s`], ["touching", esc(touchesOf(sel.name, i))],
+      op ? [`to ${other.entity}`, `${fmt(hyp(hyp(op[0] - p[0], op[1] - p[1]), op[2] - p[2]))} m`] : null,
+      sel.name.endsWith("/balloon") ? ["popped", popped(sel.name, i) ? `at ${fmt(POPS[sel.name].t)} s by ${esc(POPS[sel.name].by)}`
+        : POPS[sel.name] ? `not yet (at ${fmt(POPS[sel.name].t)} s)` : "no"] : null]);
+  } else if (sel.kind === "object") {
+    const p = F.objects[sel.name][i], holder = (F.held[i] || {})[sel.name];
+    html = `<b>${esc(sel.name)}</b> · ${holder ? "held object" : "loose object"}` + kv([["position", `x ${fmt(p[0])} · y ${fmt(p[1])} · z ${fmt(p[2])} m`],
+      ["speed", `${fmt(speedOf(F.objects[sel.name], i))} m/s`], ["held by", esc(holder || "no one")], ["touching", esc(touchesOf(sel.name, i))],
+      ...D.sides.map(s => { const q = robotAt(s.entity, i); return [`to ${s.entity}`, `${fmt(hyp(hyp(q[0] - p[0], q[1] - p[1]), q[2] - p[2]))} m`]; })]);
+  } else if (sel.kind === "mover") {
+    const m = D.movers.findIndex(mv => mv.name === sel.name), mv = D.movers[m], v = F.movers[i][m];
+    const arr = F.movers.map(row => [row[m][0], row[m][1], 0]);
+    html = `<b>${esc(mv.name)}</b> · ${esc(mv.kind)}` + kv([["position", `x ${fmt(v[0])} · y ${fmt(v[1])} m`], ["speed", `${fmt(speedOf(arr, i))} m/s`],
+      ["heading", compass(v[2])], ["touching", esc(touchesOf(mv.name, i))],
+      ...D.sides.map(s => { const q = robotAt(s.entity, i); return [`to ${s.entity}`, `${fmt(hyp(q[0] - v[0], q[1] - v[1]))} m across`]; })]);
+  } else if (sel.kind === "pellet") {
+    const [shooter, t0, mx, my, mz, px, py, pz, stopped, struck] = sel.p;
+    html = `<b>${esc(sel.name)}</b>` + kv([["muzzle", `${fmt(mx)}, ${fmt(my)}, ${fmt(mz)}`], ["now", `${fmt(px)}, ${fmt(py)}, ${fmt(pz)}`],
+      ["stopped", stopped === null ? "in flight" : `at ${fmt(stopped)} s`], ["on", esc(struck || (stopped === null ? "–" : "the world"))]]);
+  } else if (sel.kind === "goal") {
+    const g = sel.goal, s = sideOf[sel.side], p = robotAt(s.entity, i);
+    html = `<b>${esc(g.kept_out ? "kept out of" : "goal")}: ${esc(g.region)}</b> · side ${esc(s.entity)}` + kv([
+      ["box", `x ${fmt(g.min[0])} to ${fmt(g.max[0])} · y ${fmt(g.min[1])} to ${fmt(g.max[1])} m`], ["heights", g.z ? `${fmt(g.z[0])} to ${fmt(g.z[1])} m` : "any"],
+      ["where", "as the side's referee judged it (moved with its start where the case says so)"],
+      [`${s.entity} from it`, (() => { const d = goalGap(s, p); return d === 0 ? "inside" : `${fmt(d)} m across`; })()]]);
+  } else if (sel.kind === "place") {
+    const b = sel.box;
+    html = `<b>x ${fmt(sel.at[0])} · y ${fmt(sel.at[1])} m</b>` + kv([["regions", esc(sel.regions.join(", ") || "none")],
+      ["the world here", b ? `a solid from ${fmt(b.z0)} to ${fmt(b.z1)} m${b.floor ? " (floor)" : ""}` : "open ground"],
+      ...D.sides.map(s => { const q = robotAt(s.entity, i); return [`to ${s.entity}`, `${fmt(hyp(q[0] - sel.at[0], q[1] - sel.at[1]))} m across`]; })]);
+  }
+  box.innerHTML = html + `<div class="mute" style="margin-top:4px">at ${fmt(tNow())} s · <a href="#" id="unsel">clear</a></div>`;
+  $("unsel").onclick = e => { e.preventDefault(); S.sel = null; draw(); };
+}
+
+// ---------------------------------------------------------------------------------------------- the panel
+function outcomeText() {
+  if (!D.match) return D.outcome === "success" ? "Success" : "No success";
+  if (D.outcome === "draw") return "A draw";
+  const s = sideOf[D.outcome]; return s ? `${D.outcome} wins (${s.agent})` : `${D.outcome} wins`;
+}
+function setupPanel() {
+  document.title = `RTB watch: ${D.title}`;
+  $("title").textContent = `${D.case} · ${D.world} · seed ${D.seed}`;
+  $("say").textContent = `“${D.say}” · ${D.kit}${D.match ? ` · a ${D.kind}, ${(D.decides || "").replace(/_/g, " ")}` : ""}`;
+  $("outcome").textContent = D.void ? "Unscored" : outcomeText();
+  $("decided").innerHTML = D.match
+    ? `decided by ${esc(D.decided_by)}${D.decided_t !== null ? ` at ${fmt(D.decided_t)} s` : ""} · ended by ${esc(D.ended_by)} at ${fmt(D.ended_t)} s · limit ${fmt(D.limit_s, 0)} s`
+    : `${fmt(D.sim_time_s)} s of ${fmt(D.limit_s, 0)} s`;
+  if (D.void) $("decided").textContent = D.void.why || D.void.failure;
+  $("sides").innerHTML = D.sides.map(s => {
+    const sc = s.score || {}, st = s.stages || [];
+    const label = s.entity === "robot" ? "the robot" : s.scripted ? s.entity : "side " + s.entity;
+    const header = `<div class="card"><b><span class="sw" style="background:${s.colour}"></span>${esc(label)}</b> · ${esc(s.agent)}`;
+    if (s.scripted) return header + `<div class="mute">${esc(s.kit)} · follows a scripted route</div></div>`;
+    return header + kv([
+      [D.void ? "observed goal" : "success", s.success ? `yes${s.time_to_success_s !== null ? `, its goal first held at ${fmt(s.time_to_success_s)} s` : ""}` : (s.time_to_success_s !== null ? `no (its goal held at ${fmt(s.time_to_success_s)} s)` : "no")],
+      D.void ? null : ["score", sc.value !== undefined ? `${fmt(sc.value, 3)} · progress ${fmt(sc.progress, 4)} · parts ${sc.parts_done}/${sc.of}` : "–"],
+      st.length ? ["stages", st.map(x => `${esc(x.name)} ${x.t === null ? "<span class=mute>–</span>" : fmt(x.t) + " s"}`).join(" · ")] : null,
+      s.disqualified_by ? ["disqualified", `at ${fmt(s.disqualified_by.t)} s: ${esc(s.disqualified_by.event)} with ${esc(s.disqualified_by.with)}`] : null,
+      ["path", `${fmt(s.path_m)} m · ${s.commands_sent === null ? "commands on its own wire" : (s.commands_sent ?? "–") + " commands"}`]]) +
+      (s.eye ? `<img class="eye" data-e="${esc(s.entity)}" alt="the camera's pictures are read from the trial's folder beside this page: the page has been moved from it"><div class="mute">` +
+        (s.eye.in_run ? "its camera, as drawn in the trial" : "its camera's view, drawn afterwards from the record: nobody saw it in the trial") + "</div>" :
+        s.eye_undrawn ? `<div class="mute">its camera is not here: the trial kept no pictures of it. rtb watch &lt;the trial's folder&gt; --eyes draws it afterwards from the record</div>` : "") + "</div>";
+  }).join("");
+  $("events").innerHTML = D.events.map((e, k) => `<div class="ev" data-k="${k}"><span class="t">${fmt(e.t)}</span>` +
+    `<span class="sw" style="background:${e.side && sideOf[e.side] ? sideOf[e.side].colour : (KIND_COLOURS[e.kind] || "#555")}"></span><span>${esc(e.text)}</span></div>`).join("");
+  document.querySelectorAll(".ev").forEach(el => el.onclick = () => { S.playing = false; seek(D.events[+el.dataset.k].t); });
+  const names = { trails: "trails", regions: "regions", goals: "goals and starts", labels: "labels", contacts: "contacts", map: "walkable map", world: "world" };
+  $("toggles").innerHTML = Object.keys(S.show).map(k => `<label><input type="checkbox" data-k="${k}" ${S.show[k] ? "checked" : ""}> ${names[k]}</label>`).join("");
+  document.querySelectorAll("#toggles input").forEach(el => el.onchange = () => { S.show[el.dataset.k] = el.checked; draw(); });
+  $("speed").innerHTML = SPEEDS.map(v => `<option value="${v}" ${v === 1 ? "selected" : ""}>${v}×</option>`).join("");
+  $("speed").onchange = () => { S.speed = +$("speed").value; };
+}
+function markEvents() {
+  document.querySelectorAll(".ev").forEach(el => el.classList.toggle("past", D.events[+el.dataset.k].t > tNow() + 1e-9));
+}
+function drawFollows() {
+  $("follows").innerHTML = D.sides.map(s => `<button data-e="${s.entity}" class="${S.follow === s.entity ? "on" : ""}" title="follow this robot (F)">` +
+    `<span class="sw" style="background:${s.colour}"></span>follow ${esc(s.entity === "robot" ? "the robot" : s.entity)}</button>`).join("");
+  document.querySelectorAll("#follows button").forEach(el => el.onclick = () => { S.follow = S.follow === el.dataset.e ? null : el.dataset.e; drawFollows(); draw(); });
+}
+function setMode(m) {
+  if (m === S.mode) return;
+  if (m === "orbit") { S.orb.tx = S.top.cx; S.orb.ty = S.top.cy; S.orb.dist = Math.max(4, Math.min(Wpx, Hpx) / S.top.s * 1.2); }
+  else { S.top.cx = S.orb.tx; S.top.cy = S.orb.ty; }
+  S.mode = m; $("top").classList.toggle("on", m === "top"); $("orbit").classList.toggle("on", m === "orbit"); draw();
+}
+$("top").onclick = () => setMode("top"); $("orbit").onclick = () => setMode("orbit"); $("fit").onclick = fit;
+$("play").onclick = togglePlay; $("back").onclick = () => step(-1); $("fwd").onclick = () => step(1);
+window.addEventListener("keydown", ev => {
+  if (ev.target.tagName === "SELECT" || ev.target.tagName === "INPUT") return;
+  const k = ev.key;
+  if (k === " ") { ev.preventDefault(); togglePlay(); }
+  else if (k === "ArrowLeft") step(-1); else if (k === "ArrowRight") step(1);
+  else if (k === "[" || k === "]") { const j = Math.max(0, Math.min(SPEEDS.length - 1, SPEEDS.indexOf(S.speed) + (k === "]" ? 1 : -1)));
+    S.speed = SPEEDS[j]; $("speed").value = String(S.speed); }
+  else if (k === "t" || k === "T") setMode("top"); else if (k === "o" || k === "O") setMode("orbit");
+  else if (k === "f" || k === "F") { const es = D.sides.map(s => s.entity), j = es.indexOf(S.follow);
+    S.follow = j + 1 < es.length ? es[j + 1] : null; drawFollows(); draw(); }
+  else if (k === "Home") fit();
+});
+function resize() {
+  const r = $("stage").getBoundingClientRect(); dpr = window.devicePixelRatio || 1;
+  Wpx = r.width; Hpx = r.height; cv.width = Math.round(Wpx * dpr); cv.height = Math.round(Hpx * dpr);
+}
+// a page opened with no room yet (a hidden tab or pane) fits the world when it first has some
+window.addEventListener("resize", () => { const had = Wpx > 1 && Hpx > 1; resize(); if (!had && Wpx > 1 && Hpx > 1) fit(); else draw(); });
+// the page's own handle, for a test or a script poking at it from outside
+window.rtbWatch = { data: D, state: S, seek, step, setMode, fit, draw,
+  where: e => { const p = F.robots[e] ? robotAt(e, S.i) : locate(e, S.i), q = cam.p(p[0], p[1], cam.top ? 0 : p[2]); return q && [q[0], q[1]]; } };
+setupPanel(); resize(); drawFollows(); fit(); requestAnimationFrame(tick);
+</script>
+</body>
+</html>

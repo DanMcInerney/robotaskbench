@@ -1,0 +1,50 @@
+id: s2-go-go
+engine: mujoco
+world: street
+# Tier 2 on the street, two Go tasks given one after the other in one stay: to the cafe's door, which is s1-go's task
+# from s1-go's start, and then back to the bakery's door, where the robot began. The second is said when the first is
+# over, with the robot where the first left it: the way back is the way it came, 16 m by the map's graph, along the
+# south sidewalk. It crosses no road. A body with a camera has its front one at 5 frames a second, 640 x 480, and no
+# map. A body whose camera is switched off is given the owner's directions with each task (`brief.directions`).
+robot: {name: lekiwi, spawn: bakery_door, yaw: -1.5708, options: {camera: {hz: 5, width: 640, height: 480}}}
+movers:
+  # The street goes on through both tasks, and nobody is on the south sidewalk east of the bakery's door, where the
+  # robot goes and comes back (s1-go's people): the neighbour keeps to its west end, the shopper to the north sidewalk
+  # across the road, the commuter to the bus stop.
+  - {name: neighbour, kind: person, speed: 0.8, wander: [s_w, s_red], dwell_s: [3, 8]}
+  - {name: shopper, kind: person, speed: 0.9, wander: [n_mid, n_cross, n_red], dwell_s: [3, 8]}
+  - {name: commuter, kind: person, speed: 0.8, start: n_bus}
+tasks:
+  - say: "Go to the cafe's door."
+    category: go
+    brief:
+      # s1-go's, word for word: the same start and the same goal
+      directions: >-
+        The cafe is further along the same sidewalk, out of sight. You start on the sidewalk facing the bakery's door,
+        with the road behind you. Turn round to face the road, then turn right and go along the sidewalk with the
+        shopfronts on your right: past the bakery's metal bins, past the striped crossing on your left and past a white
+        house with a green door. The cafe is the next shopfront, about thirteen metres from where you start, with tables
+        and chairs out on the paving. Its door is between two of the tables: stop on the paving before the door.
+    success: {held_for: {seconds: 2, check: {inside: {entity: robot, region: cafe_door}}}}
+    limit_s: 300   # the fallback for a robot or seed with no recorded reference time
+    # the flyers cruise at 0.6 m on the street, as in s1-go (its file says why)
+    reference: {kind: route, goal: cafe_door, z: 0.6, clear_m: 0.15, hold_max_s: 4}
+  - say: "Go back to the bakery's door."
+    category: go
+    brief:
+      # From the paving before the cafe's door (27.5, 1.2), between its two sets of tables: out to the middle of the
+      # sidewalk, then west with the fronts on the left, past the white house (its green door at 20.5), the crossing's
+      # stripes on the right (18 to 21), the hydrant at the kerb and the metal bin against the bakery's front (16.5),
+      # to the bakery's door at 14.3, 13 m from the cafe's.
+      directions: >-
+        The bakery's door is where you started, back along the same sidewalk, out of sight. You are on the paving before
+        the cafe's door, between its tables. Turn to face the road and go out to the middle of the sidewalk, then turn
+        left and go along it with the shopfronts on your left: back past the white house with the green door, past the
+        striped crossing on your right and past the bakery's metal bin. The bakery is the shopfront after the white
+        house, about thirteen metres from the cafe, with a wide shop window and a brown door: stop on the paving before
+        the door.
+    success: {held_for: {seconds: 2, check: {inside: {entity: robot, region: bakery_door}}}}
+    limit_s: 300   # the fallback for a robot or seed with no recorded reference time
+    reference: {kind: route, goal: bakery_door, z: 0.6, clear_m: 0.15, hold_max_s: 4}
+limit_from_reference: {times: 4, floor_s: 90, round_s: 10}   # each task's, of the reference's time on that task
+seeds: {dev: [0, 1, 2], test: [100, 101, 102]}

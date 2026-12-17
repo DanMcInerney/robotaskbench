@@ -1,0 +1,7 @@
+# The Crazyflie 2.1+: Bitcraze's own firmware, which RTB runs in the loop with the chips and the radio under it. It
+# has no computer of its own: a solver flies it with Bitcraze's cflib, as an owner does.
+name: crazyflie
+link: {level: firmware}
+model: {menagerie: [bitcraze_crazyflie_2]}
+firmware: build
+sdks: [cflib]

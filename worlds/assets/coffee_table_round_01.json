@@ -1,0 +1,9 @@
+{
+  "id": "coffee_table_round_01",
+  "source": "polyhaven",
+  "license": "CC0",
+  "res": "1k",
+  "bbox": [1.301, 1.301, 0.491],
+  "triangles": 4044,
+  "collision": {"mode": "box"}
+}

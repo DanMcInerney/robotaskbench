@@ -1,0 +1,94 @@
+id: task-14-lot-ackermann-parking
+engine: mujoco
+physics: calibrated
+world: suites/standard/worlds/parking_lot.yaml
+say: You are driving an Ackermann-steered delivery car in a commercial parking lot
+  using only your front RGB camera, 6-direction ultrasonic proximity sensors, and
+  contact bumpers (LiDAR and GPS are off). Drive east through the orange cone slalom
+  aisle, pass the parked cars, and park cleanly aligned (north-south) inside Stall
+  A between the two parked vehicles.
+category:
+- go
+limit_s: 280.0
+hold_s: 2.0
+robot:
+  name: delivery_rover
+  spawn: entry_lane
+  yaw: 0.0
+  options:
+    sensors:
+      lidar: false
+      gps: false
+movers:
+- name: shopper
+  kind: person
+  start: south_lane_mid
+  wander:
+  - south_lane_w
+  - south_lane_mid
+  - south_lane_e
+  speed: 0.85
+realism:
+  profile: lab
+  falls_fail: true
+safety:
+  near_miss_m: 0.5
+success:
+  all:
+  - ever:
+      inside:
+        entity: robot
+        region: slalom_aisle
+  - inside:
+      entity: robot
+      region: stall_a
+  - aligned:
+      entity: robot
+      yaw_deg: 90.0
+      tol_deg: 22.0
+      symmetry_deg: 180.0
+  - parked:
+      entity: robot
+milestones:
+- name: exit_entry_lane
+  weight: 0.15
+  check:
+    not:
+      inside:
+        entity: robot
+        region: entry_lane
+- name: traverse_slalom_aisle
+  weight: 0.25
+  check:
+    inside:
+      entity: robot
+      region: slalom_aisle
+- name: enter_stall_a
+  weight: 0.3
+  check:
+    inside:
+      entity: robot
+      region: stall_a
+- name: park_aligned_stall_a
+  weight: 0.3
+  check:
+    all:
+    - inside:
+        entity: robot
+        region: stall_a
+    - aligned:
+        entity: robot
+        yaw_deg: 90.0
+        tol_deg: 22.0
+        symmetry_deg: 180.0
+    - parked:
+        entity: robot
+seeds:
+  dev:
+  - 0
+  - 1
+  - 2
+  test:
+  - 10
+  - 11
+  - 12

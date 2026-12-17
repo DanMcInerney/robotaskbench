@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!--
+  The agent's Fast DDS profile, the default of every ROS 2 node the solver runs (as the TurtleBot3's remote computer):
+  what iRobot documents for a computer on a network without multicast (create3_docs,
+  "Middleware Config", written for the Create 3, which retired in PR T6: a unicast `initialPeersList` holding the
+  robot's address), on UDP only as in iRobot's example for the robot (fastdds-world.xml). ROBOT_HOST is the robot's
+  address, which the seal sets in the container's environment; the agent's entrypoint (docker/agent-entrypoint.sh)
+  puts it in, in the file FASTRTPS_DEFAULT_PROFILES_FILE names.
+
+  The transport keeps Fast DDS's own largest message, 65,500 bytes, not the 65,000 of iRobot's example: a DDS left at
+  its default (a ROS 2 node's) sends a large sample, such as a camera frame, in messages of 65,500 bytes, and a reader
+  that takes at most 65,000 drops every one of them (tried on 26 October 2026: rclpy then read none of a retired
+  robot's frames, and nearly all of them with the default).
+-->
+<profiles xmlns="http://www.eprosima.com/XMLSchemas/fastRTPS_Profiles">
+    <transport_descriptors>
+        <transport_descriptor>
+            <transport_id>udp_transport</transport_id>
+            <type>UDPv4</type>
+        </transport_descriptor>
+    </transport_descriptors>
+
+    <participant profile_name="unicast_connection" is_default_profile="true">
+        <rtps>
+            <userTransports>
+                <transport_id>udp_transport</transport_id>
+            </userTransports>
+            <useBuiltinTransports>false</useBuiltinTransports>
+            <builtin>
+                <metatrafficUnicastLocatorList>
+                    <locator/>
+                </metatrafficUnicastLocatorList>
+                <initialPeersList>
+                    <locator>
+                        <udpv4>
+                            <address>${ROBOT_HOST}</address>
+                        </udpv4>
+                    </locator>
+                </initialPeersList>
+            </builtin>
+        </rtps>
+    </participant>
+</profiles>

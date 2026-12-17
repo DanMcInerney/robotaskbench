@@ -1,0 +1,83 @@
+kind: robot
+name: unitree_go2
+description: Unitree Go2 full-size outdoor/industrial quadruped with trotting locomotion
+  controller (MuJoCo Menagerie, L1/ros2)
+model: menagerie:unitree_go2:go2
+traits:
+  name: unitree_go2
+  onboarding_level: L1
+  bridge: ros2
+  root_body: base
+  fixed_base: false
+  footprint_radius_m: 0.36
+  height_m: 0.42
+  mass_kg: 15.21
+  timestep_s: 0.002
+  locomotion:
+    kind: legged
+    max_speed_mps: 2.2
+    max_yaw_rate_rad_s: 2.0
+    max_climb_mps: 0.0
+    wheelbase_m: null
+    track_m: null
+    max_steer_rad: null
+    cruise_z_m: null
+    turn_radius_m: null
+    actuators: {}
+  manipulators: []
+  sensors:
+  - name: front
+    kind: rgbd
+    hz: 10.0
+    body: base
+    extra:
+      pos:
+      - 0.37
+      - 0.0
+      - 0.075
+      pitch_deg: -8.0
+      fovy: 78.0
+      depth: true
+  - name: imu
+    kind: imu
+    hz: 100.0
+    body: base
+    extra: {}
+  - name: lidar
+    kind: lidar
+    hz: 10.0
+    body: base
+    extra:
+      pos:
+      - 0.22
+      - 0.0
+      - 0.14
+  - name: gps
+    kind: gps
+    hz: 5.0
+    body: base
+    extra:
+      mode: field
+  mounts: {}
+  radios: []
+  parts: []
+  model_file: null
+  menagerie_model: unitree_go2
+  menagerie_entry: go2
+  spawn_z_m: 0.0
+  keyframe: home
+  default_qpos:
+    FL_hip_joint: 0.0
+    FL_thigh_joint: 0.78
+    FL_calf_joint: -1.55
+    FR_hip_joint: 0.0
+    FR_thigh_joint: 0.78
+    FR_calf_joint: -1.55
+    RL_hip_joint: 0.0
+    RL_thigh_joint: 0.78
+    RL_calf_joint: -1.55
+    RR_hip_joint: 0.0
+    RR_thigh_joint: 0.78
+    RR_calf_joint: -1.55
+  extra:
+    stand_z_m: 0.32

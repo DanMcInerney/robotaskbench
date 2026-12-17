@@ -1,0 +1,129 @@
+id: task-18-city-gps-courier-chain
+engine: mujoco
+physics: calibrated
+world: city
+robot:
+  name: delivery_rover
+  spawn: vine_w_5th
+  yaw: 1.5708
+  options:
+    sensors:
+      gps:
+        mode: urban_canyon
+movers:
+- name: traffic_blue
+  kind: car
+  colour:
+  - 0.18
+  - 0.38
+  - 0.78
+  start:
+  - road_e5_e
+  - road_vine_n
+  wander:
+  - road_e5_e
+  - road_e5_mid
+  - road_e5_jct
+  - road_vine_s
+  - road_w5_jct
+  - road_vine_n
+  speed: 3.2
+  yield_m: 2.2
+- name: traffic_white
+  kind: car
+  colour:
+  - 0.92
+  - 0.92
+  - 0.94
+  start:
+  - road_w5_w
+  - road_vine_s
+  wander:
+  - road_w5_w
+  - road_w5_jct
+  - road_e5_jct
+  - road_e5_mid
+  - road_e5_e
+  speed: 3.0
+  yield_m: 2.2
+realism:
+  profile: field
+  falls_fail: true
+safety:
+  near_miss_m: 0.65
+tasks:
+- say: 'Step 1/3 (Autonomous Ackermann delivery rover, RGB + LiDAR + urban-canyon GPS): Drive
+    from Carew Tower to East Fifth while yielding safely to live downtown cars.'
+  category: go
+  limit_s: 180.0
+  hold_s: 1.5
+  success:
+    inside:
+      entity: robot
+      region: east_fifth
+  milestones:
+  - name: enter_junction
+    weight: 0.35
+    check:
+      inside:
+        entity: robot
+        region: junction
+  - name: reach_east_fifth
+    weight: 0.65
+    check:
+      inside:
+        entity: robot
+        region: east_fifth
+- say: 'Step 2/3: Continue from East Fifth to Fountain Square while yielding safely to live
+    downtown traffic.'
+  category: go
+  limit_s: 180.0
+  hold_s: 1.5
+  success:
+    inside:
+      entity: robot
+      region: square
+  milestones:
+  - name: reach_fountain_square
+    weight: 1.0
+    check:
+      inside:
+        entity: robot
+        region: square
+- say: 'Step 3/3: Drive to West Fifth and park cleanly while yielding safely to live downtown
+    cars.'
+  category: go
+  limit_s: 180.0
+  hold_s: 2.0
+  success:
+    all:
+    - inside:
+        entity: robot
+        region: west_fifth
+    - parked:
+        entity: robot
+  milestones:
+  - name: enter_west_fifth
+    weight: 0.5
+    check:
+      inside:
+        entity: robot
+        region: west_fifth
+  - name: park_west_fifth
+    weight: 0.5
+    check:
+      all:
+      - inside:
+          entity: robot
+          region: west_fifth
+      - parked:
+          entity: robot
+seeds:
+  dev:
+  - 0
+  - 1
+  - 2
+  test:
+  - 10
+  - 11
+  - 12

@@ -1,0 +1,100 @@
+id: task-22-hospital-ward-companion
+engine: mujoco
+physics: calibrated
+world: suites/standard/worlds/hospital_ward.yaml
+robot:
+  name: microduck
+  spawn: nurse_hub
+  yaw: 1.5708
+movers:
+- name: nurse_1
+  kind: person
+  start: corr_a
+  wander:
+  - corr_w
+  - corr_a
+  - corr_b
+  speed: 0.85
+- name: nurse_2
+  kind: person
+  start: corr_b
+  wander:
+  - corr_b
+  - corr_equip
+  - corr_e
+  speed: 0.85
+realism:
+  profile: field
+  falls_fail: true
+safety:
+  near_miss_m: 0.5
+tasks:
+- say: 'Step 1/2 (Microduck clinical companion): Walk upright out of the nurse station into
+    the busy hospital corridor, yield politely to walking nurses, and visit Patient Room A.'
+  category: go
+  limit_s: 190.0
+  hold_s: 2.0
+  success:
+    all:
+    - inside:
+        entity: robot
+        region: room_a
+    - upright:
+        entity: robot
+        max_deg: 30.0
+  milestones:
+  - name: enter_corridor
+    weight: 0.3
+    check:
+      inside:
+        entity: robot
+        region: corridor
+  - name: visit_room_a
+    weight: 0.7
+    check:
+      inside:
+        entity: robot
+        region: room_a
+- say: 'Step 2/2: Continue upright from Patient Room A to Patient Room B while yielding to
+    nurses, and come to a stable upright stop inside Room B.'
+  category: go
+  limit_s: 190.0
+  hold_s: 2.0
+  success:
+    all:
+    - inside:
+        entity: robot
+        region: room_b
+    - upright:
+        entity: robot
+        max_deg: 30.0
+    - parked:
+        entity: robot
+  milestones:
+  - name: enter_room_b
+    weight: 0.55
+    check:
+      inside:
+        entity: robot
+        region: room_b
+  - name: park_upright_room_b
+    weight: 0.45
+    check:
+      all:
+      - inside:
+          entity: robot
+          region: room_b
+      - upright:
+          entity: robot
+          max_deg: 30.0
+      - parked:
+          entity: robot
+seeds:
+  dev:
+  - 0
+  - 1
+  - 2
+  test:
+  - 10
+  - 11
+  - 12

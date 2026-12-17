@@ -1,0 +1,9 @@
+{
+  "id": "old_military_compressor",
+  "source": "polyhaven",
+  "license": "CC0",
+  "res": "1k",
+  "bbox": [0.598, 1.676, 1.179],
+  "triangles": 79042,
+  "collision": {"mode": "box"}
+}

@@ -1,0 +1,20 @@
+name: standard-aerial
+trials:
+- case: ./cases/task-25-depot-dexi-aisle-recon.yaml
+  seeds:
+  - 0
+- case: ./cases/task-26-house-dexi-flow-dock.yaml
+  seeds:
+  - 0
+- case: ./cases/task-27-street-dexi-wind-chain.yaml
+  seeds:
+  - 0
+- case: ./cases/task-28-city-evasive-pursuit.yaml
+  seeds:
+  - 0
+- case: ./cases/task-29-yard-storm-survey.yaml
+  seeds:
+  - 0
+- case: ./cases/task-30-trail-wilderness-sar.yaml
+  seeds:
+  - 0

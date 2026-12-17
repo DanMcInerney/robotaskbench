@@ -1,0 +1,1555 @@
+name: foyer
+spots:
+  lobby:
+  - 4.0
+  - 5.0
+  - 0.0
+  lobby_door_0:
+  - 8.0
+  - 5.0
+  - 0.0
+  access_start:
+  - 1.57
+  - 2.4
+  - 0.0
+  access_end:
+  - 1.57
+  - 7.2
+  - 0.6
+  entry:
+  - 4.2
+  - 1.0
+  - 0.0
+  exit:
+  - 4.2
+  - 8.4
+  - 0.0
+regions:
+  lobby:
+    min:
+    - 0.0
+    - 0.0
+    max:
+    - 8.0
+    - 10.0
+  access:
+    min:
+    - 0.47
+    - 1.3
+    max:
+    - 2.67
+    - 8.3
+  arena:
+    min:
+    - 0.0
+    - 0.0
+    max:
+    - 8.0
+    - 10.0
+  exit:
+    min:
+    - 3.86
+    - 8
+    max:
+    - 4.54
+    - 8.85
+  entry:
+    min:
+    - 3.86
+    - 0.6
+    max:
+    - 4.54
+    - 1.4
+edges:
+- - lobby
+  - lobby_door_0
+- - access_start
+  - access_end
+- - entry
+  - exit
+place:
+  name: foyer
+  size:
+  - 8.0
+  - 10.0
+  floor: true
+  floor_color:
+  - 0.76
+  - 0.75
+  - 0.72
+  - 1.0
+  floor_material: null
+  outdoor: null
+  hdri: null
+  sky_yaw_deg: 0.0
+  lighting_preset: daylight_room
+  ceiling: false
+  exposure: 1.22
+  rooms:
+  - name: lobby
+    vertices:
+    - - 0.0
+      - 0.0
+    - - 8.0
+      - 0.0
+    - - 8.0
+      - 10.0
+    - - 0.0
+      - 10.0
+    height_m: 3.6
+    wall_thickness_m: 0.12
+    floor_z: 0.0
+    openings:
+    - edge_index: 1
+      offset_m: null
+      width_m: 6.0
+      height_m: 2.6
+      kind: window
+      sill_m: 0.5
+      panes: 4
+      trim: true
+      name: null
+    wall_color:
+    - 0.86
+    - 0.85
+    - 0.82
+    - 1.0
+    floor_color:
+    - 0.68
+    - 0.62
+    - 0.54
+    - 1.0
+    wall_material: white_plaster
+    floor_material: floor_tile
+    baseboard: true
+  ramps:
+  - name: access
+    start:
+    - 1.57
+    - 2.4
+    end:
+    - 1.57
+    - 7.2
+    width_m: 2.2
+    z0: 0.0
+    z1: 0.6
+    thickness_m: 0.08
+    color:
+    - 0.58
+    - 0.6
+    - 0.62
+    - 1.0
+    material: null
+  stairs: []
+  heightfields: []
+  roads: []
+  surfaces: []
+  props:
+  - name: rail0_0
+    kind: box
+    pos:
+    - 0.5
+    - 2.4
+    - 0.0
+    yaw: 0.0
+    size:
+    - 0.05
+    - 0.05
+    - 1.0
+    color:
+    - 0.83
+    - 0.79
+    - 0.72
+    - 1.0
+    asset: null
+    scale: null
+    height_m: null
+    mesh_package: null
+    corner_radius_m: 0.0
+    points: null
+    radius_m: 0.004
+    movable: false
+    mass: 0.5
+    affordances: []
+    params: {}
+    material: dark_steel
+    texture_file: null
+    roughness: null
+    metallic: null
+    emission: 0.0
+    visual_only: false
+    tile_m: null
+  - name: handrail0_1
+    kind: tube
+    pos:
+    - 0.0
+    - 0.0
+    - 0.0
+    yaw: 0.0
+    size:
+    - 0.4
+    - 0.4
+    - 0.4
+    color:
+    - 0.83
+    - 0.79
+    - 0.72
+    - 1.0
+    asset: null
+    scale: null
+    height_m: null
+    mesh_package: null
+    corner_radius_m: 0.0
+    points:
+    - - 0.5
+      - 2.4
+      - 0.33
+    - - 0.5
+      - 7.2
+      - 0.9299999999999999
+    radius_m: 0.028
+    movable: false
+    mass: 0.5
+    affordances: []
+    params: {}
+    material: null
+    texture_file: null
+    roughness: null
+    metallic: null
+    emission: 0.0
+    visual_only: true
+    tile_m: null
+  - name: handrail0_2
+    kind: tube
+    pos:
+    - 0.0
+    - 0.0
+    - 0.0
+    yaw: 0.0
+    size:
+    - 0.4
+    - 0.4
+    - 0.4
+    color:
+    - 0.83
+    - 0.79
+    - 0.72
+    - 1.0
+    asset: null
+    scale: null
+    height_m: null
+    mesh_package: null
+    corner_radius_m: 0.0
+    points:
+    - - 0.5
+      - 2.4
+      - 0.66
+    - - 0.5
+      - 7.2
+      - 1.26
+    radius_m: 0.028
+    movable: false
+    mass: 0.5
+    affordances: []
+    params: {}
+    material: null
+    texture_file: null
+    roughness: null
+    metallic: null
+    emission: 0.0
+    visual_only: true
+    tile_m: null
+  - name: handrail0_3
+    kind: tube
+    pos:
+    - 0.0
+    - 0.0
+    - 0.0
+    yaw: 0.0
+    size:
+    - 0.4
+    - 0.4
+    - 0.4
+    color:
+    - 0.58
+    - 0.48
+    - 0.31
+    - 1.0
+    asset: null
+    scale: null
+    height_m: null
+    mesh_package: null
+    corner_radius_m: 0.0
+    points:
+    - - 0.5
+      - 2.4
+      - 0.99
+    - - 0.5
+      - 7.2
+      - 1.5899999999999999
+    radius_m: 0.028
+    movable: false
+    mass: 0.5
+    affordances: []
+    params: {}
+    material: null
+    texture_file: null
+    roughness: null
+    metallic: null
+    emission: 0.0
+    visual_only: true
+    tile_m: null
+  - name: rail0_1
+    kind: box
+    pos:
+    - 2.65
+    - 2.4
+    - 0.0
+    yaw: 0.0
+    size:
+    - 0.05
+    - 0.05
+    - 1.0
+    color:
+    - 0.83
+    - 0.79
+    - 0.72
+    - 1.0
+    asset: null
+    scale: null
+    height_m: null
+    mesh_package: null
+    corner_radius_m: 0.0
+    points: null
+    radius_m: 0.004
+    movable: false
+    mass: 0.5
+    affordances: []
+    params: {}
+    material: dark_steel
+    texture_file: null
+    roughness: null
+    metallic: null
+    emission: 0.0
+    visual_only: false
+    tile_m: null
+  - name: handrail1_1
+    kind: tube
+    pos:
+    - 0.0
+    - 0.0
+    - 0.0
+    yaw: 0.0
+    size:
+    - 0.4
+    - 0.4
+    - 0.4
+    color:
+    - 0.83
+    - 0.79
+    - 0.72
+    - 1.0
+    asset: null
+    scale: null
+    height_m: null
+    mesh_package: null
+    corner_radius_m: 0.0
+    points:
+    - - 2.65
+      - 2.4
+      - 0.33
+    - - 2.65
+      - 7.2
+      - 0.9299999999999999
+    radius_m: 0.028
+    movable: false
+    mass: 0.5
+    affordances: []
+    params: {}
+    material: null
+    texture_file: null
+    roughness: null
+    metallic: null
+    emission: 0.0
+    visual_only: true
+    tile_m: null
+  - name: handrail1_2
+    kind: tube
+    pos:
+    - 0.0
+    - 0.0
+    - 0.0
+    yaw: 0.0
+    size:
+    - 0.4
+    - 0.4
+    - 0.4
+    color:
+    - 0.83
+    - 0.79
+    - 0.72
+    - 1.0
+    asset: null
+    scale: null
+    height_m: null
+    mesh_package: null
+    corner_radius_m: 0.0
+    points:
+    - - 2.65
+      - 2.4
+      - 0.66
+    - - 2.65
+      - 7.2
+      - 1.26
+    radius_m: 0.028
+    movable: false
+    mass: 0.5
+    affordances: []
+    params: {}
+    material: null
+    texture_file: null
+    roughness: null
+    metallic: null
+    emission: 0.0
+    visual_only: true
+    tile_m: null
+  - name: handrail1_3
+    kind: tube
+    pos:
+    - 0.0
+    - 0.0
+    - 0.0
+    yaw: 0.0
+    size:
+    - 0.4
+    - 0.4
+    - 0.4
+    color:
+    - 0.58
+    - 0.48
+    - 0.31
+    - 1.0
+    asset: null
+    scale: null
+    height_m: null
+    mesh_package: null
+    corner_radius_m: 0.0
+    points:
+    - - 2.65
+      - 2.4
+      - 0.99
+    - - 2.65
+      - 7.2
+      - 1.5899999999999999
+    radius_m: 0.028
+    movable: false
+    mass: 0.5
+    affordances: []
+    params: {}
+    material: null
+    texture_file: null
+    roughness: null
+    metallic: null
+    emission: 0.0
+    visual_only: true
+    tile_m: null
+  - name: rail1_0
+    kind: box
+    pos:
+    - 0.5
+    - 4.0
+    - 0.2
+    yaw: 0.0
+    size:
+    - 0.05
+    - 0.05
+    - 1.0
+    color:
+    - 0.83
+    - 0.79
+    - 0.72
+    - 1.0
+    asset: null
+    scale: null
+    height_m: null
+    mesh_package: null
+    corner_radius_m: 0.0
+    points: null
+    radius_m: 0.004
+    movable: false
+    mass: 0.5
+    affordances: []
+    params: {}
+    material: dark_steel
+    texture_file: null
+    roughness: null
+    metallic: null
+    emission: 0.0
+    visual_only: false
+    tile_m: null
+  - name: rail1_1
+    kind: box
+    pos:
+    - 2.65
+    - 4.0
+    - 0.2
+    yaw: 0.0
+    size:
+    - 0.05
+    - 0.05
+    - 1.0
+    color:
+    - 0.83
+    - 0.79
+    - 0.72
+    - 1.0
+    asset: null
+    scale: null
+    height_m: null
+    mesh_package: null
+    corner_radius_m: 0.0
+    points: null
+    radius_m: 0.004
+    movable: false
+    mass: 0.5
+    affordances: []
+    params: {}
+    material: dark_steel
+    texture_file: null
+    roughness: null
+    metallic: null
+    emission: 0.0
+    visual_only: false
+    tile_m: null
+  - name: rail2_0
+    kind: box
+    pos:
+    - 0.5
+    - 5.6
+    - 0.39999999999999997
+    yaw: 0.0
+    size:
+    - 0.05
+    - 0.05
+    - 1.0
+    color:
+    - 0.83
+    - 0.79
+    - 0.72
+    - 1.0
+    asset: null
+    scale: null
+    height_m: null
+    mesh_package: null
+    corner_radius_m: 0.0
+    points: null
+    radius_m: 0.004
+    movable: false
+    mass: 0.5
+    affordances: []
+    params: {}
+    material: dark_steel
+    texture_file: null
+    roughness: null
+    metallic: null
+    emission: 0.0
+    visual_only: false
+    tile_m: null
+  - name: rail2_1
+    kind: box
+    pos:
+    - 2.65
+    - 5.6
+    - 0.39999999999999997
+    yaw: 0.0
+    size:
+    - 0.05
+    - 0.05
+    - 1.0
+    color:
+    - 0.83
+    - 0.79
+    - 0.72
+    - 1.0
+    asset: null
+    scale: null
+    height_m: null
+    mesh_package: null
+    corner_radius_m: 0.0
+    points: null
+    radius_m: 0.004
+    movable: false
+    mass: 0.5
+    affordances: []
+    params: {}
+    material: dark_steel
+    texture_file: null
+    roughness: null
+    metallic: null
+    emission: 0.0
+    visual_only: false
+    tile_m: null
+  - name: rail3_0
+    kind: box
+    pos:
+    - 0.5
+    - 7.2
+    - 0.6000000000000001
+    yaw: 0.0
+    size:
+    - 0.05
+    - 0.05
+    - 1.0
+    color:
+    - 0.83
+    - 0.79
+    - 0.72
+    - 1.0
+    asset: null
+    scale: null
+    height_m: null
+    mesh_package: null
+    corner_radius_m: 0.0
+    points: null
+    radius_m: 0.004
+    movable: false
+    mass: 0.5
+    affordances: []
+    params: {}
+    material: dark_steel
+    texture_file: null
+    roughness: null
+    metallic: null
+    emission: 0.0
+    visual_only: false
+    tile_m: null
+  - name: rail3_1
+    kind: box
+    pos:
+    - 2.65
+    - 7.2
+    - 0.6000000000000001
+    yaw: 0.0
+    size:
+    - 0.05
+    - 0.05
+    - 1.0
+    color:
+    - 0.83
+    - 0.79
+    - 0.72
+    - 1.0
+    asset: null
+    scale: null
+    height_m: null
+    mesh_package: null
+    corner_radius_m: 0.0
+    points: null
+    radius_m: 0.004
+    movable: false
+    mass: 0.5
+    affordances: []
+    params: {}
+    material: dark_steel
+    texture_file: null
+    roughness: null
+    metallic: null
+    emission: 0.0
+    visual_only: false
+    tile_m: null
+  - name: foot0
+    kind: cylinder
+    pos:
+    - 5.44
+    - 3.7
+    - 0.0
+    yaw: 0.0
+    size:
+    - 0.31
+    - 0.31
+    - 0.045
+    color:
+    - 0.55
+    - 0.45
+    - 0.38
+    - 1.0
+    asset: null
+    scale: null
+    height_m: null
+    mesh_package: null
+    corner_radius_m: 0.0
+    points: null
+    radius_m: 0.004
+    movable: false
+    mass: 0.5
+    affordances: []
+    params: {}
+    material: dark_steel
+    texture_file: null
+    roughness: null
+    metallic: null
+    emission: 0.0
+    visual_only: false
+    tile_m: null
+  - name: post0
+    kind: cylinder
+    pos:
+    - 5.44
+    - 3.7
+    - 0.0
+    yaw: 0.0
+    size:
+    - 0.055
+    - 0.055
+    - 1.0
+    color:
+    - 0.55
+    - 0.45
+    - 0.38
+    - 1.0
+    asset: null
+    scale: null
+    height_m: null
+    mesh_package: null
+    corner_radius_m: 0.0
+    points: null
+    radius_m: 0.004
+    movable: false
+    mass: 0.5
+    affordances: []
+    params: {}
+    material: dark_steel
+    texture_file: null
+    roughness: null
+    metallic: null
+    emission: 0.0
+    visual_only: false
+    tile_m: null
+  - name: foot1
+    kind: cylinder
+    pos:
+    - 5.44
+    - 5.6
+    - 0.0
+    yaw: 0.0
+    size:
+    - 0.31
+    - 0.31
+    - 0.045
+    color:
+    - 0.55
+    - 0.45
+    - 0.38
+    - 1.0
+    asset: null
+    scale: null
+    height_m: null
+    mesh_package: null
+    corner_radius_m: 0.0
+    points: null
+    radius_m: 0.004
+    movable: false
+    mass: 0.5
+    affordances: []
+    params: {}
+    material: dark_steel
+    texture_file: null
+    roughness: null
+    metallic: null
+    emission: 0.0
+    visual_only: false
+    tile_m: null
+  - name: post1
+    kind: cylinder
+    pos:
+    - 5.44
+    - 5.6
+    - 0.0
+    yaw: 0.0
+    size:
+    - 0.055
+    - 0.055
+    - 1.0
+    color:
+    - 0.55
+    - 0.45
+    - 0.38
+    - 1.0
+    asset: null
+    scale: null
+    height_m: null
+    mesh_package: null
+    corner_radius_m: 0.0
+    points: null
+    radius_m: 0.004
+    movable: false
+    mass: 0.5
+    affordances: []
+    params: {}
+    material: dark_steel
+    texture_file: null
+    roughness: null
+    metallic: null
+    emission: 0.0
+    visual_only: false
+    tile_m: null
+  - name: queue1
+    kind: tube
+    pos:
+    - 0.0
+    - 0.0
+    - 0.0
+    yaw: 0.0
+    size:
+    - 0.4
+    - 0.4
+    - 0.4
+    color:
+    - 0.54
+    - 0.05
+    - 0.07
+    - 1.0
+    asset: null
+    scale: null
+    height_m: null
+    mesh_package: null
+    corner_radius_m: 0.0
+    points:
+    - - 5.44
+      - 3.7
+      - 0.95
+    - - 5.44
+      - 3.8583333333333334
+      - 0.9059999999999999
+    - - 5.44
+      - 4.016666666666667
+      - 0.87
+    - - 5.44
+      - 4.175
+      - 0.842
+    - - 5.44
+      - 4.333333333333333
+      - 0.822
+    - - 5.44
+      - 4.491666666666666
+      - 0.8099999999999999
+    - - 5.44
+      - 4.65
+      - 0.8059999999999999
+    - - 5.44
+      - 4.808333333333334
+      - 0.8099999999999999
+    - - 5.44
+      - 4.966666666666667
+      - 0.822
+    - - 5.44
+      - 5.125
+      - 0.842
+    - - 5.44
+      - 5.283333333333333
+      - 0.87
+    - - 5.44
+      - 5.441666666666666
+      - 0.9059999999999999
+    - - 5.44
+      - 5.6
+      - 0.95
+    radius_m: 0.024
+    movable: false
+    mass: 0.5
+    affordances: []
+    params: {}
+    material: null
+    texture_file: null
+    roughness: null
+    metallic: null
+    emission: 0.0
+    visual_only: true
+    tile_m: null
+  - name: foot2
+    kind: cylinder
+    pos:
+    - 5.44
+    - 7.5
+    - 0.0
+    yaw: 0.0
+    size:
+    - 0.31
+    - 0.31
+    - 0.045
+    color:
+    - 0.55
+    - 0.45
+    - 0.38
+    - 1.0
+    asset: null
+    scale: null
+    height_m: null
+    mesh_package: null
+    corner_radius_m: 0.0
+    points: null
+    radius_m: 0.004
+    movable: false
+    mass: 0.5
+    affordances: []
+    params: {}
+    material: dark_steel
+    texture_file: null
+    roughness: null
+    metallic: null
+    emission: 0.0
+    visual_only: false
+    tile_m: null
+  - name: post2
+    kind: cylinder
+    pos:
+    - 5.44
+    - 7.5
+    - 0.0
+    yaw: 0.0
+    size:
+    - 0.055
+    - 0.055
+    - 1.0
+    color:
+    - 0.55
+    - 0.45
+    - 0.38
+    - 1.0
+    asset: null
+    scale: null
+    height_m: null
+    mesh_package: null
+    corner_radius_m: 0.0
+    points: null
+    radius_m: 0.004
+    movable: false
+    mass: 0.5
+    affordances: []
+    params: {}
+    material: dark_steel
+    texture_file: null
+    roughness: null
+    metallic: null
+    emission: 0.0
+    visual_only: false
+    tile_m: null
+  - name: queue2
+    kind: tube
+    pos:
+    - 0.0
+    - 0.0
+    - 0.0
+    yaw: 0.0
+    size:
+    - 0.4
+    - 0.4
+    - 0.4
+    color:
+    - 0.54
+    - 0.05
+    - 0.07
+    - 1.0
+    asset: null
+    scale: null
+    height_m: null
+    mesh_package: null
+    corner_radius_m: 0.0
+    points:
+    - - 5.44
+      - 5.6
+      - 0.95
+    - - 5.44
+      - 5.758333333333333
+      - 0.9059999999999999
+    - - 5.44
+      - 5.916666666666666
+      - 0.87
+    - - 5.44
+      - 6.074999999999999
+      - 0.842
+    - - 5.44
+      - 6.233333333333333
+      - 0.822
+    - - 5.44
+      - 6.391666666666667
+      - 0.8099999999999999
+    - - 5.44
+      - 6.55
+      - 0.8059999999999999
+    - - 5.44
+      - 6.708333333333333
+      - 0.8099999999999999
+    - - 5.44
+      - 6.866666666666666
+      - 0.822
+    - - 5.44
+      - 7.0249999999999995
+      - 0.842
+    - - 5.44
+      - 7.183333333333334
+      - 0.87
+    - - 5.44
+      - 7.341666666666667
+      - 0.9059999999999999
+    - - 5.44
+      - 7.5
+      - 0.95
+    radius_m: 0.024
+    movable: false
+    mass: 0.5
+    affordances: []
+    params: {}
+    material: null
+    texture_file: null
+    roughness: null
+    metallic: null
+    emission: 0.0
+    visual_only: true
+    tile_m: null
+  - name: foot3
+    kind: cylinder
+    pos:
+    - 7.4
+    - 7.5
+    - 0.0
+    yaw: 0.0
+    size:
+    - 0.31
+    - 0.31
+    - 0.045
+    color:
+    - 0.55
+    - 0.45
+    - 0.38
+    - 1.0
+    asset: null
+    scale: null
+    height_m: null
+    mesh_package: null
+    corner_radius_m: 0.0
+    points: null
+    radius_m: 0.004
+    movable: false
+    mass: 0.5
+    affordances: []
+    params: {}
+    material: dark_steel
+    texture_file: null
+    roughness: null
+    metallic: null
+    emission: 0.0
+    visual_only: false
+    tile_m: null
+  - name: post3
+    kind: cylinder
+    pos:
+    - 7.4
+    - 7.5
+    - 0.0
+    yaw: 0.0
+    size:
+    - 0.055
+    - 0.055
+    - 1.0
+    color:
+    - 0.55
+    - 0.45
+    - 0.38
+    - 1.0
+    asset: null
+    scale: null
+    height_m: null
+    mesh_package: null
+    corner_radius_m: 0.0
+    points: null
+    radius_m: 0.004
+    movable: false
+    mass: 0.5
+    affordances: []
+    params: {}
+    material: dark_steel
+    texture_file: null
+    roughness: null
+    metallic: null
+    emission: 0.0
+    visual_only: false
+    tile_m: null
+  - name: queue3
+    kind: tube
+    pos:
+    - 0.0
+    - 0.0
+    - 0.0
+    yaw: 0.0
+    size:
+    - 0.4
+    - 0.4
+    - 0.4
+    color:
+    - 0.54
+    - 0.05
+    - 0.07
+    - 1.0
+    asset: null
+    scale: null
+    height_m: null
+    mesh_package: null
+    corner_radius_m: 0.0
+    points:
+    - - 5.44
+      - 7.5
+      - 0.95
+    - - 5.6033333333333335
+      - 7.5
+      - 0.9059999999999999
+    - - 5.7666666666666675
+      - 7.5
+      - 0.87
+    - - 5.930000000000001
+      - 7.5
+      - 0.842
+    - - 6.093333333333334
+      - 7.5
+      - 0.822
+    - - 6.256666666666667
+      - 7.5
+      - 0.8099999999999999
+    - - 6.42
+      - 7.5
+      - 0.8059999999999999
+    - - 6.583333333333334
+      - 7.5
+      - 0.8099999999999999
+    - - 6.746666666666667
+      - 7.5
+      - 0.822
+    - - 6.91
+      - 7.5
+      - 0.842
+    - - 7.073333333333334
+      - 7.5
+      - 0.87
+    - - 7.236666666666667
+      - 7.5
+      - 0.9059999999999999
+    - - 7.4
+      - 7.5
+      - 0.95
+    radius_m: 0.024
+    movable: false
+    mass: 0.5
+    affordances: []
+    params: {}
+    material: null
+    texture_file: null
+    roughness: null
+    metallic: null
+    emission: 0.0
+    visual_only: true
+    tile_m: null
+  - name: pillar3
+    kind: box
+    pos:
+    - 3.0
+    - 5.6
+    - 0.0
+    yaw: 0.0
+    size:
+    - 0.65
+    - 0.69
+    - 3.6
+    color:
+    - 0.83
+    - 0.79
+    - 0.72
+    - 1.0
+    asset: null
+    scale: null
+    height_m: null
+    mesh_package: null
+    corner_radius_m: 0.0
+    points: null
+    radius_m: 0.004
+    movable: false
+    mass: 0.5
+    affordances: []
+    params: {}
+    material: white_plaster
+    texture_file: null
+    roughness: null
+    metallic: null
+    emission: 0.0
+    visual_only: false
+    tile_m: null
+  - name: pillar7
+    kind: box
+    pos:
+    - 7.4
+    - 5.6
+    - 0.0
+    yaw: 0.0
+    size:
+    - 0.65
+    - 0.69
+    - 3.6
+    color:
+    - 0.83
+    - 0.79
+    - 0.72
+    - 1.0
+    asset: null
+    scale: null
+    height_m: null
+    mesh_package: null
+    corner_radius_m: 0.0
+    points: null
+    radius_m: 0.004
+    movable: false
+    mass: 0.5
+    affordances: []
+    params: {}
+    material: white_plaster
+    texture_file: null
+    roughness: null
+    metallic: null
+    emission: 0.0
+    visual_only: false
+    tile_m: null
+  - name: welcome
+    kind: box
+    pos:
+    - 6.74
+    - 8.69
+    - 0.0
+    yaw: 0.0
+    size:
+    - 2.44
+    - 0.73
+    - 1.07
+    color:
+    - 0.55
+    - 0.45
+    - 0.38
+    - 1.0
+    asset: null
+    scale: null
+    height_m: null
+    mesh_package: null
+    corner_radius_m: 0.0
+    points: null
+    radius_m: 0.004
+    movable: false
+    mass: 0.5
+    affordances: []
+    params: {}
+    material: oak_wood
+    texture_file: null
+    roughness: null
+    metallic: null
+    emission: 0.0
+    visual_only: false
+    tile_m: null
+  - name: top
+    kind: box
+    pos:
+    - 6.74
+    - 8.69
+    - 1.07
+    yaw: 0.0
+    size:
+    - 2.52
+    - 0.79
+    - 0.06
+    color:
+    - 0.55
+    - 0.45
+    - 0.38
+    - 1.0
+    asset: null
+    scale: null
+    height_m: null
+    mesh_package: null
+    corner_radius_m: 0.0
+    points: null
+    radius_m: 0.004
+    movable: false
+    mass: 0.5
+    affordances: []
+    params: {}
+    material: marble
+    texture_file: null
+    roughness: null
+    metallic: null
+    emission: 0.0
+    visual_only: false
+    tile_m: null
+  - name: led1
+    kind: box
+    pos:
+    - 4.0
+    - 1.0
+    - 3.54
+    yaw: 0.0
+    size:
+    - 0.4
+    - 0.4
+    - 0.05
+    color:
+    - 0.55
+    - 0.45
+    - 0.38
+    - 1.0
+    asset: null
+    scale: null
+    height_m: null
+    mesh_package: null
+    corner_radius_m: 0.0
+    points: null
+    radius_m: 0.004
+    movable: false
+    mass: 0.5
+    affordances: []
+    params: {}
+    material: led_panel
+    texture_file: null
+    roughness: null
+    metallic: null
+    emission: 0.9
+    visual_only: true
+    tile_m: null
+  - name: led4
+    kind: box
+    pos:
+    - 4.0
+    - 4.0
+    - 3.54
+    yaw: 0.0
+    size:
+    - 0.4
+    - 0.4
+    - 0.05
+    color:
+    - 0.55
+    - 0.45
+    - 0.38
+    - 1.0
+    asset: null
+    scale: null
+    height_m: null
+    mesh_package: null
+    corner_radius_m: 0.0
+    points: null
+    radius_m: 0.004
+    movable: false
+    mass: 0.5
+    affordances: []
+    params: {}
+    material: led_panel
+    texture_file: null
+    roughness: null
+    metallic: null
+    emission: 0.9
+    visual_only: true
+    tile_m: null
+  - name: led7
+    kind: box
+    pos:
+    - 4.0
+    - 7.0
+    - 3.54
+    yaw: 0.0
+    size:
+    - 0.4
+    - 0.4
+    - 0.05
+    color:
+    - 0.55
+    - 0.45
+    - 0.38
+    - 1.0
+    asset: null
+    scale: null
+    height_m: null
+    mesh_package: null
+    corner_radius_m: 0.0
+    points: null
+    radius_m: 0.004
+    movable: false
+    mass: 0.5
+    affordances: []
+    params: {}
+    material: led_panel
+    texture_file: null
+    roughness: null
+    metallic: null
+    emission: 0.9
+    visual_only: true
+    tile_m: null
+  - name: trim3
+    kind: box
+    pos:
+    - 3.52
+    - 9.84
+    - 0.0
+    yaw: 0.0
+    size:
+    - 0.06
+    - 0.08
+    - 3.0
+    color:
+    - 0.55
+    - 0.45
+    - 0.38
+    - 1.0
+    asset: null
+    scale: null
+    height_m: null
+    mesh_package: null
+    corner_radius_m: 0.0
+    points: null
+    radius_m: 0.004
+    movable: false
+    mass: 0.5
+    affordances: []
+    params: {}
+    material: dark_steel
+    texture_file: null
+    roughness: null
+    metallic: null
+    emission: 0.0
+    visual_only: false
+    tile_m: null
+  - name: trim4
+    kind: box
+    pos:
+    - 4.9
+    - 9.84
+    - 0.0
+    yaw: 0.0
+    size:
+    - 0.06
+    - 0.08
+    - 3.0
+    color:
+    - 0.55
+    - 0.45
+    - 0.38
+    - 1.0
+    asset: null
+    scale: null
+    height_m: null
+    mesh_package: null
+    corner_radius_m: 0.0
+    points: null
+    radius_m: 0.004
+    movable: false
+    mass: 0.5
+    affordances: []
+    params: {}
+    material: dark_steel
+    texture_file: null
+    roughness: null
+    metallic: null
+    emission: 0.0
+    visual_only: false
+    tile_m: null
+  - name: door
+    kind: box
+    pos:
+    - 4.21
+    - 9.87
+    - 0.0
+    yaw: 0.0
+    size:
+    - 1.36
+    - 0.04
+    - 3.0
+    color:
+    - 0.63
+    - 0.8
+    - 0.91
+    - 1.0
+    asset: null
+    scale: null
+    height_m: null
+    mesh_package: null
+    corner_radius_m: 0.0
+    points: null
+    radius_m: 0.004
+    movable: false
+    mass: 0.5
+    affordances: []
+    params: {}
+    material: glass_tinted
+    texture_file: null
+    roughness: null
+    metallic: null
+    emission: 0.36
+    visual_only: false
+    tile_m: null
+  - name: handle
+    kind: box
+    pos:
+    - 4.68
+    - 9.79
+    - 0.92
+    yaw: 0.0
+    size:
+    - 0.034
+    - 0.06
+    - 0.68
+    color:
+    - 0.55
+    - 0.45
+    - 0.38
+    - 1.0
+    asset: null
+    scale: null
+    height_m: null
+    mesh_package: null
+    corner_radius_m: 0.0
+    points: null
+    radius_m: 0.004
+    movable: false
+    mass: 0.5
+    affordances: []
+    params: {}
+    material: dark_steel
+    texture_file: null
+    roughness: null
+    metallic: null
+    emission: 0.0
+    visual_only: false
+    tile_m: null
+  lights: []
+  wind: null
+  randomize: null
+  spots:
+    entry:
+    - 4.2
+    - 1.0
+    - 0.0
+    exit:
+    - 4.2
+    - 8.4
+    - 0.0
+  regions:
+    exit:
+      min:
+      - 3.86
+      - 8
+      max:
+      - 4.54
+      - 8.85
+    entry:
+      min:
+      - 3.86
+      - 0.6
+      max:
+      - 4.54
+      - 1.4
+  edges:
+  - - entry
+    - exit
+  stations: {}

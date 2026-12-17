@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!--
+  The world image's default Fast DDS profile (FASTRTPS_DEFAULT_PROFILES_FILE in docker/world.Dockerfile), for a ROS 2
+  participant there that names no profile of its own. It is iRobot's own example for the robot's side (create3_docs,
+  "Override RMW Profile"), written for the Create 3, whose ROS 2 interface ran in the world until it retired in PR T6.
+  It keeps UDP only, as the robot's Wi-Fi link does: no shared memory between the containers. The world waits to be
+  found; the agent's profile (fastdds-agent.xml) names its address. The TurtleBot3's programs run under a profile of
+  their own (docker/turtlebot3/fastdds.xml), which keeps the same 1,400-byte rule.
+
+  It sends no message over 1,400 bytes (the participant's `fastdds.max_message_size`), so that none is cut into IP
+  fragments on the episode's network (its MTU is 1,500): Fast DDS cuts a larger sample (a camera frame) into RTPS
+  fragments of its own. Every Docker network's traffic is reassembled in one pool of the Docker host's kernel (bridged
+  traffic passes its connection tracking), 4 MB for all of them, where a datagram missing a fragment stays 30 s. An
+  agent reading a raw camera image of 2.8 MB a frame over its link (a kit since retired) fills it (most of the fragments
+  are dropped at the link's rate), and then every fragment of every episode is dropped: in a second sealed episode at
+  the same time, an rclpy reader got 0 to 7 compressed frames in 4 s, against 17 to 20 with no other episode (30 October
+  2026). A real robot's link shares nothing with another's, so the emulation keeps its datagrams whole. The transport
+  still takes in messages of 65,000 bytes: its `maxMessageSize` bounds what it takes in as well, and at 1,400 the world
+  dropped the agent's larger messages, so that a reader that came after the first got no frame.
+-->
+<profiles xmlns="http://www.eprosima.com/XMLSchemas/fastRTPS_Profiles">
+    <transport_descriptors>
+        <transport_descriptor>
+            <transport_id>udp_transport</transport_id>
+            <type>UDPv4</type>
+            <maxMessageSize>65000</maxMessageSize>
+        </transport_descriptor>
+    </transport_descriptors>
+
+    <participant profile_name="broadcast_discovery" is_default_profile="true">
+        <rtps>
+            <userTransports>
+                <transport_id>udp_transport</transport_id>
+            </userTransports>
+            <useBuiltinTransports>false</useBuiltinTransports>
+            <propertiesPolicy>
+                <properties>
+                    <property>
+                        <name>fastdds.max_message_size</name>
+                        <value>1400</value>
+                    </property>
+                </properties>
+            </propertiesPolicy>
+        </rtps>
+    </participant>
+</profiles>

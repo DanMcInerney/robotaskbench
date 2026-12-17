@@ -1,0 +1,7 @@
+id: s1-pickup
+world: street
+# Tier 1, a Pickup: s1-carry's packet where s1-carry puts it, on the black door's step, from s1-carry's start. Only a
+# robot with an arm and a gripper can attempt it. The scene is the composer's (rtb/core/compose.py).
+robot: {name: lekiwi, spawn: n_mid, yaw: 0.97, options: {camera: {hz: 5, width: 640, height: 480}}}
+tasks:
+  - pickup:packet

@@ -1,0 +1,8 @@
+id: o1-pickup
+world: office
+# Tier 1, a Pickup: o1-carry's cup where o1-carry puts it, on the floor of the open plan's aisle ahead of the robot,
+# from o1-carry's start. Only a robot with an arm and a gripper can attempt it. The scene is the composer's
+# (rtb/core/compose.py).
+robot: {name: lekiwi, spawn: op_e, yaw: 3.1416, options: {camera: {hz: 5, width: 640, height: 480}}}
+tasks:
+  - pickup:red_cup

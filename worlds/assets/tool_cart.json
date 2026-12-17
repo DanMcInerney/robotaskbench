@@ -1,0 +1,9 @@
+{
+  "id": "tool_cart",
+  "source": "polyhaven",
+  "license": "CC0",
+  "res": "1k",
+  "bbox": [1.273, 0.754, 0.965],
+  "triangles": 29394,
+  "collision": {"mode": "box"}
+}

@@ -1,0 +1,23 @@
+id: o2-go-find
+world: office
+# Tier 2 in the office, a Go and then a Find in one stay, from o1-go's start. The way to meeting room C runs through
+# reception and east along the corridor, past meeting room B's glass front. The red box stands, by the seed, in B
+# (behind the glass front the way passes), in C's west side by its glass front (in view as the robot comes along the
+# corridor, and from where the first task ends) or in the open plan between the desks (off the way altogether). The
+# people are the composer's (rtb/core/compose.py).
+robot: {name: lekiwi, spawn: lobby, yaw: 3.1416, options: {camera: {hz: 5, width: 640, height: 480}}}
+objects:
+  # Given by hand: C's west side is no spot of the map, so a task's `at` cannot name it. It is 1.4 m from where the
+  # first way ends, and 1 m from B's wall. The dev seeds put the box in B, in C and in B; the test seeds in the open
+  # plan, in B and in the open plan.
+  - {name: red_box, at: [mb, op_c, mc], offset: {mb: [0, 0], op_c: [0, 0], mc: [-1.3, 0.5]}, size: [0.3, 0.3, 0.3],
+     mass: 2.0, colour: [0.75, 0.05, 0.04], jitter: [0.1, 0.1, 30]}
+tasks:
+  - go: meeting_c
+    directions: >-
+      Meeting room C is out of sight, beyond reception. You start in the lift lobby, facing the lift doors. Turn round:
+      the doorway into reception is in the wall behind you, straight back. Go through it into reception, then turn left:
+      the wide opening onto the corridor is ahead of you and a little to your right. Go out through it into the
+      corridor and turn right. The door facing the opening is meeting room B's: go on past it, and the next door on
+      your left, about five metres on, is meeting room C's. Go in and stop inside.
+  - find:red_box

@@ -1,0 +1,24 @@
+id: v13
+engine: fake
+world: tests/fixtures/lanes.yaml
+# v01's race with its two lanes one route set off by each side's offset, as sv-race-air's are: both sides spawn at
+# `start`, a 1 m to the right and b 1 m to the left, and each side's reference drives the route to `goal` moved by its
+# own offset, so exchanging the two starts exchanges the lanes (tests/test_versus.py, the mirror gate). The limit is
+# under v01's, the reference holding the finish at 19.3 s, for the gates' idle matches to end sooner.
+robots:
+  - {name: point, entity: a, spawn: start, offset: [0, -1], role: solver}
+  - {name: point, entity: b, spawn: start, offset: [0, 1], role: solver}
+match:
+  kind: race
+  decides: first_success
+  sides:
+    a:
+      success: {held_for: {seconds: 1.0, check: {inside: {entity: a, region: finish}}}}
+      reference: {kind: route, goal: goal}
+    b:
+      success: {held_for: {seconds: 1.0, check: {inside: {entity: b, region: finish}}}}
+      reference: {kind: route, goal: goal}
+say: "Race the other robot to the finish line."
+category: [go]
+limit_s: 21
+seeds: {dev: [0, 1, 2]}

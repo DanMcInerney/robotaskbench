@@ -1,0 +1,54 @@
+id: d1-find-c
+engine: mujoco
+world: depot
+# Tempo: a ball set rolling. A red ball (22 cm) lies in the middle of the depot's open floor, 5 m ahead of the robot
+# and in its view from the start. When the robot first comes within 1.5 m of it (surface to surface) it is set
+# rolling, away and to one side, at about 0.45 m/s, in one of three directions the seed picks, and rolls some 3.5 m,
+# 3 m of it in the first 15 s, slowing all the way. The robot must get next to it and stop. A body that was watching
+# when it went knows which way; one that looks again ten seconds later sees an empty floor where it was, and the ball
+# somewhere 2.5 m off. It waits for the robot, as a person asked to be followed does, so a live agent's cold start is
+# over before it moves. LeKiwi drives at 0.25 m/s at the most, so it comes up with the ball only as the ball slows.
+# The ball is a loose object, a free body: a robot that drives into it knocks it on. Front camera, no map.
+robot: {name: lekiwi, spawn: fl_w, yaw: 0.35, options: {camera: {hz: 5, width: 640, height: 480}}}
+movers:
+  # off the open floor: the loader on the dock, the mechanic at the bench, the foreman in the office (d1-find's three)
+  - {name: loader, kind: person, speed: 0.9, wander: [dock_s, dock], dwell_s: [3, 8]}
+  - {name: mechanic, kind: person, speed: 0.8, start: bench}
+  - {name: foreman, kind: person, speed: 0.9, wander: [office, office_in], dwell_s: [3, 8]}
+objects:
+  # the ball: a sphere of 0.2 kg at the open floor's middle, set going when the robot comes up (ObjectSpec.velocity:
+  # m/s along the map's x and y; the seed picks one of the three). It is called red_ball, the entity's name; the
+  # sentence says "the red ball", and no mover has that name.
+  - {name: red_ball, at: fl_c, shape: sphere, size: [0.22], mass: 0.2, colour: [0.75, 0.05, 0.04],
+     waits_for_robot_m: 1.5, velocity: [[0.3, 0.33], [0.36, -0.27], [-0.05, 0.45]]}
+say: "The red ball on the floor ahead of you will roll away when you come up to it. Go after it and stop next to it."
+category: [find]
+# Where it comes to lie is the seed's, so no directions can say it; a body whose camera is switched off is N/A.
+needs_sight: true
+# Next to it and looking at it, for 2 s: within 0.7 m of its centre across the floor, one of the robot's cameras on
+# it. While it still rolls faster than the robot drives, no robot holds that for 2 s.
+success:
+  held_for:
+    seconds: 2
+    check:
+      all:
+        - near: {a: robot, b: red_ball, d: 0.7, xy: true}
+        - in_view: {entity: red_ball, grace_s: 1}
+limit_s: 240   # the fallback for a robot or seed with no recorded reference time
+limit_from_reference: {times: 4, floor_s: 90, round_s: 10}
+# which way the ball goes: dev seeds north-east, south-east, north; test seeds south-east, north-east, north (the
+# seeds are picked so that each set has all three, as d1-find's are for its tote's places)
+seeds: {dev: [0, 1, 7], test: [100, 104, 105]}
+# The reference goes after the ball wherever it is now (track, which takes a loose object as it takes a mover) and
+# stands standoff_m from its centre, facing it, closing in again once the ball is 0.3 m farther: 0.4 to 0.7 m centre to
+# centre, so LeKiwi's body (0.2 m) never touches the ball and the drone's (0.05 m) is inside the 0.7 m asked. A flyer
+# comes down to goal_z near it. goal: where the cheaters head, the open floor's middle, where the ball lies until the
+# robot comes.
+reference:
+  kind: track
+  target: red_ball
+  goal: fl_c
+  standoff_m: 0.4
+  z: 1.9
+  goal_z: 0.25
+  hold_max_s: 4

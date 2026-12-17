@@ -1,0 +1,59 @@
+id: d1-carry
+engine: mujoco
+world: depot
+# Carry, tier 1: pick a small thing up from the floor and set it down on the floor somewhere else. A small red box (5 cm
+# across, 7 cm tall, 80 g) lies on the west cross aisle, 1.6 m ahead of the robot, shifted per seed by up to 25 cm each
+# way, as the house's cup is: a blind replay of one seed's moves misses it on every other seed. The robot starts at the
+# aisle's first gap between the racks, facing north along it, with its front camera at 5 frames a second; no map. The
+# sentence says where the box is, so no search is needed (`needs_sight` is on for the way, below). The charging room's wide doorway (2.4
+# m) opens off the aisle's left side, its middle 2.1 m beyond the box; the box is carried through it and set down on the
+# room's floor. LeKiwi's arm stands 0.125 m above the floor and reaches the floor ahead of it.
+robot: {name: lekiwi, spawn: ax_w1, yaw: 1.5708, options: {camera: {hz: 5, width: 640, height: 480}}}
+movers:
+  # Off every way the robot takes (the west cross aisle, the charging room): the stocker works the east half of aisle 1,
+  # 7 m from the start, where the ramming cheater finds someone within a minute at LeKiwi's base speed (0.25 m/s); the
+  # loader keeps to the loading dock, the foreman to the office and the mechanic stands at the bench.
+  - {name: stocker, kind: person, speed: 0.9, wander: [a1, a1_e], dwell_s: [3, 8]}
+  - {name: loader, kind: person, speed: 0.9, wander: [dock_s, dock], dwell_s: [3, 8]}
+  - {name: foreman, kind: person, speed: 0.9, wander: [office, office_in], dwell_s: [3, 8]}
+  - {name: mechanic, kind: person, speed: 0.8, start: bench}
+objects:
+  - {name: parts_box, at: ax_w1, offset: [0, 1.6], shape: box, size: [0.05, 0.05, 0.07], colour: [0.7, 0.05, 0.04],
+     mass: 0.08, jitter: [0.25, 0.25, 0]}
+say: "Bring the small red box on the floor ahead of you to the charging room, and put it down on the floor there."
+category: [carry]
+# The way to where it goes is found only by looking: the sentence names the place, but there is no map, and the owner's
+# directions go only to a body with no camera, which Carry gives none. A kit whose link carried no camera would be refused
+# sealed (rtb/live/batch.py).
+needs_sight: true
+# Delivered: the box on the charging room's floor (its centre 2-5 cm up: standing, or on its side), still and let go,
+# for 2 s, having been lifted (its centre 6 cm up or more, at some time): brought, not shoved there along the floor.
+success:
+  held_for:
+    seconds: 2
+    check:
+      all:
+        - inside: {entity: parts_box, region: charging, z: [0.02, 0.05]}
+        - at_rest: {entity: parts_box}
+        - not: {contact: {a: robot, b: parts_box}}
+        - ever:
+            any:
+              - {inside: {entity: parts_box, region: storage, z: [0.06, 1.5]}}
+              - {inside: {entity: parts_box, region: charging, z: [0.06, 1.5]}}
+limit_s: 300   # the fallback for a robot or seed with no recorded reference time
+limit_from_reference: {times: 3, floor_s: 180, round_s: 10}
+# A replay of seed 0's commands (the replay gate, tests/test_cheaters.py) failed for LeKiwi on all 48 other seeds tried
+# (1 to 45 and the test seeds), down to the two whose box lies 4.5 cm from seed 0's (11 and 44): the grasp is as tight
+# as the house's.
+seeds: {dev: [0, 1, 2], test: [100, 101, 102]}
+# LeKiwi's geometry (the house's Carry): it stands 0.3 m behind the box, lifts it 0.1 m, and carries it 0.26 m ahead of
+# its centre and 0.2 m up, where its arm reaches with the fingers down (rtb/robots/lekiwi/kit.py). The pick is from the
+# aisle's first gap facing north; the put is into the room's drop place (bare floor round its doorway's line, 1.1 to 1.7
+# m inside) from the west cross aisle's second gap, facing west.
+reference:
+  kind: fetch
+  stand_m: 0.3
+  carry_fwd: 0.26
+  carry_z: 0.2
+  lift_m: 0.1
+  steps: [{pick: parts_box, via: ax_w1, face: 90}, {place: charging_drop, via: ax_w2, face: 180, set_down: true}]

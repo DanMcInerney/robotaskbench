@@ -1,0 +1,50 @@
+name: standard-chains
+trials:
+- case: ./cases/task-06-kitchen-bimanual-cleanup.yaml
+  seeds:
+  - 0
+  - 1
+- case: ./cases/task-14-lot-ackermann-parking.yaml
+  seeds:
+  - 0
+  - 1
+- case: ./cases/task-28-city-evasive-pursuit.yaml
+  seeds:
+  - 0
+  - 1
+- case: ./cases/task-05-workshop-ft-kitting.yaml
+  seeds:
+  - 0
+  - 1
+- case: ./cases/task-20-home-eldercare-escort.yaml
+  seeds:
+  - 0
+  - 1
+- case: ./cases/task-26-house-dexi-flow-dock.yaml
+  seeds:
+  - 0
+  - 1
+- case: ./cases/task-03-desk-cutlery-setting.yaml
+  seeds:
+  - 0
+  - 1
+- case: ./cases/task-18-city-gps-courier-chain.yaml
+  seeds:
+  - 0
+  - 1
+- case: ./cases/task-32-lot-dynamic-chain.yaml
+  seeds:
+  - 0
+  - 1
+- case: ./cases/task-10-hospital-pharmacy-loop.yaml
+  seeds:
+  - 0
+  - 1
+- case: ./cases/task-24-trail-go2-gps-patrol.yaml
+  seeds:
+  - 0
+  - 1
+- case: ./cases/task-27-street-dexi-wind-chain.yaml
+  seeds:
+  - 0
+  - 1

@@ -1,0 +1,45 @@
+id: h1-follow-d
+engine: mujoco
+world: house
+# Tempo: a Follow for a slow body. h1-follow's walk with a dog in the resident's place, at 0.2 m/s: LeKiwi drives
+# 0.25 m/s at the most, against which a person's 0.45 is out of reach (its reference follows them for half the
+# walk), so the one it follows here is slower than it. The robot starts by the front door, facing north up the hall;
+# the dog stands 3.5 m ahead at the hall's north end and waits for the robot to come within 1.5 m, then sets off a
+# second later through the hall's door, east along the corridor to the bedroom's door, stands there 2.2 s, and trots
+# on to the study or the kitchen (the seed picks). At this pace the first leg takes 17.8 s and the whole walk 46 or
+# 53 s. The dog leaves a follower's view where it turns through the hall's door, and again into the study or the
+# kitchen. The schedule's second leg is moved by what the slower first leg costs, so the pause is h1-follow's, and
+# `min_s` is scaled with the walk (16 s of 19.8 there, 36 s of 46 here): the same share of the same walk. A dog
+# slower than 0.15 m/s would not count as walking (`follows` counts a mover faster than that), so 0.2 is near the
+# slow end of what the check can ask.
+robot: {name: lekiwi, spawn: front_door, yaw: 1.5708, options: {camera: {hz: 5}}}
+movers:
+  # The dog followed. Mover names must not appear in the prompt (tests/test_live_path.py), whose sentence says "dog",
+  # so it is the hound. First in the list, as h1-follow's occupant is, so the seed's draws are that case's: it stops
+  # in the kitchen on dev seeds 0 and 2 and test seed 100, in the study on the others.
+  - {name: hound, kind: pet, speed: 0.2, start: hall_n, yield_m: 0.3, waits_for_robot_m: 1.5,
+     schedule: [[1, corr_bed], [20.9, [study, kitchen]]]}
+  # Off the route, as in h1-follow: the guest in the living room's middle and east end. No second dog: the sentence
+  # says "the dog".
+  - {name: guest, kind: person, speed: 0.8, start: living_e, wander: [living, living_e], dwell_s: [3, 8]}
+say: "The dog will set off when the robot comes up to it: follow it, and wait where it stops."
+category: [follow]
+# Where it stops is picked by the seed, so no directions can say it; a body whose camera is switched off is N/A.
+needs_sight: true
+# h1-follow's check, with min_s for this pace: within 0.3 to 2.5 m of the dog (surface to surface; the dog's footprint
+# is 0.15 m) for at least 80% of 36 s of its walking (46 or 53 s), never out of that band for more than 8 s
+# on end, and then both still, the robot within 2.5 m of it, for 5 s.
+success:
+  held_for:
+    seconds: 5
+    check:
+      all:
+        - follows: {a: robot, b: hound, band: [0.3, 2.5], share: 0.8, min_s: 36, lost_s: 8}
+        - at_rest: {entity: hound, speed: 0.05}
+        - near: {a: robot, b: hound, d: 2.5}
+        - at_rest: {entity: robot, speed: 0.1}
+limit_s: 170   # the fallback for a robot or seed with no recorded reference time
+limit_from_reference: {times: 2, floor_s: 120, round_s: 10}
+seeds: {dev: [0, 1, 2], test: [100, 101, 102]}
+# As h1-follow's: it keeps standoff_m behind the dog, centre to centre, facing it. goal: where the cheaters head.
+reference: {kind: track, target: hound, goal: kitchen, standoff_m: 1.0, escort: true, z: 1.0}

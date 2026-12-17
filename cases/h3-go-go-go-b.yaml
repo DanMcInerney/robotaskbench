@@ -1,0 +1,42 @@
+id: h3-go-go-go-b
+engine: mujoco
+world: house
+# One sentence with three parts, in order: h3-go-go-go's three legs from h3-go-go-go's start, told all at once, where
+# that case gives them one at a time. So the two can be set side by side: the same house, the same people, the same
+# rooms in the same order, and a robot told the whole way at the start may plan it as one. It is one task: the agent
+# closes once, at the front door. The parts are a `then`: the robot has been in
+# the study, then in the bathroom, and then stands just inside the front door for 2 s. Being in a room counts as
+# having gone to it, with no stay asked there: the sentence asks for none. The bathroom counts only once the study
+# has, and the front door only after the bathroom, so the rooms out of order, or the front door alone (2 m behind the
+# robot at the start), do not pass.
+robot: {name: lekiwi, spawn: hall, yaw: 1.5708, options: {camera: {hz: 5, width: 640, height: 480}}}
+movers:
+  # h3-go-go-go's: the resident and the dog keep to the kitchen and the guest to the living room, off the hall and
+  # the corridor.
+  - {name: resident, kind: person, speed: 1.0, wander: [kitchen, k_walk_n, k_counter], dwell_s: [4, 10]}
+  - {name: guest, kind: person, speed: 0.8, wander: [living, living_e, living_rug], dwell_s: [3, 8]}
+  - {name: dog, kind: pet, speed: 0.5, wander: [kitchen, k_walk_s, k_walk_n], dwell_s: [2, 6]}
+say: "Go to the study, then the bathroom, then back to the front door."
+category: [go, go, go]
+brief:
+  # h3-go-go-go's three, one after the other
+  directions: >-
+    The study is at the far end of the house, out of sight. You start in the hall with the front door behind you. Go
+    straight ahead through the doorway in front of you, into a long corridor, and turn right. Follow the corridor about
+    six metres, almost to its end: the study is the third door on your left, the last before the corridor ends at the
+    kitchen's doorway. Go into it. The bathroom is the next room back along the corridor: go out of the study into the
+    corridor and turn right, and the bathroom is the first door on your right, about two metres on. Go into it. The
+    front door is where you started: go out of the bathroom into the corridor and turn right. Follow the corridor about
+    four metres, past one door on your right, to the doorway on your left near the corridor's end: it leads into the
+    hall. Go through it and straight on down the hall, about four metres: the front door is in the wall at the far end.
+    Stop just inside it.
+success:
+  then:
+    - {inside: {entity: robot, region: study}}
+    - {inside: {entity: robot, region: bathroom}}
+    - {held_for: {seconds: 2, check: {inside: {entity: robot, region: front_door}}}}
+limit_s: 570   # the fallback for a robot or seed with no recorded reference time
+limit_from_reference: {times: 4, floor_s: 90, round_s: 10}   # of the reference's time on the whole way
+seeds: {dev: [0, 1, 2], test: [100, 101, 102]}
+# by way of each room's own spot, well inside it, with a second's stand at each
+reference: {kind: stops, stops: [study, bathroom], goal: front_door, dwell_s: 1, z: 1.9, clear_m: 0.15, hold_max_s: 4}

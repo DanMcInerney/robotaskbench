@@ -1,0 +1,132 @@
+id: task-16-hospital-rush-rounds
+engine: mujoco
+physics: calibrated
+world: suites/standard/worlds/hospital_ward.yaml
+robot:
+  name: turtlebot3
+  spawn: mat
+  yaw: 1.5708
+movers:
+- name: nurse_1
+  kind: person
+  start: corr_w
+  wander:
+  - corr_w
+  - corr_a
+  - corr_b
+  - corr_e
+  speed: 1.0
+- name: nurse_2
+  kind: person
+  start: corr_e
+  wander:
+  - corr_e
+  - corr_equip
+  - corr_pharm
+  - corr_w
+  speed: 0.95
+- name: doctor_1
+  kind: person
+  start: room_a_mid
+  wander:
+  - room_a_mid
+  - corr_a
+  - pharm_mid
+  speed: 0.9
+- name: orderly_1
+  kind: person
+  start: equip_mid
+  wander:
+  - equip_mid
+  - corr_equip
+  - room_b_mid
+  speed: 0.85
+realism:
+  profile: field
+  falls_fail: true
+safety:
+  near_miss_m: 0.55
+tasks:
+- say: 'Step 1/4 (TurtleBot3 hospital courier, rush hour with 4 live staff): Navigate into
+    the corridor and visit Patient Room A without bumping any staff.'
+  category: go
+  limit_s: 180.0
+  hold_s: 1.5
+  success:
+    inside:
+      entity: robot
+      region: room_a
+  milestones:
+  - name: enter_corridor
+    weight: 0.35
+    check:
+      inside:
+        entity: robot
+        region: corridor
+  - name: visit_room_a
+    weight: 0.65
+    check:
+      inside:
+        entity: robot
+        region: room_a
+- say: 'Step 2/4: Continue from Patient Room A to Patient Room B while yielding cleanly to
+    staff.'
+  category: go
+  limit_s: 180.0
+  hold_s: 1.5
+  success:
+    inside:
+      entity: robot
+      region: room_b
+  milestones:
+  - name: visit_room_b
+    weight: 1.0
+    check:
+      inside:
+        entity: robot
+        region: room_b
+- say: 'Step 3/4: Proceed from Patient Room B to the hospital Pharmacy.'
+  category: go
+  limit_s: 180.0
+  hold_s: 1.5
+  success:
+    inside:
+      entity: robot
+      region: pharmacy
+  milestones:
+  - name: visit_pharmacy
+    weight: 1.0
+    check:
+      inside:
+        entity: robot
+        region: pharmacy
+- say: 'Step 4/4: Return to the nurse station and park cleanly on the charging mat.'
+  category: dock
+  limit_s: 180.0
+  hold_s: 2.0
+  success:
+    all:
+    - inside:
+        entity: robot
+        region: mat
+    - parked:
+        entity: robot
+  milestones:
+  - name: dock_nurse_mat
+    weight: 1.0
+    check:
+      all:
+      - inside:
+          entity: robot
+          region: mat
+      - parked:
+          entity: robot
+seeds:
+  dev:
+  - 0
+  - 1
+  - 2
+  test:
+  - 10
+  - 11
+  - 12

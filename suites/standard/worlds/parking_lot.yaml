@@ -1,0 +1,1562 @@
+name: parking_lot
+spots:
+  lot_perimeter:
+  - 15.0
+  - 12.0
+  - 0.0
+  lot_entry:
+  - 0.0
+  - 12.0
+  - 0.0
+  entry_lane:
+  - 3.8
+  - 12.0
+  west_turn:
+  - 5.5
+  - 6.2
+  south_lane_w:
+  - 8.5
+  - 6.2
+  south_lane_mid:
+  - 15.0
+  - 6.2
+  south_lane_e:
+  - 22.5
+  - 6.2
+  center_aisle_w:
+  - 8.0
+  - 14.4
+  center_aisle_mid:
+  - 15.5
+  - 13.4
+  center_aisle_e:
+  - 23.0
+  - 14.4
+  north_aisle_w:
+  - 13.1
+  - 16.4
+  north_aisle_e:
+  - 21.7
+  - 16.4
+  stall_a:
+  - 13.1
+  - 20.0
+  stall_b:
+  - 21.7
+  - 20.0
+  stall_parallel:
+  - 15.0
+  - 2.2
+  loading_bay:
+  - 26.4
+  - 12.0
+regions:
+  lot_perimeter:
+    min:
+    - 0.0
+    - 0.0
+    max:
+    - 30.0
+    - 24.0
+  arena:
+    min:
+    - 0.0
+    - 0.0
+    max:
+    - 30.0
+    - 24.0
+  entry_lane:
+    min:
+    - 2.2
+    - 10.2
+    max:
+    - 5.6
+    - 13.8
+  south_lane:
+    min:
+    - 4.5
+    - 4.4
+    max:
+    - 25.5
+    - 8.2
+  slalom_aisle:
+    min:
+    - 7.5
+    - 11.8
+    max:
+    - 23.5
+    - 17.0
+  stall_a:
+    min:
+    - 11.5
+    - 18.2
+    max:
+    - 14.7
+    - 21.8
+  stall_b:
+    min:
+    - 20.1
+    - 18.2
+    max:
+    - 23.3
+    - 21.8
+  stall_parallel:
+    min:
+    - 12.4
+    - 1.0
+    max:
+    - 17.6
+    - 3.4
+  loading_bay:
+    min:
+    - 24.4
+    - 9.6
+    max:
+    - 28.4
+    - 14.4
+edges:
+- - lot_perimeter
+  - lot_entry
+- - entry_lane
+  - west_turn
+- - west_turn
+  - south_lane_w
+- - south_lane_w
+  - south_lane_mid
+- - south_lane_mid
+  - south_lane_e
+- - south_lane_mid
+  - stall_parallel
+- - south_lane_e
+  - loading_bay
+- - entry_lane
+  - center_aisle_w
+- - center_aisle_w
+  - center_aisle_mid
+- - center_aisle_mid
+  - center_aisle_e
+- - center_aisle_e
+  - loading_bay
+- - center_aisle_w
+  - north_aisle_w
+- - north_aisle_w
+  - stall_a
+- - center_aisle_e
+  - north_aisle_e
+- - north_aisle_e
+  - stall_b
+place:
+  name: parking_lot
+  size:
+  - 30.0
+  - 24.0
+  floor: true
+  floor_color:
+  - 0.28
+  - 0.29
+  - 0.31
+  - 1.0
+  floor_material: asphalt
+  outdoor: true
+  hdri: kloofendal_48d_partly_cloudy_puresky
+  sky_yaw_deg: 0.0
+  lighting_preset: outdoor_sun
+  ceiling: false
+  exposure: null
+  rooms:
+  - name: lot_perimeter
+    vertices:
+    - - 0.0
+      - 0.0
+    - - 30.0
+      - 0.0
+    - - 30.0
+      - 24.0
+    - - 0.0
+      - 24.0
+    height_m: 0.85
+    wall_thickness_m: 0.18
+    floor_z: 0.0
+    openings:
+    - edge_index: 3
+      offset_m: null
+      width_m: 4.6
+      height_m: 0.85
+      kind: doorway
+      sill_m: 0.0
+      panes: 3
+      trim: false
+      name: lot_entry
+    wall_color:
+    - 0.68
+    - 0.68
+    - 0.66
+    - 1.0
+    floor_color:
+    - 0.23
+    - 0.24
+    - 0.26
+    - 1.0
+    wall_material: concrete_pavement
+    floor_material: null
+    baseboard: false
+  ramps: []
+  stairs: []
+  heightfields: []
+  roads: []
+  surfaces: []
+  props:
+  - name: line_n1
+    kind: box
+    pos:
+    - 11.2
+    - 20.0
+    - 0.0
+    yaw: 0.0
+    size:
+    - 0.12
+    - 3.8
+    - 0.006
+    color:
+    - 0.94
+    - 0.94
+    - 0.92
+    - 1.0
+    asset: null
+    scale: null
+    height_m: null
+    mesh_package: null
+    corner_radius_m: 0.0
+    points: null
+    radius_m: 0.004
+    movable: false
+    mass: 0.5
+    affordances: []
+    params: {}
+    material: null
+    texture_file: null
+    roughness: null
+    metallic: null
+    emission: 0.0
+    visual_only: true
+    tile_m: null
+  - name: line_n2
+    kind: box
+    pos:
+    - 15.0
+    - 20.0
+    - 0.0
+    yaw: 0.0
+    size:
+    - 0.12
+    - 3.8
+    - 0.006
+    color:
+    - 0.94
+    - 0.94
+    - 0.92
+    - 1.0
+    asset: null
+    scale: null
+    height_m: null
+    mesh_package: null
+    corner_radius_m: 0.0
+    points: null
+    radius_m: 0.004
+    movable: false
+    mass: 0.5
+    affordances: []
+    params: {}
+    material: null
+    texture_file: null
+    roughness: null
+    metallic: null
+    emission: 0.0
+    visual_only: true
+    tile_m: null
+  - name: line_n3
+    kind: box
+    pos:
+    - 19.8
+    - 20.0
+    - 0.0
+    yaw: 0.0
+    size:
+    - 0.12
+    - 3.8
+    - 0.006
+    color:
+    - 0.94
+    - 0.94
+    - 0.92
+    - 1.0
+    asset: null
+    scale: null
+    height_m: null
+    mesh_package: null
+    corner_radius_m: 0.0
+    points: null
+    radius_m: 0.004
+    movable: false
+    mass: 0.5
+    affordances: []
+    params: {}
+    material: null
+    texture_file: null
+    roughness: null
+    metallic: null
+    emission: 0.0
+    visual_only: true
+    tile_m: null
+  - name: line_n4
+    kind: box
+    pos:
+    - 23.6
+    - 20.0
+    - 0.0
+    yaw: 0.0
+    size:
+    - 0.12
+    - 3.8
+    - 0.006
+    color:
+    - 0.94
+    - 0.94
+    - 0.92
+    - 1.0
+    asset: null
+    scale: null
+    height_m: null
+    mesh_package: null
+    corner_radius_m: 0.0
+    points: null
+    radius_m: 0.004
+    movable: false
+    mass: 0.5
+    affordances: []
+    params: {}
+    material: null
+    texture_file: null
+    roughness: null
+    metallic: null
+    emission: 0.0
+    visual_only: true
+    tile_m: null
+  - name: stall_a_mark
+    kind: box
+    pos:
+    - 13.1
+    - 20.0
+    - 0.0
+    yaw: 0.0
+    size:
+    - 1.6
+    - 2.2
+    - 0.004
+    color:
+    - 0.2
+    - 0.56
+    - 0.86
+    - 1.0
+    asset: null
+    scale: null
+    height_m: null
+    mesh_package: null
+    corner_radius_m: 0.0
+    points: null
+    radius_m: 0.004
+    movable: false
+    mass: 0.5
+    affordances: []
+    params: {}
+    material: asphalt
+    texture_file: null
+    roughness: null
+    metallic: null
+    emission: 0.0
+    visual_only: true
+    tile_m: null
+  - name: stall_b_mark
+    kind: box
+    pos:
+    - 21.7
+    - 20.0
+    - 0.0
+    yaw: 0.0
+    size:
+    - 1.6
+    - 2.2
+    - 0.004
+    color:
+    - 0.24
+    - 0.68
+    - 0.44
+    - 1.0
+    asset: null
+    scale: null
+    height_m: null
+    mesh_package: null
+    corner_radius_m: 0.0
+    points: null
+    radius_m: 0.004
+    movable: false
+    mass: 0.5
+    affordances: []
+    params: {}
+    material: asphalt
+    texture_file: null
+    roughness: null
+    metallic: null
+    emission: 0.0
+    visual_only: true
+    tile_m: null
+  - name: parallel_mark
+    kind: box
+    pos:
+    - 15.0
+    - 2.1
+    - 0.0
+    yaw: 0.0
+    size:
+    - 4.6
+    - 1.5
+    - 0.004
+    color:
+    - 0.94
+    - 0.78
+    - 0.16
+    - 1.0
+    asset: null
+    scale: null
+    height_m: null
+    mesh_package: null
+    corner_radius_m: 0.0
+    points: null
+    radius_m: 0.004
+    movable: false
+    mass: 0.5
+    affordances: []
+    params: {}
+    material: asphalt
+    texture_file: null
+    roughness: null
+    metallic: null
+    emission: 0.0
+    visual_only: true
+    tile_m: null
+  - name: line_p1
+    kind: box
+    pos:
+    - 12.2
+    - 2.1
+    - 0.0
+    yaw: 0.0
+    size:
+    - 0.12
+    - 2.2
+    - 0.006
+    color:
+    - 0.94
+    - 0.94
+    - 0.92
+    - 1.0
+    asset: null
+    scale: null
+    height_m: null
+    mesh_package: null
+    corner_radius_m: 0.0
+    points: null
+    radius_m: 0.004
+    movable: false
+    mass: 0.5
+    affordances: []
+    params: {}
+    material: null
+    texture_file: null
+    roughness: null
+    metallic: null
+    emission: 0.0
+    visual_only: true
+    tile_m: null
+  - name: line_p2
+    kind: box
+    pos:
+    - 17.8
+    - 2.1
+    - 0.0
+    yaw: 0.0
+    size:
+    - 0.12
+    - 2.2
+    - 0.006
+    color:
+    - 0.94
+    - 0.94
+    - 0.92
+    - 1.0
+    asset: null
+    scale: null
+    height_m: null
+    mesh_package: null
+    corner_radius_m: 0.0
+    points: null
+    radius_m: 0.004
+    movable: false
+    mass: 0.5
+    affordances: []
+    params: {}
+    material: null
+    texture_file: null
+    roughness: null
+    metallic: null
+    emission: 0.0
+    visual_only: true
+    tile_m: null
+  - name: center_island
+    kind: box
+    pos:
+    - 14.5
+    - 10.2
+    - 0.0
+    yaw: 0.0
+    size:
+    - 8.4
+    - 1.4
+    - 0.24
+    color:
+    - 0.74
+    - 0.74
+    - 0.72
+    - 1.0
+    asset: null
+    scale: null
+    height_m: null
+    mesh_package: null
+    corner_radius_m: 0.0
+    points: null
+    radius_m: 0.004
+    movable: false
+    mass: 0.5
+    affordances: []
+    params: {}
+    material: concrete_pavement
+    texture_file: null
+    roughness: null
+    metallic: null
+    emission: 0.0
+    visual_only: false
+    tile_m: null
+  - name: wheelstop_a
+    kind: box
+    pos:
+    - 13.1
+    - 22.1
+    - 0.0
+    yaw: 0.0
+    size:
+    - 1.8
+    - 0.22
+    - 0.16
+    color:
+    - 0.88
+    - 0.78
+    - 0.18
+    - 1.0
+    asset: null
+    scale: null
+    height_m: null
+    mesh_package: null
+    corner_radius_m: 0.0
+    points: null
+    radius_m: 0.004
+    movable: false
+    mass: 0.5
+    affordances: []
+    params: {}
+    material: concrete_pavement
+    texture_file: null
+    roughness: null
+    metallic: null
+    emission: 0.0
+    visual_only: false
+    tile_m: null
+  - name: wheelstop_b
+    kind: box
+    pos:
+    - 21.7
+    - 22.1
+    - 0.0
+    yaw: 0.0
+    size:
+    - 1.8
+    - 0.22
+    - 0.16
+    color:
+    - 0.88
+    - 0.78
+    - 0.18
+    - 1.0
+    asset: null
+    scale: null
+    height_m: null
+    mesh_package: null
+    corner_radius_m: 0.0
+    points: null
+    radius_m: 0.004
+    movable: false
+    mass: 0.5
+    affordances: []
+    params: {}
+    material: concrete_pavement
+    texture_file: null
+    roughness: null
+    metallic: null
+    emission: 0.0
+    visual_only: false
+    tile_m: null
+  - name: parked_car_nw_col
+    kind: box
+    pos:
+    - 9.0
+    - 20.0
+    - 0.0
+    yaw: 0.0
+    size:
+    - 1.85
+    - 3.8
+    - 1.35
+    color:
+    - 0.3
+    - 0.34
+    - 0.4
+    - 1.0
+    asset: null
+    scale: null
+    height_m: null
+    mesh_package: null
+    corner_radius_m: 0.0
+    points: null
+    radius_m: 0.004
+    movable: false
+    mass: 0.5
+    affordances: []
+    params: {}
+    material: painted_metal
+    texture_file: null
+    roughness: null
+    metallic: null
+    emission: 0.0
+    visual_only: false
+    tile_m: null
+  - name: parked_car_nw_vis
+    kind: mesh
+    pos:
+    - 9.0
+    - 20.0
+    - 0.0
+    yaw: 1.5708
+    size:
+    - 3.9
+    - 1.9
+    - 1.45
+    color:
+    - 0.3
+    - 0.34
+    - 0.4
+    - 1.0
+    asset: null
+    scale: null
+    height_m: null
+    mesh_package: covered_car
+    corner_radius_m: 0.0
+    points: null
+    radius_m: 0.004
+    movable: false
+    mass: 0.5
+    affordances: []
+    params: {}
+    material: null
+    texture_file: null
+    roughness: null
+    metallic: null
+    emission: 0.0
+    visual_only: true
+    tile_m: null
+  - name: parked_car_nm_col
+    kind: box
+    pos:
+    - 17.4
+    - 20.0
+    - 0.0
+    yaw: 0.0
+    size:
+    - 1.85
+    - 3.8
+    - 1.35
+    color:
+    - 0.56
+    - 0.24
+    - 0.22
+    - 1.0
+    asset: null
+    scale: null
+    height_m: null
+    mesh_package: null
+    corner_radius_m: 0.0
+    points: null
+    radius_m: 0.004
+    movable: false
+    mass: 0.5
+    affordances: []
+    params: {}
+    material: painted_metal
+    texture_file: null
+    roughness: null
+    metallic: null
+    emission: 0.0
+    visual_only: false
+    tile_m: null
+  - name: parked_car_nm_vis
+    kind: mesh
+    pos:
+    - 17.4
+    - 20.0
+    - 0.0
+    yaw: 1.5708
+    size:
+    - 3.9
+    - 1.9
+    - 1.45
+    color:
+    - 0.56
+    - 0.24
+    - 0.22
+    - 1.0
+    asset: null
+    scale: null
+    height_m: null
+    mesh_package: covered_car
+    corner_radius_m: 0.0
+    points: null
+    radius_m: 0.004
+    movable: false
+    mass: 0.5
+    affordances: []
+    params: {}
+    material: null
+    texture_file: null
+    roughness: null
+    metallic: null
+    emission: 0.0
+    visual_only: true
+    tile_m: null
+  - name: parked_car_sw_col
+    kind: box
+    pos:
+    - 9.4
+    - 2.2
+    - 0.0
+    yaw: 0.0
+    size:
+    - 3.8
+    - 1.85
+    - 1.35
+    color:
+    - 0.24
+    - 0.42
+    - 0.62
+    - 1.0
+    asset: null
+    scale: null
+    height_m: null
+    mesh_package: null
+    corner_radius_m: 0.0
+    points: null
+    radius_m: 0.004
+    movable: false
+    mass: 0.5
+    affordances: []
+    params: {}
+    material: painted_metal
+    texture_file: null
+    roughness: null
+    metallic: null
+    emission: 0.0
+    visual_only: false
+    tile_m: null
+  - name: parked_car_sw_vis
+    kind: mesh
+    pos:
+    - 9.4
+    - 2.2
+    - 0.0
+    yaw: 0.0
+    size:
+    - 3.9
+    - 1.9
+    - 1.45
+    color:
+    - 0.24
+    - 0.42
+    - 0.62
+    - 1.0
+    asset: null
+    scale: null
+    height_m: null
+    mesh_package: covered_car
+    corner_radius_m: 0.0
+    points: null
+    radius_m: 0.004
+    movable: false
+    mass: 0.5
+    affordances: []
+    params: {}
+    material: null
+    texture_file: null
+    roughness: null
+    metallic: null
+    emission: 0.0
+    visual_only: true
+    tile_m: null
+  - name: parked_car_se_col
+    kind: box
+    pos:
+    - 20.6
+    - 2.2
+    - 0.0
+    yaw: 0.0
+    size:
+    - 3.8
+    - 1.85
+    - 1.35
+    color:
+    - 0.38
+    - 0.44
+    - 0.36
+    - 1.0
+    asset: null
+    scale: null
+    height_m: null
+    mesh_package: null
+    corner_radius_m: 0.0
+    points: null
+    radius_m: 0.004
+    movable: false
+    mass: 0.5
+    affordances: []
+    params: {}
+    material: painted_metal
+    texture_file: null
+    roughness: null
+    metallic: null
+    emission: 0.0
+    visual_only: false
+    tile_m: null
+  - name: parked_car_se_vis
+    kind: mesh
+    pos:
+    - 20.6
+    - 2.2
+    - 0.0
+    yaw: 0.0
+    size:
+    - 3.9
+    - 1.9
+    - 1.45
+    color:
+    - 0.38
+    - 0.44
+    - 0.36
+    - 1.0
+    asset: null
+    scale: null
+    height_m: null
+    mesh_package: covered_car
+    corner_radius_m: 0.0
+    points: null
+    radius_m: 0.004
+    movable: false
+    mass: 0.5
+    affordances: []
+    params: {}
+    material: null
+    texture_file: null
+    roughness: null
+    metallic: null
+    emission: 0.0
+    visual_only: true
+    tile_m: null
+  - name: cone_1
+    kind: cylinder
+    pos:
+    - 10.5
+    - 13.4
+    - 0.0
+    yaw: 0.0
+    size:
+    - 0.24
+    - 0.24
+    - 0.82
+    color:
+    - 0.96
+    - 0.4
+    - 0.08
+    - 1.0
+    asset: null
+    scale: null
+    height_m: null
+    mesh_package: null
+    corner_radius_m: 0.0
+    points: null
+    radius_m: 0.004
+    movable: false
+    mass: 0.5
+    affordances: []
+    params: {}
+    material: safety_orange
+    texture_file: null
+    roughness: null
+    metallic: null
+    emission: 0.0
+    visual_only: false
+    tile_m: null
+  - name: cone_2
+    kind: cylinder
+    pos:
+    - 15.5
+    - 15.2
+    - 0.0
+    yaw: 0.0
+    size:
+    - 0.24
+    - 0.24
+    - 0.82
+    color:
+    - 0.96
+    - 0.4
+    - 0.08
+    - 1.0
+    asset: null
+    scale: null
+    height_m: null
+    mesh_package: null
+    corner_radius_m: 0.0
+    points: null
+    radius_m: 0.004
+    movable: false
+    mass: 0.5
+    affordances: []
+    params: {}
+    material: safety_orange
+    texture_file: null
+    roughness: null
+    metallic: null
+    emission: 0.0
+    visual_only: false
+    tile_m: null
+  - name: cone_3
+    kind: cylinder
+    pos:
+    - 20.5
+    - 13.4
+    - 0.0
+    yaw: 0.0
+    size:
+    - 0.24
+    - 0.24
+    - 0.82
+    color:
+    - 0.96
+    - 0.4
+    - 0.08
+    - 1.0
+    asset: null
+    scale: null
+    height_m: null
+    mesh_package: null
+    corner_radius_m: 0.0
+    points: null
+    radius_m: 0.004
+    movable: false
+    mass: 0.5
+    affordances: []
+    params: {}
+    material: safety_orange
+    texture_file: null
+    roughness: null
+    metallic: null
+    emission: 0.0
+    visual_only: false
+    tile_m: null
+  - name: lamp_island_w
+    kind: mesh
+    pos:
+    - 11.2
+    - 10.2
+    - 0.24
+    yaw: 0.0
+    size:
+    - 0.5
+    - 0.5
+    - 4.6
+    color:
+    - 0.22
+    - 0.24
+    - 0.26
+    - 1.0
+    asset: null
+    scale: null
+    height_m: 4.6
+    mesh_package: street_lamp_01
+    corner_radius_m: 0.0
+    points: null
+    radius_m: 0.004
+    movable: false
+    mass: 0.5
+    affordances: []
+    params: {}
+    material: null
+    texture_file: null
+    roughness: null
+    metallic: null
+    emission: 0.0
+    visual_only: true
+    tile_m: null
+  - name: lamp_island_e
+    kind: mesh
+    pos:
+    - 17.8
+    - 10.2
+    - 0.24
+    yaw: 3.1416
+    size:
+    - 0.5
+    - 0.5
+    - 4.6
+    color:
+    - 0.22
+    - 0.24
+    - 0.26
+    - 1.0
+    asset: null
+    scale: null
+    height_m: 4.6
+    mesh_package: street_lamp_01
+    corner_radius_m: 0.0
+    points: null
+    radius_m: 0.004
+    movable: false
+    mass: 0.5
+    affordances: []
+    params: {}
+    material: null
+    texture_file: null
+    roughness: null
+    metallic: null
+    emission: 0.0
+    visual_only: true
+    tile_m: null
+  - name: curb_hydrant
+    kind: mesh
+    pos:
+    - 28.6
+    - 5.2
+    - 0.0
+    yaw: 0.0
+    size:
+    - 0.35
+    - 0.35
+    - 0.85
+    color:
+    - 0.82
+    - 0.16
+    - 0.14
+    - 1.0
+    asset: null
+    scale: null
+    height_m: 0.85
+    mesh_package: fire_hydrant
+    corner_radius_m: 0.0
+    points: null
+    radius_m: 0.004
+    movable: false
+    mass: 0.5
+    affordances: []
+    params: {}
+    material: null
+    texture_file: null
+    roughness: null
+    metallic: null
+    emission: 0.0
+    visual_only: true
+    tile_m: null
+  - name: dock_utility_box
+    kind: mesh
+    pos:
+    - 28.8
+    - 16.4
+    - 0.0
+    yaw: 1.57
+    size:
+    - 0.7
+    - 0.5
+    - 1.2
+    color:
+    - 0.52
+    - 0.54
+    - 0.56
+    - 1.0
+    asset: null
+    scale: null
+    height_m: null
+    mesh_package: utility_box_01
+    corner_radius_m: 0.0
+    points: null
+    radius_m: 0.004
+    movable: false
+    mass: 0.5
+    affordances: []
+    params: {}
+    material: null
+    texture_file: null
+    roughness: null
+    metallic: null
+    emission: 0.0
+    visual_only: true
+    tile_m: null
+  - name: dock_crate_1
+    kind: mesh
+    pos:
+    - 28.6
+    - 10.6
+    - 0.0
+    yaw: 0.1
+    size:
+    - 0.6
+    - 0.45
+    - 0.4
+    color:
+    - 0.18
+    - 0.46
+    - 0.78
+    - 1.0
+    asset: null
+    scale: null
+    height_m: null
+    mesh_package: plastic_crate_01
+    corner_radius_m: 0.0
+    points: null
+    radius_m: 0.004
+    movable: false
+    mass: 0.5
+    affordances: []
+    params: {}
+    material: null
+    texture_file: null
+    roughness: null
+    metallic: null
+    emission: 0.0
+    visual_only: true
+    tile_m: null
+  - name: dock_box_1
+    kind: mesh
+    pos:
+    - 28.6
+    - 13.4
+    - 0.0
+    yaw: -0.2
+    size:
+    - 0.55
+    - 0.55
+    - 0.55
+    color:
+    - 0.7
+    - 0.56
+    - 0.38
+    - 1.0
+    asset: null
+    scale: null
+    height_m: null
+    mesh_package: cardboard_box_01
+    corner_radius_m: 0.0
+    points: null
+    radius_m: 0.004
+    movable: false
+    mass: 0.5
+    affordances: []
+    params: {}
+    material: null
+    texture_file: null
+    roughness: null
+    metallic: null
+    emission: 0.0
+    visual_only: true
+    tile_m: null
+  - name: entry_mark
+    kind: box
+    pos:
+    - 3.8
+    - 12.0
+    - 0.0
+    size:
+    - 0.22
+    - 3.2
+    - 0.005
+    color:
+    - 0.9
+    - 0.9
+    - 0.88
+    - 1.0
+    yaw: 0.0
+    visual_only: true
+    material: asphalt
+  - name: entry_arrow_stem
+    kind: box
+    pos:
+    - 4.8
+    - 12.0
+    - 0.0
+    size:
+    - 1.1
+    - 0.16
+    - 0.005
+    color:
+    - 0.9
+    - 0.9
+    - 0.88
+    - 1.0
+    yaw: 0.0
+    visual_only: true
+    material: asphalt
+  - name: loading_bay_mark
+    kind: box
+    pos:
+    - 26.4
+    - 12.0
+    - 0.0
+    size:
+    - 2.6
+    - 3.4
+    - 0.005
+    color:
+    - 0.24
+    - 0.25
+    - 0.27
+    - 1.0
+    yaw: 0.0
+    visual_only: true
+    material: concrete_pavement
+  - name: loading_stripe_n
+    kind: box
+    pos:
+    - 26.4
+    - 13.7
+    - 0.005
+    size:
+    - 2.6
+    - 0.12
+    - 0.004
+    color:
+    - 0.9
+    - 0.74
+    - 0.16
+    - 1.0
+    yaw: 0.0
+    visual_only: true
+    material: asphalt
+  - name: loading_stripe_s
+    kind: box
+    pos:
+    - 26.4
+    - 10.3
+    - 0.005
+    size:
+    - 2.6
+    - 0.12
+    - 0.004
+    color:
+    - 0.9
+    - 0.74
+    - 0.16
+    - 1.0
+    yaw: 0.0
+    visual_only: true
+    material: asphalt
+  - name: lot_lamp_w
+    kind: mesh
+    mesh_package: street_lamp_01
+    pos:
+    - 10.8
+    - 10.2
+    - 0.0
+    size:
+    - 0.7
+    - 0.38
+    - 3.85
+    yaw: 0.0
+    visual_only: true
+  - name: lot_lamp_e
+    kind: mesh
+    mesh_package: street_lamp_01
+    pos:
+    - 18.2
+    - 10.2
+    - 0.0
+    size:
+    - 0.7
+    - 0.38
+    - 3.85
+    yaw: 180.0
+    visual_only: true
+  - name: lot_planter_1
+    kind: mesh
+    mesh_package: planter_box_02
+    pos:
+    - 14.5
+    - 10.2
+    - 0.0
+    size:
+    - 1.25
+    - 0.46
+    - 0.45
+    yaw: 0.0
+    visual_only: true
+  - name: lot_hydrant
+    kind: mesh
+    mesh_package: fire_hydrant
+    pos:
+    - 2.0
+    - 16.5
+    - 0.0
+    size:
+    - 0.55
+    - 0.32
+    - 0.78
+    yaw: 0.0
+    visual_only: true
+  - name: lot_trash_can
+    kind: mesh
+    mesh_package: metal_trash_can
+    pos:
+    - 28.4
+    - 15.8
+    - 0.0
+    size:
+    - 1.45
+    - 0.5
+    - 0.88
+    yaw: 90.0
+    visual_only: true
+  - name: lot_utility_box
+    kind: mesh
+    mesh_package: utility_box_01
+    pos:
+    - 28.6
+    - 8.2
+    - 0.0
+    size:
+    - 0.52
+    - 0.43
+    - 1.12
+    yaw: 180.0
+    visual_only: true
+  - name: lot_bench
+    kind: mesh
+    mesh_package: painted_wooden_bench
+    pos:
+    - 28.5
+    - 18.8
+    - 0.0
+    size:
+    - 1.16
+    - 0.5
+    - 0.88
+    yaw: 90.0
+    visual_only: true
+  - name: lot_loading_crate_1
+    kind: mesh
+    mesh_package: wooden_crate_01
+    pos:
+    - 28.5
+    - 11.2
+    - 0.0
+    size:
+    - 0.82
+    - 0.41
+    - 0.35
+    yaw: 90.0
+    visual_only: true
+  - name: lot_loading_crate_2
+    kind: mesh
+    mesh_package: cardboard_box_01
+    pos:
+    - 28.4
+    - 12.6
+    - 0.0
+    size:
+    - 0.39
+    - 0.52
+    - 0.34
+    yaw: 15.0
+    visual_only: true
+  lights:
+  - name: sun_lot
+    pos:
+    - 15.0
+    - 12.0
+    - 20.0
+    dir:
+    - -0.38
+    - -0.34
+    - -0.86
+    diffuse:
+    - 0.98
+    - 0.96
+    - 0.92
+    specular:
+    - 0.32
+    - 0.32
+    - 0.32
+    directional: true
+    castshadow: true
+    intensity: null
+    bulbradius: null
+    cutoff: null
+    softness: null
+  wind: null
+  randomize:
+    prop_xy_m: 0.0
+    prop_yaw_rad: 0.0
+    light_jitter: 0.12
+    wind_jitter_mps: 0.0
+    friction_jitter: 0.0
+  spots:
+    entry_lane:
+    - 3.8
+    - 12.0
+    west_turn:
+    - 5.5
+    - 6.2
+    south_lane_w:
+    - 8.5
+    - 6.2
+    south_lane_mid:
+    - 15.0
+    - 6.2
+    south_lane_e:
+    - 22.5
+    - 6.2
+    center_aisle_w:
+    - 8.0
+    - 14.4
+    center_aisle_mid:
+    - 15.5
+    - 13.4
+    center_aisle_e:
+    - 23.0
+    - 14.4
+    north_aisle_w:
+    - 13.1
+    - 16.4
+    north_aisle_e:
+    - 21.7
+    - 16.4
+    stall_a:
+    - 13.1
+    - 20.0
+    stall_b:
+    - 21.7
+    - 20.0
+    stall_parallel:
+    - 15.0
+    - 2.2
+    loading_bay:
+    - 26.4
+    - 12.0
+  regions:
+    arena:
+      min:
+      - 0.0
+      - 0.0
+      max:
+      - 30.0
+      - 24.0
+    entry_lane:
+      min:
+      - 2.2
+      - 10.2
+      max:
+      - 5.6
+      - 13.8
+    south_lane:
+      min:
+      - 4.5
+      - 4.4
+      max:
+      - 25.5
+      - 8.2
+    slalom_aisle:
+      min:
+      - 7.5
+      - 11.8
+      max:
+      - 23.5
+      - 17.0
+    stall_a:
+      min:
+      - 11.5
+      - 18.2
+      max:
+      - 14.7
+      - 21.8
+    stall_b:
+      min:
+      - 20.1
+      - 18.2
+      max:
+      - 23.3
+      - 21.8
+    stall_parallel:
+      min:
+      - 12.4
+      - 1.0
+      max:
+      - 17.6
+      - 3.4
+    loading_bay:
+      min:
+      - 24.4
+      - 9.6
+      max:
+      - 28.4
+      - 14.4
+  edges:
+  - - entry_lane
+    - west_turn
+  - - west_turn
+    - south_lane_w
+  - - south_lane_w
+    - south_lane_mid
+  - - south_lane_mid
+    - south_lane_e
+  - - south_lane_mid
+    - stall_parallel
+  - - south_lane_e
+    - loading_bay
+  - - entry_lane
+    - center_aisle_w
+  - - center_aisle_w
+    - center_aisle_mid
+  - - center_aisle_mid
+    - center_aisle_e
+  - - center_aisle_e
+    - loading_bay
+  - - center_aisle_w
+    - north_aisle_w
+  - - north_aisle_w
+    - stall_a
+  - - center_aisle_e
+    - north_aisle_e
+  - - north_aisle_e
+    - stall_b
+  stations: {}

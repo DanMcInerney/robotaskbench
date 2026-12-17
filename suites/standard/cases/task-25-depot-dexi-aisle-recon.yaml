@@ -1,0 +1,109 @@
+id: task-25-depot-dexi-aisle-recon
+engine: mujoco
+physics: calibrated
+world: depot
+say: Pilot a DroneBlocks DEXI 3 from the charging mat. Search the depot aisles and bays with the forward
+  RGB camera. Get within 2.2 m of the orange parts box with the box in view, then return and land on the
+  mat.
+category:
+- find
+- dock
+limit_s: 300.0
+hold_s: 2.0
+robot:
+  name: dexi3
+  spawn: mat
+  yaw: 0.0
+objects:
+- name: parts_box
+  shape: box
+  size:
+  - 0.22
+  - 0.22
+  - 0.18
+  colour:
+  - 0.95
+  - 0.44
+  - 0.1
+  mass: 0.5
+  at:
+  - a1
+  - a2
+  - dock
+  - west_bay
+  jitter:
+  - 0.15
+  - 0.15
+  - 25.0
+realism:
+  profile: lab
+  falls_fail: true
+success:
+  then:
+  - all:
+    - near:
+        a: robot
+        b: parts_box
+        d: 2.2
+        xy: true
+    - in_view:
+        entity: parts_box
+        max_m: 4.0
+  - all:
+    - inside:
+        entity: robot
+        region: mat
+    - parked:
+        entity: robot
+milestones:
+- name: takeoff_airborne
+  weight: 0.15
+  check:
+    not:
+      parked:
+        entity: robot
+- name: leave_charging_zone
+  weight: 0.15
+  check:
+    not:
+      inside:
+        entity: robot
+        region: charging
+- name: spot_parts_box
+  weight: 0.25
+  check:
+    in_view:
+      entity: parts_box
+      max_m: 4.5
+- name: close_hover_inspect
+  weight: 0.25
+  check:
+    near:
+      a: robot
+      b: parts_box
+      d: 2.2
+      xy: true
+- name: land_on_mat
+  weight: 0.2
+  check:
+    then:
+    - near:
+        a: robot
+        b: parts_box
+        d: 2.2
+        xy: true
+    - all:
+      - inside:
+          entity: robot
+          region: mat
+      - parked:
+          entity: robot
+seeds:
+  dev:
+  - 0
+  - 1
+  - 2
+  test:
+  - 10
+  - 11
+  - 12

@@ -1,0 +1,7 @@
+# SO-101 motion holdout
+
+Modified from [SO-101 Tic-Tac-Toe by cagataydev](https://huggingface.co/datasets/cagataydev/so101-tic-tac-toe/tree/b9a751f9641e42294fb57222bbf8f25c8fa3250f), licensed under [Apache 2.0](LICENSE). The upstream card specifies a follower arm at 30 Hz and the last episode per task as the validation split. We selected this split after freezing the STS model. The files contain no images, solver outputs or fitted parameters.
+
+To reconstruct `held-out.npz`, read all 21 Parquet shards at that revision. Group by `task_index` in increasing order and take the maximum `episode_index` per group. Sort each entire episode by contiguous zero-based `frame_index`. Keep only `observation.state` followed by `action`. Use `numpy.savez_compressed` with decimal episode IDs as keys. Each little-endian float32 array has shape (frames, 2, 6). Channels in order are shoulder pan, shoulder lift, elbow flex, wrist flex and wrist roll in degrees, then gripper opening in percent. The 20 arrays contain 5,160 frames. RTB checks the archive hash before measuring.
+
+Run `uv run rtb dev validate --kit so101`. Each episode starts with the first recorded pose and zero velocity. Commands enter at the recording cadence. The simulated shaft is sampled at the nearest physics step. Velocity uses the angle change over three frame intervals. The table weights episodes equally. See [physical validation](../../../docs/physical-validation.md) for assumptions.

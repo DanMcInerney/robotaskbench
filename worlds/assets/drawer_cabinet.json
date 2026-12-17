@@ -1,0 +1,9 @@
+{
+  "id": "drawer_cabinet",
+  "source": "polyhaven",
+  "license": "CC0",
+  "res": "2k",
+  "bbox": [1.141, 0.488, 1.881],
+  "triangles": 26406,
+  "collision": {"mode": "box"}
+}

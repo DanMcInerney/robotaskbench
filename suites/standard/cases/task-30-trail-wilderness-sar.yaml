@@ -1,0 +1,127 @@
+id: task-30-trail-wilderness-sar
+engine: mujoco
+physics: calibrated
+world: suites/standard/worlds/outdoor_trail.yaml
+robot:
+  name: scout_drone
+  spawn: trail_pad
+  yaw: 0.8
+  options:
+    camera:
+      hz: 10
+    sensors:
+      gps:
+        mode: field
+objects:
+- name: sar_beacon
+  shape: cylinder
+  size:
+  - 0.22
+  - 0.5
+  colour:
+  - 0.98
+  - 0.32
+  - 0.06
+  mass: 1.5
+  at:
+  - clearing_a
+  - clearing_b
+  - clearing_c
+  - clearing_d
+  jitter:
+  - 0.45
+  - 0.45
+  - 0.0
+realism:
+  profile: field
+  falls_fail: true
+perturbations:
+  wind_mps:
+  - 2.6
+  - -1.4
+  - 0.0
+tasks:
+- say: 'Step 1/2 (Skydio X2 SAR drone, RGB + field GPS + IMU): Take off from the trailhead
+    pad in crosswind, sweep the clearings, and find the orange distress beacon. Then hover
+    with the beacon in the camera''s view from within 3.5 m of it, measured across the ground.
+    The camera looks forward, so stand off and face the beacon: over the top of it, it is
+    out of view.'
+  category: find
+  limit_s: 180.0
+  hold_s: 2.0
+  success:
+    all:
+    - in_view:
+        entity: sar_beacon
+        max_m: 10.0
+    - near:
+        a: robot
+        b: sar_beacon
+        d: 3.5
+        xy: true
+  milestones:
+  - name: takeoff_trailhead
+    weight: 0.15
+    check:
+      not:
+        parked:
+          entity: robot
+  - name: enter_search_sector
+    weight: 0.25
+    check:
+      any:
+      - inside:
+          entity: robot
+          region: east_meadow
+      - inside:
+          entity: robot
+          region: west_meadow
+  - name: visual_acquire_beacon
+    weight: 0.3
+    check:
+      in_view:
+        entity: sar_beacon
+        max_m: 12.0
+  - name: hover_confirm_beacon
+    weight: 0.3
+    check:
+      all:
+      - in_view:
+          entity: sar_beacon
+          max_m: 10.0
+      - near:
+          a: robot
+          b: sar_beacon
+          d: 3.5
+          xy: true
+- say: 'Step 2/2: Return across the wooded trail in crosswind and land cleanly on the trailhead
+    pad.'
+  category: dock
+  limit_s: 180.0
+  hold_s: 2.0
+  success:
+    all:
+    - inside:
+        entity: robot
+        region: trail_pad
+    - parked:
+        entity: robot
+  milestones:
+  - name: land_trail_pad
+    weight: 1.0
+    check:
+      all:
+      - inside:
+          entity: robot
+          region: trail_pad
+      - parked:
+          entity: robot
+seeds:
+  dev:
+  - 0
+  - 1
+  - 2
+  test:
+  - 10
+  - 11
+  - 12

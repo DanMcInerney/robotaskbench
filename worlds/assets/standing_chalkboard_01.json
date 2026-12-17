@@ -1,0 +1,9 @@
+{
+  "id": "standing_chalkboard_01",
+  "source": "polyhaven",
+  "license": "CC0",
+  "res": "1k",
+  "bbox": [0.92, 0.759, 1.509],
+  "triangles": 2372,
+  "collision": {"mode": "box"}
+}

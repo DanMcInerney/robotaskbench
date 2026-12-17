@@ -1,0 +1,61 @@
+id: s3-go-go-go
+engine: mujoco
+world: street
+# Tier 3 on the street, three Go tasks in one stay, ending where the robot began (h3-go-go-go's shape): to the cafe's
+# door, s1-go's task from s1-go's start; then back to the zebra crossing, which it passed on the way there; then to the
+# bakery's door, where it set out from. It stops on the sidewalk at the crossing's end and crosses no road. The legs
+# are 16 m, 9 m and 7 m by the map's graph.
+robot: {name: lekiwi, spawn: bakery_door, yaw: -1.5708, options: {camera: {hz: 5, width: 640, height: 480}}}
+movers:
+  # s1-go's people: nobody is on the south sidewalk east of the bakery's door. The shopper, across the road, comes
+  # and goes at the crossing's north end, 9 m from where the robot waits at its south end, and never crosses.
+  - {name: neighbour, kind: person, speed: 0.8, wander: [s_w, s_red], dwell_s: [3, 8]}
+  - {name: shopper, kind: person, speed: 0.9, wander: [n_mid, n_cross, n_red], dwell_s: [3, 8]}
+  - {name: commuter, kind: person, speed: 0.8, start: n_bus}
+tasks:
+  - say: "Go to the cafe's door."
+    category: go
+    brief:
+      # s1-go's, word for word: the same start and the same goal
+      directions: >-
+        The cafe is further along the same sidewalk, out of sight. You start on the sidewalk facing the bakery's door,
+        with the road behind you. Turn round to face the road, then turn right and go along the sidewalk with the
+        shopfronts on your right: past the bakery's metal bins, past the striped crossing on your left and past a white
+        house with a green door. The cafe is the next shopfront, about thirteen metres from where you start, with tables
+        and chairs out on the paving. Its door is between two of the tables: stop on the paving before the door.
+    success: {held_for: {seconds: 2, check: {inside: {entity: robot, region: cafe_door}}}}
+    limit_s: 300   # the fallback for a robot or seed with no recorded reference time
+    # the flyers cruise at 0.6 m on the street, as in s1-go (its file says why)
+    reference: {kind: route, goal: cafe_door, z: 0.6, clear_m: 0.15, hold_max_s: 4}
+  - say: "Go to the zebra crossing and stop on the sidewalk at its end."
+    category: go
+    brief:
+      # From the paving before the cafe's door (27.5, 1.2): out to the middle of the sidewalk and west, past the white
+      # house, whose green door (20.5) is opposite the stripes (18 to 21), 8 m from the cafe's door. The place is the
+      # sidewalk at the stripes' south end, from its middle to the kerb (`crossing_south`); the kerb is flush.
+      directions: >-
+        The zebra crossing is the one you passed on your way here, back along the same sidewalk. You are on the paving
+        before the cafe's door, between its tables. Turn to face the road and go out to the middle of the sidewalk, then
+        turn left and go along it with the shopfronts on your left, about eight metres, to the white house with the
+        green door: the crossing's white stripes run across the road on your right, opposite that door. Stop on the
+        sidewalk at the end of the stripes. The kerb is flush with the road, so nothing stops you at the edge: stay on
+        the paving and do not go onto the road.
+    success: {held_for: {seconds: 2, check: {inside: {entity: robot, region: crossing_south}}}}
+    limit_s: 240   # the fallback for a robot or seed with no recorded reference time
+    reference: {kind: route, goal: s_cross, z: 0.6, clear_m: 0.15, hold_max_s: 4}
+  - say: "Go back to the bakery's door."
+    category: go
+    brief:
+      # From the sidewalk at the crossing's south end (19.5, 2.4): west with the fronts on the left, past the hydrant at
+      # the kerb and the metal bin against the bakery's front (16.5), to the bakery's door at 14.3, 5 m on.
+      directions: >-
+        The bakery's door is where you started, a little further along the same sidewalk. You are on the sidewalk at the
+        end of the zebra crossing. Go on along the sidewalk the way you were going, away from the cafe, with the road on
+        your right and the shopfronts on your left: past the end of the white house and past the bakery's metal bin. The
+        bakery is the next shopfront, with a wide shop window and a brown door, about five metres from the crossing:
+        stop on the paving before the door.
+    success: {held_for: {seconds: 2, check: {inside: {entity: robot, region: bakery_door}}}}
+    limit_s: 240   # the fallback for a robot or seed with no recorded reference time
+    reference: {kind: route, goal: bakery_door, z: 0.6, clear_m: 0.15, hold_max_s: 4}
+limit_from_reference: {times: 4, floor_s: 90, round_s: 10}   # each task's, of the reference's time on that task
+seeds: {dev: [0, 1, 2], test: [100, 101, 102]}

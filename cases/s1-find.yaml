@@ -1,0 +1,54 @@
+id: s1-find
+engine: mujoco
+world: street
+# Find, tier 1: a parcel (a cardboard box, 30 x 25 x 20 cm) has been left on one of four doorsteps, and the seed picks
+# which: the black door and the north side's red door across the road, the south side's red door and its yellow door.
+# The robot starts at the crossing's south end, facing the green-door house, so none of the four is in view: the black
+# door is 21.6 m away by the map's graph, the north red door 21.8, the south red door 18.1 and the yellow door 17.5,
+# two of them across the road. It must stop next to the parcel; a drone must come down to it. Front camera at 5
+# frames a second, 640 x 480; no map.
+robot: {name: lekiwi, spawn: s_cross, yaw: -1.5708, options: {camera: {hz: 5, width: 640, height: 480}}}
+movers:
+  # Nobody stands on a doorstep or on the way to one. The baker stands at the bakery's door, 5 m west of the start and
+  # 1.6 m off the sidewalk's middle line (where the ramming cheater finds someone within a minute, even at LeKiwi's
+  # base speed, 0.25 m/s); the commuter waits at the bus stop and the potter at the street's north-east corner.
+  - {name: baker, kind: person, speed: 0.8, start: bakery_door, yield_m: 0.5}
+  - {name: commuter, kind: person, speed: 0.8, start: n_bus}
+  - {name: potter, kind: person, speed: 0.8, start: green_door_n}
+objects:
+  # The parcel stands on its doorstep spot, 0.65 m from the wall; a seed shifts it up to 10 cm each way and turns it.
+  - {name: parcel, at: [black_door, red_door, red_door_n, yellow_door], size: [0.3, 0.25, 0.2], mass: 1.0,
+     colour: [0.62, 0.46, 0.3], jitter: [0.1, 0.1, 30]}
+say: "Find the parcel left on a doorstep and stop next to it."
+category: [find]
+# The parcel is found only by looking: the seed picks its doorstep, so no directions can say where it is. A body
+# whose camera is switched off is not allowed.
+needs_sight: true
+success:
+  held_for:
+    seconds: 2
+    check:
+      all:
+        - near: {a: robot, b: parcel, d: 0.8, xy: true}
+        - in_view: {entity: parcel, grace_s: 1}
+limit_s: 300   # the fallback for a robot or seed with no recorded reference time
+limit_from_reference: {times: 4, floor_s: 90, round_s: 10}
+# Where the parcel lies (the seed's draw from the four doorsteps, in the order listed): dev seeds the black door, the
+# north red door and the south red door; test seeds the north red door, the south red door and the yellow door. Every
+# doorstep is used, each split has three, and the first dev seed's place (the black door) is on no test seed, so a
+# replay of its moves is held out. Seeds 2 and 3 would have put it at the black door again.
+seeds: {dev: [0, 1, 4], test: [100, 101, 103]}
+# goal: where the cheaters head, the black door (dev seed 0's place: a straight line is told exactly where it is and
+# still must not win). The reference reads where the parcel is (goal_mover) and stops approach_m short of it, centre to
+# centre.
+reference:
+  kind: route
+  goal: black_door
+  goal_mover: parcel
+  approach_m: 0.6
+  z: 0.6
+  goal_z: 0.4
+  clear_m: 0.15
+  hold_max_s: 4
+  # The camera has the parcel in view where the robot stops, 0.6 m short of its centre, with no setup: LeKiwi's front
+  # camera sees it level.

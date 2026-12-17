@@ -1,0 +1,785 @@
+{
+  "name": "standard",
+  "suite_sha256": "859052203b25192b2d0cc748029c602b7583e3ac945331746a1ec8594f048659",
+  "total_tasks": 36,
+  "robots": [
+    "aloha",
+    "b601",
+    "delivery_rover",
+    "dexi3",
+    "franka_panda",
+    "lekiwi",
+    "microduck",
+    "scout_drone",
+    "so101",
+    "stretch3",
+    "turtlebot3",
+    "unitree_g1",
+    "unitree_go2"
+  ],
+  "worlds": [
+    "city",
+    "construction_yard",
+    "depot",
+    "dining_desk",
+    "hospital_ward",
+    "house",
+    "kitchen_counter",
+    "office",
+    "outdoor_trail",
+    "parking_lot",
+    "street",
+    "workshop_bench"
+  ],
+  "tiers": {
+    "1": 6,
+    "2": 8,
+    "3": 8,
+    "4": 8,
+    "5": 6
+  },
+  "domains": {
+    "aerial": 6,
+    "dexterity": 6,
+    "legged": 6,
+    "mobile_manip": 6,
+    "perception_and_teams": 6,
+    "vehicles": 6
+  },
+  "sensor_tiers": {
+    "S0": 3,
+    "S1": 5,
+    "S2": 3,
+    "S3": 8,
+    "S4": 3,
+    "S5": 7,
+    "S6": 7
+  },
+  "subsets": {
+    "standard": {
+      "file": "standard.yaml",
+      "tasks": 36,
+      "seeds_per_task": 2,
+      "description": "Full 36-task canonical RTB leaderboard suite (6 domains x 6 tasks, 13 embodiments, 12 PBR worlds, S0-S6 sensor ladder, 1-to-4 step interactive chains, 100% physics: calibrated, 2 seeds/task = 72 trials)"
+    },
+    "standard-mini": {
+      "file": "standard-mini.yaml",
+      "tasks": 12,
+      "seeds_per_task": 1,
+      "description": "Fast 12-task stratified subset (2 per domain across all 7 sensor tiers S0-S6, 9 robots, 9 worlds)"
+    },
+    "standard-smoke": {
+      "file": "standard-smoke.yaml",
+      "tasks": 6,
+      "seeds_per_task": 1,
+      "description": "Ultra-fast 6-task CI/dev smoke subset (1 per domain)"
+    },
+    "standard-dexterity": {
+      "file": "standard-dexterity.yaml",
+      "tasks": 6,
+      "seeds_per_task": 1,
+      "description": "6 stationary fine-motor manipulation tasks (SO-101, B601, Franka Panda, ALOHA)"
+    },
+    "standard-mobile-manip": {
+      "file": "standard-mobile-manip.yaml",
+      "tasks": 6,
+      "seeds_per_task": 1,
+      "description": "6 mobile manipulation & humanoid tasks (LeKiwi, Stretch 3, Unitree G1)"
+    },
+    "standard-vehicles": {
+      "file": "standard-vehicles.yaml",
+      "tasks": 6,
+      "seeds_per_task": 1,
+      "description": "6 wheeled AMR & Ackermann vehicle tasks (TurtleBot3, Delivery Rover)"
+    },
+    "standard-legged": {
+      "file": "standard-legged.yaml",
+      "tasks": 6,
+      "seeds_per_task": 1,
+      "description": "6 bipedal & quadruped rough-terrain/companion tasks (Microduck, Unitree Go2, 100% falls_fail)"
+    },
+    "standard-aerial": {
+      "file": "standard-aerial.yaml",
+      "tasks": 6,
+      "seeds_per_task": 1,
+      "description": "6 indoor/outdoor aerial flight, SAR & evasive pursuit tasks (DEXI 3, Skydio X2)"
+    },
+    "standard-teams": {
+      "file": "standard-teams.yaml",
+      "tasks": 6,
+      "seeds_per_task": 1,
+      "description": "6 active perception QA, interactive sequential chain & true interdependent multi-robot team tasks"
+    },
+    "standard-sensors": {
+      "file": "standard-sensors.yaml",
+      "tasks": 7,
+      "seeds_per_task": 1,
+      "description": "7-task Sensor Ladder ablation suite (1 canonical task per tier S0-S6: blind, degraded, fisheye, ultrasonic/bumper, LiDAR, RGB-D+F/T, GPS-denied)"
+    },
+    "standard-chains": {
+      "file": "standard-chains.yaml",
+      "tasks": 12,
+      "description": "12-task 1-to-4 step chain ladder (3x 1-step, 3x 2-step, 3x 3-step, 3x 4-step interactive dispatches across all 6 domains)"
+    }
+  },
+  "tasks": [
+    {
+      "id": "task-01-desk-thin-knife-align",
+      "file": "cases/task-01-desk-thin-knife-align.yaml",
+      "tier": 1,
+      "domain": "dexterity",
+      "sensor_tier": "S2",
+      "sensor_summary": "Single 640x480 RGB wrist cam + STS3215 servo load",
+      "world": "dining_desk",
+      "robots": [
+        "so101"
+      ],
+      "multi_robot": false,
+      "physics": "calibrated",
+      "milestones": 4,
+      "realism": "lab",
+      "brief": "Pick thin sculpted dinner knife from randomized pose and align straight in right placemat slot",
+      "chain_length": 1
+    },
+    {
+      "id": "task-02-kitchen-drawer-rack",
+      "file": "cases/task-02-kitchen-drawer-rack.yaml",
+      "tier": 2,
+      "domain": "dexterity",
+      "sensor_tier": "S1",
+      "sensor_summary": "Degraded 320x240 noisy low-JPEG (Q=26) webcam + STS3215",
+      "world": "kitchen_counter",
+      "robots": [
+        "so101"
+      ],
+      "multi_robot": false,
+      "physics": "calibrated",
+      "milestones": 5,
+      "realism": "field",
+      "brief": "Under noisy 320x240 webcam, pull kitchen drawer >=8cm, stow jittered cutlery block, rack upright mug",
+      "chain_length": 1
+    },
+    {
+      "id": "task-03-desk-cutlery-setting",
+      "file": "cases/task-03-desk-cutlery-setting.yaml",
+      "tier": 3,
+      "domain": "dexterity",
+      "sensor_tier": "S5",
+      "sensor_summary": "D405 RGB-D (640x480 color + calibrated metric depth) + Damiao torque",
+      "world": "dining_desk",
+      "robots": [
+        "b601"
+      ],
+      "multi_robot": false,
+      "physics": "calibrated",
+      "milestones": 6,
+      "realism": "lab",
+      "brief": "Untangle crossed fork, knife & spoon pile and align all 3 pieces into placemat setting slots",
+      "chain_length": 3
+    },
+    {
+      "id": "task-04-workshop-qa-precision",
+      "file": "cases/task-04-workshop-qa-precision.yaml",
+      "tier": 3,
+      "domain": "dexterity",
+      "sensor_tier": "S5",
+      "sensor_summary": "D405 RGB-D color+depth + Damiao torque under mid-task bench shock",
+      "world": "workshop_bench",
+      "robots": [
+        "b601"
+      ],
+      "multi_robot": false,
+      "physics": "calibrated",
+      "milestones": 4,
+      "realism": "field",
+      "brief": "Strict ordered QA under desk shock: toggle red power lever -> seat jittered red module -> press green QA button",
+      "chain_length": 1
+    },
+    {
+      "id": "task-05-workshop-ft-kitting",
+      "file": "cases/task-05-workshop-ft-kitting.yaml",
+      "tier": 4,
+      "domain": "dexterity",
+      "sensor_tier": "S5",
+      "sensor_summary": "Front+Wrist RGB-D (color + metric depth) + 6-axis Wrist Force/Torque",
+      "world": "workshop_bench",
+      "robots": [
+        "franka_panda"
+      ],
+      "multi_robot": false,
+      "physics": "calibrated",
+      "milestones": 5,
+      "realism": "field",
+      "brief": "7-DOF Panda opens orange parts drawer, sorts jittered red & yellow modules into QA tray without tipping fragile vial",
+      "chain_length": 2
+    },
+    {
+      "id": "task-06-kitchen-bimanual-cleanup",
+      "file": "cases/task-06-kitchen-bimanual-cleanup.yaml",
+      "tier": 4,
+      "domain": "dexterity",
+      "sensor_tier": "S5",
+      "sensor_summary": "3-camera Overhead RGB-D + Dual-Wrist RGB + Wrist Force/Torque",
+      "world": "kitchen_counter",
+      "robots": [
+        "aloha"
+      ],
+      "multi_robot": false,
+      "physics": "calibrated",
+      "milestones": 6,
+      "realism": "field",
+      "brief": "Bimanual ALOHA full meal cleanup under counter bump: open compost lid & bin scrap, open drawer & stow cutlery, rack upright mug",
+      "chain_length": 1
+    },
+    {
+      "id": "task-07-home-cup-delivery",
+      "file": "cases/task-07-home-cup-delivery.yaml",
+      "tier": 1,
+      "domain": "mobile_manip",
+      "sensor_tier": "S3",
+      "sensor_summary": "Dual USB RGB (base front + arm wrist) + omni wheel odom",
+      "world": "house",
+      "robots": [
+        "lekiwi"
+      ],
+      "multi_robot": false,
+      "physics": "calibrated",
+      "milestones": 5,
+      "realism": "lab",
+      "brief": "Locate randomized red cup (living/dining), grasp, carry across mixed floor surfaces to kitchen, release & park",
+      "chain_length": 1
+    },
+    {
+      "id": "task-08-office-desk-tidy",
+      "file": "cases/task-08-office-desk-tidy.yaml",
+      "tier": 2,
+      "domain": "mobile_manip",
+      "sensor_tier": "S1",
+      "sensor_summary": "Degraded 320x240 noisy+blurred RGB webcam + omni odom",
+      "world": "office",
+      "robots": [
+        "lekiwi"
+      ],
+      "multi_robot": false,
+      "physics": "calibrated",
+      "milestones": 4,
+      "realism": "field",
+      "brief": "Under noisy blurry webcam around walking coworkers, carry randomized red cup to kitchen and push carton to print room",
+      "chain_length": 1
+    },
+    {
+      "id": "task-09-house-two-item-tidy",
+      "file": "cases/task-09-house-two-item-tidy.yaml",
+      "tier": 2,
+      "domain": "mobile_manip",
+      "sensor_tier": "S5",
+      "sensor_summary": "Front+Wrist RGB-D + 360deg 2D LiDAR + Bumper + IMU",
+      "world": "house",
+      "robots": [
+        "stretch3"
+      ],
+      "multi_robot": false,
+      "physics": "calibrated",
+      "milestones": 5,
+      "realism": "field",
+      "brief": "Stretch 3 carries jittered red cup to kitchen, pushes randomized carton to front door, and docks on mat",
+      "chain_length": 2
+    },
+    {
+      "id": "task-10-hospital-pharmacy-loop",
+      "file": "cases/task-10-hospital-pharmacy-loop.yaml",
+      "tier": 3,
+      "domain": "mobile_manip",
+      "sensor_tier": "S5",
+      "sensor_summary": "Front+Wrist RGB-D + 2D LiDAR + Bumper + IMU",
+      "world": "hospital_ward",
+      "robots": [
+        "stretch3"
+      ],
+      "multi_robot": false,
+      "physics": "calibrated",
+      "milestones": 5,
+      "realism": "field",
+      "brief": "Stretch 3 pharmacy pickup of jittered med pack -> deliver to Patient Room A -> inspect equipment bay -> dock around live nurses",
+      "chain_length": 4
+    },
+    {
+      "id": "task-11-office-adaptive-mission",
+      "file": "cases/task-11-office-adaptive-mission.yaml",
+      "tier": 5,
+      "domain": "mobile_manip",
+      "sensor_tier": "S5",
+      "sensor_summary": "Head RGB-D + 3D IMU + Wrist Force/Torque (falls_fail=true)",
+      "world": "office",
+      "robots": [
+        "unitree_g1"
+      ],
+      "multi_robot": false,
+      "physics": "calibrated",
+      "milestones": 5,
+      "realism": "field",
+      "brief": "Unitree G1 bipedal humanoid executes branching MissionGraph: fetch jittered cup -> Meeting A OR Kitchen fallback -> Reception -> dock upright",
+      "chain_length": 1
+    },
+    {
+      "id": "task-12-depot-humanoid-kitting",
+      "file": "cases/task-12-depot-humanoid-kitting.yaml",
+      "tier": 4,
+      "domain": "mobile_manip",
+      "sensor_tier": "S3",
+      "sensor_summary": "Mono head RGB + 3D IMU (depth disabled) on dusty low-friction warehouse floor",
+      "world": "depot",
+      "robots": [
+        "unitree_g1"
+      ],
+      "multi_robot": false,
+      "physics": "calibrated",
+      "milestones": 5,
+      "realism": "field",
+      "brief": "Unitree G1 humanoid (falls_fail) walks dusty low-traction depot floor to carry randomized parts box to dock and push crate to storage",
+      "chain_length": 1
+    },
+    {
+      "id": "task-13-office-blind-lidar-mail",
+      "file": "cases/task-13-office-blind-lidar-mail.yaml",
+      "tier": 1,
+      "domain": "vehicles",
+      "sensor_tier": "S0",
+      "sensor_summary": "Blind (camera OFF) \u2014 360deg LDS-03 2D LiDAR + IMU + wheel encoders + directions",
+      "world": "office",
+      "robots": [
+        "turtlebot3"
+      ],
+      "multi_robot": false,
+      "physics": "calibrated",
+      "milestones": 4,
+      "realism": "lab",
+      "brief": "Camera-off LiDAR-only TurtleBot3 navigates from lobby through open plan to Meeting Room B avoiding moving coworkers",
+      "chain_length": 1
+    },
+    {
+      "id": "task-14-lot-ackermann-parking",
+      "file": "cases/task-14-lot-ackermann-parking.yaml",
+      "tier": 2,
+      "domain": "vehicles",
+      "sensor_tier": "S3",
+      "sensor_summary": "Front RGB + 6-way Ultrasonic Proximity Ring + Directional Bumpers (LiDAR & GPS OFF)",
+      "world": "parking_lot",
+      "robots": [
+        "delivery_rover"
+      ],
+      "multi_robot": false,
+      "physics": "calibrated",
+      "milestones": 4,
+      "realism": "lab",
+      "brief": "Ackermann car uses RGB + ultrasonic closeness + bumpers to weave cone chicane and park aligned inside Stall A between parked cars",
+      "chain_length": 1
+    },
+    {
+      "id": "task-15-street-crosswalk-courier",
+      "file": "cases/task-15-street-crosswalk-courier.yaml",
+      "tier": 2,
+      "domain": "vehicles",
+      "sensor_tier": "S6",
+      "sensor_summary": "Front RGB + Outdoor Field GPS + 6x Ultrasonic + Bumpers + IMU (LiDAR OFF)",
+      "world": "street",
+      "robots": [
+        "delivery_rover"
+      ],
+      "multi_robot": false,
+      "physics": "calibrated",
+      "milestones": 4,
+      "realism": "field",
+      "brief": "Ackermann delivery vehicle navigates street crosswalk around live traffic car & pedestrian to park at bakery front",
+      "chain_length": 1
+    },
+    {
+      "id": "task-16-hospital-rush-rounds",
+      "file": "cases/task-16-hospital-rush-rounds.yaml",
+      "tier": 3,
+      "domain": "vehicles",
+      "sensor_tier": "S4",
+      "sensor_summary": "640x480 RGB + 360deg LDS-03 2D LiDAR + IMU + encoders",
+      "world": "hospital_ward",
+      "robots": [
+        "turtlebot3"
+      ],
+      "multi_robot": false,
+      "physics": "calibrated",
+      "milestones": 5,
+      "realism": "field",
+      "brief": "Ordered 4-stop hospital corridor round (Room A -> Room B -> Pharmacy -> Nurse mat) yielding to 4 live walking staff",
+      "chain_length": 4
+    },
+    {
+      "id": "task-17-depot-dusty-bay-sweep",
+      "file": "cases/task-17-depot-dusty-bay-sweep.yaml",
+      "tier": 3,
+      "domain": "vehicles",
+      "sensor_tier": "S1",
+      "sensor_summary": "Degraded 240x180 dusty/blurred noisy camera + 2D LiDAR + low-friction dust floor",
+      "world": "depot",
+      "robots": [
+        "turtlebot3"
+      ],
+      "multi_robot": false,
+      "physics": "calibrated",
+      "milestones": 5,
+      "realism": "field",
+      "brief": "Under dusty blurry camera & real low traction (0.45-0.60x), sweep >=75% of warehouse bay, check office, dock on mat",
+      "chain_length": 3
+    },
+    {
+      "id": "task-18-city-gps-courier-chain",
+      "file": "cases/task-18-city-gps-courier-chain.yaml",
+      "tier": 4,
+      "domain": "vehicles",
+      "sensor_tier": "S6",
+      "sensor_summary": "Front RGB + 2D LiDAR + Urban-Canyon Multipath GPS + 6x Ultrasonic + Bumpers",
+      "world": "city",
+      "robots": [
+        "delivery_rover"
+      ],
+      "multi_robot": false,
+      "physics": "calibrated",
+      "milestones": 5,
+      "realism": "field",
+      "brief": "Ackermann car navigates 3-stop downtown courier route (East Fifth -> Fountain Square -> West Fifth) under multipath GPS & live city traffic",
+      "chain_length": 3
+    },
+    {
+      "id": "task-19-yard-fisheye-ramp",
+      "file": "cases/task-19-yard-fisheye-ramp.yaml",
+      "tier": 1,
+      "domain": "legged",
+      "sensor_tier": "S2",
+      "sensor_summary": "222deg Calibrated DoubleSphere Fisheye RGB + 3D IMU (LiDAR & GPS OFF, falls_fail)",
+      "world": "construction_yard",
+      "robots": [
+        "unitree_go2"
+      ],
+      "multi_robot": false,
+      "physics": "calibrated",
+      "milestones": 4,
+      "realism": "lab",
+      "brief": "Go2 quadruped with wide-angle 222deg fisheye camera climbs concrete construction ramp onto raised deck upright",
+      "chain_length": 1
+    },
+    {
+      "id": "task-20-home-eldercare-escort",
+      "file": "cases/task-20-home-eldercare-escort.yaml",
+      "tier": 2,
+      "domain": "legged",
+      "sensor_tier": "S3",
+      "sensor_summary": "720p head RGB + 8x8 VL53L5CX ToF + dual BNO055/LSM6DSO IMU (falls_fail)",
+      "world": "house",
+      "robots": [
+        "microduck"
+      ],
+      "multi_robot": false,
+      "physics": "calibrated",
+      "milestones": 6,
+      "realism": "field",
+      "brief": "Bipedal Microduck escorts walking resident at 0.6-2.4m social distance for 12s and parks upright on living rug",
+      "chain_length": 2
+    },
+    {
+      "id": "task-21-trail-fisheye-forage",
+      "file": "cases/task-21-trail-fisheye-forage.yaml",
+      "tier": 2,
+      "domain": "legged",
+      "sensor_tier": "S2",
+      "sensor_summary": "222deg DoubleSphere Fisheye RGB + 3D IMU (LiDAR & GPS OFF, falls_fail)",
+      "world": "outdoor_trail",
+      "robots": [
+        "unitree_go2"
+      ],
+      "multi_robot": false,
+      "physics": "calibrated",
+      "milestones": 4,
+      "realism": "field",
+      "brief": "Go2 with fisheye lens crosses creek wooden footbridge and rolling hills to visually locate randomized trail supply beacon",
+      "chain_length": 1
+    },
+    {
+      "id": "task-22-hospital-ward-companion",
+      "file": "cases/task-22-hospital-ward-companion.yaml",
+      "tier": 3,
+      "domain": "legged",
+      "sensor_tier": "S3",
+      "sensor_summary": "720p head RGB + 8x8 ToF + dual IMU (falls_fail)",
+      "world": "hospital_ward",
+      "robots": [
+        "microduck"
+      ],
+      "multi_robot": false,
+      "physics": "calibrated",
+      "milestones": 4,
+      "realism": "field",
+      "brief": "Bipedal Microduck navigates busy hospital corridor past live staff to attend Patient Room A then Room B upright",
+      "chain_length": 2
+    },
+    {
+      "id": "task-23-yard-storm-patrol",
+      "file": "cases/task-23-yard-storm-patrol.yaml",
+      "tier": 3,
+      "domain": "legged",
+      "sensor_tier": "S4",
+      "sensor_summary": "Front RGB + 360deg 2D LiDAR + 3D IMU (GPS OFF) under gravel slip shock & wind",
+      "world": "construction_yard",
+      "robots": [
+        "unitree_go2"
+      ],
+      "multi_robot": false,
+      "physics": "calibrated",
+      "milestones": 4,
+      "realism": "harsh",
+      "brief": "Go2 harsh all-terrain loop: south gate -> gravel berm under slip shock -> concrete loading ramp -> base pad upright",
+      "chain_length": 4
+    },
+    {
+      "id": "task-24-trail-go2-gps-patrol",
+      "file": "cases/task-24-trail-go2-gps-patrol.yaml",
+      "tier": 4,
+      "domain": "legged",
+      "sensor_tier": "S6",
+      "sensor_summary": "RGB-D + Field GNSS/GPS (denied_regions: [canopy_zone]) + 2D LiDAR + 3D IMU",
+      "world": "outdoor_trail",
+      "robots": [
+        "unitree_go2"
+      ],
+      "multi_robot": false,
+      "physics": "calibrated",
+      "milestones": 4,
+      "realism": "harsh",
+      "brief": "Go2 harsh wilderness patrol: cross footbridge -> weave GPS-denied forest canopy -> climb north hill ridge -> return to trail pad",
+      "chain_length": 4
+    },
+    {
+      "id": "task-25-depot-dexi-aisle-recon",
+      "file": "cases/task-25-depot-dexi-aisle-recon.yaml",
+      "tier": 1,
+      "domain": "aerial",
+      "sensor_tier": "S3",
+      "sensor_summary": "RGB, IMU, barometer, downward range and optical flow",
+      "world": "depot",
+      "robots": [
+        "dexi3"
+      ],
+      "multi_robot": false,
+      "physics": "calibrated",
+      "milestones": 5,
+      "realism": "lab",
+      "brief": "Find the orange parts box by camera, inspect it up close and land back on the mat.",
+      "chain_length": 1
+    },
+    {
+      "id": "task-26-house-dexi-flow-dock",
+      "file": "cases/task-26-house-dexi-flow-dock.yaml",
+      "tier": 2,
+      "domain": "aerial",
+      "sensor_tier": "S0",
+      "sensor_summary": "Camera off, downward range and optical flow, IMU and barometer",
+      "world": "house",
+      "robots": [
+        "dexi3"
+      ],
+      "multi_robot": false,
+      "physics": "calibrated",
+      "milestones": 4,
+      "realism": "field",
+      "brief": "Fly through a doorway and dock by local odometry with the camera off.",
+      "chain_length": 2
+    },
+    {
+      "id": "task-27-street-dexi-wind-chain",
+      "file": "cases/task-27-street-dexi-wind-chain.yaml",
+      "tier": 3,
+      "domain": "aerial",
+      "sensor_tier": "S3",
+      "sensor_summary": "RGB, IMU, barometer, downward range and optical flow",
+      "world": "street",
+      "robots": [
+        "dexi3"
+      ],
+      "multi_robot": false,
+      "physics": "calibrated",
+      "milestones": 4,
+      "realism": "field",
+      "brief": "Find the parcel, track the walker, inspect the bakery front and land in crosswind.",
+      "chain_length": 4
+    },
+    {
+      "id": "task-28-city-evasive-pursuit",
+      "file": "cases/task-28-city-evasive-pursuit.yaml",
+      "tier": 4,
+      "domain": "aerial",
+      "sensor_tier": "S6",
+      "sensor_summary": "10Hz 640x480 RGB + Urban-Canyon GPS + 3D IMU in downtown crosswind",
+      "world": "city",
+      "robots": [
+        "scout_drone"
+      ],
+      "multi_robot": false,
+      "physics": "calibrated",
+      "milestones": 7,
+      "realism": "field",
+      "brief": "Distinguish evasive RED sedan from 3 decoy cars & track continuously for 25s up to 6.2 m/s in crosswind",
+      "chain_length": 1
+    },
+    {
+      "id": "task-29-yard-storm-survey",
+      "file": "cases/task-29-yard-storm-survey.yaml",
+      "tier": 4,
+      "domain": "aerial",
+      "sensor_tier": "S1",
+      "sensor_summary": "Degraded storm-rain FPV 320x240 noisy+blurred camera + 3D IMU (GPS OFF)",
+      "world": "construction_yard",
+      "robots": [
+        "scout_drone"
+      ],
+      "multi_robot": false,
+      "physics": "calibrated",
+      "milestones": 5,
+      "realism": "harsh",
+      "brief": "GPS-denied storm-wind aerial survey with rain-blurred 320x240 FPV cam: loading deck -> scaffold tower -> container bay -> pad land",
+      "chain_length": 4
+    },
+    {
+      "id": "task-30-trail-wilderness-sar",
+      "file": "cases/task-30-trail-wilderness-sar.yaml",
+      "tier": 4,
+      "domain": "aerial",
+      "sensor_tier": "S6",
+      "sensor_summary": "10Hz RGB + Outdoor Field GPS + 3D IMU in wilderness crosswind",
+      "world": "outdoor_trail",
+      "robots": [
+        "scout_drone"
+      ],
+      "multi_robot": false,
+      "physics": "calibrated",
+      "milestones": 5,
+      "realism": "field",
+      "brief": "Wilderness search-and-rescue drone sweeps park clearings to visually locate randomized distress beacon, hovers close, & lands on trail pad",
+      "chain_length": 2
+    },
+    {
+      "id": "task-31-house-inspect-qa",
+      "file": "cases/task-31-house-inspect-qa.yaml",
+      "tier": 1,
+      "domain": "perception_and_teams",
+      "sensor_tier": "S1",
+      "sensor_summary": "Degraded 240x180 monochrome/grayscale noisy camera (needs_sight=true)",
+      "world": "house",
+      "robots": [
+        "lekiwi"
+      ],
+      "multi_robot": false,
+      "physics": "calibrated",
+      "milestones": 4,
+      "realism": "lab",
+      "brief": "Active visual inspection QA under noisy grayscale camera: explore house to locate wandering dog and report which of 4 rooms it is in",
+      "chain_length": 1
+    },
+    {
+      "id": "task-32-lot-dynamic-chain",
+      "file": "cases/task-32-lot-dynamic-chain.yaml",
+      "tier": 5,
+      "domain": "perception_and_teams",
+      "sensor_tier": "S4",
+      "sensor_summary": "Front RGB + 2D LiDAR + 6x Ultrasonic + Bumpers + IMU (GPS OFF)",
+      "world": "parking_lot",
+      "robots": [
+        "delivery_rover"
+      ],
+      "multi_robot": false,
+      "physics": "calibrated",
+      "milestones": 6,
+      "realism": "field",
+      "brief": "3-leg interactive dynamic dispatch chain revealed one stage at a time: loading bay -> parallel curb bay -> Stall B aligned",
+      "chain_length": 3
+    },
+    {
+      "id": "task-33-team-dexi-home-retrieve",
+      "file": "cases/task-33-team-dexi-home-retrieve.yaml",
+      "tier": 5,
+      "domain": "perception_and_teams",
+      "sensor_tier": "S3",
+      "sensor_summary": "RGB, IMU, barometer, downward range and optical flow on DEXI 3, dual RGB on LeKiwi and team radio",
+      "world": "house",
+      "robots": [
+        "dexi3",
+        "lekiwi"
+      ],
+      "multi_robot": true,
+      "physics": "calibrated",
+      "milestones": 5,
+      "realism": "field",
+      "brief": "The DEXI 3 scout locates the cup by camera before LeKiwi delivers it to the kitchen.",
+      "chain_length": 1
+    },
+    {
+      "id": "task-34-team-depot-relay",
+      "file": "cases/task-34-team-depot-relay.yaml",
+      "tier": 5,
+      "domain": "perception_and_teams",
+      "sensor_tier": "S0",
+      "sensor_summary": "Asymmetric Team: Unitree G1 (S5 RGB-D+F/T) + Blind TurtleBot3 (S0 camera-off 2D LiDAR) over radio",
+      "world": "depot",
+      "robots": [
+        "turtlebot3",
+        "unitree_g1"
+      ],
+      "multi_robot": true,
+      "physics": "calibrated",
+      "milestones": 5,
+      "realism": "field",
+      "brief": "True sequential warehouse relay: G1 humanoid stages randomized crate into dock, THEN blind LiDAR-only TB3 sweeps >=65% bay & docks",
+      "chain_length": 1
+    },
+    {
+      "id": "task-35-team-city-intercept",
+      "file": "cases/task-35-team-city-intercept.yaml",
+      "tier": 5,
+      "domain": "perception_and_teams",
+      "sensor_tier": "S6",
+      "sensor_summary": "Skydio X2 (10Hz RGB+Urban GPS) + Ackermann Rover (RGB+LiDAR+Urban GPS+Ultrasonic) over 80m radio",
+      "world": "city",
+      "robots": [
+        "delivery_rover",
+        "scout_drone"
+      ],
+      "multi_robot": true,
+      "physics": "calibrated",
+      "milestones": 5,
+      "realism": "field",
+      "brief": "True air-ground dynamic intercept: drone tracks evasive red sedan 20s AND radios live pose so ground rover closes within 8m intercept range",
+      "chain_length": 1
+    },
+    {
+      "id": "task-36-team-trail-rescue",
+      "file": "cases/task-36-team-trail-rescue.yaml",
+      "tier": 5,
+      "domain": "perception_and_teams",
+      "sensor_tier": "S6",
+      "sensor_summary": "Skydio X2 (RGB+Field GPS) + Unitree Go2 (RGB-D+LiDAR+GPS w/ canopy dropout, falls_fail) over 45m radio",
+      "world": "outdoor_trail",
+      "robots": [
+        "scout_drone",
+        "unitree_go2"
+      ],
+      "multi_robot": true,
+      "physics": "calibrated",
+      "milestones": 4,
+      "realism": "harsh",
+      "brief": "True wilderness SAR: randomized stranded beacon across 4 clearings; drone finds from air THEN Go2 crosses bridge & hills upright to reach it",
+      "chain_length": 1
+    }
+  ],
+  "chain_lengths": {
+    "1": 20,
+    "2": 6,
+    "3": 4,
+    "4": 6
+  }
+}

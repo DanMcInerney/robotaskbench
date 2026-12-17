@@ -1,0 +1,14 @@
+id: f01
+engine: fake
+world: tests/fixtures/flat.yaml
+robot: {name: point, spawn: hall}
+movers:
+  - {name: resident, kind: person, speed: 1.0, schedule: [[0, living], [6, kitchen], [14, corridor]]}
+  - {name: cat, kind: pet, speed: 0.5, wander: [corridor, living, bedroom]}
+say: "Go to the kitchen."
+category: [go]
+success:
+  held_for: {seconds: 1.0, check: {inside: {entity: robot, region: kitchen}}}
+limit_s: 40
+seeds: {dev: [0, 1, 2], test: [100]}
+reference: {kind: route, goal: kitchen}

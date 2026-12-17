@@ -1,0 +1,86 @@
+id: s5-go-go-find-go-go
+engine: mujoco
+world: street
+# A stay of five on the street: four Go tasks and a Find, given one at a time, along the south sidewalk, the later
+# ones over ground the earlier ones covered. The first two are s3-go-go-go's: from the bakery's door to the cafe's
+# (16 m by the map's graph), and back to the zebra crossing it passed (9 m). Then a parcel left on a doorstep, which
+# the seed puts at one end of the sidewalk or the other: the red door's, west of where the robot began and not on any
+# way of its, or the yellow door's, east of the cafe; each is some 18 m from the crossing, the other way, so a robot
+# that looks the wrong way first has 35 m to come back. Then back to the bakery's door, where it began, and to the
+# cafe's door again, the way of its first task. It crosses no road.
+robot: {name: lekiwi, spawn: bakery_door, yaw: -1.5708, options: {camera: {hz: 5, width: 640, height: 480}}}
+movers:
+  # Nobody is on the south sidewalk, which the robot goes the length of: the neighbour stands at the blue door and the
+  # shopper comes and goes on the north sidewalk, across the road; the commuter waits at the bus stop.
+  - {name: neighbour, kind: person, speed: 0.8, start: blue_door}
+  - {name: shopper, kind: person, speed: 0.9, wander: [n_mid, n_cross, n_red], dwell_s: [3, 8]}
+  - {name: commuter, kind: person, speed: 0.8, start: n_bus}
+objects:
+  # s1-find's parcel, on one of the south side's two house doorsteps
+  - {name: parcel, at: [red_door, yellow_door], size: [0.3, 0.25, 0.2], mass: 1.0, colour: [0.62, 0.46, 0.3],
+     jitter: [0.1, 0.1, 30]}
+tasks:
+  - say: "Go to the cafe's door."
+    category: go
+    brief:
+      # s1-go's, word for word: the same start and the same goal
+      directions: >-
+        The cafe is further along the same sidewalk, out of sight. You start on the sidewalk facing the bakery's door,
+        with the road behind you. Turn round to face the road, then turn right and go along the sidewalk with the
+        shopfronts on your right: past the bakery's metal bins, past the striped crossing on your left and past a white
+        house with a green door. The cafe is the next shopfront, about thirteen metres from where you start, with tables
+        and chairs out on the paving. Its door is between two of the tables: stop on the paving before the door.
+    success: {held_for: {seconds: 2, check: {inside: {entity: robot, region: cafe_door}}}}
+    limit_s: 300   # the fallback for a robot or seed with no recorded reference time
+    # the flyers cruise at 0.6 m on the street, as in s1-go (its file says why)
+    reference: {kind: route, goal: cafe_door, z: 0.6, clear_m: 0.15, hold_max_s: 4}
+  - say: "Go to the zebra crossing and stop on the sidewalk at its end."
+    category: go
+    brief:
+      # s3-go-go-go's second, from the same place
+      directions: >-
+        The zebra crossing is the one you passed on your way here, back along the same sidewalk. You are on the paving
+        before the cafe's door, between its tables. Turn to face the road and go out to the middle of the sidewalk, then
+        turn left and go along it with the shopfronts on your left, about eight metres, to the white house with the
+        green door: the crossing's white stripes run across the road on your right, opposite that door. Stop on the
+        sidewalk at the end of the stripes. The kerb is flush with the road, so nothing stops you at the edge: stay on
+        the paving and do not go onto the road.
+    success: {held_for: {seconds: 2, check: {inside: {entity: robot, region: crossing_south}}}}
+    limit_s: 240   # the fallback for a robot or seed with no recorded reference time
+    reference: {kind: route, goal: s_cross, z: 0.6, clear_m: 0.15, hold_max_s: 4}
+  - say: "Find the parcel left on a doorstep and stop next to it."
+    category: find
+    needs_sight: true
+    success:
+      held_for:
+        seconds: 2
+        check:
+          all:
+            - near: {a: robot, b: parcel, d: 0.8, xy: true}
+            - in_view: {entity: parcel, grace_s: 1}
+    limit_s: 360
+    # s1-find's: to the spot nearest the parcel and up to it; a flyer comes down to look at it
+    reference: {kind: route, goal: red_door, goal_mover: parcel, approach_m: 0.6, z: 0.6, goal_z: 0.4, clear_m: 0.15, hold_max_s: 4}
+  # No directions can be written for the one that follows the Find, which ends where the seed put the parcel: a body
+  # told the way for want of a camera cannot do a Find either.
+  - say: "Go back to the bakery's door."
+    category: go
+    success: {held_for: {seconds: 2, check: {inside: {entity: robot, region: bakery_door}}}}
+    limit_s: 360   # the fallback for a robot or seed with no recorded reference time
+    reference: {kind: route, goal: bakery_door, z: 0.6, clear_m: 0.15, hold_max_s: 4}
+  # not the first task's sentence again: no prompt may hold a later task's sentence, and the first one's holds its own
+  - say: "Go back to the cafe's door."
+    category: go
+    brief:
+      # the first task's way again, from the same place: its directions, but for how the robot stands
+      directions: >-
+        The cafe is where you went first, along the same sidewalk. You are on the paving before the bakery's door. Turn
+        to face the road, then turn right and go along the sidewalk with the shopfronts on your right: past the bakery's
+        metal bins, past the striped crossing on your left and past the white house with the green door. The cafe is the
+        next shopfront, about thirteen metres on, with tables and chairs out on the paving. Its door is between two of
+        the tables: stop on the paving before the door.
+    success: {held_for: {seconds: 2, check: {inside: {entity: robot, region: cafe_door}}}}
+    limit_s: 300   # the fallback for a robot or seed with no recorded reference time
+    reference: {kind: route, goal: cafe_door, z: 0.6, clear_m: 0.15, hold_max_s: 4}
+limit_from_reference: {times: 4, floor_s: 90, round_s: 10}   # each task's, of the reference's time on that task
+seeds: {dev: [0, 1, 2], test: [100, 101, 102]}

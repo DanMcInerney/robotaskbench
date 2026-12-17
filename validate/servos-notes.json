@@ -1,0 +1,138 @@
+{
+ "xl330": {
+  "logs": 358,
+  "position_rad_at_0.5s_by_p_gain": {
+   "100": {
+    "rtb": 0.01387,
+    "held": 0.1718,
+    "windows": 568
+   },
+   "150": {
+    "rtb": 0.0128,
+    "held": 0.1955,
+    "windows": 576
+   },
+   "200": {
+    "rtb": 0.01128,
+    "held": 0.20093,
+    "windows": 568
+   },
+   "300": {
+    "rtb": 0.00963,
+    "held": 0.21386,
+    "windows": 576
+   },
+   "50": {
+    "rtb": 0.01376,
+    "held": 0.12272,
+    "windows": 576
+   }
+  },
+  "position_rad_at_0.5s_by_goal": {
+   "half_sine": {
+    "rtb": 0.0171,
+    "held": 0.14047,
+    "windows": 480
+   },
+   "lift_and_drop": {
+    "rtb": 0.02491,
+    "held": 0.25468,
+    "windows": 472
+   },
+   "sin_sin": {
+    "rtb": 0.01286,
+    "held": 0.28372,
+    "windows": 480
+   },
+   "sin_time_square": {
+    "rtb": 0.01162,
+    "held": 0.48994,
+    "windows": 480
+   },
+   "steps": {
+    "rtb": 0.00068,
+    "held": 0.0,
+    "windows": 480
+   },
+   "up_and_down": {
+    "rtb": 0.00914,
+    "held": 0.13226,
+    "windows": 472
+   }
+  }
+ },
+ "sts3215": {
+  "logs": 100,
+  "position_rad_at_0.5s_by_p_gain": {
+   "16": {
+    "rtb": 0.07945,
+    "held": 0.24193,
+    "windows": 200
+   },
+   "32": {
+    "rtb": 0.04454,
+    "held": 0.27109,
+    "windows": 200
+   },
+   "4": {
+    "rtb": 0.23929,
+    "held": 0.22934,
+    "windows": 200
+   },
+   "8": {
+    "rtb": 0.14618,
+    "held": 0.23581,
+    "windows": 200
+   }
+  },
+  "position_rad_at_0.5s_by_p_gain_v2": {
+   "16": {
+    "rtb": 0.0124,
+    "held": 0.24193,
+    "windows": 200
+   },
+   "32": {
+    "rtb": 0.00585,
+    "held": 0.27109,
+    "windows": 200
+   },
+   "4": {
+    "rtb": 0.0202,
+    "held": 0.22934,
+    "windows": 200
+   },
+   "8": {
+    "rtb": 0.0165,
+    "held": 0.23581,
+    "windows": 200
+   }
+  },
+  "position_rad_at_0.5s_by_goal": {
+   "brutal": {
+    "rtb": 0.02408,
+    "held": 0.0,
+    "windows": 160
+   },
+   "lift_and_drop": {
+    "rtb": 0.1884,
+    "held": 0.33504,
+    "windows": 160
+   },
+   "sin_sin": {
+    "rtb": 0.13002,
+    "held": 0.4519,
+    "windows": 160
+   },
+   "sin_time_square": {
+    "rtb": 0.11835,
+    "held": 0.64112,
+    "windows": 160
+   },
+   "up_and_down": {
+    "rtb": 0.09061,
+    "held": 0.18398,
+    "windows": 160
+   }
+  }
+ }
+}

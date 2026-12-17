@@ -1,0 +1,47 @@
+{
+  "band": {
+    "max_s": 1.002,
+    "median_s": 1.002,
+    "min_s": 1.002,
+    "seeds": [
+      0
+    ]
+  },
+  "content_hash": "traits-scout_drone-L1",
+  "created_at": "2026-12-05T09:27:39Z",
+  "gates": {
+    "ladder_rung0": {
+      "detail": "mass=1.32kg r=0.45m drift=0.000m tilt=0.0deg",
+      "duration_s": 0.026,
+      "passed": true
+    },
+    "ladder_rung1": {
+      "detail": "interface ok; ardupilot SIM_JSON UDP loopback ok",
+      "duration_s": 0.096,
+      "passed": true
+    },
+    "ladder_rung2": {
+      "detail": "rotor displacement=1.981m",
+      "duration_s": 0.041,
+      "passed": true
+    },
+    "ladder_rung3": {
+      "detail": "inaction_pass=False ref_pass=True ref_t=2.6",
+      "duration_s": 0.336,
+      "passed": true
+    },
+    "ladder_rung4": {
+      "detail": "outcome=a a=True b=False nan=False",
+      "duration_s": 0.499,
+      "passed": true
+    }
+  },
+  "kind": "robot",
+  "passed": true,
+  "proven_by": "reference",
+  "robot": "scout_drone",
+  "rtb_tree": "",
+  "stl": null,
+  "target_id": "scout_drone",
+  "world": "house"
+}

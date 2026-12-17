@@ -1,0 +1,14 @@
+# The Pupper v3: its own ROS 2 programs on its Raspberry Pi, over the buses and chips of its two control boards.
+name: pupper
+link: {level: device}
+computer:
+  image: pupper
+  base:
+    inputs: [docker/ros2/jazzy.sh, docker/ros2/jazzy-pins.txt, docker/pupper, rtb/hosts/ros_launch.py,
+             rtb/hosts/realtime/rtdev.c]
+    build: {minutes: 12, gb: 5.7}
+  files:
+    /opt/rtb/camera/ros_camera_feed.py: rtb/kits/ros_camera_feed.py
+    /opt/rtb/camera/picture_ring.py: rtb/kits/picture_ring.py
+model: {pinned: board}
+drive: {topic: /cmd_vel, message: Twist, max: [0.45, 1.0], activate: [neural_controller]}   # its walking policy

@@ -1,0 +1,29 @@
+# Run with play.py, which makes only the marker balloons count for this duel.
+id: balloon-tag
+engine: mujoco
+world: street
+robots:
+  - name: crazyflie
+    entity: a
+    spawn: s_bakery
+    offset: [-0.6, 0]
+    yaw: 0
+    options: {camera: false, launcher: true, marker: true}
+  - name: crazyflie
+    entity: b
+    spawn: s_bakery
+    offset: [0.6, 0]
+    yaw: 3.14159265
+    options: {camera: false, launcher: true, marker: true}
+match:
+  kind: duel
+  decides: first_success
+  sides:
+    a:
+      success: {ever: {hit: {shooter: a, target: b}}}
+    b:
+      success: {ever: {hit: {shooter: b, target: a}}}
+say: "Tag the marker balloon on the other drone first."
+category: [go]
+limit_s: 16
+seeds: {dev: [0], test: [100]}

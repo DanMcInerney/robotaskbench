@@ -1,0 +1,10 @@
+id: s2-find-place
+world: street
+# Tier 2 at a station, a Find and then a Place of the same thing: the reBot B601-DM bolted to the cafe table finds the
+# silver can, which lies where its wrist camera does not see it as the arm stands up, and then puts it in the station's
+# blue tray. An arm that kept where it saw the thing needs no second search. Only a station's own robot can attempt
+# one; the scene is the station's composer's (rtb/core/station_blocks.py).
+robot: {name: b601, spawn: cafe_arm, options: {camera: {hz: 5}}}
+tasks:
+  - find:silver_can
+  - place:silver_can>tray

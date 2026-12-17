@@ -1,0 +1,46 @@
+id: h3-go-go-go
+engine: mujoco
+world: house
+# Tier 3, three Go tasks in one stay, ending where the robot began. It starts in the hall by the front door, facing
+# into the house. The study is at the far end of the corridor; the bathroom's door is one the robot passed on the way
+# there; and the front door is where it set out from, behind it at the start.
+robot: {name: lekiwi, spawn: hall, yaw: 1.5708, options: {camera: {hz: 5, width: 640, height: 480}}}
+movers:
+  # The resident and the dog keep to the kitchen and the guest to the living room, off the hall and the corridor.
+  - {name: resident, kind: person, speed: 1.0, wander: [kitchen, k_walk_n, k_counter], dwell_s: [4, 10]}
+  - {name: guest, kind: person, speed: 0.8, wander: [living, living_e, living_rug], dwell_s: [3, 8]}
+  - {name: dog, kind: pet, speed: 0.5, wander: [kitchen, k_walk_s, k_walk_n], dwell_s: [2, 6]}
+tasks:
+  - say: "Go to the study."
+    category: go
+    brief:
+      directions: >-
+        The study is at the far end of the house, out of sight. You start in the hall with the front door behind you. Go
+        straight ahead through the doorway in front of you, into a long corridor, and turn right. Follow the corridor about
+        six metres, almost to its end: the study is the third door on your left, the last before the corridor ends at the
+        kitchen's doorway. Go in and stop inside it.
+    success: {held_for: {seconds: 2, check: {inside: {entity: robot, region: study}}}}
+    limit_s: 210   # the fallback for a robot or seed with no recorded reference time
+    reference: {kind: route, goal: study, z: 1.9, clear_m: 0.15, hold_max_s: 4}
+  - say: "Go to the bathroom."
+    category: go
+    brief:
+      directions: >-
+        The bathroom is the next room along the corridor. Go out of the study into the corridor and turn right: the bathroom
+        is the first door on your right, about two metres on. Go in and stop inside it.
+    success: {held_for: {seconds: 2, check: {inside: {entity: robot, region: bathroom}}}}
+    limit_s: 150   # the fallback for a robot or seed with no recorded reference time
+    reference: {kind: route, goal: bathroom, z: 1.9, clear_m: 0.15, hold_max_s: 4}
+  - say: "Go back to the front door."
+    category: go
+    brief:
+      directions: >-
+        The front door is where you started. Go out of the bathroom into the corridor and turn right. Follow the corridor
+        about four metres, past one door on your right, to the doorway on your left near the corridor's end: it leads into
+        the hall. Go through it and straight on down the hall, about four metres: the front door is in the wall at the far
+        end. Stop just inside it.
+    success: {held_for: {seconds: 2, check: {inside: {entity: robot, region: front_door}}}}
+    limit_s: 210   # the fallback for a robot or seed with no recorded reference time
+    reference: {kind: route, goal: front_door, z: 1.9, clear_m: 0.15, hold_max_s: 4}
+limit_from_reference: {times: 4, floor_s: 90, round_s: 10}   # each task's, of the reference's time on that task
+seeds: {dev: [0, 1, 2], test: [100, 101, 102]}

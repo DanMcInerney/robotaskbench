@@ -1,0 +1,114 @@
+RoboTaskBench (RTB): what is not under its MIT licence
+
+RTB's own code is MIT (LICENSE). This file lists what the repository holds, or its setup fetches and builds, under other
+terms, and why. Each part's own licence text governs it.
+
+In the repository
+-----------------
+
+docs/media/place-setting.mp4 and .webp, docs/examples/setting.yaml
+    BLW Place setting, Maria Vorontsova, photographed at the Victoria and Albert Museum.
+    https://commons.wikimedia.org/wiki/File:BLW_Place_setting.jpg
+    CC BY-SA 2.0 UK (England and Wales)
+    https://creativecommons.org/licenses/by-sa/2.0/uk/
+    The clips pair a resized photograph with a labeled simulation based on an estimated
+    layout. The clips and reviewed layout are shared under the same licence.
+
+docs/media/museum.mp4 and .webp, docs/examples/lobby/
+    Museum Lobby and Entrance Hallway Interior View, PAULIX04.
+    https://commons.wikimedia.org/wiki/File:Museum_Lobby_and_Entrance_Hallway_Interior_View.jpg
+    CC BY-SA 4.0 International
+    https://creativecommons.org/licenses/by-sa/4.0/
+    The clips pair a resized photograph with a labeled simulation of a simplified room.
+    The clips and the example room and task files are shared under the same licence.
+
+firmware/crazyflie/, firmware/opencr/, firmware/common/
+    GPL-3.0-or-later. RTB's side of the Crazyflie's and the TurtleBot3's firmware built for a PC. These compile together
+    with the makers' GPL-3.0 firmware, so they carry its licence. Each of crazyflie/ and opencr/ has its COPYING and a
+    NOTICE saying what is compiled in and under what terms. The resulting programs are separate processes that RTB's MIT
+    code starts and talks to.
+
+rtb/blender/bl_*.py
+    MIT, but these scripts run inside Blender (GPL-3.0) as its own process and import its bpy, so they must stay under a
+    licence compatible with the GPL. MIT is.
+
+rtb/kits/sts3215_law.py
+    Effective 7.4 V STS3215 M1 parameters from Rhoban/BAM at a3d02daa3d97c0af5736bc9f47b3209537db7141
+    (bam/params/feetech_sts3215_7_4V/m1.json, Apache-2.0). RTB sets its own gear output and current bounds.
+    https://github.com/Rhoban/bam/blob/a3d02daa3d97c0af5736bc9f47b3209537db7141/LICENSE
+
+third_party/robotis/
+    Apache-2.0 (its LICENSE). Thirteen ROBOTIS files, unmodified; its README gives their pins and hashes.
+
+worlds/city-source.json, worlds/city.yaml
+    Map data (c) OpenStreetMap contributors, under the Open Database License 1.0
+    (https://opendatacommons.org/licenses/odbl/1-0/; https://www.openstreetmap.org/copyright). city-source.json is the
+    part of DroneRTS's city-research.json (https://github.com/DanMcInerney/DroneRTS, MIT, at revision c6cf167; its
+    OpenStreetMap extract of 15 July 2026) that the city's crop reaches, unchanged; city.yaml is a database produced
+    from it by rtb/blender/city.py, and is offered under the same licence.
+
+docker/ros2/fastdds-*.xml
+    The Fast DDS profiles derive from the examples in iRobot's create3_docs.
+
+validate/extract/so101/
+    SO-101 Tic-Tac-Toe by cagataydev, Apache-2.0, revision b9a751f9641e42294fb57222bbf8f25c8fa3250f.
+    RTB selected the last episode per task and converted only the joint measurements and commands to NumPy.
+    Source, conversion and licence in that directory.
+
+validate/extract/nanobench/
+    BSD-3-Clause (its LICENSE beside it), Copyright (c) 2026, Syed Izzat Ullah and Jose Baca. Three stretches of three
+    flights of NanoBench (Ullah and Baca, arXiv 2603.09908, 2026; https://github.com/syediu/nanobench at commit
+    934a1ab): 19 of each file's columns and 460 of its rows, the values unchanged.
+
+Fetched or built by `rtb setup` / `rtb suite prefetch`, never in the repository
+-------------------------------------------------------------------------------
+
+PX4-Autopilot v1.16.1                BSD-3-Clause. Native SITL in the world image, with its LICENSE.
+MAVSDK Python 4.5.0                   BSD-3-Clause. The solver's flight client.
+pymavlink 2.4.50                      LGPL-3.0. MAVLink messages in the world.
+Blender 5.2                           GPL-3.0. Run offline as its own process, and not part of any image.
+Poly Haven models, textures, skies    CC0.
+Microsoft Rocketbox avatars           MIT. Copyright (c) 2020 Microsoft.
+MuJoCo Menagerie: Crazyflie 2         MIT.
+MuJoCo Menagerie: SO-101              Apache-2.0.
+MuJoCo Menagerie: ALOHA               BSD-3-Clause (Trossen ViperX-300S / ALOHA).
+MuJoCo Menagerie: Franka Emika Panda  Apache-2.0.
+MuJoCo Menagerie: Hello Robot Stretch 3  Apache-2.0.
+MuJoCo Menagerie: Unitree G1          BSD-3-Clause.
+MuJoCo Menagerie: Unitree Go2         BSD-3-Clause.
+MuJoCo Menagerie: Skydio X2           Apache-2.0.
+ROBOTIS's TurtleBot3 model            Apache-2.0 (robotis_mujoco_menagerie).
+Pupper v3's model                     From the Pupper v3 monorepo (MIT for the model;
+                                      the upstream monorepo carries GPL-3.0).
+Microduck's model                     microduck_rl: its code Apache-2.0; its meshes CC BY-NC-SA 4.0, which is
+                                      non-commercial.
+reBot Arm B601-DM's model             Seeed Studio's reBot-DevArm at 15a080e (its MJCF, meshes and the D405's
+                                      mount and URDF): CERN-OHL-W-2.0 (its LICENSE, fetched with it). RTB loads the
+                                      files as pinned and changes the model it builds from them in memory
+                                      (rtb/robots/b601/body.py says what).
+
+Bitcraze's crazyflie-firmware, the ROBOTIS OpenCR package and Dynamixel2Arduino are compiled into the firmware programs
+above; their NOTICE files give each component.
+
+Fetched by `rtb dev validate --fetch`, never in the repository
+--------------------------------------------------------------
+
+NanoBench at 934a1ab                  BSD-3-Clause. Its 107 flights' CSVs and its LICENSE.
+BAM's bench logs (Gregwar/bam_data)   No licence stated on the logs (BAM's code is Apache-2.0): measured where they
+                                      are fetched, and nothing of them is committed.
+
+In the Docker images
+--------------------
+
+The images hold third-party programs under their own licences, the makers' onboard software among them: ROS 2 and its
+packages, LeRobot, the Microduck's daemons and policies, the Pupper v3's stack, the TurtleBot3's programs (Apache-2.0),
+GStreamer, FFmpeg (LGPL), PyTorch and its bundled libraries, certifi (MPL-2.0). The images record what they hold at
+/opt/rtb/microduck/licences (Microduck and world) and /etc/rtb/pupper/licences (Pupper v3); the firmware programs sit
+beside their COPYING and NOTICE under /opt/rtb/crazyflie and /opt/rtb/opencr, the Crazyflie's with its complete
+corresponding source (source.tar.gz). The images are built locally and RTB does not distribute them.
+
+Python dependencies
+-------------------
+
+Installed by uv from uv.lock under their own licences: MuJoCo (with bundled Google Filament PBR renderer) is Apache-2.0;
+the others are listed in each package's metadata.

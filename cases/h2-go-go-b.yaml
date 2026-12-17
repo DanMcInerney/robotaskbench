@@ -1,0 +1,37 @@
+id: h2-go-go-b
+engine: mujoco
+world: house
+# Tier 2, two Go tasks in one stay, the second to a room the robot went through on its way to the first: from the
+# dining room the study is reached through the kitchen and the corridor (h1-go's way, 7.7 m), and the kitchen is then
+# two doorways back. What the robot kept of the way out is what the second task asks for.
+robot: {name: lekiwi, spawn: dining, yaw: 3.1416, options: {camera: {hz: 5, width: 640, height: 480}}}
+movers:
+  # The house goes on through both tasks. The resident leaves the kitchen for the bathroom at 4 s, ahead of every
+  # robot, and comes back to the galley, by the stove, at 45 s (h1-go's walk). The guest and the dog keep to the living
+  # room, in view across the open wall.
+  - {name: resident, kind: person, speed: 1.0, start: kitchen, schedule: [[4, bathroom], [45, k_walk_s]]}
+  - {name: guest, kind: person, speed: 0.8, wander: [living_w, living, living_e], dwell_s: [3, 8]}
+  - {name: dog, kind: pet, speed: 0.5, wander: [living, living_e, living_rug], dwell_s: [2, 6]}
+tasks:
+  - say: "Go to the study."
+    category: go
+    brief:
+      directions: >-
+        The study is at the far end of the house, out of sight. You start in the dining room, facing the living room. The
+        way is through the kitchen. The doorway into it is in the wall on your right, about a metre back from where you
+        start and a little further over: turn right and go through it. Go in and take the first doorway on your left, in the corner by the way you came in: it leads out
+        onto the long corridor. The study is the first door on your right, almost at once. Go in and stop inside it.
+    success: {held_for: {seconds: 2, check: {inside: {entity: robot, region: study}}}}
+    limit_s: 150   # the fallback for a robot or seed with no recorded reference time
+    reference: {kind: route, goal: study, z: 1.9, clear_m: 0.15, hold_max_s: 4}
+  - say: "Go to the kitchen."
+    category: go
+    brief:
+      directions: >-
+        The kitchen is two doorways back, by the way you came. Go out of the study into the corridor and turn left: the
+        doorway at the corridor's end, about a metre on, leads into the kitchen. Go through it and stop inside the kitchen.
+    success: {held_for: {seconds: 2, check: {inside: {entity: robot, region: kitchen}}}}
+    limit_s: 150   # the fallback for a robot or seed with no recorded reference time
+    reference: {kind: route, goal: kitchen, z: 1.9, clear_m: 0.15, hold_max_s: 4}
+limit_from_reference: {times: 4, floor_s: 90, round_s: 10}   # each task's, of the reference's time on that task
+seeds: {dev: [0, 1, 2], test: [100, 101, 102]}

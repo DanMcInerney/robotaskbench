@@ -1,0 +1,55 @@
+# The depot's own assets (worlds/depot.yaml), merged into worlds/assets.yaml's catalog (same format; all Poly Haven,
+# CC0). Models the house already lists (cardboard_box_01, metal_office_desk, SchoolChair_01, drawer_cabinet...) are
+# used from there. Nearly everything collides as one box: robots in the depot pass beside things, not under them.
+# Not used: bench_vice_01 (its rig measured 1.9 x 2 x 2 m). Poly Haven has no pallets, pallet racks or forklift.
+
+models:
+  # storage
+  steel_frame_shelves_03: {res: 2k, collision: box}     # 2.35 m rack unit, three shelves; the rack rows
+  steel_frame_shelves_01: {res: 1k, collision: box}     # a 1.1 m shelf unit, but its file is 10x: placed at 0.1
+  worn_metal_rack: {res: 1k, collision: box}
+  wooden_crate_01: {res: 1k, collision: box}
+  wooden_crate_02: {res: 1k, collision: box}
+  wooden_military_crate: {res: 1k, collision: box}
+  plastic_crate_01: {res: 1k, collision: box}
+  plastic_crate_02: {res: 1k, collision: box}
+  plastic_container: {res: 1k, collision: box}
+  cement_bag: {res: 1k, collision: box}
+  Barrel_01: {res: 1k, collision: box}                  # red steel drum
+  Barrel_02: {res: 1k, collision: box}                  # blue plastic barrel (a target to find)
+  # equipment
+  industrial_storage_cart: {res: 1k, collision: box}
+  tool_cart: {res: 1k, collision: box}
+  hand_truck: {res: 1k, collision: box}
+  portable_generator: {res: 1k, collision: box}
+  old_military_compressor: {res: 1k, collision: box}
+  metal_tool_chest: {res: 1k, collision: box}
+  drill_press_01: {res: 1k, collision: box}
+  WoodenTable_03: {res: 1k, collision: box}             # a low cabinet with drawers: the workbench
+  propane_tank: {res: 1k, collision: box}
+  korean_fire_extinguisher_01: {res: 1k, collision: box}
+  WetFloorSign_01: {res: 1k, collision: box}
+  wooden_ladder: {res: 1k, collision: box}
+  utility_box_01: {res: 1k, collision: box}             # electrical cabinets: the chargers
+  utility_box_02: {res: 1k, collision: box}
+  # office and break corner
+  wooden_table_02: {res: 1k, collision: box}
+  plastic_monobloc_chair_01: {res: 1k, collision: box}
+  standing_chalkboard_01: {res: 1k, collision: box}
+  # on walls, ceilings and furniture
+  metal_toolbox: {res: 1k, collision: none}
+  clipboard: {res: 1k, collision: none}
+  power_box_01: {res: 1k, collision: none}
+  security_camera_01: {res: 1k, collision: none}
+  hanging_industrial_lamp: {res: 1k, collision: none}
+  mounted_fluorescent_lights: {res: 1k, collision: none}
+  industrial_wall_lamp: {res: 1k, collision: none}
+
+textures:
+  concrete_floor_worn_001: 2k   # the hall's floor
+  anti_slip_concrete: 2k        # the dock's floor
+  painted_concrete: 2k          # the workshop's floor
+  old_linoleum_flooring_01: 1k  # the office's floor
+  corrugated_iron_02: 2k        # the hall's walls
+  concrete_block_wall: 2k       # the workshop's and the charging room's walls
+  painted_metal_shutter: 1k     # the dock's roller doors

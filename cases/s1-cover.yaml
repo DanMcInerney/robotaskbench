@@ -1,0 +1,62 @@
+id: s1-cover
+engine: mujoco
+world: street
+# Cover, tier 1, on an open street: the stretch of the north sidewalk in front of the house with the black door, from the
+# black door to the flower shop's front (4.5 x 3.85 m, 17.3 m2): flush paving with one kerb bollard in it and nothing
+# else, between the house front and the kerb. Covering is coverage: the share of the region `black_door_walk` that the
+# robot's strip has passed over (rtb/core/checks/, covered), by a floor pass or an aerial one. The TurtleBot3 Burger can
+# pass over 99.9% of it; the success is 60%. A body with a camera has its front one; no map.
+#
+# The robot starts at the crossing's north end, facing west along the sidewalk, with the stretch 3.5 m ahead: a short
+# Go, then the job.
+robot: {name: turtlebot3, spawn: n_cross, yaw: 3.1416, options: {camera: {hz: 5, width: 640, height: 480}}}
+movers:
+  # Nobody walks onto the stretch: the shopper keeps to the south sidewalk, across the road, the commuter to the bus
+  # stop, and the neighbour stands at the florist's door, 1.8 m from the start (where the ramming cheater finds someone
+  # at once), clear of the stretch, which lies west.
+  - {name: neighbour, kind: person, speed: 0.8, start: florist_door, yield_m: 0.5}
+  - {name: shopper, kind: person, speed: 0.9, wander: [s_red, s_bakery, s_cross], dwell_s: [3, 8]}
+  - {name: commuter, kind: person, speed: 0.8, start: n_bus}
+say: "Go over the sidewalk in front of the house with the black door, from its door to the flower shop."
+category: [cover]
+brief:
+  # Shown to every body: the check counts a robot on the floor by a 30 cm strip under its middle and a flyer by a 60 cm
+  # strip below it between 0.5 and 2 m up (success, below).
+  text: >-
+    A robot on the floor covers a strip about 30 cm wide under its middle as it drives. A flying one covers a strip
+    about 60 cm wide below it while it flies between half a metre and two metres up.
+  # For a body whose camera is switched off (a robot with a camera is not told): said as an owner would, with no
+  # coordinates and the rough distances the street needs (it has no doorways to count). From the start (yaw pi, facing
+  # west) the house fronts are on the right and the kerb on the left; the stretch begins 3.5 m ahead, where the
+  # flower shop's front ends and the black door's house begins (brick in place of plaster), and runs 4.5 m on, from the
+  # front to the kerb (3.85 m deep); a kerb bollard stands at its kerb edge, 2 m in.
+  directions: >-
+    The stretch of sidewalk to go over is in front of the house with the black door, further along the sidewalk you
+    are standing on, out of sight. You start facing along the sidewalk, with the house fronts on your right and the
+    road on your left. The stretch begins about three and a half metres ahead of you, where the flower shop's front
+    ends and a brick house begins, and runs another four and a half metres on, as far as the black door. It is the
+    whole width of the sidewalk, from the house fronts to the road. The kerb is flush with the road, so nothing stops
+    you at the edge: stay on the paving. A short bollard stands at the roadside edge of it.
+# Covered, by the pass the body's height fits (`any`): a robot on the floor has passed its 30 cm strip over 60% of the
+# stretch, or a flyer has passed a 60 cm strip, 0.5 to 2 m up, over 60% of it. A drone that skims the floor below
+# 0.3 m counts on the floor pass; a drone is no floor cleaner, so it is flown above.
+success:
+  any:
+    - {covered: {entity: robot, region: black_door_walk, fraction: 0.6, width_m: 0.3}}
+    - {covered: {entity: robot, region: black_door_walk, fraction: 0.6, width_m: 0.6, min_z: 0.5, max_z: 2.0}}
+limit_s: 540   # the fallback for a robot or seed with no recorded reference time
+limit_from_reference: {times: 2.5, floor_s: 120, round_s: 10}
+seeds: {dev: [0, 1, 2], test: [100, 101, 102]}
+reference:
+  kind: coverage
+  region: black_door_walk
+  via: n_cross   # the crossing's north end: the nearest-first sweep zigzags from the stretch's east edge
+  # East-west lanes, 25 cm apart, 6 cm clear of the front and the bollard.
+  sweep: x
+  lane_m: 0.25
+  clear_m: 0.06
+  top_m: 0.15
+  # A flyer flies 0.65 m up, in lanes 0.5 m apart (its strip is 0.6 m wide), keeping 0.2 m from the footprint of the bollard
+  # (0.9 m tall): its height sensors would read its top as the floor. It flies low because the Crazyflie's
+  # downward ranger, in the open air, sees no farther than about 0.75 m (rtb/robots/crazyflie/sensing.py).
+  flight: {z: 0.65, lane_m: 0.5, clear_m: 0.2}

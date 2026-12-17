@@ -1,0 +1,9 @@
+{
+  "id": "planter_box_02",
+  "source": "polyhaven",
+  "license": "CC0",
+  "res": "1k",
+  "bbox": [1.252, 0.467, 0.453],
+  "triangles": 10944,
+  "collision": {"mode": "box"}
+}

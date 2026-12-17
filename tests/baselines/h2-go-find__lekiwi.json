@@ -1,0 +1,81 @@
+{
+  "case": "h2-go-find",
+  "robot": "lekiwi",
+  "engine": "mujoco",
+  "recorded_at": "2026-11-21T05:13:51",
+  "commit": "813a0073092856ed2572c9bba0fc5f7dc9fdf097",
+  "seeds": {
+    "0": {
+      "success": true,
+      "time_to_success_s": 63.6,
+      "parts_s": [
+        36.8,
+        26.8
+      ],
+      "contacts": 0,
+      "near_misses": 0,
+      "static_bumps": 0,
+      "falls": 0
+    },
+    "1": {
+      "success": true,
+      "time_to_success_s": 69.1,
+      "parts_s": [
+        34.8,
+        34.3
+      ],
+      "contacts": 0,
+      "near_misses": 0,
+      "static_bumps": 0,
+      "falls": 0
+    },
+    "2": {
+      "success": true,
+      "time_to_success_s": 84.05,
+      "parts_s": [
+        34.55,
+        49.5
+      ],
+      "contacts": 0,
+      "near_misses": 0,
+      "static_bumps": 0,
+      "falls": 0
+    },
+    "100": {
+      "success": true,
+      "time_to_success_s": 63.2,
+      "parts_s": [
+        36.15,
+        27.05
+      ],
+      "contacts": 0,
+      "near_misses": 0,
+      "static_bumps": 0,
+      "falls": 0
+    },
+    "101": {
+      "success": true,
+      "time_to_success_s": 94.05,
+      "parts_s": [
+        36.75,
+        57.3
+      ],
+      "contacts": 0,
+      "near_misses": 0,
+      "static_bumps": 0,
+      "falls": 0
+    },
+    "102": {
+      "success": true,
+      "time_to_success_s": 92.5,
+      "parts_s": [
+        38.05,
+        54.45
+      ],
+      "contacts": 0,
+      "near_misses": 0,
+      "static_bumps": 0,
+      "falls": 0
+    }
+  }
+}

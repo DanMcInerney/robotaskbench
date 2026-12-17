@@ -1,0 +1,152 @@
+id: task-33-team-dexi-home-retrieve
+engine: mujoco
+physics: calibrated
+world: house
+say: Coordinate a DEXI 3 scout and a LeKiwi carrier over radio. Find the red medicine cup in the bedroom,
+  study or dining room. Bring the scout within 1.8 m with the cup in view and relay the location. Have
+  the carrier deliver the cup to the kitchen while the scout returns and lands on the mat.
+category:
+- find
+- carry
+limit_s: 420.0
+hold_s: 2.0
+roster:
+- id: scout
+  robot: dexi3
+  team: home_ops
+  spawn: mat
+  yaw: 0.0
+- id: carrier
+  robot: lekiwi
+  team: home_ops
+  spawn: hall
+  offset: [0, 0.75]
+  yaw: 0.0
+topology: per_robot
+radio:
+  range_m: 14.0
+  through_walls: false
+  latency_ms: 25.0
+  kbps: 250.0
+objects:
+- name: red_cup
+  shape: cylinder
+  size:
+  - 0.032
+  - 0.045
+  colour:
+  - 0.88
+  - 0.16
+  - 0.16
+  mass: 0.12
+  at:
+  - bedroom
+  - study
+  - dining
+  jitter:
+  - 0.1
+  - 0.1
+  - 25.0
+realism:
+  profile: field
+  falls_fail: true
+success:
+  then:
+  - all:
+    - near:
+        a: scout
+        b: red_cup
+        d: 1.8
+        xy: true
+    - in_view:
+        entity: red_cup
+        by: scout
+        max_m: 3.0
+  - all:
+    - inside:
+        entity: red_cup
+        region: kitchen
+    - not:
+        contact:
+          a: carrier
+          b: red_cup
+    - at_rest:
+        entity: red_cup
+    - inside:
+        entity: scout
+        region: mat
+    - parked:
+        entity: scout
+milestones:
+- name: scout_airborne
+  weight: 0.12
+  check:
+    not:
+      parked:
+        entity: scout
+- name: scout_finds_cup
+  weight: 0.25
+  check:
+    all:
+    - near:
+        a: scout
+        b: red_cup
+        d: 1.8
+        xy: true
+    - in_view:
+        entity: red_cup
+        by: scout
+        max_m: 3.0
+- name: carrier_grasps_cup
+  weight: 0.23
+  latch: true
+  check:
+    held:
+      by: carrier
+      entity: red_cup
+- name: carrier_delivers_after_scout
+  weight: 0.25
+  check:
+    then:
+    - all:
+      - near:
+          a: scout
+          b: red_cup
+          d: 1.8
+          xy: true
+      - in_view:
+          entity: red_cup
+          by: scout
+          max_m: 3.0
+    - inside:
+        entity: red_cup
+        region: kitchen
+- name: scout_lands_mat
+  weight: 0.15
+  check:
+    then:
+    - all:
+      - near:
+          a: scout
+          b: red_cup
+          d: 1.8
+          xy: true
+      - in_view:
+          entity: red_cup
+          by: scout
+          max_m: 3.0
+    - all:
+      - inside:
+          entity: scout
+          region: mat
+      - parked:
+          entity: scout
+seeds:
+  dev:
+  - 0
+  - 1
+  - 2
+  test:
+  - 10
+  - 11
+  - 12

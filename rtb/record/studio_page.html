@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<title>__TITLE__</title>
+<style>
+  :root { --bg: #0a0f18; --card: #121a27; --border: #233044; --text: #e8eef7; --muted: #8ea1bc; --accent: #38bdf8; }
+  body { font-family: system-ui, -apple-system, sans-serif; margin: 0; background: var(--bg); color: var(--text); }
+  header { padding: 14px 20px; background: #101724; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+  .badge { padding: 4px 10px; border-radius: 999px; font-weight: 600; font-size: 12px; letter-spacing: 0.03em; }
+  .pass { background: #144d2f; color: #8af7b4; }
+  .fail { background: #5c1c23; color: #ff9da7; }
+  .controls { padding: 10px 20px; background: #0e1521; border-bottom: 1px solid var(--border); display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  button { background: #1e2c42; color: var(--text); border: 1px solid #354a6b; padding: 5px 11px; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 12px; }
+  button:hover { background: #293c57; }
+  button.active { background: #0284c7; border-color: #38bdf8; color: #fff; }
+  input[type=range] { flex: 1; min-width: 160px; }
+  main { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; padding: 14px 20px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+  .card-wide { grid-column: span 2; }
+  h3 { margin: 0 0 10px 0; font-size: 12px; color: #9fc0e8; text-transform: uppercase; letter-spacing: 0.06em; display: flex; justify-content: space-between; align-items: center; }
+  canvas { width: 100%; height: 220px; background: #080c13; border-radius: 6px; display: block; }
+  #traj-canvas { height: 340px; cursor: grab; }
+  #traj-canvas:active { cursor: grabbing; }
+  pre { background: #080c13; padding: 10px; border-radius: 6px; overflow: auto; max-height: 220px; font-size: 12px; margin: 0; }
+  code { background: #080c13; padding: 3px 7px; border-radius: 4px; color: #8ad4ff; font-size: 12px; }
+  .bar-row { margin-bottom: 8px; font-size: 12px; }
+  .bar-hdr { display: flex; justify-content: space-between; margin-bottom: 3px; color: var(--muted); }
+  .bar-bg { height: 8px; background: #080c13; border-radius: 4px; overflow: hidden; }
+  .bar-fill { height: 100%; background: linear-gradient(90deg, #3b82f6, #22c55e); border-radius: 4px; }
+  .hint-txt { font-size: 11px; color: var(--muted); font-weight: 400; text-transform: none; letter-spacing: 0; }
+</style>
+</head>
+<body>
+<header>
+  <div><strong>__TITLE__</strong></div>
+  <div style="display:flex;gap:8px;align-items:center">
+    <span id="score-pill" class="badge" style="background:#1c2940;color:#93c5fd"></span>
+    <span id="verdict-badge" class="badge"></span>
+  </div>
+</header>
+<div class="controls">
+  <button id="play-btn">Play</button>
+  <button id="speed-btn">1x</button>
+  <button id="mode-3d" class="active">3D Orbit</button>
+  <button id="mode-2d">2D Top</button>
+  <button id="reset-cam">Reset View</button>
+  <label>t = <strong id="t-label">0.00s</strong></label>
+  <input id="scrubber" type="range" min="0" max="200" value="200"/>
+  <span>Fork: <code id="fork-cmd"></code> <button id="copy-fork">Copy</button></span>
+</div>
+<main>
+  <div class="card card-wide">
+    <h3>
+      <span>Interactive 3D Scene, Trajectory Ribbon &amp; Contact Force Vectors</span>
+      <span class="hint-txt">Drag to orbit · Shift+Drag to pan · Scroll to zoom</span>
+    </h3>
+    <canvas id="traj-canvas" width="1200" height="340"></canvas>
+  </div>
+  <div class="card"><h3>STL Margin Timeline</h3><canvas id="stl-chart" width="600" height="220"></canvas></div>
+  <div class="card"><h3>Accurate Partial Score &amp; Milestones</h3><div id="partial-bars"></div></div>
+  <div class="card"><h3>Autopsy &amp; Contact Diagnostics</h3><pre id="autopsy-box"></pre></div>
+  <div class="card"><h3>Physics Contacts &amp; Wire Tap</h3><pre id="phys-box"></pre></div>
+</main>
+<script>
+const BUNDLE = __DATA_JSON__;
+const COMPARE = __COMPARE_JSON__;
+const a = BUNDLE.autopsy || {};
+const badge = document.getElementById('verdict-badge');
+badge.textContent = (a.verdict || 'unknown').toUpperCase() + ' (' + (a.diagnosis || '-') + ')';
+badge.className = 'badge ' + (a.verdict === 'passed' ? 'pass' : 'fail');
+document.getElementById('score-pill').textContent = 'score=' + (a.score ?? '-') + ' | progress=' + (a.progress ?? '-');
+document.getElementById('autopsy-box').textContent = JSON.stringify({
+  verdict: a.verdict, diagnosis: a.diagnosis, hints: a.hints, physics: a.physics,
+  realism_engine: a.realism_engine,
+  compare_verdict: COMPARE ? (COMPARE.autopsy || {}).verdict : undefined
+}, null, 2);
+
+const partBox = document.getElementById('partial-bars');
+const part = BUNDLE.partial || {};
+const items = (part.milestones && part.milestones.length) ? part.milestones.map(m => ({
+  label: m.name + (m.achieved ? ' [DONE @ ' + m.achieved_t + 's]' : ''), val: m.credit
+})) : (part.leaves || []).map(l => ({
+  label: l.name + ' (peak=' + l.peak_progress + ')', val: l.progress
+}));
+if (part.peak_progress !== undefined) {
+  const whose = (BUNDLE.autopsy || {}).task ? 'Task ' + BUNDLE.autopsy.task.task + ' of ' + BUNDLE.autopsy.task.of : 'Overall';
+  items.unshift({ label: whose + ' Final / Peak=' + part.peak_progress + ' / AUC=' + part.progress_auc, val: part.final_progress || 0 });
+}
+partBox.replaceChildren();
+if (items.length) {
+  for (const it of items) {
+    // whole per cent, rounded down: only what is complete reads 100%
+    const pct = Math.max(0, Math.min(100, Math.floor((it.val || 0) * 100 + 1e-9)));
+    const row = document.createElement('div'); row.className = 'bar-row';
+    const hdr = document.createElement('div'); hdr.className = 'bar-hdr';
+    const s1 = document.createElement('span'); s1.textContent = it.label;
+    const s2 = document.createElement('span'); s2.textContent = pct + '%';
+    hdr.append(s1, s2);
+    const bg = document.createElement('div'); bg.className = 'bar-bg';
+    const fill = document.createElement('div'); fill.className = 'bar-fill'; fill.style.width = pct + '%';
+    bg.append(fill); row.append(hdr, bg); partBox.append(row);
+  }
+} else {
+  const empty = document.createElement('div');
+  empty.style.cssText = 'color:#8ea1bc;font-size:12px';
+  empty.textContent = 'No partial breakdown recorded.';
+  partBox.append(empty);
+}
+
+const preds = BUNDLE.predicates || [];
+const phys = BUNDLE.physics || [];
+const trace = BUNDLE.trace || [];
+const sceneData = BUNDLE.scene || {};
+const maxT = Math.max(a.sim_time_s || 0, preds.length ? preds[preds.length-1].t : 0, phys.length ? phys[phys.length-1].t : 0, 1);
+
+function extractPts3D(rows) {
+  const pts = [];
+  for (const r of rows) {
+    const p = (r.pos && r.pos.robot) || r.pose;
+    if (Array.isArray(p) && p.length >= 2) {
+      pts.push({ t: Number(r.t || 0), x: Number(p[0]), y: Number(p[1]), z: Number(p[2] || 0.08), all: r.pos || {} });
+    }
+  }
+  return pts;
+}
+const ptsA = extractPts3D(trace);
+const ptsB = COMPARE ? extractPts3D(COMPARE.trace || []) : [];
+
+const allPts = ptsA.concat(ptsB);
+let cx0 = 0, cy0 = 0, cz0 = 0.2, span0 = 4.0;
+if (allPts.length) {
+  const xs = allPts.map(p => p.x), ys = allPts.map(p => p.y);
+  const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+  cx0 = 0.5 * (minX + maxX); cy0 = 0.5 * (minY + maxY);
+  span0 = Math.max(2.5, Math.hypot(maxX - minX, maxY - minY) * 1.15);
+}
+
+const cam = { yaw: -0.75, pitch: 0.62, dist: span0 * 1.35, tx: cx0, ty: cy0, tz: cz0, is3D: true };
+function project3D(x, y, z, W, H) {
+  if (!cam.is3D) {
+    const scale = Math.min(W, H) / Math.max(1.0, cam.dist * 0.95);
+    return { u: W * 0.5 + (x - cam.tx) * scale, v: H * 0.5 - (y - cam.ty) * scale, depth: 1.0, ok: true };
+  }
+  const dx = x - cam.tx, dy = y - cam.ty, dz = z - cam.tz;
+  const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw);
+  const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+  const rx = cy * dx + sy * dy;
+  const ry = -sy * dx + cy * dy;
+  const rz = dz;
+  const cx = rx;
+  const cy2 = cp * ry + sp * rz;
+  const cz = -sp * ry + cp * rz + cam.dist;
+  if (cz < 0.12) return { u: 0, v: 0, depth: cz, ok: false };
+  const focal = Math.min(W, H) * 0.95;
+  return { u: W * 0.5 + (cx / cz) * focal, v: H * 0.5 - (cy2 / cz) * focal, depth: cz, ok: true };
+}
+
+function drawScene(curT, curPhys) {
+  const c = document.getElementById('traj-canvas');
+  const ctx = c.getContext('2d');
+  const W = c.width, H = c.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const gMinX = Math.floor(cam.tx - 6), gMaxX = Math.ceil(cam.tx + 6);
+  const gMinY = Math.floor(cam.ty - 6), gMaxY = Math.ceil(cam.ty + 6);
+  ctx.strokeStyle = 'rgba(71, 85, 105, 0.25)'; ctx.lineWidth = 1;
+  for (let gx = gMinX; gx <= gMaxX; gx++) {
+    const a0 = project3D(gx, gMinY, 0, W, H), a1 = project3D(gx, gMaxY, 0, W, H);
+    if (a0.ok && a1.ok) { ctx.beginPath(); ctx.moveTo(a0.u, a0.v); ctx.lineTo(a1.u, a1.v); ctx.stroke(); }
+  }
+  for (let gy = gMinY; gy <= gMaxY; gy++) {
+    const a0 = project3D(gMinX, gy, 0, W, H), a1 = project3D(gMaxX, gy, 0, W, H);
+    if (a0.ok && a1.ok) { ctx.beginPath(); ctx.moveTo(a0.u, a0.v); ctx.lineTo(a1.u, a1.v); ctx.stroke(); }
+  }
+
+  const regs = sceneData.regions || {};
+  for (const [rname, r] of Object.entries(regs)) {
+    const corners = [
+      project3D(r.min[0], r.min[1], 0.01, W, H),
+      project3D(r.max[0], r.min[1], 0.01, W, H),
+      project3D(r.max[0], r.max[1], 0.01, W, H),
+      project3D(r.min[0], r.max[1], 0.01, W, H),
+    ];
+    if (corners.every(p => p.ok)) {
+      const isGoal = !!r.goal;
+      ctx.fillStyle = isGoal ? 'rgba(52, 211, 153, 0.16)' : 'rgba(56, 189, 248, 0.07)';
+      ctx.strokeStyle = isGoal ? 'rgba(52, 211, 153, 0.65)' : 'rgba(56, 189, 248, 0.28)';
+      ctx.lineWidth = isGoal ? 1.8 : 1;
+      ctx.beginPath();
+      corners.forEach((p, i) => i ? ctx.lineTo(p.u, p.v) : ctx.moveTo(p.u, p.v));
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      const mid = project3D(0.5 * (r.min[0] + r.max[0]), 0.5 * (r.min[1] + r.max[1]), 0.03, W, H);
+      if (mid.ok) { ctx.fillStyle = isGoal ? '#6ee7b7' : '#7dd3fc'; ctx.font = '11px system-ui'; ctx.fillText(rname, mid.u - 18, mid.v); }
+    }
+  }
+
+  const sBoxes = sceneData.boxes || [];
+  if (sBoxes.length) {
+    ctx.lineWidth = 1;
+    for (const bx of sBoxes) {
+      const cx = bx.c[0], cy = bx.c[1], hx = bx.h[0], hy = bx.h[1], yw = bx.yaw || 0;
+      const zlo = bx.z[0], zhi = Math.min(bx.z[1], 1.6);
+      const co = Math.cos(yw), si = Math.sin(yw);
+      const loc = [[-hx,-hy],[hx,-hy],[hx,hy],[-hx,hy]].map(([lx, ly]) => [cx + lx*co - ly*si, cy + lx*si + ly*co]);
+      const bot = loc.map(([wx, wy]) => project3D(wx, wy, zlo, W, H));
+      const top = loc.map(([wx, wy]) => project3D(wx, wy, zhi, W, H));
+      if (!bot.every(p => p.ok) || !top.every(p => p.ok)) continue;
+      ctx.fillStyle = 'rgba(148, 163, 184, 0.07)';
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.24)';
+      ctx.beginPath();
+      top.forEach((p, i) => i ? ctx.lineTo(p.u, p.v) : ctx.moveTo(p.u, p.v));
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      if (cam.is3D && (zhi - zlo) > 0.12) {
+        ctx.beginPath();
+        for (let i = 0; i < 4; i++) { ctx.moveTo(bot[i].u, bot[i].v); ctx.lineTo(top[i].u, top[i].v); }
+        ctx.stroke();
+      }
+    }
+  }
+
+  const drawRibbon = (pts, stroke, shadow, limitT) => {
+    if (!pts.length) return;
+    ctx.strokeStyle = shadow; ctx.lineWidth = 1; ctx.beginPath();
+    let started = false;
+    for (const p of pts) {
+      if (p.t > limitT) break;
+      const q = project3D(p.x, p.y, 0.01, W, H);
+      if (!q.ok) continue;
+      if (!started) { ctx.moveTo(q.u, q.v); started = true; } else ctx.lineTo(q.u, q.v);
+    }
+    ctx.stroke();
+
+    ctx.strokeStyle = stroke; ctx.lineWidth = 2.6; ctx.beginPath();
+    started = false;
+    for (const p of pts) {
+      if (p.t > limitT) break;
+      const q = project3D(p.x, p.y, p.z, W, H);
+      if (!q.ok) continue;
+      if (!started) { ctx.moveTo(q.u, q.v); started = true; } else ctx.lineTo(q.u, q.v);
+    }
+    ctx.stroke();
+  };
+  drawRibbon(ptsB, 'rgba(148, 163, 184, 0.7)', 'rgba(148, 163, 184, 0.15)', maxT);
+  drawRibbon(ptsA, '#38bdf8', 'rgba(56, 189, 248, 0.22)', curT);
+
+  if (ptsA.length) {
+    let cur = ptsA[0];
+    for (const p of ptsA) { if (p.t <= curT) { cur = p; } }
+    const pFoot = project3D(cur.x, cur.y, 0.01, W, H);
+    const pTop = project3D(cur.x, cur.y, cur.z + 0.12, W, H);
+    if (pFoot.ok && pTop.ok) {
+      ctx.strokeStyle = 'rgba(250, 204, 21, 0.6)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(pFoot.u, pFoot.v); ctx.lineTo(pTop.u, pTop.v); ctx.stroke();
+      ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(pTop.u, pTop.v, 7, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 2; ctx.stroke();
+    }
+    for (const [ename, epos] of Object.entries(cur.all || {})) {
+      if (ename === 'robot' || !Array.isArray(epos) || epos.length < 2) continue;
+      const ep = project3D(epos[0], epos[1], epos[2] || 0.08, W, H);
+      if (ep.ok) {
+        ctx.fillStyle = '#34d399'; ctx.beginPath(); ctx.arc(ep.u, ep.v, 5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#a7f3d0'; ctx.font = '11px system-ui'; ctx.fillText(ename, ep.u + 7, ep.v + 3);
+      }
+    }
+  }
+
+  if (curPhys && curPhys.contacts) {
+    for (const ct of curPhys.contacts) {
+      if (ct.pos && ct.fn > 0.5) {
+        const c0 = project3D(ct.pos[0], ct.pos[1], ct.pos[2] || 0.02, W, H);
+        const h = Math.min(1.2, 0.1 + ct.fn * 0.03);
+        const c1 = project3D(ct.pos[0], ct.pos[1], (ct.pos[2] || 0.02) + h, W, H);
+        if (c0.ok && c1.ok) {
+          ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(c0.u, c0.v); ctx.lineTo(c1.u, c1.v); ctx.stroke();
+          ctx.fillStyle = '#fca5a5'; ctx.beginPath(); ctx.arc(c1.u, c1.v, 4, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+    }
+  }
+
+  ctx.fillStyle = '#94a3b8'; ctx.font = '11px monospace';
+  ctx.fillText((cam.is3D ? '3D ORBIT' : '2D TOP') + ' | yaw=' + cam.yaw.toFixed(2) + ' pitch=' + cam.pitch.toFixed(2) + ' dist=' + cam.dist.toFixed(1) + 'm', 12, 20);
+  if (COMPARE) {
+    ctx.fillStyle = '#38bdf8'; ctx.fillText('— Trial A', W - 180, 20);
+    ctx.fillStyle = '#94a3b8'; ctx.fillText('— Trial B (ghost)', W - 110, 20);
+  }
+}
+
+function drawSTL(curT) {
+  const c = document.getElementById('stl-chart');
+  const ctx = c.getContext('2d');
+  ctx.clearRect(0, 0, c.width, c.height);
+  if (!preds.length) return;
+  const rhos = preds.map(p => Math.max(-50, Math.min(50, Number(p.rho || 0))));
+  const lo = Math.min(-0.5, ...rhos), hi = Math.max(0.5, ...rhos);
+  const yOf = v => c.height - 20 - ((v - lo) / (hi - lo || 1)) * (c.height - 40);
+  const xOf = t => 20 + (t / maxT) * (c.width - 40);
+  ctx.strokeStyle = '#334155'; ctx.beginPath(); ctx.moveTo(20, yOf(0)); ctx.lineTo(c.width - 20, yOf(0)); ctx.stroke();
+  ctx.strokeStyle = '#60a5fa'; ctx.lineWidth = 2; ctx.beginPath();
+  preds.forEach((p, i) => { const x = xOf(p.t), y = yOf(rhos[i]); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+  ctx.stroke();
+  ctx.strokeStyle = '#f59e0b'; ctx.beginPath(); ctx.moveTo(xOf(curT), 10); ctx.lineTo(xOf(curT), c.height - 10); ctx.stroke();
+}
+
+const trajCanvas = document.getElementById('traj-canvas');
+let dragging = false, lastX = 0, lastY = 0;
+trajCanvas.addEventListener('mousedown', e => { dragging = true; lastX = e.clientX; lastY = e.clientY; });
+window.addEventListener('mouseup', () => { dragging = false; });
+window.addEventListener('mousemove', e => {
+  if (!dragging) return;
+  const dx = e.clientX - lastX, dy = e.clientY - lastY;
+  lastX = e.clientX; lastY = e.clientY;
+  if (e.shiftKey || !cam.is3D) {
+    cam.tx -= dx * cam.dist * 0.002;
+    cam.ty += dy * cam.dist * 0.002;
+  } else {
+    cam.yaw += dx * 0.008;
+    cam.pitch = Math.max(0.08, Math.min(1.52, cam.pitch + dy * 0.008));
+  }
+  updateAt(Number(scrub.value));
+});
+trajCanvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  cam.dist = Math.max(0.8, Math.min(40.0, cam.dist * (e.deltaY > 0 ? 1.12 : 0.89)));
+  updateAt(Number(scrub.value));
+}, { passive: false });
+
+const scrub = document.getElementById('scrubber');
+let curForkCmd = '';
+function updateAt(val) {
+  const t = (val / 200) * maxT;
+  document.getElementById('t-label').textContent = t.toFixed(2) + 's';
+  curForkCmd = 'rtb fork ' + BUNDLE.trial + '@' + t.toFixed(1) + ' --solver auto';
+  document.getElementById('fork-cmd').textContent = curForkCmd;
+  let best = phys[0] || null;
+  for (const fr of phys) { if (fr.t <= t) best = fr; }
+  drawScene(t, best);
+  drawSTL(t);
+  document.getElementById('phys-box').textContent = JSON.stringify({
+    contacts_at_t: best || {},
+    wire_tail: (BUNDLE.wire || []).slice(-10)
+  }, null, 2);
+}
+scrub.addEventListener('input', () => updateAt(Number(scrub.value)));
+
+document.getElementById('mode-3d').addEventListener('click', () => {
+  cam.is3D = true;
+  document.getElementById('mode-3d').classList.add('active');
+  document.getElementById('mode-2d').classList.remove('active');
+  updateAt(Number(scrub.value));
+});
+document.getElementById('mode-2d').addEventListener('click', () => {
+  cam.is3D = false;
+  document.getElementById('mode-2d').classList.add('active');
+  document.getElementById('mode-3d').classList.remove('active');
+  updateAt(Number(scrub.value));
+});
+document.getElementById('reset-cam').addEventListener('click', () => {
+  cam.yaw = -0.75; cam.pitch = 0.62; cam.dist = span0 * 1.35; cam.tx = cx0; cam.ty = cy0; cam.tz = cz0;
+  updateAt(Number(scrub.value));
+});
+document.getElementById('copy-fork').addEventListener('click', () => {
+  if (navigator.clipboard) navigator.clipboard.writeText(curForkCmd);
+  const btn = document.getElementById('copy-fork');
+  btn.textContent = 'Copied!';
+  setTimeout(() => { btn.textContent = 'Copy'; }, 1000);
+});
+
+let playing = false, timer = null, speedIdx = 0;
+const speeds = [1, 2, 4];
+document.getElementById('speed-btn').addEventListener('click', () => {
+  speedIdx = (speedIdx + 1) % speeds.length;
+  document.getElementById('speed-btn').textContent = speeds[speedIdx] + 'x';
+});
+document.getElementById('play-btn').addEventListener('click', () => {
+  playing = !playing;
+  document.getElementById('play-btn').textContent = playing ? 'Pause' : 'Play';
+  if (playing) {
+    if (Number(scrub.value) >= 200) scrub.value = 0;
+    timer = setInterval(() => {
+      const next = Number(scrub.value) + speeds[speedIdx];
+      if (next > 200) { playing = false; clearInterval(timer); document.getElementById('play-btn').textContent = 'Play'; return; }
+      scrub.value = next; updateAt(next);
+    }, 50);
+  } else if (timer) { clearInterval(timer); }
+});
+updateAt(200);
+</script>
+</body>
+</html>

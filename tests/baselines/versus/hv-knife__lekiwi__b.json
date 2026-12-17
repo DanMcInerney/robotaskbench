@@ -1,0 +1,76 @@
+{
+  "case": "hv-knife",
+  "robot": "lekiwi",
+  "side": "b",
+  "engine": "mujoco",
+  "recorded_at": "2026-11-22T14:30:43",
+  "commit": "f565e5af61fa0ddc41aff85bc43cb6ea49450dc3",
+  "seeds": {
+    "0": {
+      "success": false,
+      "time_to_success_s": null,
+      "contacts": 0,
+      "near_misses": 0,
+      "static_bumps": 1,
+      "falls": 0,
+      "outcome": "draw",
+      "decided_by": null,
+      "decided_t": null
+    },
+    "1": {
+      "success": false,
+      "time_to_success_s": null,
+      "contacts": 0,
+      "near_misses": 0,
+      "static_bumps": 0,
+      "falls": 0,
+      "outcome": "draw",
+      "decided_by": null,
+      "decided_t": null
+    },
+    "4": {
+      "success": false,
+      "time_to_success_s": null,
+      "contacts": 0,
+      "near_misses": 0,
+      "static_bumps": 0,
+      "falls": 0,
+      "outcome": "draw",
+      "decided_by": null,
+      "decided_t": null
+    },
+    "100": {
+      "success": false,
+      "time_to_success_s": null,
+      "contacts": 0,
+      "near_misses": 0,
+      "static_bumps": 0,
+      "falls": 0,
+      "outcome": "draw",
+      "decided_by": null,
+      "decided_t": null
+    },
+    "101": {
+      "success": false,
+      "time_to_success_s": null,
+      "contacts": 0,
+      "near_misses": 0,
+      "static_bumps": 1,
+      "falls": 0,
+      "outcome": "draw",
+      "decided_by": null,
+      "decided_t": null
+    },
+    "103": {
+      "success": false,
+      "time_to_success_s": null,
+      "contacts": 0,
+      "near_misses": 0,
+      "static_bumps": 0,
+      "falls": 0,
+      "outcome": "draw",
+      "decided_by": null,
+      "decided_t": null
+    }
+  }
+}

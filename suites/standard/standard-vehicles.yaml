@@ -1,0 +1,20 @@
+name: standard-vehicles
+trials:
+- case: ./cases/task-13-office-blind-lidar-mail.yaml
+  seeds:
+  - 0
+- case: ./cases/task-14-lot-ackermann-parking.yaml
+  seeds:
+  - 0
+- case: ./cases/task-15-street-crosswalk-courier.yaml
+  seeds:
+  - 0
+- case: ./cases/task-16-hospital-rush-rounds.yaml
+  seeds:
+  - 0
+- case: ./cases/task-17-depot-dusty-bay-sweep.yaml
+  seeds:
+  - 0
+- case: ./cases/task-18-city-gps-courier-chain.yaml
+  seeds:
+  - 0

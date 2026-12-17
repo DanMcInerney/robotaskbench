@@ -1,0 +1,392 @@
+# A short town street, 40 x 16 m, under an open sky: a two-lane road with a zebra crossing, sidewalks on both sides,
+# and a row of building fronts along each: houses with doors in distinct colours (red, green and yellow on the south
+# side; blue, black, red and green on the north), a bakery and a café on the south side, a florist on the north,
+# and a bus stop. The ends are closed by site hoardings (the street goes on beyond them). Built from the layout's
+# walls (each front its own style), floors, fixtures and signs, with Poly Haven models (worlds/assets.d/street.yaml).
+#
+# The kerbs are flush (a shared surface): nothing physical stops a robot crossing anywhere, so cases that ask for the
+# crosswalk check it (`not: {ever: <on the road outside the crosswalk>}`). The walkable graph crosses the road only
+# at the crosswalk. Regions are the sidewalks and the road (the rooms) plus targets: the crosswalk, the doors the
+# cases name, the places the questions ask about and the bus stop.
+name: street
+spots:
+  s_w: [1.5, 2.4]
+  s_red: [3.0, 2.4]
+  s_bakery: [14.3, 2.4]
+  s_cross: [19.5, 2.4]
+  s_cafe: [27.5, 2.4]
+  s_yellow: [35.4, 2.4]
+  s_e: [38.5, 2.4]
+  cafe_door: [27.5, 1.2]
+  red_door: [3.0, 0.8]
+  bakery_door: [14.3, 0.8]
+  yellow_door: [35.4, 0.8]
+  n_w: [1.5, 13.75]
+  n_blue: [4.0, 13.75]
+  n_mid: [11.0, 13.75]
+  n_cross: [19.5, 13.75]
+  n_red: [28.5, 13.75]
+  n_bus: [35.8, 13.4]
+  n_e: [39.0, 13.5]
+  blue_door: [4.0, 14.9]
+  black_door: [12.0, 15.2]
+  florist_door: [20.5, 15.2]
+  red_door_n: [28.5, 15.2]
+  green_door_n: [39.0, 15.0]     # off every route: where a neighbour potters
+  # asphalt carriageway centerline spots (mover-only walkways below; cars offset right-hand lane +1.65 m)
+  road_w: [3.0, 8.0]
+  road_cross: [19.5, 8.0]
+  road_e: [37.0, 8.0]
+regions:
+  south_sidewalk: {min: [0, 0], max: [40, 4.2]}
+  road: {min: [0, 4.2], max: [40, 11.8]}
+  north_sidewalk: {min: [0, 11.8], max: [40, 16]}
+  # targets
+  crosswalk: {min: [17.6, 4.2], max: [21.4, 11.8]}      # the stripes and 0.4 m either side
+  cafe_door: {min: [26.7, 0.15], max: [28.3, 1.8]}      # the paving before the café's door
+  blue_door: {min: [3.2, 14.2], max: [4.8, 15.85]}      # the paving before the blue door
+  bus_stop: {min: [33.5, 12.0], max: [38.0, 15.4]}      # the shelter and the kerb before it
+  bakery_door: {min: [13.75, 0.15], max: [14.85, 1.25]}      # the paving before the bakery's door, as wide as it
+  # the sidewalk at the south end of the zebra crossing, as wide as the stripes: from its middle to the kerb, short of
+  # the road (the tactile paving and the paving behind it)
+  crossing_south: {min: [18.0, 1.4], max: [21.0, 4.0]}
+  # where a question asks after someone: the fronts of the bakery, the cafe and the florist's (and the bus stop)
+  bakery_front: {min: [9.0, 0.15], max: [17.0, 4.0]}
+  cafe_front: {min: [24.0, 0.15], max: [31.0, 4.0]}
+  florist_front: {min: [16.0, 12.0], max: [24.0, 15.85]}
+  black_door_walk: {min: [11.5, 12.0], max: [16.0, 15.85]}      # the stretch of pavement a case covers
+edges:
+  - [s_w, s_red]
+  - [s_red, s_bakery]
+  - [s_bakery, s_cross]
+  - [s_cross, s_cafe]
+  - [s_cafe, s_yellow]
+  - [s_yellow, s_e]
+  - [s_cafe, cafe_door]
+  - [s_red, red_door]
+  - [s_bakery, bakery_door]
+  - [s_yellow, yellow_door]
+  - [s_cross, n_cross]      # the only way across: the crosswalk
+  - [n_w, n_blue]
+  - [n_blue, n_mid]
+  - [n_mid, n_cross]
+  - [n_cross, n_red]
+  - [n_red, n_bus]
+  - [n_bus, n_e]
+  - [n_blue, blue_door]
+  - [n_mid, black_door]
+  - [n_cross, florist_door]
+  - [n_red, red_door_n]
+  - [n_w, mat]
+  - [n_e, green_door_n]
+walkways:
+  - [s_cross, road_cross]
+  - [road_w, road_cross]
+  - [road_cross, road_e]
+
+layout:
+  height: 7.0
+  door_height: 2.2
+  thickness: {exterior: 0.3, interior: 0.1}
+  ceiling: false
+  lid: 12.0                   # above the roofs, so a drone cannot climb out of the world
+  mat: [1.5, 14.9]            # the dead end of the north sidewalk, against the blue-door house's front
+  sky: german_town_street
+  ground: {texture: clean_asphalt}   # the road, and the street beyond the hoardings
+  wall_styles:                # one per front; extend: false, so neighbouring fronts meet without overlapping
+    red_door_house: {height: 7.5, extend: false, wall: red_bricks_04, door: "rgb:0.6,0.06,0.05", glass: glass_dark}
+    bakery: {height: 5.5, extend: false, wall: clay_plaster, door: "rgb:0.32,0.2,0.1", glass: glass_dark}
+    green_door_house: {height: 7.5, extend: false, wall: white_stucco, door: "rgb:0.07,0.33,0.14", glass: glass_dark}
+    cafe: {height: 5.5, extend: false, wall: red_plaster_weathered, door: "rgb:0.12,0.12,0.12", glass: glass_dark}
+    yellow_door_house: {height: 7.0, extend: false, wall: painted_plaster_wall, door: "rgb:0.85,0.62,0.08",
+                        glass: glass_dark}
+    blue_door_house: {height: 7.5, extend: false, wall: white_stucco, door: "rgb:0.07,0.2,0.62", glass: glass_dark}
+    black_door_house: {height: 8.0, extend: false, wall: red_bricks_04, door: "rgb:0.04,0.04,0.04", glass: glass_dark}
+    florist: {height: 5.5, extend: false, wall: painted_plaster_wall, door: "rgb:0.35,0.35,0.35", glass: glass_dark}
+    red_door_house_n: {height: 7.5, extend: false, wall: clay_plaster, door: "rgb:0.6,0.06,0.05", glass: glass_dark}
+    green_door_house_n: {height: 7.0, extend: false, wall: red_bricks_04, door: "rgb:0.07,0.33,0.14",
+                         glass: glass_dark}
+    hoarding: {height: 2.0, thickness: 0.06, wall: corrugated_iron, frame: corrugated_iron, posts: 2.5}
+  rooms:
+    south_sidewalk: [0, 0, 40, 4.2]
+    road: [0, 4.2, 40, 11.8]
+    north_sidewalk: [0, 11.8, 40, 16]
+  walls:
+    exterior:
+      # the south fronts, facing north
+      - [0, 0, 9, 0, red_door_house]
+      - [9, 0, 17, 0, bakery]
+      - [17, 0, 24, 0, green_door_house]
+      - [24, 0, 31, 0, cafe]
+      - [31, 0, 40, 0, yellow_door_house]
+      - [40, 0, 40, 16, hoarding]
+      # the north fronts, facing south
+      - [40, 16, 33, 16, green_door_house_n]
+      - [33, 16, 24, 16, red_door_house_n]
+      - [24, 16, 16, 16, florist]
+      - [16, 16, 8, 16, black_door_house]
+      - [8, 16, 0, 16, blue_door_house]
+      - [0, 16, 0, 0, hoarding]
+  doors:                      # every front door is shut
+    red_door: [3.0, 0, 1.0, closed]
+    bakery: [14.3, 0, 1.0, closed]
+    green_door: [20.5, 0, 1.0, closed]
+    cafe: [27.5, 0, 1.1, closed]
+    yellow_door: [35.5, 0, 1.0, closed]
+    blue_door: [4.0, 16, 1.0, closed]
+    black_door: [12.0, 16, 1.0, closed]
+    florist: [20.5, 16, 1.0, closed]
+    red_door_n: [28.5, 16, 1.0, closed]
+    green_door_n: [38.8, 16, 0.9, closed]
+  windows:                    # [x, y, width, sill, top]; upper ones sit between the lower ones
+    - [6.0, 0, 1.4, 0.8, 2.2]
+    - [1.5, 0, 1.0, 3.8, 5.2]
+    - [4.4, 0, 1.0, 3.8, 5.2]
+    - [7.8, 0, 1.0, 3.8, 5.2]
+    - [11.5, 0, 3.6, 0.4, 2.6]      # the bakery's shopfront
+    - [16.0, 0, 1.2, 0.4, 2.6]
+    - [18.3, 0, 1.2, 0.8, 2.2]
+    - [22.7, 0, 1.2, 0.8, 2.2]
+    - [19.45, 0, 0.8, 3.8, 5.2]
+    - [21.55, 0, 0.8, 3.8, 5.2]
+    - [25.4, 0, 2.4, 0.4, 2.6]      # the café's
+    - [29.6, 0, 2.4, 0.4, 2.6]
+    - [32.8, 0, 1.4, 0.8, 2.2]
+    - [38.0, 0, 1.4, 0.8, 2.2]
+    - [34.2, 0, 0.9, 3.8, 5.2]
+    - [36.6, 0, 0.9, 3.8, 5.2]
+    - [39.4, 0, 0.8, 3.8, 5.2]
+    - [1.8, 16, 1.4, 0.8, 2.2]
+    - [6.3, 16, 1.4, 0.8, 2.2]
+    - [3.0, 16, 0.8, 3.8, 5.2]
+    - [5.0, 16, 0.8, 3.8, 5.2]
+    - [7.5, 16, 0.8, 3.8, 5.2]
+    - [9.7, 16, 1.4, 0.8, 2.2]
+    - [14.3, 16, 1.4, 0.8, 2.2]
+    - [10.9, 16, 0.8, 3.8, 5.2]
+    - [13.0, 16, 0.8, 3.8, 5.2]
+    - [15.5, 16, 0.8, 3.8, 5.2]
+    - [18.0, 16, 3.0, 0.4, 2.6]     # the florist's
+    - [22.6, 16, 2.0, 0.4, 2.6]
+    - [25.8, 16, 1.4, 0.8, 2.2]
+    - [31.2, 16, 1.4, 0.8, 2.2]
+    - [27.2, 16, 0.8, 3.8, 5.2]
+    - [29.8, 16, 0.8, 3.8, 5.2]
+    - [32.5, 16, 0.8, 3.8, 5.2]
+    - [35.0, 16, 1.4, 0.8, 2.2]
+    - [36.9, 16, 0.9, 3.8, 5.2]
+  floors:                     # [x0, y0, x1, y1, texture(, z)]; the road is the ground
+    - [0, 0, 40, 4.0, concrete_pavement]
+    - [0, 12.0, 40, 16, concrete_pavement]
+    - [0, 4.0, 40, 4.2, "rgb:0.62,0.62,0.6", 0.002]     # kerbstones, flush with the road
+    - [0, 11.8, 40, 12.0, "rgb:0.62,0.62,0.6", 0.002]
+    - [18.0, 3.4, 21.0, 4.0, "rgb:0.66,0.42,0.3", 0.002]     # tactile paving at the crossing
+    - [18.0, 12.0, 21.0, 12.6, "rgb:0.66,0.42,0.3", 0.002]
+    # the zebra crossing
+    - [18.0, 4.5, 21.0, 5.0, "rgb:0.88,0.88,0.85", 0.003]
+    - [18.0, 5.5, 21.0, 6.0, "rgb:0.88,0.88,0.85", 0.003]
+    - [18.0, 6.5, 21.0, 7.0, "rgb:0.88,0.88,0.85", 0.003]
+    - [18.0, 7.5, 21.0, 8.0, "rgb:0.88,0.88,0.85", 0.003]
+    - [18.0, 8.5, 21.0, 9.0, "rgb:0.88,0.88,0.85", 0.003]
+    - [18.0, 9.5, 21.0, 10.0, "rgb:0.88,0.88,0.85", 0.003]
+    - [18.0, 10.5, 21.0, 11.0, "rgb:0.88,0.88,0.85", 0.003]
+    # the dashed centre line, broken at the crossing
+    - [1.0, 7.94, 4.0, 8.06, "rgb:0.88,0.88,0.85", 0.003]
+    - [7.0, 7.94, 10.0, 8.06, "rgb:0.88,0.88,0.85", 0.003]
+    - [13.0, 7.94, 16.0, 8.06, "rgb:0.88,0.88,0.85", 0.003]
+    - [23.0, 7.94, 26.0, 8.06, "rgb:0.88,0.88,0.85", 0.003]
+    - [29.0, 7.94, 32.0, 8.06, "rgb:0.88,0.88,0.85", 0.003]
+    - [35.0, 7.94, 38.0, 8.06, "rgb:0.88,0.88,0.85", 0.003]
+  signs:                      # [x, y, z, yaw, width, height, text, board, ink]; yaw 180 faces north
+    - [12.6, 0.2, 3.3, 180, 3.4, 0.6, "BAKERY", "rgb:0.2,0.12,0.07", "rgb:0.95,0.82,0.5"]
+    - [27.5, 0.2, 3.3, 180, 3.0, 0.6, "CAFE", "rgb:0.08,0.22,0.17", "rgb:0.95,0.95,0.9"]
+    - [20.0, 15.8, 3.3, 0, 3.4, 0.6, "FLOWERS", "rgb:0.95,0.95,0.93", "rgb:0.55,0.12,0.35"]
+    - [33.65, 12.21, 2.45, 0, 0.55, 0.32, "BUS", "rgb:0.1,0.3,0.7", "rgb:1,1,1"]
+  fixtures:
+    # the bus shelter: a roof, a glass back and glass sides; a pole with the stop's sign
+    - {kind: roof, rect: [34.0, 14.2, 37.6, 15.65], z: 2.4, thickness: 0.06, material: "rgb:0.25,0.27,0.3"}
+    - {kind: block, rect: [34.0, 15.5, 37.6, 15.56], z: [0.1, 2.4], material: glass}
+    - {kind: block, rect: [34.0, 14.4, 34.06, 15.5], z: [0.1, 2.4], material: glass}
+    - {kind: block, rect: [37.54, 14.4, 37.6, 15.5], z: [0.1, 2.4], material: glass}
+    - {kind: block, rect: [34.0, 14.2, 34.08, 14.28], z: [0, 2.4], material: "rgb:0.25,0.27,0.3"}
+    - {kind: block, rect: [37.52, 14.2, 37.6, 14.28], z: [0, 2.4], material: "rgb:0.25,0.27,0.3"}
+    - {kind: block, rect: [33.6, 12.25, 33.7, 12.35], z: [0, 2.7], material: "rgb:0.25,0.27,0.3"}
+    # concrete planters for the street trees
+    - {kind: block, rect: [9.5, 3.15, 10.5, 4.15], z: [0, 0.45], material: "rgb:0.6,0.6,0.58"}
+    - {kind: block, rect: [31.2, 3.15, 32.2, 4.15], z: [0, 0.45], material: "rgb:0.6,0.6,0.58"}
+    - {kind: block, rect: [6.5, 12.05, 7.5, 13.05], z: [0, 0.45], material: "rgb:0.6,0.6,0.58"}
+    - {kind: block, rect: [25.5, 12.05, 26.5, 13.05], z: [0, 0.45], material: "rgb:0.6,0.6,0.58"}
+    # bollards along the kerbs, none at the crossing or the bus stop
+    - {kind: block, rect: [1.92, 3.82, 2.08, 3.98], z: [0, 0.9], material: "rgb:0.18,0.18,0.2"}
+    - {kind: block, rect: [12.92, 3.82, 13.08, 3.98], z: [0, 0.9], material: "rgb:0.18,0.18,0.2"}
+    - {kind: block, rect: [15.92, 3.82, 16.08, 3.98], z: [0, 0.9], material: "rgb:0.18,0.18,0.2"}
+    - {kind: block, rect: [22.92, 3.82, 23.08, 3.98], z: [0, 0.9], material: "rgb:0.18,0.18,0.2"}
+    - {kind: block, rect: [27.92, 3.82, 28.08, 3.98], z: [0, 0.9], material: "rgb:0.18,0.18,0.2"}
+    - {kind: block, rect: [37.92, 3.82, 38.08, 3.98], z: [0, 0.9], material: "rgb:0.18,0.18,0.2"}
+    - {kind: block, rect: [3.92, 12.02, 4.08, 12.18], z: [0, 0.9], material: "rgb:0.18,0.18,0.2"}
+    - {kind: block, rect: [13.92, 12.02, 14.08, 12.18], z: [0, 0.9], material: "rgb:0.18,0.18,0.2"}
+    - {kind: block, rect: [16.92, 12.02, 17.08, 12.18], z: [0, 0.9], material: "rgb:0.18,0.18,0.2"}
+    - {kind: block, rect: [21.92, 12.02, 22.08, 12.18], z: [0, 0.9], material: "rgb:0.18,0.18,0.2"}
+    - {kind: block, rect: [29.92, 12.02, 30.08, 12.18], z: [0, 0.9], material: "rgb:0.18,0.18,0.2"}
+  items:                      # [asset, x, y, z | on:label, yaw, label?, scale?]; yaw 0 faces -y (south)
+    # street lamps at the kerbs, their heads over the road
+    - [street_lamp_01, 5.0, 3.6, 0, 180]
+    - [street_lamp_01, 25.0, 3.6, 0, 180]
+    - [street_lamp_01, 10.0, 12.4, 0, 0]
+    - [street_lamp_01, 32.0, 12.4, 0, 0]
+    # trees in the planters
+    - [quiver_tree_01, 10.0, 3.65, 0.45, 20]
+    - [quiver_tree_01, 31.7, 3.65, 0.45, 140]
+    - [quiver_tree_01, 7.0, 12.55, 0.45, 260]
+    - [quiver_tree_01, 26.0, 12.55, 0.45, 70]
+    # parked cars, under covers
+    - [covered_car, 8.0, 5.25, 0, 90]
+    - [covered_car, 33.0, 5.25, 0, 90]
+    - [covered_car, 12.5, 10.75, 0, -90]
+    - [covered_car, 26.5, 10.75, 0, -90]
+    # the south side: a bench and pots by the red door, bins by the bakery, the café's terrace and its board
+    - [painted_wooden_bench, 6.3, 0.48, 0, 180]
+    - [potted_plant_02, 2.0, 0.55, 0, 0]
+    - [metal_trash_can, 16.5, 0.48, 0, 180]
+    - [fire_hydrant, 16.6, 3.7, 0, 0]
+    - [outdoor_table_chair_set_01, 25.4, 0.6, 0, 90]
+    - [outdoor_table_chair_set_01, 29.6, 0.6, 0, 90]
+    - [standing_chalkboard_01, 31.45, 0.9, 0, 180]
+    - [potted_plant_02, 36.4, 0.55, 0, 90]
+    # the north side: pots by the blue door, a bin, a utility box, the florist's planters, a bench in the shelter
+    - [potted_plant_02, 5.0, 15.45, 0, 180]
+    - [metal_trash_can, 9.2, 15.5, 0, 0]
+    - [utility_box_01, 23.7, 15.55, 0, 0]
+    - [planter_box_02, 17.5, 15.5, 0, 0]
+    - [planter_box_02, 23.0, 15.5, 0, 0]
+    - [painted_wooden_bench, 35.8, 15.2, 0, 0]
+
+# What a sentence can name on the street (rtb/core/vocabulary.py), moved from the street's case files on 27 November
+# 2026: nothing here is new. A key is the region's or the entity's own name, as the checks have it.
+vocabulary:
+  cruise_z: 0.6               # the flyers' cruise height in the open air (s1-go says why it is not the house's 1.9)
+  places:
+    # the goals the Go tasks name, each said as its sentence says it
+    cafe_door: {say: "the cafe's door"}   # s1-go, s2-go-go, s3-go-go-go, s5-go-go-find-go-go
+    # "Go back to the bakery's door." in s2-go-go, s3-go-go-go and s5-go-go-find-go-go; Push's target too (s1-push)
+    bakery_door: {say: "the bakery's door"}
+    # s3-go-go-go, s5-go-go-find-go-go: the sentence says where to stop, since the crossing itself is on the road, and
+    # the reference goes to the crossing's south end
+    crossing_south: {say: "the zebra crossing and stop on the sidewalk at its end", spot: s_cross}
+    # A Carry sets its thing down on the blue door's step, from n_blue, the arm reaching north (s1-carry's `place`
+    # step and its sentence).
+    blue_door:
+      say: "the blue door's step"
+      drop: {region: blue_door, via: n_blue, face: 90}
+    # The four places s1-inspect's sentence names, each with the spot the file stands its man at there: no Go names
+    # one yet.
+    bakery_front: {say: "the bakery", spot: bakery_door}
+    cafe_front: {say: "the cafe", spot: cafe_door}
+    florist_front: {say: "the flower shop", spot: florist_door}
+    bus_stop: {say: "the bus stop", spot: n_bus}
+  things:
+    # The parcel of the two Finds, on a doorstep: s1-find's four (s5-go-go-find-go-go takes the south side's two of
+    # them).
+    parcel:
+      say: "the parcel left on a doorstep"
+      object: {size: [0.3, 0.25, 0.2], mass: 1.0, colour: [0.62, 0.46, 0.3], jitter: [0.1, 0.1, 30]}
+      at: [black_door, red_door, red_door_n, yellow_door]
+      near_m: 0.8
+      approach_m: 0.6
+      goal_z: 0.4
+    # Push's carton (s1-push), 0.5 m north of the sidewalk's middle before the bakery's door. No file Finds it, so it
+    # says nothing of a Find and none can name it; `push` says a Push can.
+    carton:
+      say: "the box"
+      object: {offset: [0, 0.5], size: [0.4, 0.4, 0.45], mass: 1.5, friction: 0.4, colour: [0.62, 0.46, 0.3],
+               jitter: [0.3, 0.25, 20]}
+      at: [s_bakery]
+      push: true
+    # Carry's packet (s1-carry), on the black door's step, picked up from n_mid, the arm reaching north. No file Finds
+    # it or pushes it, so no Find or Push can name it.
+    packet:
+      say: "the small yellow packet"
+      object: {size: [0.05, 0.05, 0.07], colour: [0.85, 0.65, 0.02], mass: 0.05, jitter: [0.25, 0.25, 0]}
+      at:
+        black_door: {via: n_mid, face: 90}
+  areas:
+    # s1-cover's stretch of the north sidewalk, swept from the crossing's north end; a flyer flies it lower and in
+    # closer lanes than indoors (the file says why).
+    black_door_walk:
+      say: "the sidewalk in front of the house with the black door, from its door to the flower shop"
+      via: n_cross
+      lane_m: 0.25
+      reference: {flight: {z: 0.65, lane_m: 0.5, clear_m: 0.2}}
+  people:
+    # s1-follow's woman, whose name is not the sentence's word (the file says why): she waits at the crossing's south
+    # end, crosses, pauses at the far kerb and walks on to the sidewalk's middle or the red door's front, by the seed.
+    # Her walk is longer than the indoor ones, so it counts from 30 s where theirs count from 16 s.
+    walker:
+      say: >-
+        The woman in the pink shirt at the zebra crossing will set off when you come up to her: follow her, and wait
+        where she stops.
+      mover: {kind: person, character: woman_shirt, speed: 0.45, start: s_cross, yield_m: 0.3, waits_for_robot_m: 1.5,
+              schedule: [[1, n_cross], [28, [n_mid, n_red]]]}
+      check: {min_s: 30}
+      reference: {goal: n_red, standoff_m: 1.0, escort: true, z: 1.0}
+  # The people more than one file has, with each place a file gives them, the most used first (those of the same
+  # count in the files' order). Left out: what one file alone has (s1-find's baker, s1-carry's florist, s1-follow's
+  # walker, s1-inspect's man). Speeds and dwells are the ones most files give.
+  cast:
+    neighbour:
+      speed: 0.8
+      dwell_s: [3, 8]
+      haunts:
+        - [s_w, s_red]                      # s1-go, s1-follow, s2-go-go, s3-go-go-go
+        - [blue_door]                       # s1-inspect (in the pink shirt), s5-go-go-find-go-go
+        - [florist_door]                    # s1-cover, where they step aside only within 0.5 m
+        - [n_cross]                         # s1-dock, where they step aside only within 0.5 m
+        - [s_w]                             # s1-push
+    shopper:
+      speed: 0.9              # 0.8 in s1-inspect, where they stand
+      dwell_s: [3, 8]
+      haunts:
+        - [n_mid, n_cross, n_red]           # s1-go, s1-push, s2-go-go, s3-go-go-go, s5-go-go-find-go-go
+        - [s_bakery, s_cross, s_cafe]       # s1-carry, s1-dock
+        - [s_red, s_bakery, s_cross]        # s1-cover
+        - [s_w]                             # s1-inspect
+    commuter:
+      speed: 0.8
+      haunts:
+        - [n_bus]                           # every file that has them: all but s1-inspect and s1-push
+    diner:
+      speed: 0.8
+      haunts:
+        - [cafe_door]                       # s1-follow; s1-push, where they step aside only within 0.5 m
+    potter:
+      speed: 0.8
+      haunts:
+        - [green_door_n]                    # s1-find, s1-inspect (in the cardigan)
+# A station (rtb/core/stations.py): the reBot B601-DM arm bolted to the south edge of the west cafe table, facing north
+# across it, its blue tray on its right. The board covers the table's top, 1 cm over its collision hull (0.741 m) and
+# 2 cm over its drawn top. Five places on the board: its camera sees the two ahead from the arm's rest pose and not the
+# three beside it.
+stations:
+  cafe_arm:
+    say: "the cafe table"
+    robots: [b601, so101]
+    mount: [25.42, 0.36]
+    yaw: 90
+    surface: 0.75
+    boxes:
+      board: {pos: [25.425, 0.575, 0.738], half: [0.325, 0.325, 0.012], rgba: [0.45, 0.3, 0.18, 1]}
+    places:
+      ahead: [25.42, 0.68]
+      ahead_left: [25.3, 0.76]
+      left: [25.18, 0.41]
+      right: [25.68, 0.41]
+      far_left: [25.16, 0.66]
+    unseen: [left, right, far_left]
+    tray: [25.54, 0.54, 25.7, 0.7]
+    things:
+      blue_block:
+        say: "the blue block"
+        object: {size: [0.04, 0.04, 0.04], colour: [0.08, 0.2, 0.65], mass: 0.05, jitter: [0.02, 0.02, 45]}
+      silver_can:
+        say: "the silver can"
+        object: {shape: cylinder, size: [0.053, 0.09], colour: [0.6, 0.62, 0.65], mass: 0.1, jitter: [0.02, 0.02, 0]}

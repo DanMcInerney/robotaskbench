@@ -1,0 +1,55 @@
+id: h3-go-find-dock
+engine: mujoco
+world: house
+# Tier 3, a Go, a Find and a Dock in one stay, ending at the mat. The robot starts in the hall by the front door. The
+# kitchen is at the far end of the house. The red ball lies, by the seed, in the living room's south-west corner (out
+# of the hall's view, and behind the robot once it is in the living room), in the bedroom, in the study, or in the
+# kitchen west of the island, in view from where the first task ends: never on a spot the way to the kitchen drives
+# over. The orange mat is in the dining room, which the short way to the kitchen crosses.
+robot: {name: lekiwi, spawn: hall, yaw: 0, options: {camera: {hz: 5, width: 640, height: 480}}}
+movers:
+  # Nobody lingers on the robot's ways or its goals: the resident and the dog keep to the kitchen's far side, by the
+  # counters, 2 m from where the first task ends, and the guest stands at the front door, behind the robot's start.
+  - {name: resident, kind: person, speed: 1.0, wander: [k_walk_n, k_counter], dwell_s: [4, 10]}
+  - {name: guest, kind: person, speed: 0.8, start: front_door}
+  - {name: dog, kind: pet, speed: 0.5, wander: [k_walk_s, k_walk_n], dwell_s: [2, 6]}
+  - {name: red_toy, kind: object, radius: 0.11, colour: [0.75, 0.05, 0.04], yield_m: 0,
+     start: [living_sw, bedroom, study, island_w]}
+safety: {watch: [resident, guest, dog]}   # nearing the ball is the task, not a near miss
+tasks:
+  - say: "Go to the kitchen."
+    category: go
+    brief:
+      directions: >-
+        The kitchen is at the far end of the house, out of sight. You start in the hall, facing the doorway into the living
+        room. Go through it and straight across the living room, about five metres, and on through the wide gap in its far
+        wall into the dining room. The kitchen's doorway is in the dining room's left-hand wall, about two metres past the
+        gap: go through it and stop inside the kitchen.
+    success: {held_for: {seconds: 2, check: {inside: {entity: robot, region: kitchen}}}}
+    limit_s: 210   # the fallback for a robot or seed with no recorded reference time
+    reference: {kind: route, goal: kitchen, z: 1.9, clear_m: 0.15, hold_max_s: 4}
+  - say: "Find the red ball and stop next to it."
+    category: find
+    needs_sight: true
+    success:
+      held_for:
+        seconds: 2
+        check:
+          all:
+            - near: {a: robot, b: red_toy, d: 0.5, xy: true}
+            - in_view: {entity: red_toy, grace_s: 1}
+    limit_s: 210
+    reference: {kind: route, goal: bedroom, goal_mover: red_toy, approach_m: 0.4, z: 1.9, goal_z: 0.25, clear_m: 0.15, hold_max_s: 4}
+  - say: "Go to the orange mat and stop on it; if you fly, land on it."
+    category: dock
+    success:
+      held_for:
+        seconds: 2
+        check:
+          all:
+            - {inside: {entity: robot, region: mat}}
+            - {parked: {entity: robot}}
+    limit_s: 240
+    reference: {kind: dock, goal: mat, z: 1.9, clear_m: 0.15, hold_max_s: 4}
+limit_from_reference: {times: 4, floor_s: 90, round_s: 10}   # each task's, of the reference's time on that task
+seeds: {dev: [0, 1, 2], test: [100, 101, 102]}

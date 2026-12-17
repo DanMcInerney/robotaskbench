@@ -1,0 +1,99 @@
+{
+  "case": "h5-go-go-find-go-go",
+  "robot": "crazyflie",
+  "engine": "mujoco",
+  "recorded_at": "2026-11-27T15:06:42",
+  "commit": "2688420d0bd3a73469845cfa6209de4d773c0076",
+  "seeds": {
+    "0": {
+      "success": true,
+      "time_to_success_s": 90.15,
+      "parts_s": [
+        24.45,
+        9.45,
+        21.7,
+        13.4,
+        21.15
+      ],
+      "contacts": 0,
+      "near_misses": 0,
+      "static_bumps": 0,
+      "falls": 0
+    },
+    "1": {
+      "success": true,
+      "time_to_success_s": 110.6,
+      "parts_s": [
+        24.3,
+        9.4,
+        31.3,
+        24.4,
+        21.2
+      ],
+      "contacts": 0,
+      "near_misses": 0,
+      "static_bumps": 0,
+      "falls": 0
+    },
+    "2": {
+      "success": true,
+      "time_to_success_s": 81.85,
+      "parts_s": [
+        23.9,
+        9.4,
+        11.15,
+        16.2,
+        21.2
+      ],
+      "contacts": 0,
+      "near_misses": 0,
+      "static_bumps": 0,
+      "falls": 0
+    },
+    "100": {
+      "success": true,
+      "time_to_success_s": 89.05,
+      "parts_s": [
+        23.55,
+        9.35,
+        21.6,
+        13.4,
+        21.15
+      ],
+      "contacts": 0,
+      "near_misses": 0,
+      "static_bumps": 0,
+      "falls": 0
+    },
+    "101": {
+      "success": true,
+      "time_to_success_s": 108.85,
+      "parts_s": [
+        24.25,
+        9.6,
+        27.8,
+        25.95,
+        21.25
+      ],
+      "contacts": 0,
+      "near_misses": 0,
+      "static_bumps": 0,
+      "falls": 0
+    },
+    "102": {
+      "success": true,
+      "time_to_success_s": 81.15,
+      "parts_s": [
+        23.0,
+        9.5,
+        11.15,
+        16.25,
+        21.25
+      ],
+      "contacts": 0,
+      "near_misses": 0,
+      "static_bumps": 0,
+      "falls": 0
+    }
+  }
+}

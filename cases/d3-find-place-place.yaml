@@ -1,0 +1,10 @@
+id: d3-find-place-place
+world: depot
+# Tier 3 at a station, a Find and then two Places, until the work shelf is clear: d2-find-place's two tasks, and then
+# the paint tin goes in the same tray, beside the orange block already there. Only a station's own robot can attempt one; the
+# scene is the station's composer's (rtb/core/station_blocks.py).
+robot: {name: b601, spawn: shelf_arm, options: {camera: {hz: 5}}}
+tasks:
+  - find:orange_block
+  - place:orange_block>tray
+  - place:paint_tin>tray

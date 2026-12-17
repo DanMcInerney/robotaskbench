@@ -1,0 +1,91 @@
+id: task-13-office-blind-lidar-mail
+engine: mujoco
+physics: calibrated
+world: office
+say: You are running a camera-off, LiDAR-only TurtleBot3 mail courier in an office.
+  Using only your 360-degree 2D LiDAR, IMU, wheel odometry, and the building directions,
+  navigate from the lobby across the open-plan floor to Meeting Room B and park inside
+  without colliding with coworkers.
+brief:
+  directions: You start in the office lobby facing east into the main open-plan area.
+    Travel through the open-plan floor to the corridor along the north/east wing,
+    find the doorway into Meeting Room B (the middle meeting room off the corridor),
+    enter Meeting Room B, and come to a full stop inside.
+category:
+- go
+limit_s: 280.0
+hold_s: 2.0
+robot:
+  name: turtlebot3
+  spawn: lobby
+  yaw: 0.0
+  options:
+    camera: false
+movers:
+- name: coworker_1
+  kind: person
+  start: op_c
+  wander:
+  - op_c
+  - op_n
+  - op_e
+  - c_a
+  speed: 0.9
+- name: coworker_2
+  kind: person
+  start: c_c
+  wander:
+  - c_c
+  - c_b
+  - kitchen
+  speed: 0.85
+realism:
+  profile: lab
+  falls_fail: true
+safety:
+  near_miss_m: 0.55
+success:
+  all:
+  - inside:
+      entity: robot
+      region: meeting_b
+  - parked:
+      entity: robot
+milestones:
+- name: leave_lobby
+  weight: 0.15
+  check:
+    not:
+      inside:
+        entity: robot
+        region: lobby
+- name: cross_open_plan
+  weight: 0.25
+  check:
+    inside:
+      entity: robot
+      region: open_plan
+- name: reach_corridor
+  weight: 0.25
+  check:
+    inside:
+      entity: robot
+      region: corridor
+- name: park_meeting_b
+  weight: 0.35
+  check:
+    all:
+    - inside:
+        entity: robot
+        region: meeting_b
+    - parked:
+        entity: robot
+seeds:
+  dev:
+  - 0
+  - 1
+  - 2
+  test:
+  - 10
+  - 11
+  - 12

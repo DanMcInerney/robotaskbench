@@ -1,0 +1,57 @@
+{
+  "case": "s1-push",
+  "robot": "lekiwi",
+  "engine": "mujoco",
+  "recorded_at": "2026-11-06T15:18:03",
+  "commit": "dda3c602eb0b1e2a50f5f347aee71f06194d9c64+dirty",
+  "seeds": {
+    "0": {
+      "success": true,
+      "time_to_success_s": 46.05,
+      "contacts": 0,
+      "near_misses": 0,
+      "static_bumps": 0,
+      "falls": 0
+    },
+    "1": {
+      "success": true,
+      "time_to_success_s": 46.75,
+      "contacts": 0,
+      "near_misses": 0,
+      "static_bumps": 0,
+      "falls": 0
+    },
+    "12": {
+      "success": true,
+      "time_to_success_s": 52.5,
+      "contacts": 0,
+      "near_misses": 0,
+      "static_bumps": 0,
+      "falls": 0
+    },
+    "109": {
+      "success": true,
+      "time_to_success_s": 48.65,
+      "contacts": 0,
+      "near_misses": 0,
+      "static_bumps": 0,
+      "falls": 0
+    },
+    "115": {
+      "success": true,
+      "time_to_success_s": 48.55,
+      "contacts": 0,
+      "near_misses": 0,
+      "static_bumps": 0,
+      "falls": 0
+    },
+    "130": {
+      "success": true,
+      "time_to_success_s": 53.0,
+      "contacts": 0,
+      "near_misses": 0,
+      "static_bumps": 0,
+      "falls": 0
+    }
+  }
+}

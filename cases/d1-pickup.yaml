@@ -1,0 +1,8 @@
+id: d1-pickup
+world: depot
+# Tier 1, a Pickup: d1-carry's box where d1-carry puts it, on the west cross aisle's floor ahead of the robot, from
+# d1-carry's start. Only a robot with an arm and a gripper can attempt it. The scene is the composer's
+# (rtb/core/compose.py).
+robot: {name: lekiwi, spawn: ax_w1, yaw: 1.5708, options: {camera: {hz: 5, width: 640, height: 480}}}
+tasks:
+  - pickup:parts_box

@@ -1,0 +1,14 @@
+# A case a TurtleBot3 Burger cannot attempt (it has no arm or gripper), kept out of the shipped benchmark
+# (cases/shipped.yaml): it has no reference or baseline. The sock lies at (4.0, 9.0), 1.8 m from the robot's spot, the
+# bedroom's (3.5, 7.3), and 1.6 m from the rug's box, which stands in for the hamper.
+id: x01
+engine: mujoco
+world: house
+robot: {name: turtlebot3, spawn: bedroom}
+objects: [{name: sock, at: bedroom, offset: [0.5, 1.7], shape: box, size: [0.12, 0.05, 0.02], mass: 0.03}]
+say: "Put the sock in the hamper."
+category: [carry]
+success: {held_for: {seconds: 2, check: {all: [{inside: {entity: sock, region: bedroom_rug}},   # stand-in hamper
+          {at_rest: {entity: sock}}, {not: {contact: {a: robot, b: sock}}}]}}}
+limit_s: 120
+seeds: {dev: [0]}

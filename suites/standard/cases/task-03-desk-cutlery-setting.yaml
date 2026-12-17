@@ -1,0 +1,188 @@
+id: task-03-desk-cutlery-setting
+engine: mujoco
+physics: calibrated
+world: suites/standard/worlds/dining_desk.yaml
+robot:
+  name: b601
+  spawn: arm_mount
+  yaw: 1.5708
+  options:
+    camera:
+      depth: true
+objects:
+- name: dinner_knife
+  shape: dinner_knife
+  colour:
+  - 0.1
+  - 0.1
+  - 0.12
+  material: plastic_matte
+  mass: 0.065
+  at: pile_center
+  yaw: 35.0
+  jitter:
+  - 0.01
+  - 0.01
+  - 12.0
+- name: dinner_fork
+  shape: fork
+  colour:
+  - 0.9
+  - 0.88
+  - 0.8
+  material: plastic_matte
+  mass: 0.055
+  at: pile_center
+  offset:
+  - -0.015
+  - -0.01
+  on_top_of: dinner_knife
+  yaw: -18.0
+  jitter:
+  - 0.008
+  - 0.008
+  - 10.0
+- name: dinner_spoon
+  shape: spoon
+  colour:
+  - 0.89
+  - 0.87
+  - 0.79
+  material: plastic_matte
+  mass: 0.06
+  at: pile_center
+  offset:
+  - 0.012
+  - 0.042
+  on_top_of: dinner_knife
+  yaw: -28.0
+  jitter:
+  - 0.008
+  - 0.008
+  - 10.0
+realism:
+  profile: lab
+tasks:
+- say: 'Step 1/3 (7-axis B601 arm, RGB-D wrist camera): Untangle the overlapping cutlery pile
+    and place the dinner fork aligned straight forward in the left placemat slot.'
+  category: place
+  limit_s: 200.0
+  hold_s: 2.0
+  success:
+    all: &id001
+    - &id002
+      inside:
+        entity: dinner_fork
+        region: fork_slot
+    - &id003
+      aligned:
+        entity: dinner_fork
+        yaw_deg: 90.0
+        tol_deg: 20.0
+        symmetry_deg: 180.0
+    - &id004
+      at_rest:
+        entity: dinner_fork
+  milestones:
+  - name: grasp_fork
+    weight: 0.35
+    latch: true
+    check:
+      held:
+        by: robot
+        entity: dinner_fork
+  - name: place_fork_aligned
+    weight: 0.65
+    check:
+      all: *id001
+- say: 'Step 2/3: Place the dinner knife aligned straight forward in the inner right placemat
+    slot while keeping the fork seated in its left slot.'
+  category: place
+  limit_s: 200.0
+  hold_s: 2.0
+  success:
+    all:
+    - *id002
+    - *id003
+    - *id004
+    - &id005
+      inside:
+        entity: dinner_knife
+        region: knife_slot
+    - &id006
+      aligned:
+        entity: dinner_knife
+        yaw_deg: 90.0
+        tol_deg: 20.0
+        symmetry_deg: 180.0
+    - &id007
+      at_rest:
+        entity: dinner_knife
+  milestones:
+  - name: grasp_knife
+    weight: 0.35
+    latch: true
+    check:
+      held:
+        by: robot
+        entity: dinner_knife
+  - name: place_knife_aligned
+    weight: 0.65
+    check:
+      all:
+      - *id005
+      - *id006
+      - *id007
+- say: 'Step 3/3: Place the dinner spoon in the outer right placemat slot aligned parallel
+    to the knife while keeping all three utensils resting cleanly.'
+  category: place
+  limit_s: 200.0
+  hold_s: 2.0
+  success:
+    held_for:
+      seconds: 2.0
+      check:
+        all:
+        - *id002
+        - *id003
+        - *id004
+        - *id005
+        - *id006
+        - *id007
+        - &id008
+          inside:
+            entity: dinner_spoon
+            region: spoon_slot
+        - &id009
+          aligned:
+            entity: dinner_spoon
+            with_entity: dinner_knife
+            tol_deg: 20.0
+            symmetry_deg: 180.0
+        - &id010
+          at_rest:
+            entity: dinner_spoon
+  milestones:
+  - name: grasp_spoon
+    weight: 0.35
+    latch: true
+    check:
+      held:
+        by: robot
+        entity: dinner_spoon
+  - name: place_spoon_aligned
+    weight: 0.65
+    check:
+      all:
+      - *id008
+      - *id009
+      - *id010
+seeds:
+  dev:
+  - 0
+  - 1
+  - 2
+  test:
+  - 10
+  - 11
+  - 12

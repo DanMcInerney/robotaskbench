@@ -1,0 +1,104 @@
+{
+ "what": "Written, not captured: a cloud's KVM guest with a GPU passed through, as an EC2 g5.2xlarge is documented (8 vCPUs that are 4 cores of 2 threads, vCPU n and n+4 one core; 32 GiB; one NVIDIA A10G; AMD EPYC 7R32; DMI's vendor 'Amazon EC2' and the instance type as its product; kvm-clock among the clock sources; steal time in /proc/stat). Nobody in wave 1 ran one: the interrupt line's number, the PCI addresses, the kernel, the counts and Docker's version are made up.",
+ "uname": {
+  "release": "6.8.0-1021-aws",
+  "machine": "x86_64",
+  "node": "ip-10-0-3-17"
+ },
+ "affinity": [
+  0,
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7
+ ],
+ "docker": {
+  "ServerVersion": "28.1.1",
+  "NCPU": 8,
+  "MemTotal": 33185779712,
+  "KernelVersion": "6.8.0-1021-aws",
+  "OperatingSystem": "Ubuntu 24.04.2 LTS",
+  "Architecture": "x86_64",
+  "CgroupVersion": "2",
+  "CgroupDriver": "systemd"
+ },
+ "files": {
+  "/proc/cpuinfo": "processor\t: 0\nvendor_id\t: AuthenticAMD\nmodel name\t: AMD EPYC 7R32\nphysical id\t: 0\nsiblings\t: 8\ncore id\t\t: 0\ncpu cores\t: 4\nflags\t\t: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ss ht syscall nx rdtscp lm constant_tsc rep_good nopl xtopology cpuid pni pclmulqdq ssse3 fma cx16 sse4_1 sse4_2 movbe popcnt aes xsave avx f16c rdrand hypervisor\n\nprocessor\t: 1\nvendor_id\t: AuthenticAMD\nmodel name\t: AMD EPYC 7R32\nphysical id\t: 0\nsiblings\t: 8\ncore id\t\t: 1\ncpu cores\t: 4\nflags\t\t: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ss ht syscall nx rdtscp lm constant_tsc rep_good nopl xtopology cpuid pni pclmulqdq ssse3 fma cx16 sse4_1 sse4_2 movbe popcnt aes xsave avx f16c rdrand hypervisor\n\nprocessor\t: 2\nvendor_id\t: AuthenticAMD\nmodel name\t: AMD EPYC 7R32\nphysical id\t: 0\nsiblings\t: 8\ncore id\t\t: 2\ncpu cores\t: 4\nflags\t\t: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ss ht syscall nx rdtscp lm constant_tsc rep_good nopl xtopology cpuid pni pclmulqdq ssse3 fma cx16 sse4_1 sse4_2 movbe popcnt aes xsave avx f16c rdrand hypervisor\n\nprocessor\t: 3\nvendor_id\t: AuthenticAMD\nmodel name\t: AMD EPYC 7R32\nphysical id\t: 0\nsiblings\t: 8\ncore id\t\t: 3\ncpu cores\t: 4\nflags\t\t: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ss ht syscall nx rdtscp lm constant_tsc rep_good nopl xtopology cpuid pni pclmulqdq ssse3 fma cx16 sse4_1 sse4_2 movbe popcnt aes xsave avx f16c rdrand hypervisor\n\nprocessor\t: 4\nvendor_id\t: AuthenticAMD\nmodel name\t: AMD EPYC 7R32\nphysical id\t: 0\nsiblings\t: 8\ncore id\t\t: 0\ncpu cores\t: 4\nflags\t\t: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ss ht syscall nx rdtscp lm constant_tsc rep_good nopl xtopology cpuid pni pclmulqdq ssse3 fma cx16 sse4_1 sse4_2 movbe popcnt aes xsave avx f16c rdrand hypervisor\n\nprocessor\t: 5\nvendor_id\t: AuthenticAMD\nmodel name\t: AMD EPYC 7R32\nphysical id\t: 0\nsiblings\t: 8\ncore id\t\t: 1\ncpu cores\t: 4\nflags\t\t: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ss ht syscall nx rdtscp lm constant_tsc rep_good nopl xtopology cpuid pni pclmulqdq ssse3 fma cx16 sse4_1 sse4_2 movbe popcnt aes xsave avx f16c rdrand hypervisor\n\nprocessor\t: 6\nvendor_id\t: AuthenticAMD\nmodel name\t: AMD EPYC 7R32\nphysical id\t: 0\nsiblings\t: 8\ncore id\t\t: 2\ncpu cores\t: 4\nflags\t\t: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ss ht syscall nx rdtscp lm constant_tsc rep_good nopl xtopology cpuid pni pclmulqdq ssse3 fma cx16 sse4_1 sse4_2 movbe popcnt aes xsave avx f16c rdrand hypervisor\n\nprocessor\t: 7\nvendor_id\t: AuthenticAMD\nmodel name\t: AMD EPYC 7R32\nphysical id\t: 0\nsiblings\t: 8\ncore id\t\t: 3\ncpu cores\t: 4\nflags\t\t: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ss ht syscall nx rdtscp lm constant_tsc rep_good nopl xtopology cpuid pni pclmulqdq ssse3 fma cx16 sse4_1 sse4_2 movbe popcnt aes xsave avx f16c rdrand hypervisor\n\n",
+  "/proc/meminfo": "MemTotal:       32407988 kB\nMemFree:        15051108 kB\nMemAvailable:   30102216 kB\nSwapTotal:             0 kB\n",
+  "/proc/stat": "cpu  901234 0 301122 88123456 4411 0 9120 51234 0 0\n",
+  "/proc/pressure/cpu": "some avg10=0.00 avg60=0.00 avg300=0.00 total=9120331\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=0\n",
+  "/proc/self/cgroup": "0::/user.slice/user-1000.slice/session-3.scope\n",
+  "/sys/fs/cgroup/cgroup.controllers": "cpuset cpu io memory hugetlb pids rdma misc\n",
+  "/sys/fs/cgroup/cpuset.cpus.effective": "0-7\n",
+  "/etc/os-release": "PRETTY_NAME=\"Ubuntu 24.04.2 LTS\"\nNAME=\"Ubuntu\"\nVERSION_ID=\"24.04\"\n",
+  "/sys/devices/system/clocksource/clocksource0/available_clocksource": "tsc kvm-clock acpi_pm \n",
+  "/sys/class/dmi/id/sys_vendor": "Amazon EC2\n",
+  "/sys/class/dmi/id/product_name": "g5.2xlarge\n",
+  "/sys/class/dmi/id/board_vendor": "Amazon EC2\n",
+  "/sys/class/dmi/id/bios_vendor": "Amazon EC2\n",
+  "/sys/bus/pci/devices/0000:00:1e.0/class": "0x030200\n",
+  "/sys/bus/pci/devices/0000:00:1e.0/vendor": "0x10de\n",
+  "/sys/bus/pci/devices/0000:00:1e.0/irq": "11\n",
+  "/sys/bus/pci/devices/0000:00:05.0/class": "0x020000\n",
+  "/sys/bus/pci/devices/0000:00:04.0/class": "0x010802\n",
+  "/proc/interrupts": "           CPU0       CPU1       CPU2       CPU3       CPU4       CPU5       CPU6       CPU7       \n  24:      81234          0          0          0          0          0          0          0  PCI-MSIX-0000:00:04.0   0-edge      nvme0q0\n  27:          0          0    4410233          0          0          0          0          0  PCI-MSIX-0000:00:05.0   1-edge      ens5-Tx-Rx-0\n  40:          0          0          0          0          0    2210987          0          0  PCI-MSI-0000:00:1e.0   0-edge      nvidia\n",
+  "/proc/irq/40/smp_affinity_list": "0-7\n",
+  "/proc/irq/40/effective_affinity_list": "5\n",
+  "/sys/devices/system/cpu/cpu0/topology/thread_siblings_list": "0,4\n",
+  "/sys/devices/system/cpu/cpu0/topology/physical_package_id": "0\n",
+  "/sys/devices/system/cpu/cpu1/topology/thread_siblings_list": "1,5\n",
+  "/sys/devices/system/cpu/cpu1/topology/physical_package_id": "0\n",
+  "/sys/devices/system/cpu/cpu2/topology/thread_siblings_list": "2,6\n",
+  "/sys/devices/system/cpu/cpu2/topology/physical_package_id": "0\n",
+  "/sys/devices/system/cpu/cpu3/topology/thread_siblings_list": "3,7\n",
+  "/sys/devices/system/cpu/cpu3/topology/physical_package_id": "0\n",
+  "/sys/devices/system/cpu/cpu4/topology/thread_siblings_list": "0,4\n",
+  "/sys/devices/system/cpu/cpu4/topology/physical_package_id": "0\n",
+  "/sys/devices/system/cpu/cpu5/topology/thread_siblings_list": "1,5\n",
+  "/sys/devices/system/cpu/cpu5/topology/physical_package_id": "0\n",
+  "/sys/devices/system/cpu/cpu6/topology/thread_siblings_list": "2,6\n",
+  "/sys/devices/system/cpu/cpu6/topology/physical_package_id": "0\n",
+  "/sys/devices/system/cpu/cpu7/topology/thread_siblings_list": "3,7\n",
+  "/sys/devices/system/cpu/cpu7/topology/physical_package_id": "0\n",
+  "/sys/devices/system/cpu/online": "0-7\n"
+ },
+ "names": {
+  "/sys/devices/system/cpu": [
+   "cpu0",
+   "cpu1",
+   "cpu2",
+   "cpu3",
+   "cpu4",
+   "cpu5",
+   "cpu6",
+   "cpu7",
+   "online"
+  ],
+  "/sys/bus/pci/devices": [
+   "0000:00:04.0",
+   "0000:00:05.0",
+   "0000:00:1e.0"
+  ],
+  "/sys/bus/pci/devices/0000:00:1e.0/msi_irqs": [
+   "40"
+  ],
+  "/sys/class/drm": [
+   "card0",
+   "renderD128",
+   "version"
+  ]
+ },
+ "links": {
+  "/sys/bus/pci/devices/0000:00:1e.0/driver": "nvidia",
+  "/sys/class/drm/card0/device": "0000:00:1e.0",
+  "/sys/class/drm/card0/device/driver": "nvidia"
+ },
+ "exists": {
+  "/.dockerenv": false,
+  "/run/.containerenv": false,
+  "/dev/dxg": false
+ }
+}

@@ -1,0 +1,99 @@
+id: task-01-desk-thin-knife-align
+engine: mujoco
+physics: calibrated
+world: suites/standard/worlds/dining_desk.yaml
+say: You are controlling a 5-DOF SO-101 tabletop arm with a budget wrist camera on
+  a dining desk. Pick up the thin dinner knife from the center of the placemat, place
+  it aligned straight forward in the inner right slot, and release it cleanly at rest.
+category:
+- place
+limit_s: 320.0
+hold_s: 2.0
+robot:
+  name: so101
+  spawn: arm_mount
+  yaw: 1.5708
+objects:
+- name: dinner_knife
+  shape: dinner_knife
+  colour:
+  - 0.12
+  - 0.12
+  - 0.14
+  material: plastic_matte
+  mass: 0.065
+  at: pile_center
+  yaw: 38.0
+  jitter:
+  - 0.015
+  - 0.015
+  - 22.0
+realism:
+  profile: lab
+success:
+  held_for:
+    seconds: 2.0
+    check:
+      all:
+      - inside:
+          entity: dinner_knife
+          region: knife_slot
+      - aligned:
+          entity: dinner_knife
+          yaw_deg: 90.0
+          tol_deg: 20.0
+          symmetry_deg: 180.0
+      - not:
+          contact:
+            a: robot
+            b: dinner_knife
+      - at_rest:
+          entity: dinner_knife
+milestones:
+- name: contact_knife
+  weight: 0.15
+  latch: true
+  check:
+    contact:
+      a: robot
+      b: dinner_knife
+- name: grasp_knife
+  weight: 0.3
+  latch: true
+  check:
+    held:
+      by: robot
+      entity: dinner_knife
+- name: place_knife_slot
+  weight: 0.25
+  check:
+    inside:
+      entity: dinner_knife
+      region: knife_slot
+- name: align_and_release
+  weight: 0.3
+  check:
+    all:
+    - inside:
+        entity: dinner_knife
+        region: knife_slot
+    - aligned:
+        entity: dinner_knife
+        yaw_deg: 90.0
+        tol_deg: 20.0
+        symmetry_deg: 180.0
+    - not:
+        contact:
+          a: robot
+          b: dinner_knife
+    - at_rest:
+        entity: dinner_knife
+seeds:
+  dev:
+  - 0
+  - 1
+  - 2
+  test:
+  - 10
+  - 11
+  - 12

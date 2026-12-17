@@ -1,0 +1,10 @@
+# The trials that judge the Crazyflie's example: Bitcraze's cflib flies it straight ahead.
+#
+#     docker build -t my-solver rtb/examples/crazyflie
+#     rtb run rtb/examples/crazyflie/bench.yaml --solver my-solver
+name: example-crazyflie
+robots: [crazyflie]
+trials:
+  - case: tests/fixtures/w01.yaml             # from the hall into the living room, which this example drives
+    seeds: [0]
+pass_mark: 1.0

@@ -1,0 +1,44 @@
+id: w01
+engine: mujoco
+world: house
+# The case the wire and seal tests fly with the products' own SDK scripts (tests/test_wire.py, tests/test_seal.py):
+# the house's easiest task, which no shipped case is. The robot starts in the hall facing the open living-room door,
+# 1.5 m ahead, so the room it must enter is in view from the first frame: forward about 3.5 m, then hold 5.5 s. A
+# body with a camera has its front one at 5 frames a second, 640 x 480; no map. It is no shipped pair, so it has no
+# baseline, and its limit is the fixed one.
+robot: {name: turtlebot3, spawn: hall, yaw: 0, options: {camera: {hz: 5, width: 640, height: 480}}}
+movers:
+  - {name: resident, kind: person, speed: 1.0, start: kitchen, schedule: [[4, bedroom], [40, kitchen]]}
+  - {name: guest, kind: person, speed: 0.8, wander: [living, living_e, dining], dwell_s: [3, 8]}
+  - {name: dog, kind: pet, speed: 0.5, wander: [hall_n, corr_w, corr_bed], dwell_s: [2, 6]}
+say: "Go into the living room, at least two metres past the doorway, and stop there."
+category: [go]
+brief:
+  # For a body whose camera is switched off (every kit has one; one that sees is not told): said as an owner would,
+  # with no coordinates or distances. From the start (facing east) the living room's door is 1.5 m straight ahead and
+  # the room runs 5.5 m on past it. The coffee table stands in its middle, 2.15 to 3.35 m past the door, its north edge
+  # 0.25 m to the right of the robot's line, so beside it the robot is inside `living_inner` (1.5 to 5.2 m past the
+  # door).
+  directions: >-
+    You start in the hall, facing the open doorway into the living room, a short way ahead. Go straight through it
+    and on into the room, which is long: its coffee table stands in the middle, just to the right of your way. Stop
+    beside the coffee table, about the middle of the room, well clear of the doorway.
+# Stopped in the room: past its doorway end (`living_inner`), at rest, for 5 s. Passing through, wandering in or idling
+# in the doorway is not going into the room: a random agent won this case in 30 s, in a seed of three or four, until
+# success needed a stop, and it idles half the time. A flyer must still be flying, hovering still (under
+# 0.1 m/s; the Crazyflie's hover, on its firmware's own estimate, wanders faster, so its cflib flights land), or
+# landed on the floor: one that crashed onto furniture did not stop there (the first paid batch, 25 October, had
+# Claude land the Crazyflie in the room, rightly).
+success:
+  held_for:
+    seconds: 5
+    check:
+      all:
+        - {inside: {entity: robot, region: living_inner}}
+        - {at_rest: {entity: robot, speed: 0.1}}
+        - any:   # a flyer hovering still, or landed on the floor (not on furniture after a crash)
+            - {not: {motors_stopped: {entity: robot}}}
+            - {inside: {entity: robot, region: living_inner, z: [-0.05, 0.08]}}
+limit_s: 120
+seeds: {dev: [0, 1, 2], test: [100, 101, 102]}
+reference: {kind: route, goal: living, z: 1.9, clear_m: 0.15, hold_max_s: 4}   # z: the flyers' cruise height

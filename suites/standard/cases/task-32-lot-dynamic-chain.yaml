@@ -1,0 +1,142 @@
+id: task-32-lot-dynamic-chain
+engine: mujoco
+physics: calibrated
+world: suites/standard/worlds/parking_lot.yaml
+robot:
+  name: delivery_rover
+  spawn: entry_lane
+  yaw: 0.0
+  options:
+    sensors:
+      gps: false
+movers:
+- name: attendant
+  kind: person
+  start: center_aisle_mid
+  wander:
+  - center_aisle_w
+  - center_aisle_mid
+  - center_aisle_e
+  speed: 0.85
+realism:
+  profile: field
+  falls_fail: true
+safety:
+  near_miss_m: 0.55
+tasks:
+- say: 'Dispatch Leg 1: Drive across the parking lot to the east loading bay and come
+    to a full stop inside.'
+  category: go
+  limit_s: 180.0
+  hold_s: 2.0
+  success:
+    all:
+    - inside:
+        entity: robot
+        region: loading_bay
+    - parked:
+        entity: robot
+  milestones:
+  - name: exit_entry_lane
+    weight: 0.3
+    check:
+      not:
+        inside:
+          entity: robot
+          region: entry_lane
+  - name: complete_loading_bay
+    weight: 0.7
+    check:
+      all:
+      - inside:
+          entity: robot
+          region: loading_bay
+      - parked:
+          entity: robot
+- say: 'Dispatch Leg 2: Leave the loading bay, take the south lane, and parallel-park
+    inside the south curb bay between the two parked cars.'
+  category: go
+  limit_s: 180.0
+  hold_s: 2.0
+  success:
+    all:
+    - inside:
+        entity: robot
+        region: stall_parallel
+    - aligned:
+        entity: robot
+        yaw_deg: 0.0
+        tol_deg: 22.0
+        symmetry_deg: 180.0
+    - parked:
+        entity: robot
+  milestones:
+  - name: leave_loading_bay
+    weight: 0.25
+    check:
+      not:
+        inside:
+          entity: robot
+          region: loading_bay
+  - name: complete_parallel_bay
+    weight: 0.75
+    check:
+      all:
+      - inside:
+          entity: robot
+          region: stall_parallel
+      - aligned:
+          entity: robot
+          yaw_deg: 0.0
+          tol_deg: 22.0
+          symmetry_deg: 180.0
+      - parked:
+          entity: robot
+- say: 'Dispatch Leg 3: Exit the parallel bay and park cleanly aligned inside north
+    Stall B to finish your shift.'
+  category: go
+  limit_s: 180.0
+  hold_s: 2.0
+  success:
+    all:
+    - inside:
+        entity: robot
+        region: stall_b
+    - aligned:
+        entity: robot
+        yaw_deg: 90.0
+        tol_deg: 22.0
+        symmetry_deg: 180.0
+    - parked:
+        entity: robot
+  milestones:
+  - name: leave_parallel_bay
+    weight: 0.25
+    check:
+      not:
+        inside:
+          entity: robot
+          region: stall_parallel
+  - name: complete_stall_b_aligned
+    weight: 0.75
+    check:
+      all:
+      - inside:
+          entity: robot
+          region: stall_b
+      - aligned:
+          entity: robot
+          yaw_deg: 90.0
+          tol_deg: 22.0
+          symmetry_deg: 180.0
+      - parked:
+          entity: robot
+seeds:
+  dev:
+  - 0
+  - 1
+  - 2
+  test:
+  - 10
+  - 11
+  - 12

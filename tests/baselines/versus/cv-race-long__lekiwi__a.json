@@ -1,0 +1,76 @@
+{
+  "case": "cv-race-long",
+  "robot": "lekiwi",
+  "side": "a",
+  "engine": "mujoco",
+  "recorded_at": "2026-11-23T14:52:13",
+  "commit": "82d3b078c612bc953858c79597ca954437206681+dirty",
+  "seeds": {
+    "0": {
+      "success": false,
+      "time_to_success_s": null,
+      "contacts": 0,
+      "near_misses": 0,
+      "static_bumps": 0,
+      "falls": 0,
+      "outcome": "b",
+      "decided_by": "first_success",
+      "decided_t": 189.8
+    },
+    "1": {
+      "success": true,
+      "time_to_success_s": 203.05,
+      "contacts": 0,
+      "near_misses": 0,
+      "static_bumps": 0,
+      "falls": 0,
+      "outcome": "a",
+      "decided_by": "first_success",
+      "decided_t": 203.05
+    },
+    "2": {
+      "success": true,
+      "time_to_success_s": 172.05,
+      "contacts": 0,
+      "near_misses": 0,
+      "static_bumps": 0,
+      "falls": 0,
+      "outcome": "a",
+      "decided_by": "first_success",
+      "decided_t": 172.05
+    },
+    "100": {
+      "success": true,
+      "time_to_success_s": 188.0,
+      "contacts": 0,
+      "near_misses": 0,
+      "static_bumps": 0,
+      "falls": 0,
+      "outcome": "a",
+      "decided_by": "first_success",
+      "decided_t": 188.0
+    },
+    "101": {
+      "success": false,
+      "time_to_success_s": null,
+      "contacts": 0,
+      "near_misses": 0,
+      "static_bumps": 0,
+      "falls": 0,
+      "outcome": "b",
+      "decided_by": "first_success",
+      "decided_t": 182.45
+    },
+    "102": {
+      "success": false,
+      "time_to_success_s": null,
+      "contacts": 0,
+      "near_misses": 0,
+      "static_bumps": 0,
+      "falls": 0,
+      "outcome": "b",
+      "decided_by": "first_success",
+      "decided_t": 179.9
+    }
+  }
+}

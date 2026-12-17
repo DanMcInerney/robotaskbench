@@ -1,0 +1,117 @@
+id: task-23-yard-storm-patrol
+engine: mujoco
+physics: calibrated
+world: suites/standard/worlds/construction_yard.yaml
+robot:
+  name: unitree_go2
+  spawn: base_pad
+  yaw: 0.0
+  options:
+    camera:
+      depth: false
+    sensors:
+      gps: false
+realism:
+  profile: harsh
+  falls_fail: true
+  shocks:
+  - t_s: 12.0
+    entity: robot
+    accel_g:
+    - 0.0
+    - 0.75
+    - 0.0
+    duration_s: 0.12
+    label: gravel_slip_bump
+perturbations:
+  wind_mps:
+  - 3.2
+  - -1.6
+  - 0.0
+  friction_scale:
+  - 0.55
+  - 0.75
+tasks:
+- say: 'Step 1/4 (Unitree Go2 quadruped, RGB + 2D LiDAR + IMU, gusty weather & gravel slip):
+    Walk upright from the base pad to inspect the south gate.'
+  category: go
+  limit_s: 180.0
+  hold_s: 1.5
+  success:
+    inside:
+      entity: robot
+      region: south_gate
+  milestones:
+  - name: reach_south_gate
+    weight: 1.0
+    check:
+      inside:
+        entity: robot
+        region: south_gate
+- say: 'Step 2/4: Traverse the uneven gravel berm upright while resisting crosswinds and slip
+    bumps.'
+  category: go
+  limit_s: 180.0
+  hold_s: 1.5
+  success:
+    inside:
+      entity: robot
+      region: gravel_zone
+  milestones:
+  - name: cross_gravel_berm
+    weight: 1.0
+    check:
+      inside:
+        entity: robot
+        region: gravel_zone
+- say: 'Step 3/4: Climb the concrete ramp upright onto the elevated loading deck.'
+  category: go
+  limit_s: 180.0
+  hold_s: 1.5
+  success:
+    inside:
+      entity: robot
+      region: loading_deck
+  milestones:
+  - name: climb_loading_deck
+    weight: 1.0
+    check:
+      inside:
+        entity: robot
+        region: loading_deck
+- say: 'Step 4/4: Return upright across the yard and park cleanly on the base pad.'
+  category: dock
+  limit_s: 180.0
+  hold_s: 2.0
+  success:
+    all:
+    - inside:
+        entity: robot
+        region: base_pad
+    - upright:
+        entity: robot
+        max_deg: 30.0
+    - parked:
+        entity: robot
+  milestones:
+  - name: return_base_pad_upright
+    weight: 1.0
+    check:
+      all:
+      - inside:
+          entity: robot
+          region: base_pad
+      - upright:
+          entity: robot
+          max_deg: 30.0
+      - parked:
+          entity: robot
+seeds:
+  dev:
+  - 0
+  - 1
+  - 2
+  test:
+  - 10
+  - 11
+  - 12

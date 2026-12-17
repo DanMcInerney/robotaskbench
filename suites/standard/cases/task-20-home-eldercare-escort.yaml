@@ -1,0 +1,117 @@
+id: task-20-home-eldercare-escort
+engine: mujoco
+physics: calibrated
+world: house
+robot:
+  name: microduck
+  spawn: hall
+  yaw: 0.0
+movers:
+- name: occupant
+  kind: person
+  start:
+  - living
+  - dining
+  wander:
+  - living
+  - dining
+  - kitchen
+  - study
+  speed: 0.18
+  waits_for_robot_m: 2.5
+realism:
+  profile: field
+  falls_fail: true
+safety:
+  near_miss_m: 0.5
+tasks:
+- say: 'Step 1/2 (Microduck biped, RGB + ToF): Find the resident in the living/dining area
+    and walk alongside them at 0.55-2.5 m for at least 12 seconds without falling or bumping
+    them.'
+  category: follow
+  limit_s: 200.0
+  hold_s: 2.0
+  success: &id001
+    follows:
+      a: robot
+      b: occupant
+      band:
+      - 0.55
+      - 2.5
+      share: 0.7
+      min_s: 12.0
+      lost_s: 4.0
+      after_acquire: true
+  milestones:
+  - name: enter_living
+    weight: 0.2
+    check:
+      inside:
+        entity: robot
+        region: living
+  - name: approach_resident
+    weight: 0.25
+    check:
+      near:
+        a: robot
+        b: occupant
+        d: 2.2
+        xy: true
+  - name: escort_6s
+    weight: 0.25
+    check:
+      follows:
+        a: robot
+        b: occupant
+        band:
+        - 0.55
+        - 2.5
+        share: 0.7
+        min_s: 6.0
+        lost_s: 4.0
+        after_acquire: true
+  - name: escort_12s
+    weight: 0.3
+    check: *id001
+- say: 'Step 2/2: Return upright and park cleanly on the living room rug.'
+  category: go
+  limit_s: 180.0
+  hold_s: 2.0
+  success:
+    all:
+    - inside:
+        entity: robot
+        region: living_rug
+    - upright:
+        entity: robot
+        max_deg: 30.0
+    - parked:
+        entity: robot
+  milestones:
+  - name: reach_living_rug
+    weight: 0.5
+    check:
+      inside:
+        entity: robot
+        region: living_rug
+  - name: park_upright_rug
+    weight: 0.5
+    check:
+      all:
+      - inside:
+          entity: robot
+          region: living_rug
+      - upright:
+          entity: robot
+          max_deg: 30.0
+      - parked:
+          entity: robot
+seeds:
+  dev:
+  - 0
+  - 1
+  - 2
+  test:
+  - 10
+  - 11
+  - 12

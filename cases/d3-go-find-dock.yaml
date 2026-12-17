@@ -1,0 +1,19 @@
+id: d3-go-find-dock
+world: depot
+# Tier 3 in the depot, a Go, a Find and a Dock in one stay: a round of the warehouse that ends at the charger. The
+# robot starts on the open floor at d1-dock's start, facing away from the racks. The way to the west bay runs along
+# the racks' front, past the mouth of the west cross aisle. The green tote stands, by the seed, in either storage
+# aisle, in its west half or its east half. The orange mat lies in the charging room, whose doorway is on the cross
+# aisle opposite the second aisle. The scene is the composer's (rtb/core/compose.py).
+robot: {name: lekiwi, spawn: fl_n, yaw: -1.5708, options: {camera: {hz: 5, width: 640, height: 480}}}
+# test seed 103 for 102: with it the tote stands at each of its four places on some seed
+seeds: {dev: [0, 1, 2], test: [100, 101, 103]}
+tasks:
+  - go: west_bay
+    directions: >-
+      The west bay is at the west end of the hall, out of sight. You start on the open floor, facing away from the
+      racks. Turn right and go along the front of the racks, with them on your right, past their end and the wide
+      aisle that runs up beside it, and on into the open bay beyond, between the workshop's wall on your left and
+      the charging room's on your right. Stop inside the bay.
+  - find:green_tote
+  - dock

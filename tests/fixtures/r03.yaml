@@ -1,0 +1,22 @@
+id: r03
+engine: mujoco
+world: house
+# The push reference's test case (tests/test_references.py): a carton (0.4 x 0.4 x 0.45 m, 1.5 kg, at the engine's
+# default friction) stands in the middle of the hall, turned 10 degrees; LeKiwi starts in the living room by the hall
+# door, facing it, so it meets the carton from the side and must go round it to push it south to the front door.
+robot: {name: lekiwi, spawn: living_w, yaw: 3.1416}
+objects:
+  - {name: carton, at: hall, size: [0.4, 0.4, 0.45], mass: 1.5, colour: [0.62, 0.46, 0.3], yaw: 10}
+say: "Push the box to the front door."
+category: [push]
+success:
+  held_for:
+    seconds: 3
+    check:
+      all:
+        - inside: {entity: carton, region: front_door}
+        - at_rest: {entity: carton}
+        - not: {contact: {a: robot, b: carton}}
+limit_s: 120
+seeds: {dev: [0]}
+reference: {kind: push, object: carton, goal: front_door}

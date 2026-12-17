@@ -1,0 +1,9 @@
+{
+  "id": "fire_hydrant",
+  "source": "polyhaven",
+  "license": "CC0",
+  "res": "1k",
+  "bbox": [0.875, 0.318, 0.799],
+  "triangles": 86316,
+  "collision": {"mode": "box"}
+}

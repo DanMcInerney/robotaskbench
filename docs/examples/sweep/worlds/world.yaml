@@ -1,0 +1,223 @@
+name: road_street
+spots:
+  avenue_0:
+  - 2.0
+  - 6.0
+  - 0.0
+  avenue_1:
+  - 10.0
+  - 6.0
+  - 0.0
+  avenue_2:
+  - 18.0
+  - 6.0
+  - 0.0
+  start:
+  - 2.5
+  - 6.0
+  - 0.0
+  midpoint:
+  - 10.0
+  - 6.0
+  - 0.0
+  finish:
+  - 17.5
+  - 6.0
+  - 0.0
+regions:
+  avenue_0:
+    min:
+    - -0.2
+    - 3.8
+    max:
+    - 4.2
+    - 8.2
+  avenue_2:
+    min:
+    - 15.8
+    - 3.8
+    max:
+    - 20.2
+    - 8.2
+  arena:
+    min:
+    - 0.0
+    - 0.0
+    max:
+    - 22.0
+    - 12.0
+  midpoint:
+    min:
+    - 8.5
+    - 4.0
+    max:
+    - 11.5
+    - 8.0
+  finish:
+    min:
+    - 16.0
+    - 4.0
+    max:
+    - 19.0
+    - 8.0
+edges:
+- - avenue_0
+  - avenue_1
+- - avenue_1
+  - avenue_2
+- - start
+  - midpoint
+- - midpoint
+  - finish
+place:
+  name: road_street
+  size:
+  - 22.0
+  - 12.0
+  floor: true
+  floor_color:
+  - 0.76
+  - 0.75
+  - 0.72
+  - 1.0
+  floor_material: concrete_pavement
+  outdoor: true
+  hdri: null
+  sky_yaw_deg: 0.0
+  lighting_preset: null
+  ceiling: false
+  exposure: null
+  rooms: []
+  ramps: []
+  stairs: []
+  heightfields: []
+  roads:
+  - name: avenue
+    points:
+    - - 2.0
+      - 6.0
+    - - 10.0
+      - 6.0
+    - - 18.0
+      - 6.0
+    width_m: 4.4
+    curb_height_m: 0.08
+    surface_color:
+    - 0.24
+    - 0.25
+    - 0.27
+    - 1.0
+    curb_color:
+    - 0.72
+    - 0.72
+    - 0.7
+    - 1.0
+    lane_markings: true
+    material: asphalt
+  surfaces: []
+  props:
+  - name: building_n1
+    kind: box
+    pos:
+    - 6.0
+    - 10.6
+    - 0.0
+    yaw: 0.0
+    size:
+    - 6.0
+    - 2.4
+    - 5.5
+    color:
+    - 0.55
+    - 0.45
+    - 0.38
+    - 1.0
+    asset: null
+    scale: null
+    height_m: null
+    mesh_package: null
+    corner_radius_m: 0.0
+    points: null
+    radius_m: 0.004
+    movable: false
+    mass: 0.5
+    affordances: []
+    params: {}
+    material: brick
+    texture_file: null
+    roughness: null
+    metallic: null
+    emission: 0.0
+    visual_only: true
+    tile_m: null
+  - name: building_n2
+    kind: box
+    pos:
+    - 14.5
+    - 10.6
+    - 0.0
+    yaw: 0.0
+    size:
+    - 6.5
+    - 2.4
+    - 6.2
+    color:
+    - 0.55
+    - 0.45
+    - 0.38
+    - 1.0
+    asset: null
+    scale: null
+    height_m: null
+    mesh_package: null
+    corner_radius_m: 0.0
+    points: null
+    radius_m: 0.004
+    movable: false
+    mass: 0.5
+    affordances: []
+    params: {}
+    material: white_stucco
+    texture_file: null
+    roughness: null
+    metallic: null
+    emission: 0.0
+    visual_only: true
+    tile_m: null
+  lights: []
+  wind: null
+  randomize: null
+  spots:
+    start:
+    - 2.5
+    - 6.0
+    - 0.0
+    midpoint:
+    - 10.0
+    - 6.0
+    - 0.0
+    finish:
+    - 17.5
+    - 6.0
+    - 0.0
+  regions:
+    midpoint:
+      min:
+      - 8.5
+      - 4.0
+      max:
+      - 11.5
+      - 8.0
+    finish:
+      min:
+      - 16.0
+      - 4.0
+      max:
+      - 19.0
+      - 8.0
+  edges:
+  - - start
+    - midpoint
+  - - midpoint
+    - finish
+  stations: {}

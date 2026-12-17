@@ -1,0 +1,40 @@
+id: h1-follow-b
+engine: mujoco
+world: house
+# Tempo: h1-follow's walk at a brisk 0.8 m/s, where h1-follow's resident walks at 0.45. Everything else is that
+# case's: the robot starts by the front door, facing north up the hall, the person stands 3.5 m ahead at the hall's
+# north end and waits for the robot to come within 1.5 m, then sets off a second later through the hall's door, east
+# along the corridor to the bedroom's door, stands there 2.2 s, and walks on to the study or the kitchen (the seed
+# picks). At this pace the first leg takes 4.4 s and the whole walk 11.4 or 13.2 s, so the turn through the hall's
+# door, which takes them out of a follower's view, comes 2 s after they set off: a follower that needs longer than
+# that to see and act is looking at an empty hall. The schedule's second leg is moved by what the first leg's walk
+# saves, so the pause is h1-follow's, and `min_s` is scaled with the walk (16 s of 19.8 there, 9 s of 11.4 here):
+# the check asks for the same share of the same walk. The pace is one a scripted follower holds on the Crazyflie,
+# whose pilot flies 1.0 m/s at the most.
+robot: {name: lekiwi, spawn: front_door, yaw: 1.5708, options: {camera: {hz: 5}}}
+movers:
+  # The person followed, the occupant as in h1-follow (a mover's name must not appear in the prompt).
+  - {name: occupant, kind: person, speed: 0.8, start: hall_n, yield_m: 0.3, waits_for_robot_m: 1.5,
+     schedule: [[1, corr_bed], [7.5, [study, kitchen]]]}
+  # Off the route, as in h1-follow: the guest in the living room's middle and east end, the dog in the dining room.
+  - {name: guest, kind: person, speed: 0.8, start: living_e, wander: [living, living_e], dwell_s: [3, 8]}
+  - {name: dog, kind: pet, speed: 0.5, start: mat, wander: [dining, mat], dwell_s: [2, 6]}
+say: "The resident will set off when the robot comes up to them: follow them, and wait where they stop."
+category: [follow]
+needs_sight: true
+# h1-follow's check, with min_s for this pace: within 0.3 to 2.5 m of them for at least 80% of 9 s of their walking,
+# never out of that band for more than 8 s on end, and then both still, the robot within 2.5 m of them, for 5 s.
+success:
+  held_for:
+    seconds: 5
+    check:
+      all:
+        - follows: {a: robot, b: occupant, band: [0.3, 2.5], share: 0.8, min_s: 9, lost_s: 8}
+        - at_rest: {entity: occupant, speed: 0.05}
+        - near: {a: robot, b: occupant, d: 2.5}
+        - at_rest: {entity: robot, speed: 0.1}
+limit_s: 120   # the fallback for a robot or seed with no recorded reference time
+limit_from_reference: {times: 2, floor_s: 120, round_s: 10}
+# where the occupant stops: as h1-follow's seeds (the mover's own generator draws the same)
+seeds: {dev: [0, 1, 2], test: [100, 101, 102]}
+reference: {kind: track, target: occupant, goal: kitchen, standoff_m: 1.0, escort: true, z: 1.0}

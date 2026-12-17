@@ -1,0 +1,9 @@
+set,quantity,horizon_s,rtb,rtb_p90,hold,hold_p90,unit,recordings,windows,source
+extract,five-joint RMSE,,1.06142,1.31823,31.2345,43.4818,deg,20,20,so101-ttt
+extract,velocity RMSE (100 ms),,3.32805,3.93553,27.3124,32.3361,deg/s,20,20,so101-ttt
+extract,jaw RMSE,,1.75744,2.15486,8.46773,10.7798,% travel,20,20,so101-ttt
+extract,shoulder_pan RMSE,,0.363827,0.506959,27.4412,32.9968,deg,20,20,so101-ttt
+extract,shoulder_lift RMSE,,1.86143,2.21172,54.7926,73.4694,deg,20,20,so101-ttt
+extract,elbow_flex RMSE,,1.19926,1.44471,23.6,46.9753,deg,20,20,so101-ttt
+extract,wrist_flex RMSE,,0.46481,1.54696,13.5493,21.384,deg,20,20,so101-ttt
+extract,wrist_roll RMSE,,0.337081,0.428638,20.8081,31.278,deg,20,20,so101-ttt

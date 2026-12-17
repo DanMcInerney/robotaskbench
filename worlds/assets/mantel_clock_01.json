@@ -1,0 +1,9 @@
+{
+  "id": "mantel_clock_01",
+  "source": "polyhaven",
+  "license": "CC0",
+  "res": "1k",
+  "bbox": [0.342, 0.126, 0.16],
+  "triangles": 25721,
+  "collision": {"mode": "none"}
+}

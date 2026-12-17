@@ -1,0 +1,11 @@
+# The trials that judge the TurtleBot3 example that goes by its camera and lidar: it finds the ball its task names.
+#
+#     docker build -t my-solver rtb/examples/turtlebot3-find
+#     rtb run rtb/examples/turtlebot3-find/bench.yaml --solver my-solver
+name: example-turtlebot3-find
+robots: [turtlebot3]
+trials:
+  - case: h1-find                             # "Find the red ball and stop next to it", in the house
+    seeds: [101]                              # the ball in view from the start; on the others it is in another room,
+                                              # which this example seldom finds: making it explore is yours
+pass_mark: 1.0

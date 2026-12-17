@@ -1,0 +1,168 @@
+id: task-05-workshop-ft-kitting
+engine: mujoco
+physics: calibrated
+world: suites/standard/worlds/workshop_bench.yaml
+robot:
+  name: franka_panda
+  spawn: panda_mount
+  yaw: 1.5708
+  options:
+    camera:
+      depth: true
+objects:
+- name: red_part
+  shape: box
+  size:
+  - 0.024
+  - 0.024
+  - 0.024
+  colour:
+  - 0.88
+  - 0.2
+  - 0.18
+  mass: 0.06
+  at: part_slot_a
+  jitter:
+  - 0.018
+  - 0.018
+  - 25.0
+- name: yellow_part
+  shape: box
+  size:
+  - 0.024
+  - 0.024
+  - 0.024
+  colour:
+  - 0.92
+  - 0.78
+  - 0.15
+  mass: 0.06
+  at: part_slot_b
+  jitter:
+  - 0.018
+  - 0.018
+  - 25.0
+- name: fragile_vial
+  shape: cylinder
+  size:
+  - 0.018
+  - 0.048
+  colour:
+  - 0.8
+  - 0.9
+  - 0.96
+  mass: 0.08
+  at: clutter_spot
+  jitter:
+  - 0.012
+  - 0.012
+  - 0.0
+realism:
+  profile: field
+tasks:
+- say: 'Step 1/2 (Franka Panda, RGB-D + wrist F/T): Pull open the orange parts drawer on your
+    right and sort both the red and yellow components into the blue QA tray on your left without
+    ever tipping the fragile glass vial.'
+  category: place
+  limit_s: 270.0
+  hold_s: 2.0
+  success:
+    all:
+    - &id001
+      always:
+        upright:
+          entity: fragile_vial
+          max_deg: 35.0
+    - &id002
+      joint_state:
+        entity: parts_drawer
+        joint: drawer
+        min: 0.07
+    - &id003
+      inside:
+        entity: red_part
+        region: qa_tray
+    - &id004
+      inside:
+        entity: yellow_part
+        region: qa_tray
+    - &id005
+      at_rest:
+        entity: red_part
+    - &id006
+      at_rest:
+        entity: yellow_part
+    - &id007
+      not:
+        contact:
+          a: robot
+          b: red_part
+    - &id008
+      not:
+        contact:
+          a: robot
+          b: yellow_part
+  milestones:
+  - name: open_parts_drawer
+    weight: 0.25
+    check:
+      joint_state:
+        entity: parts_drawer
+        joint: drawer
+        min: 0.07
+  - name: grasp_red_part
+    weight: 0.2
+    latch: true
+    check:
+      held:
+        by: robot
+        entity: red_part
+  - name: tray_red_part
+    weight: 0.25
+    check:
+      inside:
+        entity: red_part
+        region: qa_tray
+  - name: tray_yellow_part
+    weight: 0.3
+    check:
+      inside:
+        entity: yellow_part
+        region: qa_tray
+- say: 'Step 2/2: Press the green QA verification button while keeping the drawer open, both
+    components seated in the blue tray, and the fragile glass vial upright.'
+  category: place
+  limit_s: 180.0
+  hold_s: 2.0
+  success:
+    all:
+    - *id001
+    - *id002
+    - *id003
+    - *id004
+    - *id005
+    - *id006
+    - *id007
+    - *id008
+    - ever:
+        joint_state:
+          entity: qa_button
+          joint: press
+          min: 0.012
+  milestones:
+  - name: press_qa_button
+    weight: 1.0
+    check:
+      joint_state:
+        entity: qa_button
+        joint: press
+        min: 0.012
+seeds:
+  dev:
+  - 0
+  - 1
+  - 2
+  test:
+  - 10
+  - 11
+  - 12

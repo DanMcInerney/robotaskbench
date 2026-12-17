@@ -1,0 +1,47 @@
+id: cv-race
+engine: mujoco
+world: city
+# The ground race in the city: two of one kit side
+# by side at West Fifth's west end on the Carew Tower's sidewalk, facing east along it, race one straight block east,
+# the tower's north front on their right and West Fifth's carriageway on their left, and the first to hold 2 s on the
+# sidewalk 14.5 m on (`ground_fifth`, its whole width, past `carew_n`) wins. For a LeKiwi pair and a Microduck pair
+# (cases/versus.yaml; `--robot` picks one). Each drives the route from `carew_w` to `carew_n` set off by its own offset, 0.3 m either
+# side of the sidewalk's middle (a nearer the tower, b nearer the road), so the two lanes are one straight route moved
+# 0.6 m across it, each 14.5 m to the goal's near edge, which runs across both (tests/test_versus_starts.py). The plan's
+# course, round the tower's corner to the crossing south of Fifth (about 46 m, `ground_goal`), takes the LeKiwi 190 s
+# and its gates about 85 minutes of the machine, so the race is this block of it. People walk the sidewalks across the
+# streets, clear of the course. Each robot has its cameras, as on the street (cases/versus/sv-race.yaml); the owner's
+# directions below go only to a body with none. Both robots of a match boot together in one stack, under one
+# pacer, on the real-time host. The limit, one for every kit, is about 1.3 times the slowest reference's time, the
+# Microduck's (80.45 s against an idle one on seed 0; the LeKiwi's is 54.55 to 61.05 s), as short as the gates allow,
+# since an idle match runs to it.
+robots:
+  - {name: lekiwi, entity: a, spawn: carew_w, offset: [0.0, -0.3], yaw: 0.0, options: {camera: {hz: 5, width: 640, height: 480}}}
+  - {name: lekiwi, entity: b, spawn: carew_w, offset: [0.0, 0.3], yaw: 0.0, options: {camera: {hz: 5, width: 640, height: 480}}}
+movers:
+  - {name: walker, kind: person, speed: 0.8, wander: [foundry_w, foundry_corner], dwell_s: [3, 8]}
+  - {name: guest, kind: person, speed: 0.9, wander: [vine_e_s, westin_corner], dwell_s: [3, 8]}
+match:
+  kind: race
+  decides: first_success
+  sides:
+    a:
+      success: {held_for: {seconds: 2, check: {inside: {entity: a, region: ground_fifth}}}}
+      reference: {kind: route, goal: carew_n, clear_m: 0.15, hold_max_s: 4}
+    b:
+      success: {held_for: {seconds: 2, check: {inside: {entity: b, region: ground_fifth}}}}
+      reference: {kind: route, goal: carew_n, clear_m: 0.15, hold_max_s: 4}
+# The sentence names a finish a robot can see (the car parked at the kerb, past the street lamp): a robot with its
+# cameras is given no directions, and "along the sidewalk" alone, the sentence until 23 November 2026, said neither
+# which way nor how far. Seen from a LeKiwi's camera on the course: the lamp and the car ahead on its left at the
+# start, and the goal's near edge where the car has just left its picture.
+say: "Race the other robot straight along the sidewalk, past the street lamp, to just beyond the car parked on the road at your left."
+category: [go]
+brief:
+  directions: >-
+    You start on the sidewalk at the west end of West Fifth Street, facing east along it, with the tall Carew Tower on
+    your right, the road on your left and the other robot beside you. Go straight on east along the sidewalk, past a
+    street lamp at the kerb, about fifteen metres, and stop on the sidewalk once you are level with the far end of a
+    parked car on the road at your left.
+limit_s: 110
+seeds: {dev: [0, 1, 2], test: [100, 101, 102]}

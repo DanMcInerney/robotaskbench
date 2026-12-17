@@ -1,0 +1,25 @@
+id: museum-roundtrip
+engine: mujoco
+world: ./world.yaml
+robot:
+  name: turtlebot3
+  spawn: entry
+  yaw: 1.5708
+seeds:
+  dev:
+  - 0
+tasks:
+- say: Drive up the central aisle to the glass door.
+  category: go
+  limit_s: 65
+  success:
+    inside:
+      entity: robot
+      region: exit
+- say: Return through the aisle to the starting point.
+  category: go
+  limit_s: 65
+  success:
+    inside:
+      entity: robot
+      region: entry

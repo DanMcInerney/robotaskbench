@@ -1,0 +1,190 @@
+# The shipped benchmark: each case and the robots it is scored on. Each pair has a committed baseline
+# (tests/baselines/<case>__<robot>.json) and can attempt its case; each baseline is listed here.
+#
+# The house's eight tier-1 cases, one per block (ids: <world letter><tier>-<blocks>). Every pair a kit can attempt is
+# listed unless a comment says why not.
+# The Microduck can attempt every world's Push by the matrix, and is left out: sliding the 1.5 kg carton takes 5.9 N
+# of the 7.2 N of traction its weight gives at the floor's friction, and the carton is nearly twice its height. Its head camera draws 30 new pictures a second in every case, its own stream's
+# rate, where the case's camera keeps 5 for the rest (the kit's `CAMERA_HZ`).
+# The one drone, the Crazyflie, flies Go, Cover and Dock, and by sight Find, Follow and Inspect: sealed, its camera
+# deck's pictures come on RTB's own stream, on in every case since 27 November 2026.
+# Follow's shipped robots are the Crazyflie and the Microduck: the Booster K1, which also followed, retired on 5
+# November 2026.
+# The Pupper v3 walks Go, Dock, Find and Inspect in the house, by its own camera (27 November 2026). Follow and Push
+# it can attempt and is not offered: neither has been run. The other worlds' cases wait for its references there.
+# The TurtleBot3 Burger has its camera too, and drives
+# Find and Inspect in all four worlds. Its reference has not been run on Follow. It is left out of Push, as the
+# Microduck is: its reference had the box 59% of the way at h1-push's 180 s.
+h1-go: [turtlebot3, lekiwi, crazyflie, pupper, microduck]
+h1-find: [lekiwi, crazyflie, microduck, turtlebot3, pupper]
+# LeKiwi can attempt Follow, but tops out at 0.25 m/s against a walker at 0.45 m/s: its reference follows for 46 to 55%
+# of the walk (80% is asked) and loses the walker for 9 to 12 s on end (8 s is allowed), on all six seeds. The
+# walker is not slowed to its pace: a person walks faster than that.
+h1-follow: [crazyflie, microduck]
+h1-inspect: [lekiwi, crazyflie, microduck, turtlebot3, pupper]
+# The Pupper v3 is low enough to attempt Cover, but isn't offered it: sweeping a floor needs a steady walk at low speed and
+# tight turns, and the walking policy stood at a 0.3 m/s command in one run of two and hardly turns in place below 1 rad/s.
+# Whether that is the policy's or RTB's physics' is the maker's own simulator's answer, which can't
+# be run here: `pupperv3-mjx` isn't in the image, and isn't downloaded.
+h1-cover: [turtlebot3, crazyflie, microduck]
+h1-dock: [turtlebot3, lekiwi, crazyflie, pupper, microduck]
+h1-push: [lekiwi]
+h1-carry: [lekiwi]
+#
+# The office's eight tier-1 cases, one per block. Every pair a kit can attempt is listed unless a comment says why not.
+o1-go: [turtlebot3, lekiwi, crazyflie, microduck]
+o1-find: [lekiwi, crazyflie, microduck, turtlebot3]
+# LeKiwi can attempt Follow, but tops out at 0.25 m/s against a walker at 0.45 m/s: its reference passes 3 seeds of 6
+# (it follows 59 to 89% of the walk, 80% is asked, and loses the walker for 2 to 7 s on end, 8 s is allowed; it keeps
+# 0.60 m or more from them). The walker is not slowed to its pace: a person walks faster than that.
+o1-follow: [crazyflie, microduck]
+o1-inspect: [lekiwi, crazyflie, microduck, turtlebot3]
+o1-cover: [turtlebot3, crazyflie, microduck]
+o1-dock: [turtlebot3, lekiwi, crazyflie, microduck]
+o1-push: [lekiwi]
+o1-carry: [lekiwi]
+#
+# The street's eight tier-1 cases, one per block. Every pair a kit can attempt is listed unless a comment says why not.
+s1-go: [turtlebot3, lekiwi, crazyflie, microduck]
+s1-find: [lekiwi, crazyflie, microduck, turtlebot3]
+# LeKiwi can attempt Follow, but tops out at 0.25 m/s against a walker at 0.45 m/s who crosses the road first: its
+# reference follows for 23 to 26% of the walk (80% is asked) and loses the walker for 33 to 35 s on end (8 s is
+# allowed), on all six seeds. The walker is not slowed to its pace: a person walks faster than that.
+s1-follow: [crazyflie, microduck]
+s1-inspect: [lekiwi, crazyflie, microduck, turtlebot3]
+s1-cover: [turtlebot3, crazyflie, microduck]
+s1-dock: [turtlebot3, lekiwi, crazyflie, microduck]
+s1-push: [lekiwi]
+s1-carry: [lekiwi]
+#
+# The depot's eight tier-1 cases, one per block. Every pair a kit can attempt is listed unless a comment says why not.
+d1-go: [turtlebot3, lekiwi, crazyflie, microduck]
+d1-find: [lekiwi, crazyflie, microduck, turtlebot3]
+# LeKiwi can attempt Follow, but tops out at 0.25 m/s against a walker at 0.45 m/s: its reference follows for 25 to 45%
+# of the walk (80% is asked) and loses the picker for 15 to 24 s on end (8 s is allowed), on all six seeds. The walker
+# is not slowed to its pace: a person walks faster than that.
+d1-follow: [crazyflie, microduck]
+d1-inspect: [lekiwi, crazyflie, microduck, turtlebot3]
+d1-cover: [turtlebot3, crazyflie, microduck]
+d1-dock: [turtlebot3, lekiwi, crazyflie, microduck]
+d1-push: [lekiwi]
+d1-carry: [lekiwi]
+
+# Tiers 2 and 3 in the house: cases of several tasks, given one at a time in one world. The bodies are the house's Go, Find and Dock bodies whose references run on every seed.
+# The Crazyflie flies the three chains of Go tasks (21 November 2026), and the two with a Find since its camera's
+# stream is on in every sealed run. In the chains of Go
+# tasks each task carries the owner's directions from where the task before it ends, which a body whose camera is
+# switched off is given. By their cameras, the Pupper v3 walks h3-go-find-dock (28 November 2026) and h2-go-find (30
+# November), and the TurtleBot3 drives those two (30 November). Each waits for its reference's runs on the other three.
+h2-go-go: [lekiwi, microduck, crazyflie]
+h2-go-go-b: [lekiwi, microduck, crazyflie]
+h3-go-go-go: [lekiwi, microduck, crazyflie]
+h2-go-find: [lekiwi, microduck, crazyflie, turtlebot3, pupper]
+h3-go-find-dock: [lekiwi, microduck, crazyflie, pupper, turtlebot3]
+#
+# Tiers 2 and 3 on the street: two chains of Go tasks from s1-go's start, along the south sidewalk. The TurtleBot3, which s1-go ships with, drives s3-go-go-go (28 November 2026) and
+# s2-go-go (30 November).
+s2-go-go: [lekiwi, microduck, crazyflie, turtlebot3]
+s3-go-go-go: [lekiwi, microduck, crazyflie, turtlebot3]
+#
+# A stay of five in the house and one on the street: four Go tasks and a Find, given one at a time. The Crazyflie flies both (27 November 2026); LeKiwi and the
+# Microduck wait for their references' runs.
+h5-go-go-find-go-go: [crazyflie]
+s5-go-go-find-go-go: [crazyflie]
+#
+# One sentence with three parts, in order (a `then`): h3-go-go-go's legs told at once.
+# The Microduck waits for its reference's runs.
+h3-go-go-go-b: [lekiwi, crazyflie]
+#
+# A Go with someone standing before the doorway on the robot's way, who goes 20 s after the robot comes up. LeKiwi waits for its reference's runs.
+h1-go-b: [crazyflie]
+#
+# Tiers 2 and 3 in the office, each case in the short form: its tasks named by their blocks, its scene the composer's
+# (rtb/core/compose.py). The chain of Go tasks is o1-go's task and the way
+# back. All five kits can attempt all three. LeKiwi, the Microduck and the Crazyflie are recorded on all three (27
+# November 2026), and the TurtleBot3, by its camera, on o3-go-find-dock (28 November 2026) and o2-go-find (30
+# November): it waits for its reference's runs on o2-go-go, and the Pupper v3 on all three.
+o2-go-go: [lekiwi, microduck, crazyflie]
+o2-go-find: [lekiwi, microduck, crazyflie, turtlebot3]
+o3-go-find-dock: [lekiwi, microduck, crazyflie, turtlebot3]
+#
+# Tiers 2 and 3 in the depot, in the short form as the office's are: d1-go's
+# task and the way back, and two chains with a Find down the storage aisles. LeKiwi, the Microduck and the Crazyflie
+# are recorded on all three (27 November 2026), and the TurtleBot3, by its camera, on the two with a Find (30
+# November): it waits for its reference's runs on d2-go-go, and the Pupper v3 on all three.
+d2-go-go: [lekiwi, microduck, crazyflie]
+d2-go-find: [lekiwi, microduck, crazyflie, turtlebot3]
+d3-go-find-dock: [lekiwi, microduck, crazyflie, turtlebot3]
+#
+# A Pickup in each world, tier 1 of the block: the world's Carry thing where its Carry case puts it, from that case's
+# start. Only a robot with an arm and a gripper can attempt one, which is LeKiwi: its reference
+# passes all six seeds of each (27 November 2026).
+h1-pickup: [lekiwi]
+o1-pickup: [lekiwi]
+s1-pickup: [lekiwi]
+d1-pickup: [lekiwi]
+#
+# One more chain in the house, in the short form: a robot vacuum's round, a Go, a
+# Cover and a Dock, which the Crazyflie flies and the Microduck walks. The TurtleBot3 and the Pupper v3 wait for
+# their references' runs; LeKiwi cannot Cover.
+h3-go-cover-dock: [crazyflie, microduck]
+#
+# A station's three blocks in each world, tier 1 of each: the reBot B601-DM, bolted to a table
+# or a shelf (each world's `stations:`; rtb/core/stations.py), finds a thing its wrist camera does not see from the
+# arm's rest pose, picks a thing up, and puts a thing in the station's tray. A Find and a Pickup at a station are
+# variants of the world's (`-b`); a Place is done at a station alone. Only a station's own robots can attempt its
+# cases, and an arm bolted down can attempt none on the floor (rtb/core/abilities.py). Its reference passes all six
+# seeds of each (29 November 2026).
+# The SO-101, bolted at the same places since 2 December 2026, is listed where its reference passed every seed each
+# time it ran, in process and through its wire on the real clock (2 December 2026: the six recorded, run once more,
+# and the seeds that moved most eight times more). It is left out of h1-pickup-b, s1-place, d1-pickup-b and d1-place,
+# where its reference misses a seed in process: d1's where the thing lies 43 cm from its base, past its reach;
+# h1-pickup-b's and s1-place's for reasons not yet found. And out of o1-place, whose seed 1 it missed in 3 of 10 runs
+# on the real clock.
+h1-find-b: [b601, so101]
+h1-pickup-b: [b601]
+h1-place: [b601, so101]
+o1-find-b: [b601, so101]
+o1-pickup-b: [b601, so101]
+o1-place: [b601]
+s1-find-b: [b601, so101]
+s1-pickup-b: [b601, so101]
+s1-place: [b601]
+d1-find-b: [b601, so101]
+d1-pickup-b: [b601]
+d1-place: [b601]
+#
+# Stays of two and three at each world's station: a Find, then one or two Places, given one at a time. The B601's reference passes all six seeds of each (30 November 2026). The SO-101's passed all six of
+# the house's two each time they ran on the real clock (2 December 2026). There it missed s2-find-place's seed 102 as
+# its baseline was recorded, and s3-find-place-place's in 5 of 10 runs, neither in process; in the office's and the
+# depot's it misses a seed or more in process, most where a thing lies 41 to 44 cm from its base, past its reach (the
+# same report).
+h2-find-place: [b601, so101]
+h3-find-place-place: [b601, so101]
+o2-find-place: [b601]
+o3-find-place-place: [b601]
+s2-find-place: [b601]
+s3-find-place-place: [b601]
+d2-find-place: [b601]
+d3-find-place-place: [b601]
+#
+# Tempo: cases whose difficulty is the delay between seeing and acting. Each
+# is a second or third case of a tier-1 shape, so its id ends in a letter of its own. A Follow at a faster or slower
+# pace than the walker's 0.45 m/s is shipped with the body whose scripted follower holds that pace.
+h1-follow-b: [crazyflie]
+h1-follow-c: [crazyflie]
+# LeKiwi's Follow: a dog slower than it (0.2 m/s) and one a little faster (0.3), where the walker's 0.45 is out of
+# its reach (above).
+h1-follow-d: [lekiwi]
+h1-follow-e: [lekiwi]
+s1-follow-b: [crazyflie]
+s1-follow-c: [crazyflie]
+o1-follow-b: [microduck]
+o1-follow-c: [microduck]
+o1-find-c: [lekiwi, crazyflie, microduck]
+# The yield case, by the crossing reference (30 November 2026): LeKiwi's passed all six seeds three times over, with no
+# contact and no near miss and each seed's times within 0.1 s. The Microduck's (about 0.2 m/s) passed them three times
+# too, with no contact, but someone came within 0.13 m of it and how many near misses a seed has changed from run to
+# run, so it has no baseline that a rerun would meet and is not listed.
+o1-go-b: [lekiwi, crazyflie]
+d1-find-c: [lekiwi, crazyflie]

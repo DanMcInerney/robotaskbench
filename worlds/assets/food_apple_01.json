@@ -1,0 +1,9 @@
+{
+  "id": "food_apple_01",
+  "source": "polyhaven",
+  "license": "CC0",
+  "res": "1k",
+  "bbox": [0.098, 0.096, 0.085],
+  "triangles": 7012,
+  "collision": {"mode": "none"}
+}

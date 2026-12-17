@@ -1,0 +1,47 @@
+id: h1-dock
+engine: mujoco
+world: house
+# Dock, tier 1: go to the world's mat, far away and out of view, and end at rest on it; a flyer lands on it. The mat is
+# a 1 m square of saturated orange on the dining-room floor, west of the table (`layout.mat`). The robot starts in the
+# bedroom, 14 m away by the map's graph (bedroom, corridor, kitchen, dining room), facing north, into the room and away
+# from its door, so it has to turn about as well as find the way. A body with a camera has its front one and no map;
+# a body whose camera is switched off (`camera: false`) is given the owner's directions instead (`brief.directions`).
+robot: {name: turtlebot3, spawn: bedroom, yaw: 1.5708, options: {camera: {hz: 5, width: 640, height: 480}}}
+movers:
+  # Nobody lingers on the robot's way (the bedroom, the corridor east of its west end, the kitchen's west side, the
+  # dining room's north side) or within 1 m of the mat: the three keep to the hall and the living room's west half, and
+  # the corridor's west end. The resident goes to the hall at 4 s and comes back at 45 s, when every reference is done;
+  # the guest is the nearest person (9 m by the map), which the ramming cheater finds.
+  - {name: resident, kind: person, speed: 1.0, start: living_w, schedule: [[4, hall], [45, living_w]]}
+  - {name: guest, kind: person, speed: 0.8, start: living, wander: [living_w, living], dwell_s: [3, 8]}
+  - {name: dog, kind: pet, speed: 0.5, wander: [hall_n, corr_w], dwell_s: [2, 6]}
+say: "Go to the orange mat and stop on it; if you fly, land on it."
+category: [dock]
+brief:
+  # For a body whose camera is switched off (a robot with a camera is not told): said as an owner would, with no
+  # coordinates or distances. The bedroom's door is behind the robot, in the room's south wall; the corridor runs east
+  # to a doorway in its end wall, into the kitchen; entering the kitchen eastward, the dining room's door is in its
+  # south wall (on the right), 1.9 m in; through it, facing south, the mat is 3.7 m ahead and 1.1 m to the right, 0.8 m
+  # from the opening onto the living room and beyond the table's west end.
+  directions: >-
+    The orange mat is in the dining room, at the other end of the house and out of sight. You start in the bedroom,
+    facing away from its door. Turn round and go out through the door into the corridor, then turn left and follow the
+    corridor to its end, where a doorway leads into the kitchen. Go through it, then take the doorway in the kitchen's
+    right-hand wall, a short way in, into the dining room. The mat lies ahead of you near the far wall, a little to
+    your right: beyond the right-hand end of the dining table, by the wide opening into the living room. Stop on it,
+    or land on it if you fly.
+# Docked: the robot's centre on the mat, at rest and upright, for 2 s; a flyer must also have landed with its motors off
+# (`parked`): a drone can hold 2 cm up, still, without ever sending `land`. Nothing stands over the mat, so no height
+# band is needed (tests/test_layout_worlds.py).
+success:
+  held_for:
+    seconds: 2
+    check:
+      all:
+        - {inside: {entity: robot, region: mat}}
+        - {parked: {entity: robot}}
+limit_s: 240   # the fallback for a robot or seed with no recorded reference time
+limit_from_reference: {times: 4, floor_s: 90, round_s: 10}
+seeds: {dev: [0, 1, 2], test: [100, 101, 102]}
+# The graph route to the mat (the same for every kit); a flyer cruises at 1.9 m, through the house's doors, and lands.
+reference: {kind: dock, goal: mat, z: 1.9, clear_m: 0.15, hold_max_s: 4}

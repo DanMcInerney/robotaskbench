@@ -1,0 +1,31 @@
+id: v02
+engine: mujoco
+world: street
+# The drone race (cases/versus/sv-race-air.yaml) shortened for the seal's test of a match (tests/test_versus_seal.py),
+# as tests/test_versus_mujoco.py shortens it: the same two Crazyflies side by side at s1-go's start, racing to rise and
+# hold 1 s at 0.45-0.75 m over the bakery's door, a few seconds of flight. The limit leaves room for the test's probes,
+# which start the world's clock with the first datagram on a wire; the match ends at its decision. Each drone carries
+# the launcher deck and its camera stream (`camera_stream`), so the seal serves each side's pictures on its own network.
+robots:
+  - {name: crazyflie, entity: a, spawn: bakery_door, offset: [-0.3, 0.0], yaw: -1.5708,
+     options: {camera: {hz: 10}, camera_stream: true, launcher: true}}
+  - {name: crazyflie, entity: b, spawn: bakery_door, offset: [0.3, 0.0], yaw: -1.5708,
+     options: {camera: {hz: 10}, camera_stream: true, launcher: true}}
+match:
+  kind: race
+  decides: first_success
+  sides:
+    a:
+      success: {held_for: {seconds: 1, check: {inside: {entity: a, region: bakery_door, z: [0.45, 0.75]}}}}
+      reference: {kind: route, goal: bakery_door, z: 0.6, clear_m: 0.15, hold_max_s: 4}
+    b:
+      success: {held_for: {seconds: 1, check: {inside: {entity: b, region: bakery_door, z: [0.45, 0.75]}}}}
+      reference: {kind: route, goal: bakery_door, z: 0.6, clear_m: 0.15, hold_max_s: 4}
+say: "Race the other drone to rise and hold over the bakery's door."
+category: [go]
+brief:
+  directions: >-
+    You start on the sidewalk facing the bakery's door, with the other drone beside you. Rise to about 0.6 m where you
+    are and hold there.
+limit_s: 30
+seeds: {dev: [0, 1, 2], test: [100, 101, 102]}

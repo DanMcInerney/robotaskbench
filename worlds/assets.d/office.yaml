@@ -1,0 +1,17 @@
+# The office floor's own assets (worlds/office.yaml), merged into worlds/assets.yaml's catalog (all Poly Haven, CC0).
+# Most of the office comes from the house's list (desks, chairs, tables, plants, the laptop) and the depot's (shelves,
+# the chalkboard). Poly Haven has no printer or copier: the office's copier is a fixture built from boxes.
+
+models:
+  modern_arm_chair_01: {res: 1k, collision: box}      # reception
+  sofa_02: {res: 1k, collision: box}                  # reception's waiting sofa
+  coffee_table_round_01: {res: 1k, collision: box}
+  projector_screen: {res: 1k, collision: box}         # meeting rooms
+  CoffeeCart_01: {res: 1k, collision: box}            # kitchenette
+  round_wooden_table_02: {res: 1k, collision: box}    # kitchenette's high table
+  steel_frame_shelves_02: {res: 1k, collision: box}   # storage by the desks
+
+textures:
+  square_floor: 2k            # the open plan's floor (dark tiles, like carpet tiles)
+  floor_tiles_08: 1k          # reception, the lobby and the corridor
+  rectangular_parquet: 1k     # meeting rooms

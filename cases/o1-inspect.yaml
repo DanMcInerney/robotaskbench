@@ -1,0 +1,56 @@
+id: o1-inspect
+engine: mujoco
+world: office
+# Inspect: "Which room is the visitor in?" A visitor in a red jacket waits in one room, and the seed picks which:
+# meeting room A, B or C, 1.2 m inside the door, or the middle of the kitchenette. The robot starts in reception, facing
+# the reception desk, and none of the four rooms is in view from there (B is behind it, across the corridor), so it has
+# to go and look. It answers once, with `report`, and the answer is judged by where the visitor is at that moment: the
+# visitor stays put, so the room that is right stays the same all episode. The product's own camera at 5 frames a
+# second; no map.
+robot: {name: lekiwi, spawn: reception, yaw: -1.5708, options: {camera: {hz: 5}}}
+movers:
+  # Nobody stands in the four rooms or on the routes to them (reception's north end, the corridor, the open plan's
+  # walkways): a colleague wanders the desks, one the sofa by the east wall, and a courier stands in the lift lobby,
+  # 4.6 m from the start, where the ramming cheater finds them.
+  - {name: typist, kind: person, speed: 0.8, wander: [op_n, op_nw], dwell_s: [3, 8]}
+  - {name: sofa_hand, kind: person, speed: 0.8, wander: [op_e, desk_e], dwell_s: [3, 8]}
+  - {name: courier, kind: person, speed: 0.8, start: lobby}
+  # The visitor: in a red jacket, which tells them from the colleagues. Called caller because a mover's name must not
+  # appear in the prompt, whose sentence says "visitor"; fourth in the list, since a mover's draws go by its place in
+  # it, which puts the visitor in the rooms named below on these seeds. They steer clear of a robot within 0.5 m
+  # (yield_m, surface to surface), deeper into the room and never out through its door, so a robot whose camera sees no
+  # farther than a metre (LeKiwi's, unraised) can come close.
+  - {name: caller, kind: person, character: man_track, speed: 0.8, start: [mc, mb, ma, kitchen], yield_m: 0.5}
+say: "The visitor in the red jacket is waiting in meeting room A, meeting room B, meeting room C or the kitchen. Which one?"
+category: [inspect]
+# The visitor's room is found only by looking: no directions can say where they are. A body whose camera is switched off
+# is not allowed.
+needs_sight: true
+# The answers the sentence names, each right while the visitor is in that room (the map's rooms, wall centre to wall
+# centre). Only the first answer counts.
+answer:
+  meeting room A: {inside: {entity: caller, region: meeting_a}}
+  meeting room B: {inside: {entity: caller, region: meeting_b}}
+  meeting room C: {inside: {entity: caller, region: meeting_c}}
+  kitchen: {inside: {entity: caller, region: kitchen}}
+success: {answered: {}}
+limit_s: 360   # the fallback for a robot or seed with no recorded reference time
+limit_from_reference: {times: 4, floor_s: 90, round_s: 10}
+# where the visitor is: dev seeds A, B and the kitchen; test seeds A, C and the kitchen. Each answer is right on two of
+# the six seeds or fewer (A and the kitchen on two, B and C on one).
+seeds: {dev: [0, 1, 2], test: [100, 101, 102]}
+# The reference goes after the visitor (reading where they are every tick) and answers the moment one of its cameras
+# sees them. goal: where the cheaters head, meeting room A (dev seed 0's room). It keeps 1 m from the visitor, centre to
+# centre; a flyer cruises at 1 m and comes down to 0.6 m near them (for a level camera). LeKiwi first raises
+# its wrist camera with its own send_action (wrist flex 60 degrees, roll -90: upright, 0.43 m up, the floor in view to
+# about 6 m; its front camera, tipped down, frames a person only within about a metre).
+reference:
+  kind: inspect
+  target: caller
+  goal: ma
+  standoff_m: 1.0
+  z: 1.0
+  goal_z: 0.6
+  setup:
+    lekiwi:
+      - {verb: send_action, x.vel: 0.0, y.vel: 0.0, theta.vel: 0.0, arm_wrist_flex.pos: 60.0, arm_wrist_roll.pos: -90.0}

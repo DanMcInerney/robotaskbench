@@ -1,0 +1,15 @@
+# The TurtleBot3 Burger: ROBOTIS's own programs on its Raspberry Pi, over its OpenCR board's own firmware, which RTB
+# runs in the loop (rtb/robots/turtlebot3/firmware.py).
+name: turtlebot3
+link: {level: firmware}
+computer:
+  image: turtlebot3
+  base:
+    inputs: [docker/ros2/jazzy.sh, docker/ros2/jazzy-pins.txt, docker/turtlebot3, rtb/hosts/realtime/rtdev.c]
+    build: {minutes: 5, gb: 1.5}
+  files:
+    /opt/rtb/camera/ros_camera_feed.py: rtb/kits/ros_camera_feed.py
+    /opt/rtb/camera/picture_ring.py: rtb/kits/picture_ring.py
+model: {pinned: kit}
+firmware: build
+drive: {topic: /cmd_vel, message: TwistStamped, max: [0.2, 1.5]}   # the house's top speeds (its pilot's text)

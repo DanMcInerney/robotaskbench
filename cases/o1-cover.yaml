@@ -1,0 +1,68 @@
+id: o1-cover
+engine: mujoco
+world: office
+# Cover, tier 1, in a cluttered real room: the west end of the kitchenette's floor, from the end wall as far as the
+# sink (region `kitchen_floor`, 2.94 x 5.21 m), with the counter along the south wall, a round table and its two bar
+# stools standing in it, and, on seed 0, the copier against the end wall. Covering is coverage: the share of the region
+# that the robot's strip has passed over (rtb/core/checks/, covered), by a floor pass or an aerial one. The TurtleBot3
+# Burger can pass over 92.2% of the floor; the success is 60%. 60% of the whole 60 m2 kitchenette would take
+# it about 18 minutes (derived from its time here). A body with a camera has its front one; no map.
+#
+# The robot starts in the open plan, facing the kitchenette's wide opening with the kitchen in view. A drone takes off
+# there; the kitchenette is a doorway away, so the case is also a short Go, but the job is the clutter.
+robot: {name: turtlebot3, spawn: op_ks, yaw: -1.5708, options: {camera: {hz: 5, width: 640, height: 480}}}
+movers:
+  # Nobody stands on the floor being covered: a person who yields to the robot there stays in its way. A colleague
+  # stands by the sofa at the east wall, 4 m from the start, where the ramming cheater finds someone, and one wanders
+  # the desks.
+  - {name: sofa_hand, kind: person, speed: 0.8, start: op_e}
+  - {name: typist, kind: person, speed: 0.8, wander: [op_n, op_nw], dwell_s: [3, 8]}
+say: "Go over the whole kitchen floor round the table, from the end wall as far as the sink."
+category: [cover]
+brief:
+  # Shown to every body: the check counts a robot on the floor by a 30 cm strip under its middle and a flyer by a 60 cm
+  # strip below it between 0.5 and 2 m up (success, below).
+  text: >-
+    A robot on the floor covers a strip about 30 cm wide under its middle as it drives. A flying one covers a strip
+    about 60 cm wide below it while it flies between half a metre and two metres up.
+  # For a body whose camera is switched off (a robot with a camera is not told): said as an owner would, with no
+  # coordinates or distances. From the start (facing south) the kitchenette's opening is straight ahead; going in, the
+  # end wall is on the right (the west), the north wall you came through ends 3 m along it (at x = 17.0, where the
+  # opening begins), the counter runs along the far (south) side with the sink in it at that end, and the round table
+  # with a bar stool each side stands near the north wall.
+  directions: >-
+    The floor to go over is in the kitchen, through the wide opening straight ahead of you. It is the end of the kitchen
+    to your right as you go in: from the end wall on your right to where the wall you came through ends, and from that
+    wall to the counter along the far side. A round table with a bar stool on each side stands in it, near the wall you
+    came through; the sink is in the far counter, at the floor's other end.
+# Covered, by the pass the body's height fits (`any`): a robot on the floor has passed its 30 cm strip over 60% of the
+# kitchen floor (the Burger can reach 92.2% of it), or a flyer has passed a 60 cm strip, 0.5 to 2 m up, over 60% of it.
+# A drone that skims the floor below 0.3 m counts on the floor pass; a drone is no floor cleaner, so it is flown above.
+success:
+  any:
+    - {covered: {entity: robot, region: kitchen_floor, fraction: 0.6, width_m: 0.3}}
+    - {covered: {entity: robot, region: kitchen_floor, fraction: 0.6, width_m: 0.6, min_z: 0.5, max_z: 2.0}}
+limit_s: 600   # the fallback for a robot or seed with no recorded reference time
+limit_from_reference: {times: 2.5, floor_s: 120, round_s: 10}
+seeds: {dev: [0, 1, 2], test: [100, 101, 102]}
+# East-west lanes, 25 cm apart, 6 cm clear of the walls and counters. The sweep visits the nearest lane piece next, and
+# a piece it cannot reach with one detour is skipped, so where it ends depends on where the robot arrives at `via`. The
+# spacing was chosen with a robot of 0.171 m radius (the Create 3, before the fleet change): at 20 cm, arriving at k_w
+# 15 cm either way, it swept 46 to 77% of the floor (the round table and its stools cut the north end into a pocket that
+# the sweep entered with the south half unswept); at 25 cm, 73 to 75% from any arrival within 30 cm of k_w. The Burger's
+# sweep at 25 cm reaches 74.4% on all six seeds and 60% in 268 to 278 s (not measured at 20 cm).
+reference:
+  kind: coverage
+  region: kitchen_floor
+  via: k_w   # the west end of the floor
+  sweep: x
+  lane_m: 0.25
+  clear_m: 0.06
+  top_m: 0.15
+  # A flyer flies 1.2 m up, above the round table (0.75 m), its stools and the counter, in lanes 0.54 m apart (its strip
+  # is 0.6 m wide), keeping 0.2 m from the footprint of anything standing on the floor (its height sensors would read
+  # the top of the table as the floor, from within 7 cm of its edge for the Crazyflie's downward cone). Run to the end
+  # (seed 0), the Crazyflie's lanes reach 78% of the floor; over spacings of 0.50, 0.52, 0.54, 0.56 and 0.58 m it
+  # reaches 72, 75, 78, 70 and 73% (a drone since retired 73, 76, 80, 72 and 74%), so 0.54 m is the best. Keeping
+  # 0.3 m clear instead cuts it to 39 to 41%.
+  flight: {z: 1.2, lane_m: 0.54, clear_m: 0.2}

@@ -1,0 +1,1105 @@
+name: kitchen_counter
+spots:
+  kitchen_room:
+  - 2.3
+  - 2.1
+  - 0.0
+  kitchen_entry:
+  - 2.3
+  - 0.0
+  - 0.0
+  main_counter_front:
+  - 2.0
+  - 1.01
+  - 0.0
+  side_counter_front:
+  - 3.55
+  - 1.9
+  - 0.0
+  utensil_drawer_front:
+  - 2.22
+  - 1.38
+  - 0.0
+  compost_bin_front:
+  - 2.505
+  - 2.01
+  - 0.0
+  sink_left:
+  - 1.98
+  - 1.87
+  - 0.85
+  sink_center:
+  - 2.04
+  - 1.93
+  - 0.85
+  sink_right:
+  - 2.11
+  - 1.9
+  - 0.85
+  prep_front:
+  - 2.08
+  - 1.85
+  - 0.85
+  drying_center:
+  - 1.78
+  - 1.85
+  - 0.85
+  floor_entry:
+  - 2.0
+  - 0.9
+  floor_side:
+  - 3.2
+  - 1.4
+regions:
+  kitchen_room:
+    min:
+    - 0.0
+    - 0.0
+    max:
+    - 4.6
+    - 4.2
+  main_counter:
+    min:
+    - 1.25
+    - 1.61
+    - 0.82
+    max:
+    - 2.75
+    - 2.43
+    - 1.15
+  side_counter:
+    min:
+    - 2.95
+    - 2.5
+    - 0.82
+    max:
+    - 4.15
+    - 3.2
+    - 1.15
+  utensil_drawer:
+    min:
+    - 1.88
+    - 1.69
+    max:
+    - 2.56
+    - 2.35
+  compost_bin:
+    min:
+    - 1.575
+    - 1.695
+    max:
+    - 2.205
+    - 2.325
+  arena:
+    min:
+    - 0.0
+    - 0.0
+    max:
+    - 4.6
+    - 4.2
+  drying_rack:
+    min:
+    - 1.68
+    - 1.76
+    - 0.84
+    max:
+    - 1.88
+    - 1.94
+    - 1.15
+  sink_zone:
+    min:
+    - 1.91
+    - 1.83
+    - 0.84
+    max:
+    - 2.16
+    - 2.02
+    - 1.15
+  drawer_bay:
+    min:
+    - 2.12
+    - 1.78
+    - 0.84
+    max:
+    - 2.32
+    - 2.12
+    - 0.92
+  compost_zone:
+    min:
+    - 1.81
+    - 1.93
+    - 0.84
+    max:
+    - 1.97
+    - 2.09
+    - 0.92
+  counter_clear:
+    min:
+    - 1.25
+    - 1.62
+    - 0.84
+    max:
+    - 2.75
+    - 2.42
+    - 1.3
+edges:
+- - kitchen_room
+  - kitchen_entry
+- - floor_entry
+  - floor_side
+place:
+  name: kitchen_counter
+  size:
+  - 4.6
+  - 4.2
+  floor: true
+  floor_material: floor_tile
+  outdoor: false
+  floor_color:
+  - 0.74
+  - 0.66
+  - 0.56
+  - 1.0
+  rooms:
+  - name: kitchen_room
+    vertices:
+    - - 0.0
+      - 0.0
+    - - 4.6
+      - 0.0
+    - - 4.6
+      - 4.2
+    - - 0.0
+      - 4.2
+    height_m: 2.7
+    wall_thickness_m: 0.12
+    floor_z: 0.0
+    openings:
+    - edge_index: 0
+      offset_m: null
+      width_m: 1.2
+      height_m: 2.1
+      name: kitchen_entry
+    wall_color:
+    - 0.91
+    - 0.9
+    - 0.87
+    - 1.0
+    wall_material: white_plaster
+    baseboard: true
+    floor_color:
+    - 0.74
+    - 0.66
+    - 0.56
+    - 1.0
+  ramps: []
+  stairs: []
+  heightfields: []
+  roads: []
+  surfaces:
+  - name: main_counter
+    pos:
+    - 2.0
+    - 2.02
+    - 0.85
+    size:
+    - 1.5
+    - 0.82
+    - 0.05
+    legs: true
+    material: marble
+    leg_material: dark_steel
+    color:
+    - 0.92
+    - 0.9
+    - 0.86
+    - 1.0
+    tray_pos: null
+    tray_size:
+    - 0.18
+    - 0.18
+  - name: side_counter
+    pos:
+    - 3.55
+    - 2.85
+    - 0.85
+    size:
+    - 1.2
+    - 0.7
+    - 0.05
+    legs: true
+    material: marble
+    leg_material: dark_steel
+    color:
+    - 0.92
+    - 0.9
+    - 0.86
+    - 1.0
+    tray_pos: null
+    tray_size:
+    - 0.18
+    - 0.18
+  props:
+  - name: utensil_drawer
+    kind: drawer_cabinet
+    pos:
+    - 2.22
+    - 2.02
+    - 0.85
+    yaw: -1.5707963267948966
+    size:
+    - 0.18
+    - 0.16
+    - 0.1
+    color:
+    - 0.68
+    - 0.55
+    - 0.42
+    - 1.0
+    mesh_package: null
+    movable: false
+    mass: 0.5
+    affordances: []
+    params:
+      travel_m: 0.12
+      drawer_color:
+      - 0.76
+      - 0.68
+      - 0.58
+      - 1.0
+      damping: 1.4
+  - name: compost_bin
+    kind: lidded_bin
+    pos:
+    - 1.89
+    - 2.01
+    - 0.85
+    yaw: 0.0
+    size:
+    - 0.13
+    - 0.13
+    - 0.12
+    color:
+    - 0.28
+    - 0.5
+    - 0.34
+    - 1.0
+    mesh_package: null
+    movable: false
+    mass: 0.5
+    affordances: []
+    params:
+      lid_color:
+      - 0.22
+      - 0.56
+      - 0.32
+      - 1.0
+      damping: 0.8
+  - name: fridge
+    kind: box
+    pos:
+    - 0.58
+    - 3.62
+    - 0.0
+    yaw: 0.0
+    size:
+    - 0.76
+    - 0.74
+    - 1.85
+    color:
+    - 0.86
+    - 0.88
+    - 0.9
+    - 1.0
+    mesh_package: null
+    movable: false
+    mass: 0.5
+    affordances: []
+    params: {}
+  - name: upper_cabinet
+    kind: box
+    pos:
+    - 2.0
+    - 2.4
+    - 1.5
+    yaw: 0.0
+    size:
+    - 1.5
+    - 0.32
+    - 0.55
+    color:
+    - 0.64
+    - 0.56
+    - 0.47
+    - 1.0
+    mesh_package: null
+    movable: false
+    mass: 0.5
+    affordances: []
+    params: {}
+  - name: backsplash
+    kind: box
+    pos:
+    - 2.0
+    - 2.42
+    - 0.85
+    yaw: 0.0
+    size:
+    - 1.5
+    - 0.03
+    - 0.5
+    color:
+    - 0.82
+    - 0.84
+    - 0.86
+    - 1.0
+    mesh_package: null
+    movable: false
+    mass: 0.5
+    affordances: []
+    params: {}
+  - name: microwave
+    kind: box
+    pos:
+    - 3.45
+    - 2.95
+    - 0.85
+    yaw: 0.0
+    size:
+    - 0.48
+    - 0.34
+    - 0.28
+    color:
+    - 0.24
+    - 0.26
+    - 0.28
+    - 1.0
+    mesh_package: null
+    movable: false
+    mass: 0.5
+    affordances: []
+    params: {}
+  - name: soap_bottle
+    kind: cylinder
+    pos:
+    - 1.5
+    - 2.16
+    - 0.85
+    yaw: 0.0
+    size:
+    - 0.06
+    - 0.06
+    - 0.16
+    color:
+    - 0.24
+    - 0.68
+    - 0.62
+    - 1.0
+    mesh_package: null
+    movable: false
+    mass: 0.5
+    affordances: []
+    params: {}
+  - name: knife_block
+    kind: box
+    pos:
+    - 2.52
+    - 2.22
+    - 0.85
+    yaw: 0.0
+    size:
+    - 0.12
+    - 0.14
+    - 0.2
+    color:
+    - 0.42
+    - 0.26
+    - 0.14
+    - 1.0
+    material: kitchen_wood
+    mesh_package: null
+    movable: false
+    mass: 0.5
+    affordances: []
+    params: {}
+  - name: under_cabinet_led
+    kind: box
+    pos:
+    - 2.0
+    - 2.34
+    - 1.48
+    size:
+    - 1.38
+    - 0.05
+    - 0.018
+    color:
+    - 1.0
+    - 0.96
+    - 0.88
+    - 1.0
+    material: led_panel
+    emission: 0.55
+    visual_only: true
+  - name: sink_basin_rim
+    kind: box
+    pos:
+    - 2.03
+    - 2.27
+    - 0.85
+    size:
+    - 0.42
+    - 0.24
+    - 0.014
+    color:
+    - 0.78
+    - 0.8
+    - 0.83
+    - 1.0
+    material: stainless_steel
+    visual_only: true
+  - name: sink_faucet_stem
+    kind: cylinder
+    pos:
+    - 2.03
+    - 2.36
+    - 0.85
+    size:
+    - 0.028
+    - 0.028
+    - 0.24
+    color:
+    - 0.88
+    - 0.9
+    - 0.93
+    - 1.0
+    material: chrome
+    visual_only: true
+  - name: sink_faucet_spout
+    kind: box
+    pos:
+    - 2.03
+    - 2.31
+    - 1.07
+    size:
+    - 0.022
+    - 0.12
+    - 0.022
+    color:
+    - 0.88
+    - 0.9
+    - 0.93
+    - 1.0
+    material: chrome
+    visual_only: true
+  - name: espresso_machine
+    kind: box
+    pos:
+    - 3.95
+    - 2.98
+    - 0.85
+    size:
+    - 0.24
+    - 0.26
+    - 0.32
+    color:
+    - 0.76
+    - 0.14
+    - 0.14
+    - 1.0
+    material: painted_metal
+    visual_only: true
+  - name: espresso_portafilter
+    kind: cylinder
+    pos:
+    - 3.95
+    - 2.83
+    - 0.98
+    size:
+    - 0.04
+    - 0.04
+    - 0.05
+    color:
+    - 0.85
+    - 0.88
+    - 0.92
+    - 1.0
+    material: chrome
+    visual_only: true
+  - name: microwave_glass
+    kind: box
+    pos:
+    - 3.39
+    - 2.775
+    - 0.89
+    size:
+    - 0.3
+    - 0.015
+    - 0.18
+    color:
+    - 0.1
+    - 0.14
+    - 0.18
+    - 1.0
+    material: glass_tinted
+    visual_only: true
+  - name: microwave_clock
+    kind: box
+    pos:
+    - 3.6
+    - 2.775
+    - 1.01
+    size:
+    - 0.08
+    - 0.012
+    - 0.04
+    color:
+    - 0.18
+    - 0.92
+    - 0.48
+    - 1.0
+    material: emissive_screen
+    emission: 0.45
+    visual_only: true
+  - name: fridge_handle_top
+    kind: box
+    pos:
+    - 0.97
+    - 3.38
+    - 1.12
+    size:
+    - 0.03
+    - 0.03
+    - 0.54
+    color:
+    - 0.85
+    - 0.88
+    - 0.92
+    - 1.0
+    material: chrome
+    visual_only: true
+  - name: fridge_handle_bot
+    kind: box
+    pos:
+    - 0.97
+    - 3.38
+    - 0.34
+    size:
+    - 0.03
+    - 0.03
+    - 0.42
+    color:
+    - 0.85
+    - 0.88
+    - 0.92
+    - 1.0
+    material: chrome
+    visual_only: true
+  - name: kitchen_window_glass
+    kind: box
+    pos:
+    - 0.08
+    - 2.1
+    - 1.25
+    size:
+    - 0.03
+    - 1.3
+    - 0.95
+    color:
+    - 0.8
+    - 0.9
+    - 0.98
+    - 1.0
+    material: emissive_screen
+    emission: 0.42
+    visual_only: true
+  - name: kitchen_window_header
+    kind: box
+    pos:
+    - 0.095
+    - 2.1
+    - 2.2
+    size:
+    - 0.06
+    - 1.38
+    - 0.04
+    color:
+    - 0.94
+    - 0.92
+    - 0.88
+    - 1.0
+    material: wood_trim
+    visual_only: true
+  - name: kitchen_window_jamb_n
+    kind: box
+    pos:
+    - 0.095
+    - 2.77
+    - 1.25
+    size:
+    - 0.06
+    - 0.04
+    - 0.99
+    color:
+    - 0.94
+    - 0.92
+    - 0.88
+    - 1.0
+    material: wood_trim
+    visual_only: true
+  - name: kitchen_window_jamb_s
+    kind: box
+    pos:
+    - 0.095
+    - 1.43
+    - 1.25
+    size:
+    - 0.06
+    - 0.04
+    - 0.99
+    color:
+    - 0.94
+    - 0.92
+    - 0.88
+    - 1.0
+    material: wood_trim
+    visual_only: true
+  - name: kitchen_window_mullion_v
+    kind: box
+    pos:
+    - 0.098
+    - 2.1
+    - 1.25
+    size:
+    - 0.03
+    - 0.03
+    - 0.95
+    color:
+    - 0.95
+    - 0.94
+    - 0.91
+    - 1.0
+    material: wood_trim
+    visual_only: true
+  - name: kitchen_window_mullion_h
+    kind: box
+    pos:
+    - 0.098
+    - 2.1
+    - 1.72
+    size:
+    - 0.03
+    - 1.3
+    - 0.03
+    color:
+    - 0.95
+    - 0.94
+    - 0.91
+    - 1.0
+    material: wood_trim
+    visual_only: true
+  - name: kitchen_window_sill
+    kind: box
+    pos:
+    - 0.1
+    - 2.1
+    - 1.21
+    size:
+    - 0.08
+    - 1.38
+    - 0.04
+    color:
+    - 0.94
+    - 0.92
+    - 0.88
+    - 1.0
+    material: wood_trim
+    visual_only: true
+  - name: pbr_plant_corner
+    kind: mesh
+    mesh_package: potted_plant_01
+    pos:
+    - 4.18
+    - 0.55
+    - 0.0
+    yaw: 0.2
+    height_m: 0.85
+    size:
+    - 0.42
+    - 0.42
+    - 0.85
+    color:
+    - 0.22
+    - 0.48
+    - 0.24
+    - 1.0
+    visual_only: true
+  - name: pbr_wall_clock
+    kind: mesh
+    mesh_package: wall_clock
+    pos:
+    - 3.4
+    - 4.1
+    - 1.92
+    yaw: -1.5708
+    size:
+    - 0.34
+    - 0.06
+    - 0.34
+    color:
+    - 0.92
+    - 0.9
+    - 0.86
+    - 1.0
+    visual_only: true
+  - name: pbr_kettle
+    kind: mesh
+    mesh_package: vintage_electric_kettle
+    pos:
+    - 3.85
+    - 2.9
+    - 0.85
+    size:
+    - 0.24
+    - 0.2
+    - 0.24
+    yaw: -125.0
+    visual_only: true
+  - name: pbr_cutting_board
+    kind: mesh
+    mesh_package: wooden_cutting_board
+    pos:
+    - 3.22
+    - 2.74
+    - 0.85
+    size:
+    - 0.42
+    - 0.24
+    - 0.036
+    yaw: 8.0
+    visual_only: true
+  - name: pbr_wooden_bowl
+    kind: mesh
+    mesh_package: wooden_bowl_01
+    pos:
+    - 3.5
+    - 2.66
+    - 0.85
+    size:
+    - 0.26
+    - 0.26
+    - 0.085
+    yaw: 0.0
+    visual_only: true
+  - name: pbr_apple_decor
+    kind: mesh
+    mesh_package: food_apple_01
+    pos:
+    - 3.5
+    - 2.66
+    - 0.885
+    size:
+    - 0.08
+    - 0.08
+    - 0.072
+    yaw: 20.0
+    visual_only: true
+  - name: pbr_brass_pan
+    kind: mesh
+    mesh_package: brass_pan_01
+    pos:
+    - 1.34
+    - 2.24
+    - 0.85
+    size:
+    - 0.18
+    - 0.38
+    - 0.05
+    yaw: 65.0
+    visual_only: true
+  - name: pbr_jug
+    kind: mesh
+    mesh_package: jug_01
+    pos:
+    - 2.62
+    - 2.26
+    - 0.85
+    size:
+    - 0.2
+    - 0.14
+    - 0.18
+    yaw: -40.0
+    visual_only: true
+  - name: pbr_herb_plant
+    kind: mesh
+    mesh_package: potted_plant_04
+    pos:
+    - 1.28
+    - 2.24
+    - 0.85
+    size:
+    - 0.15
+    - 0.16
+    - 0.22
+    yaw: 15.0
+    visual_only: true
+  - name: pbr_dining_chair
+    kind: mesh
+    mesh_package: dining_chair_02
+    pos:
+    - 3.65
+    - 1.35
+    - 0.0
+    size:
+    - 0.44
+    - 0.54
+    - 0.94
+    yaw: 145.0
+    visual_only: true
+  lights:
+  - name: light_0
+    pos:
+    - 2.0
+    - 2.0
+    - 2.55
+    dir:
+    - -0.2
+    - -0.18
+    - -0.96
+    diffuse:
+    - 0.95
+    - 0.92
+    - 0.86
+    specular:
+    - 0.25
+    - 0.25
+    - 0.25
+    directional: true
+    castshadow: true
+  - name: light_1
+    pos:
+    - 3.4
+    - 2.4
+    - 2.45
+    dir:
+    - 0.16
+    - -0.14
+    - -0.97
+    diffuse:
+    - 0.55
+    - 0.53
+    - 0.5
+    specular:
+    - 0.25
+    - 0.25
+    - 0.25
+    directional: true
+    castshadow: true
+  wind: null
+  randomize: null
+  spots:
+    sink_left:
+    - 1.97
+    - 1.92
+    - 0.85
+    sink_center:
+    - 2.04
+    - 1.93
+    - 0.85
+    sink_right:
+    - 2.11
+    - 1.9
+    - 0.85
+    prep_front:
+    - 2.08
+    - 1.85
+    - 0.85
+    drying_center:
+    - 1.78
+    - 1.85
+    - 0.85
+    floor_entry:
+    - 2.0
+    - 0.9
+    floor_side:
+    - 3.2
+    - 1.4
+  regions:
+    arena:
+      min:
+      - 0.0
+      - 0.0
+      max:
+      - 4.6
+      - 4.2
+    drying_rack:
+      min:
+      - 1.68
+      - 1.76
+      - 0.84
+      max:
+      - 1.88
+      - 1.94
+      - 1.15
+    sink_zone:
+      min:
+      - 1.91
+      - 1.83
+      - 0.84
+      max:
+      - 2.16
+      - 2.02
+      - 1.15
+    drawer_bay:
+      min:
+      - 2.12
+      - 1.78
+      - 0.84
+      max:
+      - 2.32
+      - 2.12
+      - 1.15
+    compost_zone:
+      min:
+      - 1.81
+      - 1.93
+      - 0.84
+      max:
+      - 1.97
+      - 2.09
+      - 1.18
+    counter_clear:
+      min:
+      - 1.25
+      - 1.62
+      - 0.84
+      max:
+      - 2.75
+      - 2.42
+      - 1.3
+  edges:
+  - - floor_entry
+    - floor_side
+  stations:
+    arm_mount:
+      say: the kitchen counter
+      robots:
+      - so101
+      - b601
+      mount:
+      - 2.02
+      - 1.72
+      yaw: 90.0
+      surface: 0.85
+      places:
+        sink_left:
+        - 1.97
+        - 1.92
+        sink_center:
+        - 2.04
+        - 1.93
+        sink_right:
+        - 2.11
+        - 1.9
+        prep_front:
+        - 2.08
+        - 1.85
+      tray:
+      - 1.68
+      - 1.76
+      - 1.88
+      - 1.94
+      things:
+        ceramic_mug:
+          say: the blue ceramic mug
+          object:
+            shape: cylinder
+            size:
+            - 0.028
+            - 0.042
+            colour:
+            - 0.18
+            - 0.48
+            - 0.85
+            mass: 0.14
+        spice_tin:
+          say: the green spice tin
+          object:
+            shape: cylinder
+            size:
+            - 0.025
+            - 0.038
+            colour:
+            - 0.2
+            - 0.72
+            - 0.34
+            mass: 0.1
+    bimanual_mount: &id004
+      say: the bimanual kitchen counter
+      robots:
+      - aloha
+      mount:
+      - 2.0
+      - 1.92
+      yaw: 0.0
+      surface: 0.85
+      places: &id001
+        sink_left:
+        - 1.97
+        - 1.92
+        sink_center:
+        - 2.04
+        - 1.93
+        sink_right:
+        - 2.11
+        - 1.9
+        prep_front:
+        - 2.08
+        - 1.85
+      tray: &id002
+      - 1.68
+      - 1.76
+      - 1.88
+      - 1.94
+      things: &id003
+        ceramic_mug:
+          say: the blue ceramic mug
+          object:
+            shape: cylinder
+            size:
+            - 0.028
+            - 0.042
+            colour:
+            - 0.18
+            - 0.48
+            - 0.85
+            mass: 0.14
+        spice_tin:
+          say: the green spice tin
+          object:
+            shape: cylinder
+            size:
+            - 0.025
+            - 0.038
+            colour:
+            - 0.2
+            - 0.72
+            - 0.34
+            mass: 0.1
+  lighting_preset: dining_warm
+stations:
+  arm_mount:
+    say: the kitchen counter
+    robots:
+    - so101
+    - b601
+    - franka_panda
+    - aloha
+    mount:
+    - 2.02
+    - 1.72
+    yaw: 90.0
+    surface: 0.85
+    places: *id001
+    tray: *id002
+    things: *id003
+  bimanual_mount: *id004

@@ -1,0 +1,76 @@
+{
+  "case": "hv-balloon",
+  "robot": "microduck",
+  "side": "b",
+  "engine": "mujoco",
+  "recorded_at": "2026-11-22T06:25:43",
+  "commit": "037acd8085b8a2bf5c9451d86e71c9163c200565",
+  "seeds": {
+    "0": {
+      "success": false,
+      "time_to_success_s": null,
+      "contacts": 0,
+      "near_misses": 0,
+      "static_bumps": 0,
+      "falls": 4,
+      "outcome": "draw",
+      "decided_by": null,
+      "decided_t": null
+    },
+    "1": {
+      "success": false,
+      "time_to_success_s": null,
+      "contacts": 0,
+      "near_misses": 0,
+      "static_bumps": 0,
+      "falls": 0,
+      "outcome": "draw",
+      "decided_by": null,
+      "decided_t": null
+    },
+    "2": {
+      "success": false,
+      "time_to_success_s": null,
+      "contacts": 0,
+      "near_misses": 0,
+      "static_bumps": 0,
+      "falls": 0,
+      "outcome": "draw",
+      "decided_by": null,
+      "decided_t": null
+    },
+    "100": {
+      "success": false,
+      "time_to_success_s": null,
+      "contacts": 0,
+      "near_misses": 0,
+      "static_bumps": 0,
+      "falls": 0,
+      "outcome": "draw",
+      "decided_by": null,
+      "decided_t": null
+    },
+    "101": {
+      "success": false,
+      "time_to_success_s": null,
+      "contacts": 0,
+      "near_misses": 0,
+      "static_bumps": 0,
+      "falls": 1,
+      "outcome": "a",
+      "decided_by": "first_success",
+      "decided_t": 32.2
+    },
+    "102": {
+      "success": false,
+      "time_to_success_s": null,
+      "contacts": 0,
+      "near_misses": 0,
+      "static_bumps": 0,
+      "falls": 0,
+      "outcome": "a",
+      "decided_by": "first_success",
+      "decided_t": 54.0
+    }
+  }
+}

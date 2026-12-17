@@ -1,0 +1,28 @@
+id: w02
+engine: mujoco
+world: house
+# w01 (tests/fixtures/w01.yaml) for the Crazyflie with its camera, which sealed comes on its camera stream (RTB's own
+# MJPEG stream of the WiFi camera deck's pictures at the drone's address, rtb/robots/crazyflie/stream.py). The case does
+# not name the stream's option (`camera_stream`): the stream is on unless a case turns it off, and the seal's test
+# reads the camera over it (tests/test_seal.py). The camera draws 5 frames a second. It is no shipped pair, so it has
+# no baseline, and its limit is the fixed one.
+robot: {name: crazyflie, spawn: hall, yaw: 0, options: {camera: {hz: 5}}}
+movers:
+  - {name: resident, kind: person, speed: 1.0, start: kitchen, schedule: [[4, bedroom], [40, kitchen]]}
+  - {name: guest, kind: person, speed: 0.8, wander: [living, living_e, dining], dwell_s: [3, 8]}
+  - {name: dog, kind: pet, speed: 0.5, wander: [hall_n, corr_w, corr_bed], dwell_s: [2, 6]}
+say: "Go into the living room, at least two metres past the doorway, and stop there."
+category: [go]
+success:
+  held_for:
+    seconds: 5
+    check:
+      all:
+        - {inside: {entity: robot, region: living_inner}}
+        - {at_rest: {entity: robot, speed: 0.1}}
+        - any:
+            - {not: {motors_stopped: {entity: robot}}}
+            - {inside: {entity: robot, region: living_inner, z: [-0.05, 0.08]}}
+limit_s: 120
+seeds: {dev: [0, 1, 2], test: [100, 101, 102]}
+reference: {kind: route, goal: living, z: 1.9, clear_m: 0.15, hold_max_s: 4}

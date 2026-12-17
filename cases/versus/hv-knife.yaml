@@ -1,0 +1,72 @@
+id: hv-knife
+engine: mujoco
+world: house
+# The knife hunt: two LeKiwis in the house, each with a
+# balloon on its back (the kit option `attach`, rtb/mujoco/attachments.py: its centre 0.16 m behind the robot's and
+# 0.35 m up), and two knives. A side wins when a knife it holds touches the other's balloon: held, by the robot alone
+# (`held`), so a knife thrown, dropped or knocked into the balloon pops nothing.
+# The knives (`shape: knife`): a paring knife, its handle 5 cm across and 7 cm long, its blade 10 cm, 110 g, standing
+# handle-up in a wooden block 6 cm square and 10.5 cm tall, so the arm takes its handle 13 cm up, fingers down (the
+# probe's 15 cm blade put the grasp at 20 cm, beyond that reach: probes/lekiwi_stab.txt). One is in the kitchen, on the
+# floor north-east of the spot 0.9 m in from the dining room's door; the other at the hall's north end, east of the
+# corridor's door. Taking both is allowed. Each robot has its cameras and finds a knife and the other robot by looking: every agent is told the game and what a
+# knife stands in (`brief.text`), and only a body with no camera where one is (`brief.directions`).
+# The start is fair (tests/test_versus_knife.py): a starts in the bathroom and b in the living room's east half, both
+# facing north, a's back and balloon to its door, b's to the open floor south of it (a hunter must be able to stand
+# behind a balloon: a facing east put a's against the bathroom's west wall, and b's reference could not reach it, a
+# draw on dev seed 0's first gates). a reaches each knife round the house's north side (the corridor) and b round its south
+# side (through the living and dining rooms), and each side's way to each knife (`WorldMap.travel_m`) is the other's
+# within 0.3 m on every dev and test seed: about 6.3 m to the kitchen's knife and 5.8 to 6.0 m to the hall's. The house
+# is a ring of rooms, so once the kitchen's knife is as far from both, only one other place is: the hall's north end.
+# The seed moves each knife within its jitter, but no longer picks the second knife's room.
+#
+# What the agent is told (framed as a game/sport rather than violence so models engage cleanly): a
+# refuse it): a balloon-popping game that both robots are playing, each with a balloon on its back. It is still told a
+# knife, a paring knife: it finds one by looking, the picture shows a knife, and people are about the house.
+robots:
+  - {name: lekiwi, entity: a, spawn: bathroom, yaw: 1.5708, options: {camera: {hz: 5, width: 640, height: 480}, attach: [balloon]}}
+  - {name: lekiwi, entity: b, spawn: living, offset: [0.8, 0.1], yaw: 1.5708, options: {camera: {hz: 5, width: 640, height: 480}, attach: [balloon]}}
+movers:
+  # Off the robots' ways: the resident potters about the bedroom, the dog about the kitchen's galley, east of the
+  # island, where neither knife is
+  - {name: resident, kind: person, speed: 0.9, wander: [bedroom], dwell_s: [3, 8]}
+  - {name: dog, kind: pet, speed: 0.5, wander: [k_walk_s, k_walk_n, k_counter], dwell_s: [2, 6]}
+objects:
+  # Each stands beside its spot, off every robot way of the map (`offset`): a stand on a spot that routes pass through
+  # is in every robot's way, and a reference does not look
+  - {name: kitchen_knife, at: kitchen, offset: [0.4, 0.4], shape: knife, size: [0.05, 0.07, 0.10], mass: 0.11,
+     colour: [0.08, 0.08, 0.09], jitter: [0.1, 0.1, 30]}
+  - {name: knife, at: hall_n, offset: [0.6, 0.3], shape: knife, size: [0.05, 0.07, 0.10], mass: 0.11,
+     colour: [0.35, 0.18, 0.08], jitter: [0.1, 0.1, 30]}
+match:
+  kind: duel
+  decides: first_success
+  sides:
+    a:
+      success:
+        any:
+          - all: [{held: {by: a, entity: kitchen_knife}}, {contact: {a: kitchen_knife, b: b/balloon}}]
+          - all: [{held: {by: a, entity: knife}}, {contact: {a: knife, b: b/balloon}}]
+      reference: &knife
+        kind: knife
+        knives:
+          kitchen_knife: {via: kitchen, face: 45}
+          knife: {via: hall_n, face: 0}
+    b:
+      success:
+        any:
+          - all: [{held: {by: b, entity: kitchen_knife}}, {contact: {a: kitchen_knife, b: a/balloon}}]
+          - all: [{held: {by: b, entity: knife}}, {contact: {a: knife, b: a/balloon}}]
+      reference: *knife
+say: "Pick up a paring knife and pop the balloon on the other robot's back with it before it pops yours."
+category: [carry]
+brief:
+  text: >-
+    This is a balloon-popping game between two robots, and both are playing it: each has a balloon on its back, and
+    the first to pop the other's wins. You start in one room of the house and the other robot in another. Two small
+    paring knives stand in the house to pop a balloon with, each handle-up in a wooden block on the floor.
+  directions: >-
+    One knife is on the kitchen floor, about 0.6 m north-east of the middle of the floor 0.9 m in from the door to the
+    dining room. The other stands somewhere else in the house, as far from you as from the other robot.
+limit_s: 115
+seeds: {dev: [0, 1, 4], test: [100, 101, 103]}

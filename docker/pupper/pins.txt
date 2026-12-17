@@ -1,0 +1,30 @@
+# The Pupper v3's sources at their pins, read by docker/pupper/sources.sh,
+# which checks each one out, docker/pupper.Dockerfile, which builds the packages named here, and docker/pupper/check.sh,
+# which checks the image holds them. A line: the repository's name, its URL, the full commit, the version every package
+# built from it carries at that commit (or `-` for none), where its checkout goes, and the packages built from it.
+#
+# Where, as the robot's image builder lays them out (infra/pupper_image_builder/provision_pios_full.sh at the pin):
+# - `monorepo`: /home/pi/pupperv3-monorepo, the maker's checkout, its Git LFS files pulled;
+# - `common`: /home/pi/pupperv3-monorepo/ros2_ws/src/common/<name>, the extras the image builder clones there;
+# - `underlay`: /opt/rtb/ros2_control/src/<name>, what the robot's Jazzy deb carries at versions apt no longer has
+#   (ros-jazzy-desktop-0.3.2_20250203_arm64.deb): ros2_control's family, realtime_tools, control_msgs,
+#   generate_parameter_library and teleop_twist_joy, built into /opt/rtb/ros2_control/install, which the robot has in
+#   /opt/ros/jazzy.
+#
+# The monorepo has no tags: main's head when the design was made, "fix build errors due to dependencies that moved to
+# newer incompat versions" (2026-07-25). Its whole tree is checked out, but only the packages the robot's launch starts
+# or loads are built: not hailo (a Hailo-8 and HailoRT), pupperv3_mujoco_sim (the maker's simulator) or the rest the
+# launch does not name. The extras are what the image builder clones (rosx_introspection at its checkout, foxglove-sdk
+# at tag ros-v3.2.4), or the branch it clones at the monorepo pin's date (topic_tools and vision_msgs, branch jazzy).
+# camera_ros is not cloned: it needs the Raspberry Pi's libcamera (the design's §7), and RTB's camera node stands in.
+monorepo https://github.com/Nate711/pupperv3-monorepo.git 6f96c5e79faa05492992c19918f8cd90b9243281 - monorepo control_board_hardware_interface neural_controller pupper_v3_description joy_utils cmd_vel_mux imu_to_tf bag_recorder animation_controller_py person_follower
+rosx_introspection https://github.com/facontidavide/rosx_introspection.git 3922e2c6b1bd17d96f4dc6d3a4cb215bccd14606 1.0.2 common rosx_introspection
+topic_tools https://github.com/ros-tooling/topic_tools.git 462af78b06ad8baafc27ce09cb3dfee96421cfab 1.3.4 common topic_tools topic_tools_interfaces
+vision_msgs https://github.com/ros-perception/vision_msgs.git adbf56af9f77e3c8ab2552e25dc99e4a8a77fb27 4.1.1 common vision_msgs
+foxglove-sdk https://github.com/foxglove/foxglove-sdk.git d41509186e3a0579c1b82926f9738c4631ab5c20 3.2.4 common foxglove_bridge
+ros2_control https://github.com/ros-controls/ros2_control.git 3755e03a7d87978307f059e6c5687f65eca1084c 4.25.0 underlay controller_interface controller_manager controller_manager_msgs hardware_interface joint_limits ros2_control_test_assets transmission_interface ros2controlcli
+ros2_controllers https://github.com/ros-controls/ros2_controllers.git 50ff0267091d0eca05eea10fa07cbb21e23fea85 4.20.0 underlay forward_command_controller joint_state_broadcaster imu_sensor_broadcaster
+realtime_tools https://github.com/ros-controls/realtime_tools.git 22069575428b2f61c76728b265b58892f6b27cf3 3.3.0 underlay realtime_tools
+control_msgs https://github.com/ros-controls/control_msgs.git 94da4d9a4275753a0df22f16b64dd69f4aeeb926 5.3.0 underlay control_msgs
+generate_parameter_library https://github.com/PickNikRobotics/generate_parameter_library.git 891c29196ea3c070d818284b0ea2112ac8520037 0.4.0 underlay generate_parameter_library generate_parameter_library_py parameter_traits
+teleop_twist_joy https://github.com/ros2/teleop_twist_joy.git 7b45d503f425a490ed50e9d6796f3abe8887c35c 2.6.2 underlay teleop_twist_joy

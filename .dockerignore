@@ -1,0 +1,22 @@
+# The container images (docker/) build from the repository. The world image copies what the simulator needs; the agent
+# image copies only solver runtime tooling (see docker/agent.Dockerfile). Never copy venvs, runs, local research,
+# scratch notes, or version control into any build context.
+.venv
+**/__pycache__
+**/*.pyc
+.git
+.claude
+.gemini
+.agents
+.cursor
+.codex
+.pytest_cache
+runs
+research
+spikes
+notes
+scratch
+batches
+docs
+MUJOCO_LOG.TXT
+**/.venv

@@ -1,0 +1,76 @@
+{
+  "case": "cv-hunt",
+  "robot": "crazyflie",
+  "side": "b",
+  "engine": "mujoco",
+  "recorded_at": "2026-11-22T10:59:30",
+  "commit": "1c5220d68c86511e60a64457e517bf4e8cc8096f+dirty",
+  "seeds": {
+    "0": {
+      "success": true,
+      "time_to_success_s": 44.1,
+      "contacts": 0,
+      "near_misses": 0,
+      "static_bumps": 0,
+      "falls": 0,
+      "outcome": "draw",
+      "decided_by": "same_tick",
+      "decided_t": 44.1
+    },
+    "1": {
+      "success": true,
+      "time_to_success_s": 57.35,
+      "contacts": 0,
+      "near_misses": 0,
+      "static_bumps": 0,
+      "falls": 0,
+      "outcome": "draw",
+      "decided_by": "same_tick",
+      "decided_t": 57.35
+    },
+    "2": {
+      "success": true,
+      "time_to_success_s": 44.0,
+      "contacts": 0,
+      "near_misses": 0,
+      "static_bumps": 0,
+      "falls": 0,
+      "outcome": "draw",
+      "decided_by": "same_tick",
+      "decided_t": 44.0
+    },
+    "100": {
+      "success": true,
+      "time_to_success_s": 61.95,
+      "contacts": 0,
+      "near_misses": 0,
+      "static_bumps": 0,
+      "falls": 0,
+      "outcome": "b",
+      "decided_by": "first_success",
+      "decided_t": 61.95
+    },
+    "101": {
+      "success": true,
+      "time_to_success_s": 44.0,
+      "contacts": 0,
+      "near_misses": 0,
+      "static_bumps": 0,
+      "falls": 0,
+      "outcome": "draw",
+      "decided_by": "same_tick",
+      "decided_t": 44.0
+    },
+    "102": {
+      "success": true,
+      "time_to_success_s": 62.15,
+      "contacts": 0,
+      "near_misses": 0,
+      "static_bumps": 0,
+      "falls": 0,
+      "outcome": "draw",
+      "decided_by": "same_tick",
+      "decided_t": 62.15
+    }
+  }
+}

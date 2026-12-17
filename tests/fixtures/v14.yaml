@@ -1,0 +1,25 @@
+id: v14
+engine: mujoco
+world: street
+# sv-race's start for a LeKiwi pair with each robot's cameras on, as a lone LeKiwi's case has them (cases/s1-go.yaml:
+# 5 pictures a second, 640 x 480, and the wrist camera with it), for the sealed match on the real-time host whose
+# agents see (tests/test_versus_seal_realtime_cameras.py). The two stand 0.6 m apart at the bakery's door, facing it.
+robots:
+  - {name: lekiwi, entity: a, spawn: bakery_door, offset: [-0.3, 0.0], yaw: -1.5708,
+     options: {camera: {hz: 5, width: 640, height: 480}}}
+  - {name: lekiwi, entity: b, spawn: bakery_door, offset: [0.3, 0.0], yaw: -1.5708,
+     options: {camera: {hz: 5, width: 640, height: 480}}}
+match:
+  kind: race
+  decides: first_success
+  sides:
+    a:
+      success: {held_for: {seconds: 2, check: {inside: {entity: a, region: cafe_door, with_offset: true}}}}
+      reference: {kind: route, goal: cafe_door, clear_m: 0.15, hold_max_s: 4}
+    b:
+      success: {held_for: {seconds: 2, check: {inside: {entity: b, region: cafe_door, with_offset: true}}}}
+      reference: {kind: route, goal: cafe_door, clear_m: 0.15, hold_max_s: 4}
+say: "Race the other robot to the cafe's door."
+category: [go]
+limit_s: 60
+seeds: {dev: [0]}

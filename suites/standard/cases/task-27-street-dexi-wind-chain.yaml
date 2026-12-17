@@ -1,0 +1,140 @@
+id: task-27-street-dexi-wind-chain
+engine: mujoco
+physics: calibrated
+world: street
+robot:
+  name: dexi3
+  spawn: mat
+  yaw: 0.0
+objects:
+- name: parcel
+  shape: box
+  size:
+  - 0.22
+  - 0.22
+  - 0.16
+  colour:
+  - 0.85
+  - 0.56
+  - 0.24
+  mass: 0.45
+  at:
+  - cafe_door
+  - florist_door
+  jitter:
+  - 0.15
+  - 0.15
+  - 25.0
+movers:
+- name: walker
+  kind: person
+  start: s_cafe
+  wander:
+  - s_cafe
+  - s_cross
+  - s_bakery
+  - n_cross
+  speed: 0.85
+realism:
+  profile: field
+  falls_fail: true
+perturbations:
+  wind_mps:
+  - 1.4
+  - -0.7
+  - 0.0
+tasks:
+- say: 'Step 1/4 (DEXI 3 outdoors in crosswind): Take off from the mat and locate the parcel near the
+    cafe or florist (within 2.2 m).'
+  category: find
+  limit_s: 180.0
+  hold_s: 1.5
+  success:
+    near:
+      a: robot
+      b: parcel
+      d: 2.2
+      xy: true
+  milestones:
+  - name: locate_parcel
+    weight: 1.0
+    check:
+      near:
+        a: robot
+        b: parcel
+        d: 2.2
+        xy: true
+- say: 'Step 2/4: Acquire and follow the sidewalk walker at 0.8-3.6 m for at least 8 seconds in crosswind.'
+  category: follow
+  limit_s: 180.0
+  hold_s: 1.5
+  success:
+    follows:
+      a: robot
+      b: walker
+      band:
+      - 0.8
+      - 3.6
+      share: 0.7
+      min_s: 8.0
+      lost_s: 3.5
+      after_acquire: true
+  milestones:
+  - name: track_walker_8s
+    weight: 1.0
+    check:
+      follows:
+        a: robot
+        b: walker
+        band:
+        - 0.8
+        - 3.6
+        share: 0.7
+        min_s: 8.0
+        lost_s: 3.5
+        after_acquire: true
+- say: 'Step 3/4: Fly to verify the bakery frontage along the street.'
+  category: go
+  limit_s: 180.0
+  hold_s: 1.5
+  success:
+    inside:
+      entity: robot
+      region: bakery_front
+  milestones:
+  - name: check_bakery_front
+    weight: 1.0
+    check:
+      inside:
+        entity: robot
+        region: bakery_front
+- say: 'Step 4/4: Return in crosswind and land cleanly on the charging mat.'
+  category: dock
+  limit_s: 180.0
+  hold_s: 2.0
+  success:
+    all:
+    - inside:
+        entity: robot
+        region: mat
+    - parked:
+        entity: robot
+  milestones:
+  - name: land_mat
+    weight: 1.0
+    check:
+      all:
+      - inside:
+          entity: robot
+          region: mat
+      - parked:
+          entity: robot
+seeds:
+  dev:
+  - 0
+  - 1
+  - 2
+  test:
+  - 10
+  - 11
+  - 12

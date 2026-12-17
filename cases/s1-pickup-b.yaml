@@ -1,0 +1,8 @@
+id: s1-pickup-b
+world: street
+# Tier 1, a Pickup at a station: the reBot B601-DM bolted to the cafe table picks the blue block up from where it lies
+# and holds it. Only the station's own robot can attempt it. The scene is the station's composer's
+# (rtb/core/station_blocks.py).
+robot: {name: b601, spawn: cafe_arm, options: {camera: {hz: 5}}}
+tasks:
+  - pickup:blue_block

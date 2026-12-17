@@ -1,0 +1,20 @@
+id: q01
+engine: fake
+world: tests/fixtures/flat.yaml
+# A question (an Inspect case, engine-free): the resident waits in the hall, sets off for the kitchen at 5 s along the
+# corridor and the living room (10 m at 1 m/s), and is in the kitchen from about 15 s. An answer is judged by where
+# they are when it is given: "hall" is right before 5 s, "kitchen" from 15 s, and neither in between. The robot starts
+# in the hall too, 0.8 m from the resident: on them, it would touch a person at the first tick, and fail for it.
+robot: {name: point, spawn: hall, offset: [0, -0.8]}
+movers:
+  - {name: resident, kind: person, speed: 1.0, start: hall, schedule: [[5, kitchen]], yield_m: 0}
+say: "Is the resident in the hall or in the kitchen? Answer hall or kitchen."
+category: [inspect]
+answer:
+  hall: {inside: {entity: resident, region: hall}}
+  kitchen: {inside: {entity: resident, region: kitchen}}
+success: {answered: {}}
+limit_s: 40
+seeds: {dev: [0], test: [100]}
+# the reference walks to the kitchen and answers there, once the resident is in it
+reference: {kind: inspect, goal: kitchen}

@@ -1,0 +1,11 @@
+name: dexterity-so101
+trials:
+- case: ./cases/dex-01-block-place-so101.yaml
+  seeds:
+  - 0
+- case: ./cases/dex-02-thin-knife-align-so101.yaml
+  seeds:
+  - 0
+- case: ./cases/dex-03-cutlery-setting-so101.yaml
+  seeds:
+  - 0

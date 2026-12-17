@@ -1,0 +1,9 @@
+{
+  "id": "brass_pan_01",
+  "source": "polyhaven",
+  "license": "CC0",
+  "res": "1k",
+  "bbox": [0.191, 0.45, 0.053],
+  "triangles": 4340,
+  "collision": {"mode": "none"}
+}
