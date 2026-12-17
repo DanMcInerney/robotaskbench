@@ -1,0 +1,11 @@
+<mujoco model="cart">
+  <compiler angle="radian"/>
+
+  <worldbody>
+    <body name="chassis">
+      <inertial pos="0 0 0.08" quat="0 0.707107 0 0.707107" mass="2.5" diaginertia="0.08 0.06 0.04"/>
+      <joint name="root" type="free"/>
+      <geom size="0.16 0.11 0.04" pos="0 0 0.08" type="box"/>
+    </body>
+  </worldbody>
+</mujoco>

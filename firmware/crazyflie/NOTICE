@@ -1,0 +1,141 @@
+The Crazyflie 2.1+ firmware as RoboTaskBench (RTB) runs it
+
+cf2-rtb (a static 32-bit Linux program) and cf2-rtb.exe (a static 32-bit Windows program) are Bitcraze's
+crazyflie-firmware, release 2026.08, unmodified, compiled for a PC with RTB's files in place of what lies below the
+STM32F405's peripherals. They are distributed under the GNU General Public License, version 3 (COPYING). Their
+complete corresponding source, with the script that builds them, is source.tar.gz beside them; BUILD-INFO in it names
+the pinned commits and the toolchains. RTB's files (rtb/firmware/crazyflie/ in it) are GPL-3.0-or-later.
+
+What is compiled into them, by source directory in source.tar.gz, with each component's licence text where it is:
+
+- crazyflie-firmware/: Bitcraze's firmware, Copyright (C) Bitcraze AB, GPL-3.0 (LICENSE.txt). Inside it:
+  - src/lib/FatFS/: FatFs R0.14a, Copyright (C) ChaN, the FatFs licence (src/lib/FatFS/LICENSE.txt);
+  - src/lib/vl53l1/: STMicroelectronics' VL53L1 driver, taken under the BSD 3-clause licence it offers (its file
+    headers);
+  - src/drivers/bosch/: Bosch Sensortec's sensor drivers, BSD 3-clause (their file headers).
+- crazyflie-firmware/vendor/FreeRTOS/: the FreeRTOS kernel, Copyright Amazon.com, Inc. or its affiliates, MIT
+  (LICENSE.md).
+- crazyflie-firmware/vendor/CMSIS/: CMSIS 5's CMSIS-DSP library, Copyright Arm Limited, Apache-2.0 (LICENSE.txt);
+  trimmed to the Core and DSP files the builds read.
+- crazyflie-firmware/vendor/libdw1000/: libdw1000, Copyright Bitcraze AB, Apache-2.0 (LICENSE.md).
+- newlib-4.4.0.20231231/: newlib's libm, the drone's own: the float functions the firmware calls and what they use,
+  compiled for the PC from the sources of the newlib that Bitcraze's ARM build links (with arm-none-eabi-config/, its
+  newlib.h). COPYING.NEWLIB there holds all of newlib's licences; the compiled files carry the notices at the end of
+  this file.
+- cf2-rtb only: the GNU C Library (libc and libm), statically linked, LGPL-2.1-or-later; libgcc, GPL-3.0 with the GCC
+  Runtime Library Exception. The LGPL's terms for a statically linked program are met by the complete source above:
+  build.sh relinks the program against any compatible C library.
+- cf2-rtb.exe only: the MinGW-w64 runtime (start-up code and libmingwex), under its own permissive terms (ZPL-2.1
+  and public domain); libgcc, GPL-3.0 with the GCC Runtime Library Exception. It calls Windows' kernel32.dll and
+  msvcrt.dll.
+
+The ST peripheral library, ST's and Arm's device and core headers, and FreeRTOS's Cortex-M port that Bitcraze's own
+ARM build uses are not in either program: RTB's files replace them.
+
+libm-check and libm-check.exe, beside the Windows program in RTB's asset cache, are libm's contract test: RTB's
+libm/check.c and libm/host.c (GPL-3.0-or-later) with the same newlib members and the same C libraries as cf2-rtb and
+cf2-rtb.exe, under the same terms. The builder stage runs the drone's own libm on QEMU (GPL-2.0) to check them; QEMU
+is in neither program and not in the world image.
+
+newlib's notices, as its compiled files carry them:
+
+newlib/libm/math/*.c, libm/common/fdlibm.h, sf_cbrt.c, sf_finite.c, sf_scalbn.c (fdlibm):
+
+    Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
+
+    Developed at SunPro, a Sun Microsystems, Inc. business.
+    Permission to use, copy, modify, and distribute this
+    software is freely granted, provided that this notice
+    is preserved.
+
+newlib/libm/common/s_fmax.c, s_fmin.c, sf_fmax.c, sf_fmin.c (2002), s_fpclassify.c, sf_fpclassify.c (2002, 2007):
+
+    Copyright (C) 2002, 2007 by  Red Hat, Incorporated. All rights reserved.
+
+    Permission to use, copy, modify, and distribute this software
+    is freely granted, provided that this notice is preserved.
+
+newlib/libm/common/math_errf.c, math_config.h:
+
+    Copyright (c) 2017-2018 Arm Ltd.  All rights reserved.
+
+    SPDX-License-Identifier: BSD-3-Clause
+
+    Redistribution and use in source and binary forms, with or without
+    modification, are permitted provided that the following conditions
+    are met:
+    1. Redistributions of source code must retain the above copyright
+       notice, this list of conditions and the following disclaimer.
+    2. Redistributions in binary form must reproduce the above copyright
+       notice, this list of conditions and the following disclaimer in the
+       documentation and/or other materials provided with the distribution.
+    3. The name of the company may not be used to endorse or promote
+       products derived from this software without specific prior written
+       permission.
+
+    THIS SOFTWARE IS PROVIDED BY ARM LTD ``AS IS'' AND ANY EXPRESS OR IMPLIED
+    WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF
+    MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED.
+    IN NO EVENT SHALL ARM LTD BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+    SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED
+    TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
+    PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF
+    LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING
+    NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+    SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+newlib/libm/machine/arm/sf_floor.c:
+
+    Copyright (c) 2011, 2012 ARM Ltd.  All rights reserved.
+
+    Redistribution and use in source and binary forms, with or without
+    modification, are permitted provided that the following conditions
+    are met:
+    1. Redistributions of source code must retain the above copyright
+       notice, this list of conditions and the following disclaimer.
+    2. Redistributions in binary form must reproduce the above copyright
+       notice, this list of conditions and the following disclaimer in the
+       documentation and/or other materials provided with the distribution.
+    3. The name of the company may not be used to endorse or promote
+       products derived from this software without specific prior written
+       permission.
+
+    THIS SOFTWARE IS PROVIDED BY ARM LTD ``AS IS'' AND ANY EXPRESS OR IMPLIED
+    WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF
+    MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED.
+    IN NO EVENT SHALL ARM LTD BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+    SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED
+    TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
+    PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF
+    LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING
+    NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+    SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+newlib/libm/machine/arm/ef_sqrt.c:
+
+    Copyright (c) 2017 embedded brains GmbH
+    All rights reserved.
+
+    Redistribution and use in source and binary forms, with or without
+    modification, are permitted provided that the following conditions
+    are met:
+    1. Redistributions of source code must retain the above copyright
+       notice, this list of conditions and the following disclaimer.
+    2. Redistributions in binary form must reproduce the above copyright
+       notice, this list of conditions and the following disclaimer in the
+       documentation and/or other materials provided with the distribution.
+
+    THIS SOFTWARE IS PROVIDED BY THE AUTHOR AND CONTRIBUTORS ``AS IS'' AND
+    ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+    IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+    ARE DISCLAIMED.  IN NO EVENT SHALL THE AUTHOR OR CONTRIBUTORS BE LIABLE
+    FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+    DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS
+    OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION)
+    HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
+    LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY
+    OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
+    SUCH DAMAGE.
+
+newlib's headers the compiles read (newlib/libc/include/, in newlib-4.4.0.20231231/) carry their own notices, among
+them BSD licences from the University of California, FreeBSD's authors and others; COPYING.NEWLIB lists them all.

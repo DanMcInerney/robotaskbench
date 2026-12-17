@@ -1,0 +1,79 @@
+id: task-19-yard-fisheye-ramp
+engine: mujoco
+physics: calibrated
+world: suites/standard/worlds/construction_yard.yaml
+say: You are operating a Unitree Go2 quadruped inspection robot equipped with a wide-angle
+  222-degree DoubleSphere fisheye camera and 3D IMU (LiDAR and GPS are off). Walk
+  from the base pad up the west lane, climb the concrete loading ramp onto the raised
+  loading deck, and hold upright without falling.
+category:
+- go
+limit_s: 260.0
+hold_s: 2.0
+robot:
+  name: unitree_go2
+  spawn: base_pad
+  yaw: 1.5708
+  options:
+    camera:
+      lens: fisheye
+      width: 480
+      height: 360
+      depth: false
+    sensors:
+      lidar: false
+      gps: false
+realism:
+  profile: lab
+  falls_fail: true
+success:
+  all:
+  - inside:
+      entity: robot
+      region: loading_deck
+  - upright:
+      entity: robot
+      max_deg: 30.0
+  - parked:
+      entity: robot
+milestones:
+- name: leave_base_pad
+  weight: 0.15
+  check:
+    not:
+      inside:
+        entity: robot
+        region: base_pad
+- name: approach_ramp_foot
+  weight: 0.25
+  check:
+    inside:
+      entity: robot
+      region: ramp_approach
+- name: climb_loading_deck
+  weight: 0.4
+  check:
+    inside:
+      entity: robot
+      region: loading_deck
+- name: stabilize_upright
+  weight: 0.2
+  check:
+    all:
+    - inside:
+        entity: robot
+        region: loading_deck
+    - upright:
+        entity: robot
+        max_deg: 30.0
+    - parked:
+        entity: robot
+seeds:
+  dev:
+  - 0
+  - 1
+  - 2
+  test:
+  - 10
+  - 11
+  - 12

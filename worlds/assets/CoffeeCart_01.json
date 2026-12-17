@@ -1,0 +1,9 @@
+{
+  "id": "CoffeeCart_01",
+  "source": "polyhaven",
+  "license": "CC0",
+  "res": "1k",
+  "bbox": [2.168, 1.073, 1.718],
+  "triangles": 27659,
+  "collision": {"mode": "box"}
+}

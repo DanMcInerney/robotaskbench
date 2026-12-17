@@ -1,0 +1,9 @@
+{
+  "id": "electric_stove",
+  "source": "polyhaven",
+  "license": "CC0",
+  "res": "1k",
+  "bbox": [0.503, 0.648, 0.859],
+  "triangles": 13914,
+  "collision": {"mode": "box"}
+}

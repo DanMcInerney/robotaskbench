@@ -1,0 +1,9 @@
+{
+  "id": "modern_wooden_cabinet",
+  "source": "polyhaven",
+  "license": "CC0",
+  "res": "2k",
+  "bbox": [2.44, 0.52, 0.68],
+  "triangles": 24976,
+  "collision": {"mode": "box"}
+}

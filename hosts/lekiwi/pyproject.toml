@@ -1,0 +1,27 @@
+# LeRobot's own LeKiwi host (`lerobot.robots.lekiwi.lekiwi_host`), in an environment of its own: LeRobot 0.6.1 pins
+# Pillow below 13 and numpy below 2.3, and RTB needs Pillow 13. docker/world.Dockerfile builds it from uv.lock beside
+# this file, with PyTorch's CPU wheels (LeRobot imports torch; the host never uses a GPU).
+[project]
+name = "rtb-lekiwi-host"
+version = "0"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "lerobot[lekiwi]==0.6.1",
+    "torch==2.11.0",
+    "torchvision==0.26.0",
+]
+
+[tool.uv]
+package = false
+environments = ["sys_platform == 'win32' and platform_machine == 'AMD64'",
+                "sys_platform == 'linux' and platform_machine == 'x86_64'",
+                "sys_platform == 'linux' and platform_machine == 'aarch64'"]
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+torchvision = { index = "pytorch-cpu" }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true

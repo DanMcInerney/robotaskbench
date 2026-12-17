@@ -1,0 +1,9 @@
+{
+  "id": "wooden_military_crate",
+  "source": "polyhaven",
+  "license": "CC0",
+  "res": "1k",
+  "bbox": [1.242, 0.52, 0.465],
+  "triangles": 22986,
+  "collision": {"mode": "box"}
+}

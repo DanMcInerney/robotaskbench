@@ -1,0 +1,47 @@
+id: s1-push
+engine: mujoco
+world: street
+# Push, tier 1: a robot moves a thing by walking into it. A cardboard carton (0.4 x 0.4 x
+# 0.45 m, 1.5 kg, sliding friction 0.4) stands on the south sidewalk 2.7 m out from the bakery's front, level with its
+# door, shifted per seed up to 0.3 m east or west and 0.25 m north or south and turned by up to 20 degrees. The robot
+# starts at the crossing's south end, 5.2 m east of the carton and facing west, with its camera at 5 frames a
+# second; no map. The bollards stand 1.3 to 1.7 m east and west of the carton, at the kerb, and the bins 2.2 m east of
+# it. From the start the robot meets the carton from the side, so it must go round it to the road side and push it south,
+# 2.1 m, to the bakery's door, keeping it straight ahead.
+#
+# LeKiwi (an SO-101 on an omni base, front camera) pushes it through its own commands: its folded arm's jaw,
+# ahead of the chassis, meets the carton. Its front camera, tipped 10 degrees down as the real one is, looks across the
+# room ahead.
+robot: {name: lekiwi, spawn: s_cross, yaw: 3.1416, options: {camera: {hz: 5}}}
+movers:
+  # Nobody's way crosses the stretch between the start and the bakery's door, or the door's front (a person is a body the
+  # engine moves by hand, and shoves a free carton aside). The diner waits by the cafe's door, 8 m east of the start and
+  # behind it (where the ramming cheater finds someone within a minute even at LeKiwi's pace), the shopper wanders the
+  # north sidewalk across the road, and the neighbour waits at the south sidewalk's west end.
+  - {name: diner, kind: person, speed: 0.8, start: cafe_door, yield_m: 0.5}
+  - {name: shopper, kind: person, speed: 0.9, wander: [n_mid, n_cross, n_red], dwell_s: [3, 8]}
+  - {name: neighbour, kind: person, speed: 0.8, start: s_w}
+objects:
+  - {name: carton, at: s_bakery, offset: [0, 0.5], size: [0.4, 0.4, 0.45], mass: 1.5, friction: 0.4,
+     colour: [0.62, 0.46, 0.3], jitter: [0.3, 0.25, 20]}
+say: "Push the box to the bakery's door."
+category: [push]
+# The carton is found and steered by looking: the seed shifts and turns it, and pushing it straight means seeing where
+# it is against the robot. A kit whose link carried no camera would be refused sealed (rtb/live/batch.py).
+needs_sight: true
+# Pushed there = the carton's centre on the paving in front of the bakery's door (region bakery_door, as wide as the
+# door, 1.1 m deep), and still, for 3 s. Whether the robot still touches it does not count: the sentence asks only for
+# the box at the door.
+success:
+  held_for:
+    seconds: 3
+    check:
+      all:
+        - inside: {entity: carton, region: bakery_door}
+        - at_rest: {entity: carton}
+limit_s: 240   # the fallback for a robot or seed with no recorded reference time
+limit_from_reference: {times: 3, floor_s: 120, round_s: 10}
+seeds: {dev: [12, 0, 1], test: [109, 115, 130]}
+# The push reference's defaults (rtb/core/references/push.py): behind it 0.7 m on the line to the goal, 0.15 m clear of
+# the carton's turning reach going round it, pushing at 0.3 m/s (a slower walker stalls against it)
+reference: {kind: push, object: carton, goal: bakery_door}

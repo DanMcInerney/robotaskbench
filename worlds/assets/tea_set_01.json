@@ -1,0 +1,9 @@
+{
+  "id": "tea_set_01",
+  "source": "polyhaven",
+  "license": "CC0",
+  "res": "1k",
+  "bbox": [0.918, 0.484, 0.165],
+  "triangles": 40296,
+  "collision": {"mode": "none"}
+}

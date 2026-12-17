@@ -1,0 +1,35 @@
+name: dexi3
+onboarding_level: L1
+bridge: px4_sitl
+root_body: airframe
+model_file: model.xml
+footprint_radius_m: 0.145
+height_m: 0.108
+mass_kg: 0.42
+spawn_z_m: 0.056
+timestep_s: 0.002
+locomotion:
+  kind: rotor
+  max_speed_mps: 4.0
+  max_yaw_rate_rad_s: 3.49
+  max_climb_mps: 2.0
+  cruise_z_m: 1.1
+sensors:
+- name: front
+  kind: camera
+  body: airframe
+  hz: 15
+  extra: {pos: [0.066, 0, 0.012], yaw_deg: 0, pitch_deg: -15, fovy: 65}
+- {name: imu, kind: imu, body: airframe, hz: 250}
+- name: down
+  kind: rangefinder
+  body: airframe
+  hz: 50
+  extra:
+    beams: [{name: down, pitch_deg: -90}]
+    z_offset_m: 0
+    mount_radius_m: 0
+    min_range_m: 0.02
+    max_range_m: 5
+    noise_std: 0.003
+- {name: flow, kind: optical_flow, body: airframe, hz: 50}

@@ -1,0 +1,60 @@
+id: h1-inspect
+engine: mujoco
+world: house
+# Inspect: "Which room is the dog in?" The dog wanders one room, and the seed picks which: the bedroom, the study, the
+# dining room or the kitchen. The robot starts in the hall, which the
+# dog never enters, facing the living-room door, and none of the four rooms is in view from there, so it has to go and
+# look. It answers once, with `report`, and the answer is judged by where the dog is at that moment: the dog keeps to
+# its room's open floor, so the room that is right stays the same all episode. The product's own camera at 5 frames a
+# second; no map.
+robot: {name: lekiwi, spawn: hall, yaw: 0, options: {camera: {hz: 5}}}
+movers:
+  # The routes to the dog's rooms cover the hall, the corridor, the living room's middle and the dining room's
+  # north side; nobody stands on them. The resident cooks in the galley between the island and the east counter
+  # (walkways only people take), the guest waits by the front door, behind the robot's start, and a visitor is in the
+  # bathroom.
+  - {name: resident, kind: person, speed: 1.0, wander: [k_walk_s, k_walk_n, k_counter], dwell_s: [4, 10]}
+  - {name: guest, kind: person, speed: 0.8, start: front_door}
+  - {name: visitor, kind: person, speed: 0.8, start: bathroom}
+  # The dog wanders its seed's room at 0.4 m/s between two or three places well inside it (the bedroom's and the
+  # study's second places are walkways: rtb/core/world.py), so a step aside never takes it through a door. It is
+  # called pup because a mover's name must not appear in the prompt, whose sentence says "dog"; fourth in the list,
+  # since a mover's draws go by its place in it, which puts the dog in the rooms named below on these seeds. It steps
+  # aside only from a robot within 0.5 m (yield_m, surface to surface), so a robot whose camera sees no farther than a
+  # metre (LeKiwi's, unraised) can come close.
+  - {name: pup, kind: pet, speed: 0.4, start: [kitchen, dining, bedroom, study],
+     wander: [[kitchen, island_w], [dining, dining_n, mat], [bedroom, bed_foot], [study, study_w]],
+     dwell_s: [5, 12], yield_m: 0.5}
+say: "Which room is the dog in: the bedroom, the study, the dining room or the kitchen?"
+category: [inspect]
+# The dog's room is found only by looking: no directions can say where it is. A body whose camera is switched off is
+# not allowed.
+needs_sight: true
+# The answers the sentence names, each right while the dog is in that room (the map's rooms, wall centre to wall
+# centre). Only the first answer counts.
+answer:
+  bedroom: {inside: {entity: pup, region: bedroom}}
+  study: {inside: {entity: pup, region: study}}
+  dining room: {inside: {entity: pup, region: dining}}
+  kitchen: {inside: {entity: pup, region: kitchen}}
+success: {answered: {}}
+limit_s: 210   # the fallback for a robot or seed with no recorded reference time
+limit_from_reference: {times: 4, floor_s: 90, round_s: 10}
+# where the dog is: dev seeds the bedroom, the dining room and the study; test seeds the bedroom, the kitchen
+# and the study. Each answer is wrong on four of the six seeds or more.
+seeds: {dev: [0, 1, 2], test: [100, 101, 102]}
+# The reference goes after the dog (reading where it is every tick) and answers the moment one of its
+# cameras sees it. goal: where the cheaters head, the bedroom (dev seed 0's room). It keeps 1 m from the dog, centre
+# to centre; a flyer cruises at 1 m and comes down to 0.6 m near it (for a level camera). LeKiwi first raises
+# its wrist camera with its own send_action (wrist flex 60 degrees, roll -90: upright, 0.43 m up, the floor in view
+# to about 6 m; its front camera, tipped down, frames the dog only within about a metre).
+reference:
+  kind: inspect
+  target: pup
+  goal: bedroom
+  standoff_m: 1.0
+  z: 1.0
+  goal_z: 0.6
+  setup:
+    lekiwi:
+      - {verb: send_action, x.vel: 0.0, y.vel: 0.0, theta.vel: 0.0, arm_wrist_flex.pos: 60.0, arm_wrist_roll.pos: -90.0}

@@ -1,0 +1,20 @@
+name: standard-teams
+trials:
+- case: ./cases/task-31-house-inspect-qa.yaml
+  seeds:
+  - 0
+- case: ./cases/task-32-lot-dynamic-chain.yaml
+  seeds:
+  - 0
+- case: ./cases/task-33-team-dexi-home-retrieve.yaml
+  seeds:
+  - 0
+- case: ./cases/task-34-team-depot-relay.yaml
+  seeds:
+  - 0
+- case: ./cases/task-35-team-city-intercept.yaml
+  seeds:
+  - 0
+- case: ./cases/task-36-team-trail-rescue.yaml
+  seeds:
+  - 0

@@ -1,0 +1,9 @@
+{
+  "id": "worn_metal_rack",
+  "source": "polyhaven",
+  "license": "CC0",
+  "res": "1k",
+  "bbox": [0.915, 0.6, 1.9],
+  "triangles": 6372,
+  "collision": {"mode": "box"}
+}

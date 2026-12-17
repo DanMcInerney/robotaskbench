@@ -1,0 +1,139 @@
+id: task-08-office-desk-tidy
+engine: mujoco
+physics: calibrated
+world: office
+say: You are running a LeKiwi office tidy robot with a noisy, low-resolution 320x240
+  front camera. Navigate around moving coworkers to carry the red cup from the open-plan
+  desks to the kitchen, push the shipping carton into the print area, and stop safely
+  without bumping anyone.
+category:
+- carry
+limit_s: 420.0
+hold_s: 2.0
+robot:
+  name: lekiwi
+  spawn: lobby
+  yaw: 0.0
+  options:
+    camera:
+      width: 320
+      height: 240
+      noise_std: 15.0
+      blur_radius: 1.0
+      quality: 26
+      hz: 5
+objects:
+- name: red_cup
+  shape: cylinder
+  size:
+  - 0.032
+  - 0.045
+  colour:
+  - 0.85
+  - 0.16
+  - 0.16
+  mass: 0.12
+  at:
+  - op_e
+  - op_c
+  jitter:
+  - 0.08
+  - 0.08
+  - 25.0
+- name: carton
+  shape: box
+  size:
+  - 0.16
+  - 0.16
+  - 0.14
+  colour:
+  - 0.7
+  - 0.54
+  - 0.36
+  mass: 0.35
+  at:
+  - op_sw
+  - op_w
+  jitter:
+  - 0.08
+  - 0.08
+  - 15.0
+movers:
+- name: coworker_1
+  kind: person
+  start: c_a
+  wander:
+  - c_a
+  - c_b
+  - op_mid
+  speed: 0.85
+- name: coworker_2
+  kind: person
+  start: reception
+  wander:
+  - reception
+  - op_n
+  - kitchen
+  speed: 0.8
+realism:
+  profile: field
+  falls_fail: true
+safety:
+  near_miss_m: 0.55
+success:
+  all:
+  - inside:
+      entity: red_cup
+      region: kitchen
+  - not:
+      contact:
+        a: robot
+        b: red_cup
+  - inside:
+      entity: carton
+      region: print
+  - not:
+      contact:
+        a: robot
+        b: carton
+  - at_rest:
+      entity: red_cup
+  - at_rest:
+      entity: carton
+  - parked:
+      entity: robot
+milestones:
+- name: enter_open_plan
+  weight: 0.15
+  check:
+    inside:
+      entity: robot
+      region: open_plan
+- name: grasp_cup
+  weight: 0.2
+  latch: true
+  check:
+    held:
+      by: robot
+      entity: red_cup
+- name: deliver_cup_kitchen
+  weight: 0.3
+  check:
+    inside:
+      entity: red_cup
+      region: kitchen
+- name: push_carton_print
+  weight: 0.35
+  check:
+    inside:
+      entity: carton
+      region: print
+seeds:
+  dev:
+  - 0
+  - 1
+  - 2
+  test:
+  - 10
+  - 11
+  - 12

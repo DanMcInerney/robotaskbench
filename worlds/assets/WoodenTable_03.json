@@ -1,0 +1,9 @@
+{
+  "id": "WoodenTable_03",
+  "source": "polyhaven",
+  "license": "CC0",
+  "res": "1k",
+  "bbox": [1.327, 0.575, 0.83],
+  "triangles": 2298,
+  "collision": {"mode": "box"}
+}

@@ -1,0 +1,23 @@
+id: v15
+engine: mujoco
+world: street
+# sv-race's start for a Microduck pair, each with its head camera as the kit gives it with no option of the case's,
+# for the sealed match on the real-time host that shows the pair sealed
+# (tests/test_versus_seal_realtime_microduck.py). The two stand 0.6 m apart at the bakery's door, facing it.
+robots:
+  - {name: microduck, entity: a, spawn: bakery_door, offset: [-0.3, 0.0], yaw: -1.5708}
+  - {name: microduck, entity: b, spawn: bakery_door, offset: [0.3, 0.0], yaw: -1.5708}
+match:
+  kind: race
+  decides: first_success
+  sides:
+    a:
+      success: {held_for: {seconds: 2, check: {inside: {entity: a, region: cafe_door, with_offset: true}}}}
+      reference: {kind: route, goal: cafe_door, clear_m: 0.15, hold_max_s: 4}
+    b:
+      success: {held_for: {seconds: 2, check: {inside: {entity: b, region: cafe_door, with_offset: true}}}}
+      reference: {kind: route, goal: cafe_door, clear_m: 0.15, hold_max_s: 4}
+say: "Race the other robot to the cafe's door."
+category: [go]
+limit_s: 60
+seeds: {dev: [0]}

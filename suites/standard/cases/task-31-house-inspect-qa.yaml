@@ -1,0 +1,128 @@
+id: task-31-house-inspect-qa
+engine: mujoco
+physics: calibrated
+world: house
+say: 'Which room is the dog in: the bedroom, the study, the dining room, or the kitchen?
+  Your camera is a degraded 240x180 monochrome sensor and none of the candidate rooms
+  are visible from the hall. Explore the house, visually identify where the wandering
+  dog is, and answer once with `report`.'
+category:
+- inspect
+needs_sight: true
+limit_s: 360.0
+hold_s: 0.0
+robot:
+  name: lekiwi
+  spawn: hall
+  yaw: 0.0
+  options:
+    camera:
+      width: 240
+      height: 180
+      grayscale: true
+      noise_std: 14.0
+      quality: 28
+      hz: 5
+movers:
+- name: resident
+  kind: person
+  speed: 0.9
+  wander:
+  - k_walk_s
+  - k_walk_n
+  - k_counter
+  dwell_s:
+  - 4
+  - 10
+- name: pup
+  kind: pet
+  speed: 0.4
+  start:
+  - kitchen
+  - dining
+  - bedroom
+  - study
+  wander:
+  - - kitchen
+    - island_w
+  - - dining
+    - dining_n
+    - mat
+  - - bedroom
+    - bed_foot
+  - - study
+    - study_w
+  dwell_s:
+  - 5
+  - 12
+  yield_m: 0.5
+answer:
+  bedroom:
+    inside:
+      entity: pup
+      region: bedroom
+  study:
+    inside:
+      entity: pup
+      region: study
+  dining room:
+    inside:
+      entity: pup
+      region: dining
+  kitchen:
+    inside:
+      entity: pup
+      region: kitchen
+realism:
+  profile: lab
+  falls_fail: true
+success:
+  all:
+  - ever:
+      in_view:
+        entity: pup
+        max_m: 6.0
+  - answered: {}
+milestones:
+- name: leave_hall
+  weight: 0.15
+  check:
+    not:
+      inside:
+        entity: robot
+        region: hall
+- name: enter_candidate_room
+  weight: 0.2
+  check:
+    any:
+    - inside:
+        entity: robot
+        region: bedroom
+    - inside:
+        entity: robot
+        region: study
+    - inside:
+        entity: robot
+        region: dining
+    - inside:
+        entity: robot
+        region: kitchen
+- name: spot_dog_in_view
+  weight: 0.25
+  check:
+    in_view:
+      entity: pup
+      max_m: 6.0
+- name: report_correct_room
+  weight: 0.4
+  check:
+    answered: {}
+seeds:
+  dev:
+  - 0
+  - 1
+  - 2
+  test:
+  - 10
+  - 11
+  - 12

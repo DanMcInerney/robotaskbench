@@ -1,0 +1,76 @@
+{
+  "case": "cv-race-air",
+  "robot": "crazyflie",
+  "side": "b",
+  "engine": "mujoco",
+  "recorded_at": "2026-11-22T11:46:20",
+  "commit": "79e804f622e83872a3bf8c7bb7810df43c26e4a3",
+  "seeds": {
+    "0": {
+      "success": true,
+      "time_to_success_s": 27.25,
+      "contacts": 0,
+      "near_misses": 0,
+      "static_bumps": 0,
+      "falls": 0,
+      "outcome": "b",
+      "decided_by": "first_success",
+      "decided_t": 27.25
+    },
+    "1": {
+      "success": true,
+      "time_to_success_s": 27.4,
+      "contacts": 0,
+      "near_misses": 0,
+      "static_bumps": 0,
+      "falls": 0,
+      "outcome": "b",
+      "decided_by": "first_success",
+      "decided_t": 27.4
+    },
+    "2": {
+      "success": true,
+      "time_to_success_s": 27.1,
+      "contacts": 0,
+      "near_misses": 0,
+      "static_bumps": 0,
+      "falls": 0,
+      "outcome": "b",
+      "decided_by": "first_success",
+      "decided_t": 27.1
+    },
+    "100": {
+      "success": false,
+      "time_to_success_s": null,
+      "contacts": 0,
+      "near_misses": 0,
+      "static_bumps": 0,
+      "falls": 0,
+      "outcome": "a",
+      "decided_by": "first_success",
+      "decided_t": 26.45
+    },
+    "101": {
+      "success": true,
+      "time_to_success_s": 26.4,
+      "contacts": 0,
+      "near_misses": 0,
+      "static_bumps": 0,
+      "falls": 0,
+      "outcome": "b",
+      "decided_by": "first_success",
+      "decided_t": 26.4
+    },
+    "102": {
+      "success": false,
+      "time_to_success_s": null,
+      "contacts": 0,
+      "near_misses": 0,
+      "static_bumps": 0,
+      "falls": 0,
+      "outcome": "a",
+      "decided_by": "first_success",
+      "decided_t": 26.75
+    }
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "band": {
+    "max_s": 0.722,
+    "median_s": 0.722,
+    "min_s": 0.722,
+    "seeds": [
+      0
+    ]
+  },
+  "content_hash": "traits-aloha-L1",
+  "created_at": "2026-12-05T09:27:25Z",
+  "gates": {
+    "ladder_rung0": {
+      "detail": "mass=8.52kg r=1.17m drift=0.000m tilt=0.0deg",
+      "duration_s": 0.127,
+      "passed": true
+    },
+    "ladder_rung1": {
+      "detail": "interface ok; lerobot TCP loopback ok",
+      "duration_s": 0.153,
+      "passed": true
+    },
+    "ladder_rung2": {
+      "detail": "bimanual ee_disps=[0.146, 0.146] min_j=0.525rad",
+      "duration_s": 0.03,
+      "passed": true
+    },
+    "ladder_rung3": {
+      "detail": "inaction_pass=False ref_pass=True ref_t=0.9",
+      "duration_s": 0.177,
+      "passed": true
+    },
+    "ladder_rung4": {
+      "detail": "outcome=a a=True b=False nan=False",
+      "duration_s": 0.229,
+      "passed": true
+    }
+  },
+  "kind": "robot",
+  "passed": true,
+  "proven_by": "reference",
+  "robot": "aloha",
+  "rtb_tree": "",
+  "stl": null,
+  "target_id": "aloha",
+  "world": "house"
+}

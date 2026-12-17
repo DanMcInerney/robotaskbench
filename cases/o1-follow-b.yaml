@@ -1,0 +1,42 @@
+id: o1-follow-b
+engine: mujoco
+world: office
+# Tempo: o1-follow's walk at a slow 0.3 m/s, where o1-follow's colleague walks at 0.45: the easy end of the pace for
+# a body that walks, as the Microduck does (it walks 0.41 m/s at its fastest). Everything else is that case's: the
+# robot starts in the open plan's middle walkway, facing west, the colleague in the pink shirt stands 3.75 m ahead at
+# the walkway's west end and waits for the robot to come within 1.5 m, then sets off a second later down the corridor
+# to meeting room C's door, waits there 11.5 s (o1-follow says why so long), and walks on to meeting room B or to
+# reception (the seed picks), where they stop. At this pace the first leg takes 11.2 s and the whole walk 34 or 41 s.
+# They leave a follower's view where they turn off the corridor: into B's doorway, or through the reception's wide
+# opening. The schedule's second leg is moved by what the slower first leg costs, so the wait is o1-follow's, and
+# `min_s` is scaled with the walk (16 s of 22.6 there, 24 s of 34 here): the check asks for the same share of the same
+# walk.
+robot: {name: lekiwi, spawn: op_mid, yaw: 3.1416, options: {camera: {hz: 5}}}
+movers:
+  # The colleague followed, the walker as in o1-follow (a mover's name must not appear in the prompt). First in the
+  # list, so their draws are o1-follow's: reception on dev seeds 0 and 2 and test seed 100, B on the others.
+  - {name: walker, kind: person, character: woman_shirt, speed: 0.3, start: op_w, yield_m: 0.3, waits_for_robot_m: 1.5,
+     schedule: [[1, c_c], [23.7, [mb, reception]]]}
+  # Off the route, as in o1-follow: a colleague at the desks, one in the kitchenette, one at the copier.
+  - {name: typist, kind: person, speed: 0.8, wander: [op_n, op_nw], dwell_s: [3, 8]}
+  - {name: cook, kind: person, speed: 0.8, wander: [kitchen, k_w], dwell_s: [3, 8]}
+  - {name: copier_hand, kind: person, speed: 0.8, start: print}
+say: "The colleague in the pink shirt will set off when the robot comes up to them: follow them, and wait where they stop."
+category: [follow]
+needs_sight: true
+# o1-follow's check, with min_s for this pace: within 0.3 to 2.5 m of them for at least 80% of 24 s of their walking
+# (34 or 41 s), never out of that band for more than 8 s on end, and then both still, the robot within
+# 2.5 m of them, for 5 s.
+success:
+  held_for:
+    seconds: 5
+    check:
+      all:
+        - follows: {a: robot, b: walker, band: [0.3, 2.5], share: 0.8, min_s: 24, lost_s: 8}
+        - at_rest: {entity: walker, speed: 0.05}
+        - near: {a: robot, b: walker, d: 2.5}
+        - at_rest: {entity: robot, speed: 0.1}
+limit_s: 160   # the fallback for a robot or seed with no recorded reference time
+limit_from_reference: {times: 2, floor_s: 120, round_s: 10}
+seeds: {dev: [0, 1, 2], test: [100, 101, 102]}
+reference: {kind: track, target: walker, goal: reception, standoff_m: 1.0, escort: true, z: 1.0, hold_max_s: 4}

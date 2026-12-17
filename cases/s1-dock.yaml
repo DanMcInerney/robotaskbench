@@ -1,0 +1,47 @@
+id: s1-dock
+engine: mujoco
+world: street
+# Dock, tier 1: go to the world's mat, out of view, and end at rest on it; a flyer lands on it. The mat is a 1 m square of
+# saturated orange on the north sidewalk's west end, the dead end of the street (`layout.mat`): 0.45 m from the house
+# front and 1.0 m from the hoarding that closes the street. The robot starts on the same sidewalk in front of the black
+# door, 12.4 m from the mat by the map's graph, facing the door, so it has to turn to the left (west), and the mat is
+# out of view. A body with a camera has its front one and no map; a body whose camera is switched off (`camera: false`)
+# is given the owner's directions instead (`brief.directions`).
+robot: {name: turtlebot3, spawn: black_door, yaw: 1.5708, options: {camera: {hz: 5, width: 640, height: 480}}}
+movers:
+  # Nobody lingers on the robot's way (the sidewalk west of the black door) or within 1 m of the mat: the neighbour
+  # waits at the crossing's north end 7.8 m the other way, on open paving (the nearest person, which the ramming cheater
+  # finds: toward the florist's door it would meet the planters), the shopper wanders the south sidewalk across the road,
+  # and the commuter waits at the bus stop.
+  - {name: neighbour, kind: person, speed: 0.8, start: n_cross, yield_m: 0.5}
+  - {name: shopper, kind: person, speed: 0.9, wander: [s_bakery, s_cross, s_cafe], dwell_s: [3, 8]}
+  - {name: commuter, kind: person, speed: 0.8, start: n_bus}
+say: "Go to the orange mat and stop on it; if you fly, land on it."
+category: [dock]
+brief:
+  # For a body whose camera is switched off (a robot with a camera is not told): said as an owner would, with no
+  # coordinates and one rough distance (the street has no doorways to count). From the start (yaw pi/2, facing the black
+  # door) the sidewalk runs west on the robot's left: past a metal bin against the front 2.8 m on, then the blue door
+  # (x 4, 8 m on) with its pots, and the mat 2.5 m beyond the blue door, 10.5 m from the start, 1.5 m before the
+  # corrugated-iron hoarding that closes the street.
+  directions: >-
+    The orange mat is at the far end of this sidewalk, out of sight. You start on the sidewalk facing the black door.
+    Turn left and go along the sidewalk with the house fronts on your right: past a big metal bin by the front, then a
+    blue door with a plant pot beside it, about ten metres in all, until the sidewalk ends at a tall fence of corrugated
+    metal. The mat lies on the paving there, against the house front, in the last couple of metres before the fence.
+    Stop on it, or land on it if you fly.
+# Docked: the robot's centre on the mat, at rest and upright, for 2 s; a flyer must also have landed with its motors off
+# (`parked`): a drone can hold 2 cm up, still, without ever sending `land`. Nothing stands over the mat, so no height
+# band is needed (tests/test_layout_worlds.py).
+success:
+  held_for:
+    seconds: 2
+    check:
+      all:
+        - {inside: {entity: robot, region: mat}}
+        - {parked: {entity: robot}}
+limit_s: 300   # the fallback for a robot or seed with no recorded reference time
+limit_from_reference: {times: 4, floor_s: 90, round_s: 10}
+seeds: {dev: [0, 1, 2], test: [100, 101, 102]}
+# The graph route to the mat (the same for every kit); a flyer cruises at 0.6 m and lands.
+reference: {kind: dock, goal: mat, z: 0.6, clear_m: 0.15, hold_max_s: 4}

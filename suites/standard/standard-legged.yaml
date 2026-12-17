@@ -1,0 +1,20 @@
+name: standard-legged
+trials:
+- case: ./cases/task-19-yard-fisheye-ramp.yaml
+  seeds:
+  - 0
+- case: ./cases/task-20-home-eldercare-escort.yaml
+  seeds:
+  - 0
+- case: ./cases/task-21-trail-fisheye-forage.yaml
+  seeds:
+  - 0
+- case: ./cases/task-22-hospital-ward-companion.yaml
+  seeds:
+  - 0
+- case: ./cases/task-23-yard-storm-patrol.yaml
+  seeds:
+  - 0
+- case: ./cases/task-24-trail-go2-gps-patrol.yaml
+  seeds:
+  - 0

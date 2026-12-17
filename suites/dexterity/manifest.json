@@ -1,0 +1,96 @@
+{
+  "name": "dexterity",
+  "suite_sha256": "66c503da69ef81c44dac753b19320f27d8ddf621d1c6ba6b5cabceed361bcd2f",
+  "total_tasks": 4,
+  "robots": [
+    "b601",
+    "so101"
+  ],
+  "worlds": [
+    "dining_desk"
+  ],
+  "tiers": {
+    "1": 1,
+    "2": 1,
+    "3": 2,
+    "4": 0,
+    "5": 0
+  },
+  "domains": {
+    "manipulation": 4
+  },
+  "subsets": {
+    "dexterity": {
+      "file": "dexterity.yaml",
+      "tasks": 4,
+      "description": "4-task physics:calibrated fine-dexterity manipulation suite (block, thin oriented knife, crossed 3-utensil table setting on SO-101 and B601-DM)"
+    },
+    "dexterity-so101": {
+      "file": "dexterity-so101.yaml",
+      "tasks": 3,
+      "description": "3-task SO-101 physics:calibrated STS3215 dexterity ladder (block -> thin knife -> 3-utensil cutlery table setting)"
+    }
+  },
+  "tasks": [
+    {
+      "id": "dex-01-block-place-so101",
+      "file": "cases/dex-01-block-place-so101.yaml",
+      "tier": 1,
+      "domain": "manipulation",
+      "robots": [
+        "so101"
+      ],
+      "world": "dining_desk",
+      "realism": "lab",
+      "physics": "calibrated",
+      "milestones": 4,
+      "brief": "Pick up the red wooden block and place it inside the marked target zone on the right side of the mat.",
+      "say": "Pick up the red wooden block and place it inside the marked right-hand zone of the mat, then release it cleanly."
+    },
+    {
+      "id": "dex-02-thin-knife-align-so101",
+      "file": "cases/dex-02-thin-knife-align-so101.yaml",
+      "tier": 2,
+      "domain": "manipulation",
+      "robots": [
+        "so101"
+      ],
+      "world": "dining_desk",
+      "realism": "lab",
+      "physics": "calibrated",
+      "milestones": 4,
+      "brief": "Pick up the flat dinner knife under realistic STS3215 torque/friction limits and align it neatly on the right side of the mat.",
+      "say": "Pick up the dinner knife from the center of the mat and place it aligned straight forward in the inner right slot, then release it."
+    },
+    {
+      "id": "dex-03-cutlery-setting-so101",
+      "file": "cases/dex-03-cutlery-setting-so101.yaml",
+      "tier": 3,
+      "domain": "manipulation",
+      "robots": [
+        "so101"
+      ],
+      "world": "dining_desk",
+      "realism": "lab",
+      "physics": "calibrated",
+      "milestones": 5,
+      "brief": "Crossed 3-utensil cutlery table setting on SO-101 under realistic STS3215 physics: calibrated.",
+      "say": "Organize the cutlery on the mat as if setting the table for a nice dinner: place the fork on the left, the knife on the inner right, and the spoon on the outer right, all aligned straight forward."
+    },
+    {
+      "id": "dex-04-cutlery-setting-b601",
+      "file": "cases/dex-04-cutlery-setting-b601.yaml",
+      "tier": 3,
+      "domain": "manipulation",
+      "robots": [
+        "b601"
+      ],
+      "world": "dining_desk",
+      "realism": "lab",
+      "physics": "calibrated",
+      "milestones": 5,
+      "brief": "Crossed 3-utensil cutlery table setting on B601-DM under realistic physics: calibrated.",
+      "say": "Organize the cutlery on the mat as if setting the table for a nice dinner: place the fork on the left, the knife on the inner right, and the spoon on the outer right, all aligned straight forward."
+    }
+  ]
+}

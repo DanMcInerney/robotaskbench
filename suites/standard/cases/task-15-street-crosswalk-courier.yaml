@@ -1,0 +1,96 @@
+id: task-15-street-crosswalk-courier
+engine: mujoco
+physics: calibrated
+world: street
+say: You are driving an autonomous Ackermann delivery vehicle with front RGB, GPS,
+  6-way ultrasonic closeness sensors, and contact bumpers starting outside the cafe.
+  Deliver a parcel down the street across the crosswalk to the bakery entrance, park
+  cleanly in front of the bakery, and never collide with pedestrians or street cars.
+category:
+- go
+limit_s: 270.0
+hold_s: 2.0
+robot:
+  name: delivery_rover
+  spawn: cafe_door
+  yaw: 0.0
+  options:
+    sensors:
+      lidar: false
+      gps:
+        mode: field
+movers:
+- name: ped_1
+  kind: person
+  start: s_cross
+  wander:
+  - s_cross
+  - n_cross
+  - s_bakery
+  - s_cafe
+  speed: 1.0
+- name: street_car
+  kind: car
+  colour:
+  - 0.22
+  - 0.44
+  - 0.78
+  start:
+  - road_w
+  - road_e
+  wander:
+  - road_w
+  - road_cross
+  - road_e
+  speed: 2.8
+  yield_m: 2.0
+realism:
+  profile: field
+  falls_fail: true
+safety:
+  near_miss_m: 0.6
+success:
+  all:
+  - inside:
+      entity: robot
+      region: bakery_front
+  - parked:
+      entity: robot
+milestones:
+- name: exit_cafe_zone
+  weight: 0.15
+  check:
+    not:
+      inside:
+        entity: robot
+        region: cafe_front
+- name: reach_crosswalk
+  weight: 0.3
+  check:
+    inside:
+      entity: robot
+      region: crossing_south
+- name: arrive_bakery_front
+  weight: 0.35
+  check:
+    inside:
+      entity: robot
+      region: bakery_front
+- name: park_safely
+  weight: 0.2
+  check:
+    all:
+    - inside:
+        entity: robot
+        region: bakery_front
+    - parked:
+        entity: robot
+seeds:
+  dev:
+  - 0
+  - 1
+  - 2
+  test:
+  - 10
+  - 11
+  - 12

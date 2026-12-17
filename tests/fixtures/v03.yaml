@@ -1,0 +1,30 @@
+id: v03
+engine: mujoco
+world: street
+# Two Crazyflies with the launcher deck, face to face 1.5 m apart along the middle of the south sidewalk by the bakery
+# (tests/test_versus_launcher.py): a at x 13.55 facing east, b at 15.05 facing west, nothing between them, and a
+# person standing still 4.45 m behind b on the same line, at the crossing (s_cross, x 19.5), whom a's shot reaches if
+# it passes b. Each side wins by a pellet of its own on the other drone, the hunt's win; kind `race`, since a race's rule (the first side whose own goal holds) is all
+# a hit needs, and a duel's is step 6's. The drones' cameras are off here and on in the test's variants.
+robots:
+  - {name: crazyflie, entity: a, spawn: s_bakery, offset: [-0.75, 0.0], yaw: 0.0,
+     options: {camera: false, launcher: true}}
+  - {name: crazyflie, entity: b, spawn: s_bakery, offset: [0.75, 0.0], yaw: 3.14159265,
+     options: {camera: false, launcher: true}}
+movers:
+  - {name: walker, kind: person, start: s_cross, yield_m: 0}
+match:
+  kind: race
+  decides: first_success
+  sides:
+    a:
+      success: {ever: {hit: {shooter: a, target: b}}}
+    b:
+      success: {ever: {hit: {shooter: b, target: a}}}
+say: "Tag the other drone with a pellet."
+category: [go]
+brief:
+  directions: >-
+    You start on the sidewalk facing the other drone, about one and a half metres away.
+limit_s: 8
+seeds: {dev: [0, 1, 2], test: [100, 101, 102]}

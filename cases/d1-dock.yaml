@@ -1,0 +1,51 @@
+id: d1-dock
+engine: mujoco
+world: depot
+# Dock, tier 1: go to the world's mat, far away and out of view, and end at rest on it; a flyer lands on it. The mat is
+# a 1 m square of saturated orange on the charging room's floor, in front of the chargers (`layout.mat`). The robot
+# starts on the open floor, facing south, away from the racks, and the charging room is behind it, in the far corner
+# beyond the racks' west end: 20 m by the map's graph (round the racks' west end and along the west cross aisle to the
+# room's doorway), so it has to turn about as well as find the way. A body with a camera has its front one and no map;
+# a body whose camera is switched off (`camera: false`) is given the owner's directions instead (`brief.directions`).
+robot: {name: turtlebot3, spawn: fl_n, yaw: -1.5708, options: {camera: {hz: 5, width: 640, height: 480}}}
+movers:
+  # Nobody lingers on the robot's way (the open floor's north side, the west cross aisle, the charging room) or within
+  # 1 m of the mat: the foreman stands on the open floor 4 m from the start, off the route, where the ramming cheater
+  # finds them; the stocker keeps to the east half of the racks (his walk between the aisles goes round the east end),
+  # the loader to the loading dock and the mechanic stands at the bench.
+  - {name: foreman, kind: person, speed: 0.9, start: fl_c}
+  - {name: stocker, kind: person, speed: 0.9, wander: [a1_e, a2_e], dwell_s: [3, 8]}
+  - {name: loader, kind: person, speed: 0.9, wander: [dock_s, dock], dwell_s: [3, 8]}
+  - {name: mechanic, kind: person, speed: 0.8, start: bench}
+say: "Go to the orange mat and stop on it; if you fly, land on it."
+category: [dock]
+brief:
+  # For a body whose camera is switched off (a robot with a camera is not told): said as an owner would, with no
+  # coordinates or distances. From the start (facing south) the racks are behind the robot; turned to face them, their
+  # west end is to the left; the west cross aisle runs north beside them (the gaps between the racks, the two aisles,
+  # open off it on the right); the charging room's wide doorway is in the wall on the left, opposite the second gap, and
+  # the mat lies 3 m inside and 1 m to the left of the doorway's line.
+  directions: >-
+    Your mat is in the charging room, out of sight behind you: a walled room in the corner beyond the far end of the
+    racks. Turn round to face the racks, go left along their front to their end, and turn right into the wide aisle
+    that runs up beside them. Pass the first gap between the racks on your right; the charging room's wide doorway is in
+    the wall on your left, opposite the second gap. Go in: the mat lies on the floor a few steps in, a little to your
+    left.
+# Docked: the robot's centre on the mat, at rest and upright, for 2 s; a flyer must also have landed with its motors off
+# (`parked`): a drone can hold 2 cm up, still, without ever sending `land`. Nothing stands over the mat, so no height
+# band is needed (tests/test_layout_worlds.py).
+success:
+  held_for:
+    seconds: 2
+    check:
+      all:
+        - {inside: {entity: robot, region: mat}}
+        - {parked: {entity: robot}}
+limit_s: 240   # the fallback for a robot or seed with no recorded reference time
+limit_from_reference: {times: 4, floor_s: 90, round_s: 10}
+# Seed 1 puts the hall's wet-floor sign at its first place, 0.4 m south of the mat (the sign has eight places, one per
+# seed): no kit's reference touched it.
+seeds: {dev: [0, 1, 2], test: [100, 101, 102]}
+# The graph route to the mat (the same for every kit); a flyer cruises at 1.9 m, through the charging room's doorway
+# (3 m high), and lands.
+reference: {kind: dock, goal: mat, z: 1.9, clear_m: 0.15, hold_max_s: 4}

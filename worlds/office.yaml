@@ -1,0 +1,418 @@
+# An office floor, 24 x 16 m under a 2.8 m ceiling, for indoor delivery robots, drones, quadrupeds and humanoids among
+# office workers. Built from its layout like the house and the depot (rtb/core/layout.py), with Poly Haven models
+# (worlds/assets.yaml, worlds/assets.d/office.yaml).
+#
+# South, west to east: the lift lobby (two closed steel lift doors), reception behind a glass partition, the toilets
+# and a printer alcove, and the kitchenette. A 2 m corridor runs west to east between them and three meeting rooms
+# along the north, each with a glass front, its own wall colour (A green, B blue, C orange) and its letter over the
+# door. The open-plan desk area fills the north-east, open to the corridor and, through a wide opening, to the
+# kitchenette. Signs name the rooms (layout `signs`: boards with raised letters).
+#
+# The copier (the printer) stands in one of several places, picked by the seed (layout `choices`). Spots are open
+# floor; every spot and edge keeps `clearance_m` (the default 0.45 m: set for the widest kit's radius, the retired K1's
+# 0.3 m, plus a margin) from everything solid, every place the copier may take included.
+#
+# The world's mat (layout `mat`: the one 1 m square of saturated orange, for Dock) lies on the printer alcove's floor,
+# which is open to the corridor along its north side.
+name: office
+spots:
+  lobby: [2.0, 4.0]
+  lobby_w: [1.35, 4.0]
+  rec_in: [5.5, 4.0]
+  reception: [6.6, 4.6]
+  rec_n: [7.0, 6.6]
+  c_w: [1.6, 9.0]
+  c_end: [1.35, 9.0]      # in front of a place for the copier, as k_end, op_sw, lobby_w
+  c_a: [2.3, 9.0]
+  c_b: [7.0, 9.0]
+  c_c: [11.65, 9.0]
+  print: [11.9, 6.35]
+  ma: [2.3, 11.2]
+  mb: [6.95, 11.2]
+  mc: [11.65, 11.2]
+  op_w: [15.0, 9.0]
+  op_sw: [15.2, 8.3]
+  op_mid: [18.75, 9.0]
+  op_e: [22.8, 9.0]
+  op_ks: [19.0, 7.3]
+  op_c: [18.75, 12.4]
+  op_n: [18.75, 14.9]
+  op_nw: [15.6, 14.9]
+  desk_e: [23.0, 12.4]
+  kitchen: [19.5, 3.3]
+  k_w: [15.6, 3.3]
+  k_end: [15.3, 2.7]
+  desk_front: [6.3, 2.9]  # the floor along the reception desk's public face
+regions:
+  lobby: {min: [0, 0], max: [4, 8]}
+  reception: {min: [4, 0], max: [10, 8]}
+  toilets: {min: [10, 0], max: [14, 5]}
+  print: {min: [10, 5], max: [14, 8]}
+  kitchen: {min: [14, 0], max: [24, 6]}
+  corridor: {min: [0, 8], max: [14, 10]}
+  meeting_a: {min: [0, 10], max: [4.6, 16]}
+  meeting_b: {min: [4.6, 10], max: [9.3, 16]}
+  meeting_c: {min: [9.3, 10], max: [14, 16]}
+  open_plan: {min: [14, 6], max: [24, 16]}
+  # the floor along the reception desk's public face, as long as the desk and as deep as the front door's place in the
+  # house (Push's target)
+  desk_front: {min: [5.0, 2.2], max: [7.6, 3.3]}
+  # the kitchenette's west end for covering it: from the west wall's face to x = 17.0, where the north wall ends at the
+  # opening and the sink stands in the counter; north and south, from the counter's front to the north wall's face. The
+  # round table and its two stools stand in it (0.75 m tall) and, on some seeds, the copier
+  kitchen_floor: {min: [14.06, 0.73], max: [17.0, 5.94]}
+edges:
+  - [lobby, rec_in]
+  - [rec_in, reception]
+  - [reception, rec_n]
+  - [rec_n, c_b]
+  - [c_w, c_a]
+  - [c_a, c_b]
+  - [c_b, c_c]
+  - [c_c, op_w]
+  - [c_c, print]
+  - [c_a, ma]
+  - [c_b, mb]
+  - [c_c, mc]
+  - [op_w, op_mid]
+  - [op_mid, op_e]
+  - [op_mid, op_ks]
+  - [op_ks, kitchen]
+  - [kitchen, k_w]
+  - [op_mid, op_c]
+  - [op_c, op_n]
+  - [op_n, op_nw]
+  - [op_e, desk_e]
+  - [c_w, c_end]
+  - [k_w, k_end]
+  - [op_w, op_sw]
+  - [lobby, lobby_w]
+  - [reception, desk_front]
+  - [c_c, mat]
+
+layout:
+  mat: [12.0, 6.9]            # the printer alcove's floor, 1.27 m from anything solid
+  height: 2.8
+  door_height: 2.2
+  thickness: {exterior: 0.25, interior: 0.12}
+  rooms:
+    lobby: [0, 0, 4, 8]
+    reception: [4, 0, 10, 8]
+    toilets: [10, 0, 14, 5]
+    print: [10, 5, 14, 8]
+    kitchen: [14, 0, 24, 6]
+    corridor: [0, 8, 14, 10]
+    meeting_a: [0, 10, 4.6, 16]
+    meeting_b: [4.6, 10, 9.3, 16]
+    meeting_c: [9.3, 10, 14, 16]
+    open_plan: [14, 6, 24, 16]
+  walls:
+    exterior: [[0, 0, 24, 0], [24, 0, 24, 16], [24, 16, 0, 16], [0, 16, 0, 0]]
+    interior:
+      - [4, 0, 4, 8]          # lobby | reception: glass, with a door
+      - [0, 8, 4, 8]          # lobby | corridor
+      - [4, 8, 10, 8]         # reception | corridor: a wide opening
+      - [10, 0, 10, 8]        # reception | toilets, printer alcove
+      - [10, 5, 14, 5]        # toilets | printer alcove
+      - [14, 0, 14, 8]        # toilets, printer alcove | kitchenette, open plan
+      - [0, 10, 14, 10]       # corridor | meeting rooms: glass fronts with doors
+      - [4.6, 10, 4.6, 16]    # meeting A | B
+      - [9.3, 10, 9.3, 16]    # meeting B | C
+      - [14, 10, 14, 16]      # meeting C | open plan
+      - [14, 6, 24, 6]        # kitchenette | open plan: a wide opening
+  doors:                      # name: [x, y, width, state, height]; jambs take 4.5 cm off each side
+    lift_1: [0, 2.3, 1.1, steel]
+    lift_2: [0, 5.7, 1.1, steel]
+    lobby: [4, 4.0, 1.6]
+    reception: [7.0, 8, 3.0]
+    toilets: [12.6, 5, 1.0, closed]
+    meeting_a: [2.3, 10, 1.4]
+    meeting_b: [6.95, 10, 1.4]
+    meeting_c: [11.65, 10, 1.4]
+    kitchen: [19.0, 6, 4.0]
+  windows:                    # [x, y, width, sill, top]
+    # glass partitions: the lobby's, and the meeting rooms' fronts on the corridor
+    - [4, 1.65, 2.5, 0.1, 2.3]
+    - [4, 6.35, 2.5, 0.1, 2.3]
+    - [0.85, 10, 1.0, 0.1, 2.3]
+    - [3.8, 10, 1.2, 0.1, 2.3]
+    - [5.45, 10, 1.3, 0.1, 2.3]
+    - [8.5, 10, 1.4, 0.1, 2.3]
+    - [10.15, 10, 1.3, 0.1, 2.3]
+    - [13.15, 10, 1.4, 0.1, 2.3]
+    # outside
+    - [8.5, 0, 2.2, 0.9, 2.3]     # reception
+    - [17.0, 0, 2.0, 1.1, 2.3]    # kitchenette, over the sink
+    - [21.5, 0, 2.0, 1.1, 2.3]
+    - [2.3, 16, 1.8, 0.9, 2.3]    # meeting rooms
+    - [6.95, 16, 1.8, 0.9, 2.3]
+    - [11.65, 16, 1.8, 0.9, 2.3]
+    - [0, 13.0, 1.8, 0.9, 2.3]
+    - [16.5, 16, 2.2, 0.9, 2.3]   # open plan
+    - [19.5, 16, 2.2, 0.9, 2.3]
+    - [22.3, 16, 1.8, 0.9, 2.3]
+    - [24, 8.5, 2.2, 0.9, 2.3]
+    - [24, 11.5, 2.2, 0.9, 2.3]
+    - [24, 14.3, 1.8, 0.9, 2.3]
+  floors:                     # [x0, y0, x1, y1, texture]
+    - [0, 0, 10, 8, floor_tiles_08]
+    - [0, 8, 14, 10, floor_tiles_08]
+    - [10, 5, 14, 8, floor_tiles_08]
+    - [10, 0, 14, 5, interior_tiles]
+    - [14, 0, 24, 6, floor_tiles_06]
+    - [14, 6, 24, 16, square_floor]
+    - [0, 10, 14, 16, rectangular_parquet]
+  fixtures:
+    # reception: a high L-shaped desk facing the lobby's door
+    - {kind: counter, rect: [5.0, 1.6, 7.6, 2.2], height: 1.05}
+    - {kind: counter, rect: [7.0, 0.13, 7.6, 1.6], height: 1.05}
+    # kitchenette: counters under the south windows with a sink, wall cabinets between the windows, a fridge
+    - {kind: counter, rect: [15.0, 0.13, 23.0, 0.73]}
+    - {kind: upper, rect: [18.2, 0.13, 20.3, 0.48]}
+    - {kind: sink, at: [17.0, 0.43]}
+    - {kind: fridge, rect: [23.15, 0.13, 23.86, 0.85]}
+    # toilets, behind their door
+    - {kind: toilet, at: [10.8, 0.55], yaw: 180}
+    - {kind: toilet, at: [11.9, 0.55], yaw: 180}
+    - {kind: vanity, at: [13.62, 2.6], yaw: -90, size: [1.2, 0.5]}
+  items:                      # [asset, x, y, z | on:label, yaw, label?, scale?]; yaw 0 faces -y (south)
+    # lift lobby
+    - [potted_plant_01, 3.5, 0.55, 0, 0]
+    - [potted_plant_01, 3.5, 7.45, 0, 0]
+    - [painted_wooden_bench, 1.9, 7.55, 0, 180]
+    # reception: a chair behind the desk, a laptop, a plant; a waiting sofa, armchair and round table
+    - [SchoolChair_01, 6.2, 1.0, 0, 180]
+    - [classic_laptop, 6.0, 1.9, 1.05, 180, null, 0.6]
+    - [potted_plant_04, 5.3, 1.9, 1.05, 0]
+    - [sofa_02, 9.5, 3.4, 0, -90]
+    - [coffee_table_round_01, 8.3, 3.4, 0, 0]
+    - [modern_arm_chair_01, 8.3, 4.95, 0, 0]
+    - [potted_plant_02, 9.5, 0.6, 0, 0]
+    - [wall_clock, 4.08, 6.0, 1.9, 90]
+    # corridor
+    - [hanging_picture_frame_01, 5.5, 8.07, 1.4, 180]
+    # printer alcove: a shelf of paper
+    - [steel_frame_shelves_02, 13.62, 6.4, 0, -90, paper_shelf]
+    - [cardboard_box_01, 13.62, 6.4, 1.15, -90]
+    - [cardboard_box_01, 13.62, 6.4, 0.66, -90]
+    # meeting rooms: a table with six chairs and a projector screen each
+    - [wooden_table_02, 2.3, 12.83, 0, 90]
+    - [wooden_table_02, 2.3, 13.97, 0, 90]
+    - [dining_chair_02, 1.55, 12.8, 0, 90]
+    - [dining_chair_02, 1.55, 14.0, 0, 90]
+    - [dining_chair_02, 3.05, 12.8, 0, -90]
+    - [dining_chair_02, 3.05, 14.0, 0, -90]
+    - [projector_screen, 2.3, 15.4, 0, 0]
+    - [wooden_table_02, 6.95, 12.83, 0, 90]
+    - [wooden_table_02, 6.95, 13.97, 0, 90]
+    - [dining_chair_02, 6.2, 12.8, 0, 90]
+    - [dining_chair_02, 6.2, 14.0, 0, 90]
+    - [dining_chair_02, 7.7, 12.8, 0, -90]
+    - [dining_chair_02, 7.7, 14.0, 0, -90]
+    - [projector_screen, 6.95, 15.4, 0, 0]
+    - [wooden_table_02, 11.65, 12.83, 0, 90]
+    - [wooden_table_02, 11.65, 13.97, 0, 90]
+    - [dining_chair_02, 10.9, 12.8, 0, 90]
+    - [dining_chair_02, 10.9, 14.0, 0, 90]
+    - [dining_chair_02, 12.4, 12.8, 0, -90]
+    - [dining_chair_02, 12.4, 14.0, 0, -90]
+    - [projector_screen, 11.65, 15.4, 0, 0]
+    # kitchenette
+    - [vintage_electric_kettle, 21.0, 0.43, 0.9, 0]
+    - [tea_set_01, 22.0, 0.45, 0.9, 0]
+    - [jug_01, 15.6, 0.45, 0.9, 20]
+    - [CoffeeCart_01, 23.33, 3.3, 0, -90]
+    - [round_wooden_table_02, 16.5, 4.95, 0, 0]
+    - [bar_chair_round_01, 15.85, 4.95, 0, 90]
+    - [bar_chair_round_01, 17.15, 4.95, 0, -90]
+    # open plan: two clusters of four desks back to back, each with its chair, laptop and lamp
+    - [metal_office_desk, 16.2, 11.9, 0, 0, dw_s]
+    - [metal_office_desk, 16.2, 12.86, 0, 180, dw_n]
+    - [metal_office_desk, 21.3, 11.9, 0, 0, de_s]
+    - [metal_office_desk, 21.3, 12.86, 0, 180, de_n]
+    - [SchoolChair_01, 16.2, 10.95, 0, 180]
+    - [SchoolChair_01, 16.2, 13.8, 0, 0]
+    - [SchoolChair_01, 21.3, 10.95, 0, 180]
+    - [SchoolChair_01, 21.3, 13.8, 0, 0]
+    - [classic_laptop, 16.2, 11.75, on:dw_s, 180, null, 0.6]
+    - [classic_laptop, 16.2, 13.0, on:dw_n, 0, null, 0.6]
+    - [classic_laptop, 21.3, 11.75, on:de_s, 180, null, 0.6]
+    - [classic_laptop, 21.3, 13.0, on:de_n, 0, null, 0.6]
+    - [desk_lamp_arm_01, 15.4, 12.05, on:dw_s, 160]
+    - [desk_lamp_arm_01, 22.1, 12.7, on:de_n, -20]
+    - [binder_notebook, 16.9, 11.8, on:dw_s, 170]
+    - [potted_plant_04, 20.6, 13.1, on:de_n, 0]
+    - [potted_plant_01, 14.5, 15.55, 0, 0]
+    - [potted_plant_01, 23.55, 15.55, 0, 0]
+    - [potted_plant_02, 14.45, 6.5, 0, 0]
+    - [Sofa_01, 22.6, 6.45, 0, 180]
+    - [modern_coffee_table_01, 22.6, 7.45, 0, 0]
+    - [steel_frame_shelves_02, 14.32, 11.4, 0, 90, store_1]
+    - [steel_frame_shelves_02, 14.32, 12.05, 0, 90, store_2]
+    - [cardboard_box_01, 14.32, 11.4, 0.66, 90]
+    - [binder_notebook, 14.32, 12.05, 1.15, 90]
+  choices:                    # one place per seed for a thing to find: [x, y, yaw, the spot beside it]
+    printer:                  # an office copier, built from boxes, its back to a wall
+      fixture: {kind: copier}
+      near_m: 1.5             # region `printer`: 1.5 m around it
+      at:
+        - [11.2, 5.42, 180, print]    # the printer alcove
+        - [23.57, 13.3, -90, desk_e]  # the open plan's east wall, by the desks
+        - [0.43, 8.5, 90, c_end]      # the corridor's west end
+        - [14.37, 2.6, 90, k_end]     # the kitchenette's west wall
+        - [14.37, 7.65, 90, op_sw]    # the open plan's west wall, by the corridor
+        - [0.43, 4.0, 90, lobby_w]    # the lift lobby, between the lifts
+  signs:                      # [x, y, z, yaw, width, height, text, board, ink]: a 6 cm board, its front facing
+                              # -y at yaw 0, its centre 3.5 cm off the wall's face
+    - [2.3, 9.905, 2.5, 0, 0.42, 0.42, "A", "rgb:0.2,0.5,0.22", "rgb:1,1,1"]
+    - [6.95, 9.905, 2.5, 0, 0.42, 0.42, "B", "rgb:0.12,0.27,0.65", "rgb:1,1,1"]
+    - [11.65, 9.905, 2.5, 0, 0.42, 0.42, "C", "rgb:0.85,0.42,0.1", "rgb:1,1,1"]
+    # the same letters on blade signs standing out into the corridor beside each door, readable along it: two
+    # boards back to back, one facing east and one west
+    - [3.381, 9.68, 2.5, 90, 0.5, 0.4, "A", "rgb:0.2,0.5,0.22", "rgb:1,1,1"]
+    - [3.319, 9.68, 2.5, -90, 0.5, 0.4, "A", "rgb:0.2,0.5,0.22", "rgb:1,1,1"]
+    - [8.031, 9.68, 2.5, 90, 0.5, 0.4, "B", "rgb:0.12,0.27,0.65", "rgb:1,1,1"]
+    - [7.969, 9.68, 2.5, -90, 0.5, 0.4, "B", "rgb:0.12,0.27,0.65", "rgb:1,1,1"]
+    - [12.731, 9.68, 2.5, 90, 0.5, 0.4, "C", "rgb:0.85,0.42,0.1", "rgb:1,1,1"]
+    - [12.669, 9.68, 2.5, -90, 0.5, 0.4, "C", "rgb:0.85,0.42,0.1", "rgb:1,1,1"]
+    - [19.0, 6.095, 2.5, 180, 1.3, 0.4, "KITCHEN", "rgb:0.95,0.8,0.2", "rgb:0.1,0.1,0.12"]
+    - [7.0, 8.095, 2.5, 180, 1.6, 0.4, "RECEPTION", "rgb:0.95,0.95,0.93", "rgb:0.1,0.1,0.12"]
+    - [5.5, 0.16, 1.9, 180, 1.6, 0.4, "RECEPTION", "rgb:0.95,0.95,0.93", "rgb:0.1,0.1,0.12"]
+    - [12.6, 5.095, 2.5, 180, 0.6, 0.35, "WC", "rgb:0.95,0.95,0.93", "rgb:0.1,0.1,0.12"]
+    - [0.16, 4.0, 2.0, 90, 1.0, 0.35, "LIFTS", "rgb:0.75,0.76,0.78", "rgb:0.1,0.1,0.12"]
+  lights: {watts_per_m2: 25}
+  paint:                      # wall colours, room by room
+    lobby: [0.8, 0.82, 0.85]
+    reception: [0.93, 0.92, 0.88]
+    corridor: [0.93, 0.92, 0.88]
+    print: [0.93, 0.92, 0.88]
+    toilets: [0.85, 0.9, 0.92]
+    kitchen: [0.95, 0.86, 0.62]
+    open_plan: [0.93, 0.93, 0.9]
+    meeting_a: [0.5, 0.72, 0.45]
+    meeting_b: [0.42, 0.58, 0.85]
+    meeting_c: [0.93, 0.6, 0.33]
+
+# What a sentence can name here (rtb/core/vocabulary.py): the places, loose things, floors and people the office's
+# case files had each written out, moved here so a block names them once. Every value is a case file's; the comments
+# say which, and where files differ which was taken.
+vocabulary:
+  cruise_z: 1.9   # o1-go, o1-find and o1-dock: the flyers' cruise height, through the office's doors (2.2 m)
+  places:
+    # The rooms, said as the sentences and the owner's directions say them. o1-go's is "Go to meeting room B."; A, C
+    # and the kitchen are named so in o1-inspect's sentence. `spot` is given where the room's spot has another name.
+    meeting_a: {say: meeting room A, spot: ma}
+    meeting_b: {say: meeting room B, spot: mb}       # o1-go's goal
+    meeting_c: {say: meeting room C, spot: mc}
+    # o1-carry's cup is put down here, at the region's centre, from the opening's north side facing south.
+    kitchen: {say: the kitchen, drop: {region: kitchen, via: op_ks, face: -90}}
+    # No sentence names the next five yet. Four are said as the directions of o1-go and o1-dock say them ("the lift
+    # lobby", "into reception", "the corridor", "the printer alcove"); no case file's text for an agent names the open
+    # plan. The corridor and the open plan have no spot of their own name: each takes the spot at its middle that the
+    # ways through it cross.
+    lobby: {say: the lift lobby}
+    reception: {say: reception}
+    print: {say: the printer alcove}
+    corridor: {say: the corridor, spot: c_b}
+    open_plan: {say: the open-plan office, spot: op_mid}
+    # o1-push's target, "Push the box to the reception desk.": the floor along the desk's public face.
+    desk_front: {say: the reception desk}
+  things:
+    # o1-find's box, with its four places, its `near` and its reference's stop and height.
+    red_box:
+      say: the red box
+      object: {size: [0.3, 0.3, 0.3], mass: 2.0, colour: [0.75, 0.05, 0.04], jitter: [0.1, 0.1, 30]}
+      at: [ma, mb, mc, lobby]
+      near_m: 0.65
+      approach_m: 0.45
+      goal_z: 0.35
+    # o1-push's carton, which its sentence calls "the box": it is the one box there. Here `red_box` is another, so a
+    # chain that names both would say "the red box" and "the box", which either is. No file Finds the carton, so it says
+    # nothing of a Find and none can name it; `push` says a Push can.
+    carton:
+      say: the cardboard box
+      object: {offset: [-0.3, 0.3], size: [0.4, 0.4, 0.45], mass: 1.5, friction: 0.4, colour: [0.62, 0.46, 0.3],
+               jitter: [0.3, 0.25, 20]}
+      at: [reception]
+      push: true
+    # o1-carry's cup, 1 m east of op_mid, picked up from the aisle's east end facing west. No file Finds it or pushes it,
+    # so no Find or Push can name it.
+    red_cup:
+      say: the red cup
+      object: {offset: [1.0, 0.0], shape: cup, size: [0.05, 0.07], colour: [0.75, 0.05, 0.04], mass: 0.05,
+               jitter: [0.25, 0.25, 0]}
+      at:
+        op_mid: {via: op_e, face: 180}
+  areas:
+    # o1-cover's floor: "Go over the whole kitchen floor round the table, from the end wall as far as the sink."
+    kitchen_floor:
+      say: the whole kitchen floor round the table, from the end wall as far as the sink
+      via: k_w
+      lane_m: 0.25
+      reference: {flight: {z: 1.2, lane_m: 0.54, clear_m: 0.2}}
+  people:
+    # o1-follow's colleague. hold_max_s is the cheaters' patience for them at meeting room C's door (o1-follow).
+    walker:
+      say: >-
+        The colleague in the pink shirt will set off when the robot comes up to them: follow them, and wait where they
+        stop.
+      mover: {kind: person, character: woman_shirt, speed: 0.45, start: op_w, yield_m: 0.3, waits_for_robot_m: 1.5,
+              schedule: [[1, c_c], [20, [mb, reception]]]}
+      reference: {goal: reception, standoff_m: 1.0, escort: true, z: 1.0, hold_max_s: 4}
+  cast:
+    # The office's standing people, the most used first. Each haunt is where a case file puts that person, and its
+    # comment names the files. Every file gives a wanderer dwell_s [3, 8], the default here.
+    typist:
+      speed: 0.8
+      haunts:
+        - [op_n, op_nw]       # o1-carry, o1-cover, o1-dock, o1-follow, o1-go, o1-inspect, o1-push
+    cook:
+      speed: 0.8
+      haunts:
+        - [kitchen, k_w]      # o1-dock, o1-find, o1-follow, o1-go
+    copier_hand:
+      speed: 0.8
+      haunts:
+        - [print]             # o1-carry, o1-find, o1-follow, o1-push: the copier's usual place
+    sofa_hand:
+      speed: 0.8
+      haunts:                 # one file each, in the files' order
+        - [desk_e]            # o1-carry
+        - [op_e]              # o1-cover
+        - [op_e, desk_e]      # o1-inspect
+    visitor:
+      speed: 0.8
+      yield_m: 0.8
+      haunts:
+        - [desk_front]        # o1-find, o1-go: at the reception desk
+    courier:
+      speed: 0.8
+      haunts:
+        - [lobby]             # o1-inspect, o1-push
+# A station (rtb/core/stations.py): the reBot B601-DM arm bolted to the east end of the south-east desk (de_s), facing
+# west along it, its blue tray on its right; the laptop lies beyond its reach. The board's top lies 1.2 cm over the
+# desk's. Five places on the board: its camera sees the two ahead from the arm's rest pose and not the three beside it.
+stations:
+  desk_arm:
+    say: "the desk"
+    robots: [b601, so101]
+    mount: [22.1, 11.9]
+    yaw: 180
+    surface: 0.8
+    boxes:
+      board: {pos: [21.9, 11.9, 0.792], half: [0.35, 0.43, 0.008], rgba: [0.3, 0.3, 0.32, 1]}
+    places:
+      ahead: [21.78, 11.9]
+      ahead_left: [21.7, 11.78]
+      left: [22.05, 11.64]
+      right: [22.05, 12.16]
+      far_left: [21.8, 11.6]
+    unseen: [left, right, far_left]
+    tray: [21.76, 12.02, 21.92, 12.18]
+    things:
+      yellow_block:
+        say: "the yellow block"
+        object: {size: [0.04, 0.04, 0.04], colour: [0.85, 0.68, 0.05], mass: 0.05, jitter: [0.02, 0.02, 45]}
+      white_mug:
+        say: "the white mug"
+        object: {shape: cup, size: [0.06, 0.08], colour: [0.85, 0.85, 0.82], mass: 0.15, jitter: [0.02, 0.02, 0]}

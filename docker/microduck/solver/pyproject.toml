@@ -1,0 +1,17 @@
+# What the Microduck's scripted solver runs on when it is a participant inside the world's group: the stock WebRTC client
+# a solver has in the agent image (docker/agent.Dockerfile holds the same versions), in an environment of its own, since
+# only that stand-in needs it here.
+[project]
+name = "rtb-microduck-solver"
+version = "0"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "aiortc==1.14.0",
+    "av==16.0.1",
+    "websockets==15.0.1",
+]
+
+[tool.uv]
+package = false
+environments = ["sys_platform == 'linux' and platform_machine == 'x86_64'",
+                "sys_platform == 'linux' and platform_machine == 'aarch64'"]

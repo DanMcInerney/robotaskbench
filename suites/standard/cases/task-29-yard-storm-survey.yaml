@@ -1,0 +1,109 @@
+id: task-29-yard-storm-survey
+engine: mujoco
+physics: calibrated
+world: suites/standard/worlds/construction_yard.yaml
+robot:
+  name: scout_drone
+  spawn: base_pad
+  yaw: 0.78
+  options:
+    camera:
+      width: 320
+      height: 240
+      noise_std: 18.0
+      blur_radius: 1.4
+      quality: 22
+      hz: 8
+    sensors:
+      gps: false
+realism:
+  profile: harsh
+  falls_fail: true
+perturbations:
+  wind_mps:
+  - 4.5
+  - -2.5
+  - 0.0
+tasks:
+- say: 'Step 1/4 (Skydio X2 in storm winds, GPS offline, rain-blurred 320x240 FPV cam): Take
+    off from the base pad and survey over the loading deck.'
+  category: go
+  limit_s: 180.0
+  hold_s: 1.5
+  success:
+    inside:
+      entity: robot
+      region: loading_deck
+  milestones:
+  - name: takeoff_storm
+    weight: 0.3
+    check:
+      not:
+        parked:
+          entity: robot
+  - name: survey_loading_deck
+    weight: 0.7
+    check:
+      inside:
+        entity: robot
+        region: loading_deck
+- say: 'Step 2/4: Fly across storm crosswinds to survey over the scaffold tower zone.'
+  category: go
+  limit_s: 180.0
+  hold_s: 1.5
+  success:
+    inside:
+      entity: robot
+      region: tower_zone
+  milestones:
+  - name: survey_scaffold_tower
+    weight: 1.0
+    check:
+      inside:
+        entity: robot
+        region: tower_zone
+- say: 'Step 3/4: Continue in storm winds to inspect the shipping container bay.'
+  category: go
+  limit_s: 180.0
+  hold_s: 1.5
+  success:
+    inside:
+      entity: robot
+      region: container_bay
+  milestones:
+  - name: survey_container_bay
+    weight: 1.0
+    check:
+      inside:
+        entity: robot
+        region: container_bay
+- say: 'Step 4/4: Return through storm winds and land cleanly on the base pad.'
+  category: dock
+  limit_s: 180.0
+  hold_s: 2.0
+  success:
+    all:
+    - inside:
+        entity: robot
+        region: base_pad
+    - parked:
+        entity: robot
+  milestones:
+  - name: land_base_pad
+    weight: 1.0
+    check:
+      all:
+      - inside:
+          entity: robot
+          region: base_pad
+      - parked:
+          entity: robot
+seeds:
+  dev:
+  - 0
+  - 1
+  - 2
+  test:
+  - 10
+  - 11
+  - 12

@@ -1,0 +1,13 @@
+# The Microduck: its own programs on its Raspberry Pi Zero, over its XL330 servos' bus and its IMU.
+name: microduck
+link: {level: device}
+computer:
+  image: microduck
+  base:
+    inputs: [rtb/hosts/realtime/rtdev.c]
+    from_world: true
+    build: {minutes: 2, gb: 2.2}
+  files:
+    /opt/rtb/microduck/feed.py: rtb/robots/microduck/feed.py
+    /opt/rtb/microduck/picture_ring.py: rtb/kits/picture_ring.py
+model: {pinned: body}

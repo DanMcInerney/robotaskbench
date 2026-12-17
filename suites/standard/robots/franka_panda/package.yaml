@@ -1,0 +1,111 @@
+kind: robot
+name: franka_panda
+description: Franka Emika Panda 7-DOF manipulator with Panda Hand parallel gripper
+  (MuJoCo Menagerie, L1/ros2)
+model: menagerie:franka_emika_panda:panda
+traits:
+  name: franka_panda
+  onboarding_level: L1
+  bridge: ros2
+  root_body: link0
+  fixed_base: true
+  footprint_radius_m: 0.18
+  height_m: 0.92
+  mass_kg: 17.45
+  timestep_s: 0.002
+  locomotion:
+    kind: none
+    max_speed_mps: 0.0
+    max_yaw_rate_rad_s: 0.0
+    max_climb_mps: 0.0
+    wheelbase_m: null
+    track_m: null
+    max_steer_rad: null
+    cruise_z_m: null
+    turn_radius_m: null
+    actuators: {}
+  manipulators:
+  - name: arm
+    dof: 7
+    reach_m: 0.855
+    reach_min_m: 0.15
+    gripper_max_m: 0.08
+    gripper_close_is_low: true
+    base_body: link0
+    ee_body: hand
+    ee_site: pinch
+    joints:
+    - joint1
+    - joint2
+    - joint3
+    - joint4
+    - joint5
+    - joint6
+    - joint7
+    gripper_joints:
+    - finger_joint1
+    - finger_joint2
+    actuators:
+    - actuator1
+    - actuator2
+    - actuator3
+    - actuator4
+    - actuator5
+    - actuator6
+    - actuator7
+    gripper_actuators:
+    - actuator8
+    tendon_actuators: {}
+  sensors:
+  - name: front
+    kind: rgbd
+    hz: 10.0
+    body: link0
+    extra:
+      pos:
+      - 0.46
+      - -0.52
+      - 0.66
+      yaw_deg: 132.0
+      pitch_deg: -40.0
+      fovy: 72.0
+      depth: true
+  - name: wrist
+    kind: camera
+    hz: 10.0
+    body: hand
+    extra:
+      pos:
+      - 0.05
+      - 0.0
+      - 0.04
+      pitch_deg: -70.0
+      fovy: 70.0
+  - name: wrist_ft
+    kind: force_torque
+    hz: 50.0
+    body: hand
+    extra: {}
+  mounts: {}
+  radios: []
+  parts: []
+  model_file: null
+  menagerie_model: franka_emika_panda
+  menagerie_entry: panda
+  spawn_z_m: 0.0
+  keyframe: home
+  default_qpos:
+    joint1: 0.0
+    joint2: 0.0
+    joint3: 0.0
+    joint4: -1.57079
+    joint5: 0.0
+    joint6: 1.57079
+    joint7: -0.7853
+    finger_joint1: 0.04
+    finger_joint2: 0.04
+  extra:
+    ee_site_pos:
+    - 0.0
+    - 0.0
+    - 0.103

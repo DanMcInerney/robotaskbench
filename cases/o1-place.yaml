@@ -1,0 +1,7 @@
+id: o1-place
+world: office
+# Tier 1, a Place: the reBot B601-DM bolted to the desk picks the yellow block up and puts it in the station's blue
+# tray. Only a station's own robot can attempt one. The scene is the station's composer's (rtb/core/station_blocks.py).
+robot: {name: b601, spawn: desk_arm, options: {camera: {hz: 5}}}
+tasks:
+  - place:yellow_block>tray

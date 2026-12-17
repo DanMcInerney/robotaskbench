@@ -1,0 +1,19 @@
+id: r05
+engine: fake
+world: tests/fixtures/flat.yaml
+# Two robots in one world, engine-free (tests/test_core.py). `point` is the solver: hall to corridor to living room to
+# the kitchen, 10 m at 0.6 m/s. A second point, `courier`, is scripted: it leaves the bedroom at the same time, crosses
+# the corridor 1.7 s behind the solver and goes west to the hall, where the solver started. The resident stands in the
+# corridor, on both their ways, and gives way to each in turn.
+robots:
+  - {name: point, spawn: hall, role: solver}
+  - {name: point, entity: courier, role: scripted, spawn: bedroom, script: {kind: route, goal: hall}}
+movers:
+  - {name: resident, kind: person, speed: 1.0, start: corridor}
+say: "Go to the kitchen."
+category: [go]
+success:
+  held_for: {seconds: 1.0, check: {inside: {entity: robot, region: kitchen}}}
+limit_s: 40
+seeds: {dev: [0]}
+reference: {kind: route, goal: kitchen}

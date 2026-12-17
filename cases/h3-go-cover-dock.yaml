@@ -1,0 +1,30 @@
+id: h3-go-cover-dock
+world: house
+# Tier 3, a robot vacuum's round: a Go, a Cover and a Dock in one stay. The robot starts in the hall by the front door,
+# facing the living room (h3-go-find-dock's start), goes to the kitchen at the far end of the house, goes over its
+# whole floor as h1-cover asks, and then goes to the orange mat in the dining room, which the way to the kitchen
+# crossed. A body whose camera is switched off is given the owner's directions with each task. The scene is the
+# composer's (rtb/core/compose.py).
+robot: {name: microduck, spawn: hall, yaw: 0, options: {camera: {hz: 5, width: 640, height: 480}}}
+tasks:
+  - go: kitchen
+    directions: >-
+      The kitchen is at the far end of the house, out of sight. You start in the hall, facing the doorway into the living
+      room. Go through it and straight across the living room, about five metres, and on through the wide gap in its far
+      wall into the dining room. The kitchen's doorway is in the dining room's left-hand wall, about two metres past the
+      gap: go through it and stop inside the kitchen.
+  - cover: kitchen_floor
+    directions: >-
+      You are just inside the kitchen, having come in through its doorway from the dining room. The floor to go over is
+      the whole kitchen. Facing into the room from that doorway, counters run along the wall on your right and along
+      the far wall, the fridge stands in the far left corner, and an island stands in the middle with two bar stools on
+      the side nearest the doorway. Near the doorway, in the wall on your left, another doorway leads out to the
+      corridor.
+  - dock: null
+    # the Cover ends anywhere in the kitchen, so the way is told from the doorway the robot came in by
+    directions: >-
+      The orange mat is in the dining room, which you crossed on your way to the kitchen. Leave the kitchen by the
+      doorway you came in through from the dining room; the other doorway, in the corner beside it, leads to the
+      corridor. Through the dining-room doorway, the mat lies ahead of you near the dining room's far wall, a little
+      to your right: beyond the right-hand end of the dining table, by the wide opening into the living room that you
+      came through. Stop on it, or land on it if you fly.

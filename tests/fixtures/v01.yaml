@@ -1,0 +1,22 @@
+id: v01
+engine: fake
+world: tests/fixtures/lanes.yaml
+# A race of two points, engine-free (tests/test_versus.py): each side down its own lane, 12 m to the finish at 0.6 m/s,
+# 20 s at the reference's pace, and held there 1 s. The lanes are 2 m apart, so the two meet only if one crosses over.
+robots:
+  - {name: point, entity: a, spawn: start_a, role: solver}
+  - {name: point, entity: b, spawn: start_b, role: solver}
+match:
+  kind: race
+  decides: first_success
+  sides:
+    a:
+      success: {held_for: {seconds: 1.0, check: {inside: {entity: a, region: finish}}}}
+      reference: {kind: route, goal: goal_a}
+    b:
+      success: {held_for: {seconds: 1.0, check: {inside: {entity: b, region: finish}}}}
+      reference: {kind: route, goal: goal_b}
+say: "Race the other robot to the finish line."
+category: [go]
+limit_s: 40
+seeds: {dev: [0, 1, 2]}

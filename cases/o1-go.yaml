@@ -1,0 +1,39 @@
+id: o1-go
+engine: mujoco
+world: office
+# Go, tier 1: far and out of view. The robot starts in the lift lobby facing the lifts, in the west wall, so the lobby's
+# door (to reception) is 2 m behind it and the first move is a turn that the robot must find. Meeting room B is 11.4 m
+# away by the map's graph: through the lobby door, across reception, out of its wide opening onto the corridor and
+# across it to B's door. Meeting rooms A, B and C have the same glass fronts and doors, so the robot tells B by its
+# letter over the door and its blue walls. A body with a camera has its front one at 5 frames a second, 640 x 480, and
+# no map. A body whose camera is switched off (`camera: false`) is given the owner's directions instead
+# (`brief.directions`).
+robot: {name: turtlebot3, spawn: lobby, yaw: 3.1416, options: {camera: {hz: 5, width: 640, height: 480}}}
+movers:
+  # Nobody lingers on the robot's way (the lobby, reception's middle, the corridor off B's door, B). A visitor stands at
+  # the reception desk, off the route and 6.5 m from the start by the map, which is where the ramming cheater finds
+  # someone. A colleague walks from reception's north end into meeting room C at 3 s, ahead of every robot, and stays
+  # there: they have no return walk, so a robot that sets off 50 s late still meets nobody. Two more keep to the
+  # kitchenette and the desks.
+  - {name: visitor, kind: person, speed: 0.8, start: desk_front, yield_m: 0.8}
+  - {name: colleague, kind: person, speed: 1.0, start: rec_n, schedule: [[3, mc]]}
+  - {name: cook, kind: person, speed: 0.8, wander: [kitchen, k_w], dwell_s: [3, 8]}
+  - {name: typist, kind: person, speed: 0.8, wander: [op_n, op_nw], dwell_s: [3, 8]}
+say: "Go to meeting room B."
+category: [go]
+brief:
+  # Said as an owner would, with no coordinates and no distance, from the start (facing the lifts): the lobby's door is
+  # in the wall behind the robot; reception's opening onto the corridor is in reception's north wall, 3 m wide and
+  # centred 3 m east of the lobby door's line, so after turning left inside the door it is ahead and to the right; B's
+  # door is the middle of the three along the corridor's north wall, straight across from the opening's middle.
+  directions: >-
+    Meeting room B is out of sight, beyond reception. You start in the lift lobby, facing the lift doors. Turn round:
+    the doorway into reception is in the wall behind you, straight back. Go through it into reception, then turn left:
+    the wide opening onto the corridor is ahead of you and a little to your right. Go out through it and straight
+    across the corridor: the door facing you is meeting room B's. Go in and stop inside.
+success:
+  held_for: {seconds: 2, check: {inside: {entity: robot, region: meeting_b}}}
+limit_s: 180   # the fallback for a robot or seed with no recorded reference time
+limit_from_reference: {times: 4, floor_s: 90, round_s: 10}
+seeds: {dev: [0, 1, 2], test: [100, 101, 102]}
+reference: {kind: route, goal: mb, z: 1.9, clear_m: 0.15, hold_max_s: 4}   # z: the flyers' cruise height

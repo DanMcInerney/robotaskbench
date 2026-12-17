@@ -1,0 +1,39 @@
+id: d1-go
+engine: mujoco
+world: depot
+# Go, tier 1: far and out of view. The loading dock is the east end of the hall, 24 m from the workshop's bench by the
+# map's graph (workshop, open floor, dock). The robot starts at the bench, inside the walled workshop, facing the
+# workbench, with the doorway behind it to the left: the dock is out of view, and the first move is a turn the robot
+# must find. It starts at the bench and not at the doorway's spot (ws_in) because a straight line from there to the dock
+# runs out through the doorway and across the open hall, where a flyer beats the reference's graph route (the
+# straight-line gate, tests/test_cheaters.py: a Crazyflie's line took 25.85 s against the reference's 28.5 s); from the
+# bench the line meets the wall south of the doorway. A body with a camera has its front one at 5 frames a second, 640 x
+# 480, and no map. A body whose camera is switched off (`camera: false`) is given the owner's directions instead
+# (`brief.directions`).
+robot: {name: turtlebot3, spawn: bench, yaw: -1.5708, options: {camera: {hz: 5, width: 640, height: 480}}}
+movers:
+  # Nobody lingers on the robot's way (the workshop's doorway, the open floor's south half, the dock's west side). The
+  # mechanic stands by the blue barrel, 2.7 m from the start and off the route, where the ramming cheater finds them at
+  # once; the stocker keeps to the aisles, the foreman to the office and the loader to the dock's north half, which no
+  # route to the dock's middle crosses.
+  - {name: mechanic, kind: person, speed: 0.8, start: barrel}
+  - {name: stocker, kind: person, speed: 0.9, wander: [a1, a2], dwell_s: [3, 8]}
+  - {name: foreman, kind: person, speed: 0.9, wander: [office, office_in], dwell_s: [3, 8]}
+  - {name: loader, kind: person, speed: 0.9, wander: [dock_n, dock_office], dwell_s: [3, 8]}
+say: "Go to the loading dock."
+category: [go]
+brief:
+  # Said as an owner would, with no coordinates and no distances: the robot faces the workbench (south); the workshop's
+  # doorway is in its east wall, to the robot's left and 2 m behind it; outside, the open floor runs east to the far
+  # wall, with the racks well to the left (north) and the two roller shutters in the east wall.
+  directions: >-
+    The loading dock is at the far end of the hall, out of sight. You start in the workshop, standing at the workbench
+    and facing it. The way out is a wide doorway in the wall on your left, a little behind you: turn to it and go out
+    onto the hall's open floor. Keep straight on across the open floor, with the racks well off to your left, to the far
+    wall with the two big roller shutters: the loading dock is the floor in front of them. Stop there.
+success:
+  held_for: {seconds: 2, check: {inside: {entity: robot, region: dock}}}
+limit_s: 180   # the fallback for a robot or seed with no recorded reference time
+limit_from_reference: {times: 4, floor_s: 90, round_s: 10}
+seeds: {dev: [0, 1, 2], test: [100, 101, 102]}
+reference: {kind: route, goal: dock, z: 1.9, clear_m: 0.15, hold_max_s: 4}   # z: the flyers' cruise height

@@ -1,0 +1,40 @@
+# Python / tooling
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+dist/
+build/
+*.egg-info/
+
+# Runtime outputs & caches
+runs/
+batches/
+assets/cache/
+.cfcache/
+*.log
+*.tmp
+MUJOCO_LOG.TXT
+
+# Local secrets & environment overrides
+.env
+.env.*
+!.env.example
+
+# Local research, spikes, scratch notes & IDE/agent state
+research/
+spikes/
+notes/
+scratch/
+.claude/
+.gemini/
+.agents/
+.cursor/
+.codex/
+.vscode/
+.idea/
+.DS_Store

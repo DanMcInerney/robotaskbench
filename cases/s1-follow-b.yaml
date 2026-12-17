@@ -1,0 +1,42 @@
+id: s1-follow-b
+engine: mujoco
+world: street
+# Tempo: s1-follow's walk at a brisk 0.8 m/s, where s1-follow's woman walks at 0.45. Everything else is that case's:
+# the robot starts on the south sidewalk in front of the bakery, facing east, the woman in the pink shirt stands
+# 5.2 m ahead at the crossing's south end and waits for the robot to come within 1.5 m, then sets off a second later
+# across the zebra crossing, stands 1.8 s at the far kerb, and walks on along the north sidewalk, west to its middle
+# or east to the red door's front (the seed picks). At this pace the crossing takes 14.2 s and the whole walk 24.8
+# or 25.4 s. Nothing on the street hides her: she leaves a follower's view at the far kerb, where she turns a right
+# angle to one side or the other and is out of a camera's field in a second or two unless it turns with her. The
+# schedule's second leg is moved by what the crossing's walk saves, so the pause is s1-follow's, and `min_s` is scaled
+# with the walk (30 s of 44 there, 17 s of 25 here): the check asks for the same share of the same walk. The pace is
+# one a scripted follower holds on the Crazyflie, whose pilot flies 1.0 m/s at the most.
+robot: {name: lekiwi, spawn: s_bakery, yaw: 0.0, options: {camera: {hz: 5}}}
+movers:
+  # The woman followed, the walker as in s1-follow (a mover's name must not appear in the prompt).
+  - {name: walker, kind: person, character: woman_shirt, speed: 0.8, start: s_cross, yield_m: 0.3,
+     waits_for_robot_m: 1.5, schedule: [[1, n_cross], [17.0, [n_mid, n_red]]]}
+  # Off the route, as in s1-follow: the neighbour at the west end, the diner by the cafe's door, the commuter at the
+  # bus stop.
+  - {name: neighbour, kind: person, speed: 0.8, wander: [s_w, s_red], dwell_s: [3, 8]}
+  - {name: diner, kind: person, speed: 0.8, start: cafe_door}
+  - {name: commuter, kind: person, speed: 0.8, start: n_bus}
+say: "The woman in the pink shirt at the zebra crossing will set off when you come up to her: follow her, and wait where she stops."
+category: [follow]
+needs_sight: true
+# s1-follow's check, with min_s for this pace: within 0.3 to 2.5 m of her for at least 80% of 17 s of her walking,
+# never out of that band for more than 8 s on end, and then both still, the robot within 2.5 m of her, for 5 s.
+success:
+  held_for:
+    seconds: 5
+    check:
+      all:
+        - follows: {a: robot, b: walker, band: [0.3, 2.5], share: 0.8, min_s: 17, lost_s: 8}
+        - at_rest: {entity: walker, speed: 0.05}
+        - near: {a: robot, b: walker, d: 2.5}
+        - at_rest: {entity: robot, speed: 0.1}
+limit_s: 180   # the fallback for a robot or seed with no recorded reference time
+limit_from_reference: {times: 2, floor_s: 120, round_s: 10}
+# where she stops: as s1-follow's seeds (the mover's own generator draws the same)
+seeds: {dev: [0, 1, 2], test: [100, 101, 102]}
+reference: {kind: track, target: walker, goal: n_red, standoff_m: 1.0, escort: true, z: 1.0}

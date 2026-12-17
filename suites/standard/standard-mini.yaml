@@ -1,0 +1,38 @@
+name: standard-mini
+trials:
+- case: ./cases/task-01-desk-thin-knife-align.yaml
+  seeds:
+  - 0
+- case: ./cases/task-06-kitchen-bimanual-cleanup.yaml
+  seeds:
+  - 0
+- case: ./cases/task-10-hospital-pharmacy-loop.yaml
+  seeds:
+  - 0
+- case: ./cases/task-11-office-adaptive-mission.yaml
+  seeds:
+  - 0
+- case: ./cases/task-13-office-blind-lidar-mail.yaml
+  seeds:
+  - 0
+- case: ./cases/task-14-lot-ackermann-parking.yaml
+  seeds:
+  - 0
+- case: ./cases/task-19-yard-fisheye-ramp.yaml
+  seeds:
+  - 0
+- case: ./cases/task-20-home-eldercare-escort.yaml
+  seeds:
+  - 0
+- case: ./cases/task-28-city-evasive-pursuit.yaml
+  seeds:
+  - 0
+- case: ./cases/task-29-yard-storm-survey.yaml
+  seeds:
+  - 0
+- case: ./cases/task-32-lot-dynamic-chain.yaml
+  seeds:
+  - 0
+- case: ./cases/task-36-team-trail-rescue.yaml
+  seeds:
+  - 0

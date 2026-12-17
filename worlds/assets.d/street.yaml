@@ -1,0 +1,26 @@
+# The street's own assets (worlds/street.yaml), merged with worlds/assets.yaml; same format and licence (Poly Haven,
+# CC0). The street also places models from the house's list (benches, potted plants).
+
+models:
+  street_lamp_01: {res: 1k, collision: hulls}
+  covered_car: {res: 1k, collision: box}
+  standing_chalkboard_01: {res: 1k, collision: box}
+  fire_hydrant: {res: 1k, collision: box}
+  utility_box_01: {res: 1k, collision: box}
+  metal_trash_can: {res: 1k, collision: box}
+  outdoor_table_chair_set_01: {res: 2k, collision: hulls}
+  planter_box_02: {res: 1k, collision: box}
+  quiver_tree_01: {res: 1k, collision: hulls}
+
+textures:
+  clean_asphalt: 2k
+  concrete_pavement: 2k
+  red_bricks_04: 2k
+  painted_plaster_wall: 2k
+  clay_plaster: 2k
+  white_stucco: 2k
+  red_plaster_weathered: 2k
+  corrugated_iron: 1k
+
+hdris:
+  german_town_street: 2k

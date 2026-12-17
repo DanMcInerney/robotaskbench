@@ -1,0 +1,9 @@
+{
+  "id": "multi_cleaner_bottle",
+  "source": "polyhaven",
+  "license": "CC0",
+  "res": "1k",
+  "bbox": [0.088, 0.09, 0.229],
+  "triangles": 6792,
+  "collision": {"mode": "none"}
+}

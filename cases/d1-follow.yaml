@@ -1,0 +1,62 @@
+id: d1-follow
+engine: mujoco
+world: depot
+# Follow, tier 1: the robot starts in the west half of the first aisle between the racks, facing east, with a picker
+# standing 3.4 m ahead of it at the aisle's middle, who waits for the robot: once it comes within 1.5 m of them (surface
+# to surface; it starts 2.85 m away) they set off a second later along the aisle to its east half, wait there,
+# and 11 s after the robot came up walk on round the racks' east end to the second aisle's east half or out to
+# the open floor (the seed picks), where they stop. A live agent first reads the SDK and connects (about 20 s, often
+# 50), so a person who set off at a fixed time would be gone before it moved; and like a person, they take a robot that
+# has come up and stopped a polite distance away as ready. The robot must keep up with them the whole way, round two
+# corners, and then wait near them, still. They walk at 0.45 m/s and step aside only for a robot within 0.3 m, so a
+# follower a metre behind never stops them (the aisles are 2.26 m wide between the racks). Front camera, no map.
+robot: {name: lekiwi, spawn: a1_w, yaw: 0, options: {camera: {hz: 5}}}
+movers:
+  # The picker followed, in the red track jacket (the sentence names it). Mover names must not appear in the prompt
+  # (tests/test_live_path.py), whose sentence says "picker", so they are the stocker. From when the robot comes up, they
+  # wait in the aisle's east half from 8.1 s to 11 s; they stop in the second aisle at 37 s (33.1 s of walking in all)
+  # and on the open floor at 30.8 s (26.9 s of walking in all).
+  - {name: stocker, kind: person, character: man_track, speed: 0.45, start: a1, yield_m: 0.3, waits_for_robot_m: 1.5,
+     schedule: [[1, a1_e], [11, [a2_e, fl_ne]]]}
+  # Off the route (the aisles, the east cross aisle, the open floor's north side): the loader keeps to the loading
+  # dock's south half, the mechanic stands at the bench and the foreman keeps to the office.
+  - {name: loader, kind: person, speed: 0.9, wander: [dock_s, dock], dwell_s: [3, 8]}
+  - {name: mechanic, kind: person, speed: 0.8, start: bench}
+  - {name: foreman, kind: person, speed: 0.9, wander: [office, office_in], dwell_s: [3, 8]}
+say: >-
+  The picker in the red jacket, in the aisle ahead, will set off when the robot comes up to them: follow them, and
+  wait where they stop.
+category: [follow]
+# Where they stop is picked by the seed, so no directions can say it; a body whose camera is switched off is N/A.
+needs_sight: true
+# Followed and waiting: while the stocker walked (faster than 0.15 m/s), the robot kept within 0.3 to 2.5 m of them
+# (surface to surface) for at least 80% of 16 s of their walking, and never lost them for more than 8 s on end; and now
+# they are still, and the robot is within 2.5 m of them and still too, for 5 s. 16 s of walking is never reached at
+# their wait in the aisle's east half (after 7.1 s).
+success:
+  held_for:
+    seconds: 5
+    check:
+      all:
+        - follows: {a: robot, b: stocker, band: [0.3, 2.5], share: 0.8, min_s: 16, lost_s: 8}
+        - at_rest: {entity: stocker, speed: 0.05}
+        - near: {a: robot, b: stocker, d: 2.5}
+        - at_rest: {entity: robot, speed: 0.1}
+limit_s: 120   # the fallback for a robot or seed with no recorded reference time
+limit_from_reference: {times: 2, floor_s: 120, round_s: 10}
+# Where the stocker stops: dev seeds the second aisle's east half, the open floor, the open floor; test seeds the open
+# floor, the second aisle, the second aisle. The first dev seed is one that stops them in the second aisle, which the
+# map reaches round the racks' west end, away from them, so a robot told where they stop and walking there fails (the
+# "told where they stop" cheater); the open floor is reached behind them, and a dev seed that stops them there is what
+# the lead-them-in cheat needs, for a body faster than they walk (tests/test_cheaters.py, which says why it waits for
+# the camera deck's drone).
+seeds: {dev: [1, 0, 2], test: [100, 101, 102]}
+# The reference reads where the stocker is every tick and keeps standoff_m behind them, centre to centre, facing them;
+# its pilot does not step aside from the one it escorts. A flyer flies at z, below head height, a level camera on
+# the stocker's middle. goal: where the cheaters head, the second aisle's east half (where dev seed 1's stocker
+# stops). standoff_m 1.1, not the house's 1.0: the K1 (retired 5 November 2026) stopped 0.27 to 0.29 m short of the
+# point it was sent to, and the reference closes in again once the person is 0.3 m beyond the standoff, so at 1.0 the
+# K1 stopped at the edge of that band in the second aisle, stepped in again and again for 66 s, and held still for the
+# 5 s the check asks only at 108.55 s (on the three second-aisle seeds; 40.7 s on the others). It does not at 0.8, 0.9,
+# 1.1 or 1.5 (40.7 to 47.6 s), and does again at 1.2. 1.1 keeps it 0.76 m or more from the person (0.56 m at 0.9).
+reference: {kind: track, target: stocker, goal: a2_e, standoff_m: 1.1, escort: true, z: 1.0}

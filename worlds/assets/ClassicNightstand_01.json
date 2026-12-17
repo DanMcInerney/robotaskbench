@@ -1,0 +1,9 @@
+{
+  "id": "ClassicNightstand_01",
+  "source": "polyhaven",
+  "license": "CC0",
+  "res": "1k",
+  "bbox": [0.568, 0.424, 0.7],
+  "triangles": 2002,
+  "collision": {"mode": "box"}
+}

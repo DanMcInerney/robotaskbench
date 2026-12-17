@@ -1,0 +1,24 @@
+id: o2-go-go
+world: office
+# Tier 2 in the office, two Go tasks given one after the other in one stay: to meeting room B, which is o1-go's task
+# from o1-go's start, and then back to the lift lobby, where the robot began. The way back is the way it came, across
+# the corridor and through reception. A body whose camera is switched off is given the owner's directions with
+# each task. The scene is the composer's (rtb/core/compose.py).
+robot: {name: lekiwi, spawn: lobby, yaw: 3.1416, options: {camera: {hz: 5, width: 640, height: 480}}}
+tasks:
+  - go: meeting_b
+    # o1-go's, word for word: the same start and the same goal
+    directions: >-
+      Meeting room B is out of sight, beyond reception. You start in the lift lobby, facing the lift doors. Turn round:
+      the doorway into reception is in the wall behind you, straight back. Go through it into reception, then turn left:
+      the wide opening onto the corridor is ahead of you and a little to your right. Go out through it and straight
+      across the corridor: the door facing you is meeting room B's. Go in and stop inside.
+  - go: lobby
+    say: "Go back to the lift lobby."
+    # told by the door, the opening and the glass wall, not by which way the robot faces: a flyer may have turned
+    directions: >-
+      The lift lobby is where you started, out of sight. You are just inside meeting room B. Go back out through its
+      door onto the corridor: the wide opening into reception faces that door, straight across the corridor. Go
+      through the opening. With the corridor behind you, the doorway into the lift lobby is in reception's glass
+      wall, ahead of you and to your right: go through it, into the lobby, with the lift doors ahead of you, and stop
+      inside.

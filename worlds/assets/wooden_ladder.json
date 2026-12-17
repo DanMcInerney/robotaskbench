@@ -1,0 +1,9 @@
+{
+  "id": "wooden_ladder",
+  "source": "polyhaven",
+  "license": "CC0",
+  "res": "1k",
+  "bbox": [0.959, 0.5, 1.335],
+  "triangles": 8492,
+  "collision": {"mode": "box"}
+}

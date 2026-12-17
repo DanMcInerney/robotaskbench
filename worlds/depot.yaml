@@ -1,0 +1,641 @@
+# A depot: one 30 x 20 m warehouse hall under a 6 m roof, for wheeled robots, drones and quadrupeds among workers.
+# Built from prebuilt Poly Haven models (worlds/assets.yaml and worlds/assets.d/depot.yaml) by rtb/core/layout.py, the
+# same way as the house.
+#
+# West to east: a workshop (south-west), an open bay and the battery charging room (north-west) off the west end; the
+# open floor (south) with the rack storage north of it, three rows of steel shelving with two aisles and cross aisles
+# at both ends; the loading dock along the east wall with two closed roller shutters, and the office in the north-east
+# corner. The workshop, charging room and office are walled to the roof, with doors; high windows light the hall.
+#
+# Regions are the rooms (wall centre lines) and a few task areas. Spots are open floor; every spot and edge keeps
+# the default `clearance_m` (0.45 m) from everything solid (tests/test_layout_worlds.py): every kit's turning sweep is
+# 0.3 m or less.
+name: depot
+spots:
+  # workshop
+  ws_in: [4.3, 3.5]
+  barrel: [1.7, 3.5]               # beside the blue barrel
+  bench: [3.5, 1.5]                # at the workbench
+  # west bay and the charging room
+  west_bay: [3.0, 10.5]
+  charge_in: [4.6, 17.93]
+  # open floor
+  fl_w: [8.0, 3.5]
+  fl_c: [13.0, 5.5]
+  fl_e: [19.5, 5.5]
+  fl_nw: [7.3, 9.3]
+  fl_n: [14.4, 9.3]
+  fl_ne: [21.6, 9.3]
+  # storage: cross aisles at both ends, aisles 1 and 2 between the rack rows (each aisle in a west half, its middle and
+  # an east half, all on its centre line)
+  ax_w1: [7.3, 14.23]
+  ax_w2: [7.3, 17.93]
+  a1_w: [11.0, 14.23]
+  a1: [14.4, 14.23]
+  a1_e: [17.6, 14.23]
+  a2_w: [11.0, 17.93]
+  a2: [14.4, 17.93]
+  a2_e: [17.6, 17.93]
+  ax_e1: [21.6, 14.23]
+  ax_e2: [21.6, 17.93]
+  # loading dock and office
+  dock_s: [26.0, 3.5]              # before the south shutter
+  shutter: [28.6, 3.5]             # nearer the shutter: where the push reference stops a crate
+  dock: [26.0, 6.25]
+  dock_n: [26.0, 9.0]              # before the north shutter
+  dock_office: [24.6, 12.4]
+  office_in: [24.6, 15.3]
+  office: [26.6, 16.2]
+regions:
+  workshop: {min: [0, 0], max: [6, 7]}
+  west_bay: {min: [0, 7], max: [6, 14]}
+  charging: {min: [0, 14], max: [6, 20]}
+  floor: {min: [6, 0], max: [23, 11]}
+  storage: {min: [6, 11], max: [23, 20]}
+  dock: {min: [23, 0], max: [30, 14]}
+  office: {min: [23, 14], max: [30, 20]}
+  # task areas
+  blue_barrel: {min: [0.15, 2.4], max: [2.4, 4.6]}    # within about 1.5 m of the blue barrel
+  floor_east: {min: [15, 0], max: [23, 11]}
+  west_aisle: {min: [6, 11], max: [8.5, 20]}          # the cross aisle west of the racks
+  bay: {min: [8.3, 1.5], max: [12.3, 5.5]}            # a bay marked out in yellow on the open floor, 4 x 4 m
+  shutter: {min: [28.0, 1.9], max: [29.85, 5.1]}      # the floor before the south shutter, as wide as its opening
+  charging_drop: {min: [4.3, 17.63], max: [4.9, 18.23]}   # bare floor round charge_in, 1.1 to 1.7 m inside the door
+edges:
+  - [ws_in, barrel]
+  - [ws_in, bench]
+  - [ws_in, fl_w]
+  - [west_bay, fl_nw]
+  - [charge_in, mat]
+  - [charge_in, ax_w2]
+  - [fl_w, fl_c]
+  - [fl_c, fl_e]
+  - [fl_w, fl_nw]
+  - [fl_c, fl_n]
+  - [fl_nw, fl_n]
+  - [fl_n, fl_ne]
+  - [fl_e, fl_ne]
+  - [fl_e, dock]
+  - [fl_e, dock_s]
+  - [fl_ne, dock_n]
+  - [fl_ne, dock_office]
+  - [dock_s, dock]
+  - [dock, dock_n]
+  - [dock_s, shutter]
+  - [dock_n, dock_office]
+  - [dock_office, office_in]
+  - [office_in, office]
+  - [fl_nw, ax_w1]
+  - [ax_w1, ax_w2]
+  - [ax_w1, a1_w]
+  - [a1_w, a1]
+  - [a1, a1_e]
+  - [a1_e, ax_e1]
+  - [ax_w2, a2_w]
+  - [a2_w, a2]
+  - [a2, a2_e]
+  - [a2_e, ax_e2]
+  - [ax_e1, ax_e2]
+  - [ax_e1, fl_ne]
+
+layout:
+  height: 6.0
+  door_height: 2.4
+  thickness: {exterior: 0.3, interior: 0.15}
+  rooms:
+    workshop: [0, 0, 6, 7]
+    west_bay: [0, 7, 6, 14]
+    charging: [0, 14, 6, 20]
+    floor: [6, 0, 23, 11]
+    storage: [6, 11, 23, 20]
+    dock: [23, 0, 30, 14]
+    office: [23, 14, 30, 20]
+  walls:
+    exterior: [[0, 0, 30, 0], [30, 0, 30, 20], [30, 20, 0, 20], [0, 20, 0, 0]]
+    interior:
+      - [0, 7, 6, 7]          # workshop | west bay
+      - [6, 0, 6, 7]          # workshop | floor
+      - [0, 14, 6, 14]        # west bay | charging room
+      - [6, 14, 6, 20]        # charging room | storage
+      - [23, 14, 30, 14]      # dock | office
+      - [23, 14, 23, 20]      # storage | office
+  doors:                      # name: [x, y, width, state, height]; jambs take 4.5 cm off each side
+    dock_south: [30, 3.5, 3.6, shutter, 4.2]
+    dock_north: [30, 9.0, 3.6, shutter, 4.2]
+    workshop: [6, 3.5, 2.0, open, 3.0]
+    charging: [6, 17.93, 2.4, open, 3.0]
+    office: [24.6, 14, 1.4]
+  windows:                    # [x, y, width, sill, top]; the hall's are high, above the racks
+    - [9.5, 0, 2.4, 4.2, 5.4]
+    - [13.5, 0, 2.4, 4.2, 5.4]
+    - [17.5, 0, 2.4, 4.2, 5.4]
+    - [21.5, 0, 2.4, 4.2, 5.4]
+    - [10.5, 20, 2.4, 4.2, 5.4]
+    - [14.5, 20, 2.4, 4.2, 5.4]
+    - [18.5, 20, 2.4, 4.2, 5.4]
+    - [0, 10.5, 2.4, 4.2, 5.4]    # west bay
+    - [30, 12.4, 1.6, 4.2, 5.4]   # dock, north of the shutters
+    - [3.0, 0, 1.8, 1.2, 2.4]     # workshop, south
+    - [3.0, 20, 1.6, 4.2, 5.4]    # charging room, high
+    - [26.5, 20, 1.6, 1.0, 2.2]   # office, north
+    - [30, 17.0, 1.6, 1.0, 2.2]   # office, east
+  floors:                     # [x0, y0, x1, y1, texture(, z)]
+    - [0, 0, 6, 7, painted_concrete]
+    - [0, 7, 6, 20, concrete_floor_worn_001]
+    - [6, 0, 23, 20, concrete_floor_worn_001]
+    - [23, 0, 30, 14, anti_slip_concrete]
+    - [23, 14, 30, 20, old_linoleum_flooring_01]
+    # the bay's yellow outline (Cover), 0.1 m lines just inside its edge, painted 3 mm up
+    - [8.3, 1.5, 12.3, 1.6, "rgb:0.95,0.78,0.08", 0.003]
+    - [8.3, 5.4, 12.3, 5.5, "rgb:0.95,0.78,0.08", 0.003]
+    - [8.3, 1.6, 8.4, 5.4, "rgb:0.95,0.78,0.08", 0.003]
+    - [12.2, 1.6, 12.3, 5.4, "rgb:0.95,0.78,0.08", 0.003]
+  mat: [3.0, 16.9]            # the mat (Dock): in the charging room, in front of the chargers; the map derives the
+                              # spot and region `mat` from it (rtb/core/layout.py)
+  items:                      # [asset, x, y, z | on:label, yaw, label?, scale?]; yaw 0 faces -y (south)
+    # workshop: a workbench under the south window, a tool chest, shelves on the north wall, the blue barrel on the
+    # west wall opposite the door, a red drum in the north-west corner
+    - [WoodenTable_03, 2.6, 0.46, 0, 180, workbench]
+    - [metal_toolbox, 2.1, 0.5, on:workbench, 170]
+    - [drill_press_01, 3.0, 0.5, on:workbench, 180]
+    - [metal_tool_chest, 4.3, 0.37, 0, 180]
+    - [steel_frame_shelves_01, 2.3, 6.66, 0, 180, null, 0.1]
+    - [steel_frame_shelves_01, 3.45, 6.66, 0, 180, null, 0.1]
+    - [plastic_crate_01, 2.1, 6.66, 0.64, 180]
+    - [metal_toolbox, 2.5, 6.66, 1.146, 180]
+    - [plastic_crate_02, 3.45, 6.66, 0.134, 90]
+    - [cardboard_box_01, 3.3, 6.66, 1.146, 0]
+    - [Barrel_02, 0.56, 3.5, 0, 90]
+    - [Barrel_01, 0.6, 6.45, 0, 30]
+    - [portable_generator, 5.2, 6.45, 0, 180]
+    - [hand_truck, 5.45, 0.9, 0, -60]
+    - [hanging_industrial_lamp, 3.0, 3.5, 4.65, 0]
+    # west bay: shelving on the west wall, crates against the charging room's wall, a red drum
+    - [steel_frame_shelves_01, 0.42, 8.3, 0, 90, null, 0.1]
+    - [steel_frame_shelves_01, 0.42, 9.45, 0, 90, null, 0.1]
+    - [steel_frame_shelves_01, 0.42, 11.6, 0, 90, null, 0.1]
+    - [cardboard_box_01, 0.42, 8.2, 0.64, 90]
+    - [cardboard_box_01, 0.42, 9.6, 1.146, 85]
+    - [plastic_crate_01, 0.42, 11.4, 0.134, 90]
+    - [cardboard_box_01, 0.42, 11.75, 1.652, 95]
+    - [wooden_military_crate, 2.2, 13.55, 0, 0, crate_w1]
+    - [wooden_military_crate, 3.55, 13.55, 0, 0, crate_w2]
+    - [cardboard_box_01, 2.0, 13.55, on:crate_w1, 5]
+    - [cardboard_box_01, 3.7, 13.55, on:crate_w2, -3]
+    - [Barrel_01, 0.55, 13.4, 0, 0]
+    - [wooden_ladder, 5.35, 7.55, 0, 0]
+    - [hanging_industrial_lamp, 3.0, 10.5, 4.65, 0]
+    # charging room: chargers (electrical cabinets) on the north and west walls, the mat in front of them
+    - [utility_box_02, 1.2, 19.62, 0, 0]
+    - [utility_box_02, 2.4, 19.62, 0, 0]
+    - [utility_box_01, 0.38, 16.4, 0, 90]
+    - [utility_box_01, 0.38, 17.3, 0, 90]
+    - [power_box_01, 0.36, 18.5, 1.2, 90]
+    - [korean_fire_extinguisher_01, 5.6, 14.4, 0, -90]
+    - [industrial_wall_lamp, 3.0, 19.78, 3.2, 0]
+    - [industrial_wall_lamp, 0.22, 15.2, 3.2, 90]
+    # open floor: machines and carts along the south wall, a pallet staging lane for the dock, two stock islands
+    - [tool_cart, 9.0, 0.6, 0, 0]
+    - [old_military_compressor, 11.8, 0.62, 0, 90]
+    - [portable_generator, 13.9, 0.6, 0, 0]
+    - [hand_truck, 15.3, 0.65, 0, 15]
+    - [wooden_military_crate, 17.6, 0.55, 0, 0, crate_f1]
+    - [wooden_military_crate, 19.0, 0.55, 0, 0, crate_f2]
+    - [wooden_military_crate, 20.4, 0.55, 0, 0, crate_f3]
+    - [cardboard_box_01, 17.4, 0.55, on:crate_f1, 3]
+    - [cardboard_box_01, 17.85, 0.55, on:crate_f1, -6]
+    - [plastic_container, 19.0, 0.55, on:crate_f2, 0]
+    - [cardboard_box_01, 20.6, 0.55, on:crate_f3, 2]
+    - [wooden_crate_02, 16.4, 7.4, 0, 90, island_e]
+    - [cardboard_box_01, 16.1, 7.4, on:island_e, 4]
+    - [cardboard_box_01, 16.65, 7.4, on:island_e, -3]
+    - [plastic_container, 10.6, 7.2, 0, 0, island_w]
+    - [plastic_crate_02, 10.6, 7.2, on:island_w, 85]
+    - [korean_fire_extinguisher_01, 6.3, 7.4, 0, 90]
+    - [hanging_industrial_lamp, 9.5, 3.0, 4.65, 0]
+    - [hanging_industrial_lamp, 14.5, 3.0, 4.65, 0]
+    - [hanging_industrial_lamp, 19.5, 3.0, 4.65, 0]
+    - [hanging_industrial_lamp, 9.5, 8.0, 4.65, 0]
+    - [hanging_industrial_lamp, 14.5, 8.0, 4.65, 0]
+    - [hanging_industrial_lamp, 19.5, 8.0, 4.65, 0]
+    # storage: rack lamps over the aisles
+    - [hanging_industrial_lamp, 11.0, 14.23, 4.65, 0]
+    - [hanging_industrial_lamp, 17.5, 14.23, 4.65, 0]
+    - [hanging_industrial_lamp, 11.0, 17.93, 4.65, 0]
+    - [hanging_industrial_lamp, 17.5, 17.93, 4.65, 0]
+    - [security_camera_01, 22.8, 19.7, 4.0, 225]
+    # loading dock: a storage cart and stacked goods on the south wall, red drums north of the shutters
+    - [industrial_storage_cart, 24.3, 0.75, 0, 180, dock_cart]
+    - [cardboard_box_01, 24.0, 0.75, 1.294, 0]
+    - [plastic_crate_02, 24.7, 0.75, 1.294, 90]
+    - [plastic_container, 26.3, 0.52, 0, 0, dock_stack1]
+    - [plastic_container, 26.3, 0.52, on:dock_stack1, 3]
+    - [wooden_crate_01, 27.8, 0.42, 0, 0, dock_stack2]
+    - [wooden_crate_01, 27.8, 0.42, on:dock_stack2, -4]
+    - [Barrel_01, 29.5, 12.15, 0, 0]
+    - [Barrel_01, 29.45, 12.8, 0, 60]
+    - [korean_fire_extinguisher_01, 23.4, 13.65, 0, 180]
+    - [hanging_industrial_lamp, 26.5, 3.5, 4.65, 0]
+    - [hanging_industrial_lamp, 26.5, 9.0, 4.65, 0]
+    - [security_camera_01, 29.75, 0.3, 4.0, -45]
+    # office: a desk on the east wall, a cabinet on the north wall, a break table with two chairs, a chalkboard
+    - [metal_office_desk, 29.3, 17.0, 0, -90, desk]
+    - [SchoolChair_01, 28.45, 17.0, 0, 90]
+    - [classic_laptop, 29.25, 17.0, on:desk, -90, null, 0.6]
+    - [binder_notebook, 29.2, 16.4, on:desk, -80]
+    - [clipboard, 29.3, 17.6, on:desk, -100]
+    - [desk_lamp_arm_01, 29.5, 17.85, on:desk, -110]
+    - [drawer_cabinet, 27.4, 19.6, 0, 0]
+    - [wooden_table_02, 25.2, 18.35, 0, 0, break_table]
+    - [plastic_monobloc_chair_01, 24.7, 17.45, 0, 180]
+    - [plastic_monobloc_chair_01, 25.7, 17.45, 0, 180]
+    - [multi_cleaner_bottle, 25.5, 18.4, on:break_table, 0]
+    - [standing_chalkboard_01, 23.6, 16.4, 0, 90]
+    - [potted_plant_01, 29.45, 14.5, 0, 0]
+    - [wall_clock, 23.09, 17.3, 2.0, 90]
+    - [mounted_fluorescent_lights, 26.5, 17.0, 5.96, 0]
+    # storage: three rows of steel rack units (two back to back, one on the north wall), stocked
+    # row a_s
+    - [steel_frame_shelves_03, 9.675, 12.02, 0, 0]
+    - [plastic_crate_01, 10.035, 12.020, 0.66, 2]
+    - [plastic_crate_02, 10.535, 12.020, 0.66, 89]
+    - [cardboard_box_01, 10.035, 12.020, 1.09, -5]
+    - [cardboard_box_01, 10.535, 12.020, 1.09, -4]
+    - [plastic_crate_02, 10.035, 12.020, 1.755, 86]
+    - [plastic_crate_01, 10.535, 12.020, 1.755, 4]
+    - [cardboard_box_01, 8.815, 12.020, 0.66, 5]
+    - [plastic_crate_02, 9.315, 12.020, 0.66, 88]
+    - [cardboard_box_01, 8.815, 12.020, 1.32, 3]
+    - [cardboard_box_01, 8.815, 12.020, 1.662, 1]
+    - [cardboard_box_01, 8.815, 12.020, 2.305, -4]
+    - [cardboard_box_01, 9.315, 12.020, 2.305, 2]
+    - [cardboard_box_01, 10.035, 12.020, 2.305, 1]
+    - [cardboard_box_01, 10.535, 12.020, 2.305, 3]
+    - [steel_frame_shelves_03, 12.025, 12.02, 0, 0]
+    - [plastic_crate_02, 12.885, 12.020, 0.66, 90]
+    - [plastic_crate_02, 12.385, 12.020, 1.755, 86]
+    - [plastic_crate_01, 12.885, 12.020, 1.755, -3]
+    - [cardboard_box_01, 11.165, 12.020, 0.66, 2]
+    - [plastic_crate_02, 11.165, 12.020, 1.32, 88]
+    - [plastic_crate_01, 11.665, 12.020, 1.32, -0]
+    - [plastic_crate_01, 11.665, 12.020, 2.305, -4]
+    - [steel_frame_shelves_03, 14.375, 12.02, 0, 0]
+    - [cardboard_box_01, 14.735, 12.020, 1.09, 2]
+    - [cardboard_box_01, 15.235, 12.020, 1.09, -3]
+    - [cardboard_box_01, 14.735, 12.020, 1.755, 3]
+    - [cardboard_box_01, 15.235, 12.020, 1.755, -1]
+    - [cardboard_box_01, 14.015, 12.020, 0.66, 0]
+    - [cardboard_box_01, 14.015, 12.020, 2.305, -1]
+    - [steel_frame_shelves_03, 16.725, 12.02, 0, 0]
+    - [plastic_crate_01, 17.085, 12.020, 0.66, -3]
+    - [plastic_crate_01, 17.585, 12.020, 0.66, 1]
+    - [cardboard_box_01, 17.085, 12.020, 1.09, -1]
+    - [plastic_crate_01, 17.585, 12.020, 1.09, 5]
+    - [plastic_crate_01, 17.085, 12.020, 1.755, 2]
+    - [plastic_crate_02, 17.585, 12.020, 1.755, 93]
+    - [cardboard_box_01, 15.865, 12.020, 1.32, -4]
+    - [cardboard_box_01, 16.365, 12.020, 1.32, -3]
+    - [cardboard_box_01, 16.365, 12.020, 1.662, -3]
+    - [cardboard_box_01, 15.865, 12.020, 2.305, -3]
+    - [cardboard_box_01, 16.365, 12.020, 2.305, -5]
+    - [steel_frame_shelves_03, 19.075, 12.02, 0, 0]
+    - [plastic_crate_01, 19.435, 12.020, 0.66, -2]
+    - [plastic_crate_01, 19.935, 12.020, 0.66, 3]
+    - [cardboard_box_01, 19.935, 12.020, 1.09, -4]
+    - [cardboard_box_01, 19.435, 12.020, 1.755, -2]
+    - [cardboard_box_01, 18.215, 12.020, 0.66, 5]
+    - [cardboard_box_01, 18.715, 12.020, 0.66, 0]
+    - [cardboard_box_01, 18.215, 12.020, 1.32, 5]
+    - [cardboard_box_01, 18.215, 12.020, 2.305, -3]
+    # row a_n
+    - [steel_frame_shelves_03, 9.675, 12.74, 0, 180]
+    - [plastic_crate_01, 9.315, 12.740, 0.66, 183]
+    - [cardboard_box_01, 10.535, 12.740, 0.66, 179]
+    - [cardboard_box_01, 10.035, 12.740, 0.66, 178]
+    - [plastic_crate_01, 10.535, 12.740, 1.32, 185]
+    - [cardboard_box_01, 9.315, 12.740, 2.305, 177]
+    - [cardboard_box_01, 8.815, 12.740, 2.305, 181]
+    - [steel_frame_shelves_03, 12.025, 12.74, 0, 180]
+    - [plastic_crate_01, 11.665, 12.740, 1.09, 183]
+    - [cardboard_box_01, 12.385, 12.740, 0.66, 183]
+    - [plastic_crate_02, 12.885, 12.740, 1.32, 275]
+    - [plastic_crate_02, 12.385, 12.740, 1.32, 272]
+    - [cardboard_box_01, 12.885, 12.740, 2.305, 184]
+    - [plastic_crate_02, 11.665, 12.740, 2.305, 275]
+    - [steel_frame_shelves_03, 14.375, 12.74, 0, 180]
+    - [plastic_crate_02, 14.015, 12.740, 0.66, 266]
+    - [plastic_crate_02, 13.515, 12.740, 0.66, 271]
+    - [plastic_crate_02, 14.015, 12.740, 1.09, 269]
+    - [cardboard_box_01, 14.015, 12.740, 1.755, 178]
+    - [plastic_crate_01, 13.515, 12.740, 1.755, 178]
+    - [cardboard_box_01, 15.235, 12.740, 0.66, 184]
+    - [cardboard_box_01, 14.735, 12.740, 0.66, 181]
+    - [plastic_crate_02, 14.735, 12.740, 1.32, 270]
+    - [cardboard_box_01, 14.735, 12.740, 2.305, 177]
+    - [plastic_crate_02, 14.015, 12.740, 2.305, 267]
+    - [plastic_crate_01, 13.515, 12.740, 2.305, 181]
+    - [steel_frame_shelves_03, 16.725, 12.74, 0, 180]
+    - [plastic_crate_02, 16.365, 12.740, 0.66, 271]
+    - [plastic_crate_01, 16.365, 12.740, 1.09, 177]
+    - [plastic_crate_01, 16.365, 12.740, 1.755, 183]
+    - [plastic_crate_01, 17.585, 12.740, 0.66, 180]
+    - [cardboard_box_01, 17.585, 12.740, 1.32, 180]
+    - [plastic_crate_01, 16.365, 12.740, 2.305, 184]
+    - [steel_frame_shelves_03, 19.075, 12.74, 0, 180]
+    - [plastic_crate_01, 18.715, 12.740, 0.66, 179]
+    - [plastic_crate_01, 18.215, 12.740, 0.66, 176]
+    - [plastic_crate_01, 18.215, 12.740, 1.755, 182]
+    - [plastic_crate_02, 19.935, 12.740, 0.66, 275]
+    - [cardboard_box_01, 19.935, 12.740, 1.32, 185]
+    - [cardboard_box_01, 19.435, 12.740, 1.32, 180]
+    - [cardboard_box_01, 19.435, 12.740, 1.662, 175]
+    - [plastic_crate_01, 19.935, 12.740, 2.305, 175]
+    - [cardboard_box_01, 18.715, 12.740, 2.305, 178]
+    # row b_s
+    - [steel_frame_shelves_03, 9.675, 15.72, 0, 0]
+    - [plastic_crate_01, 10.035, 15.720, 0.66, 5]
+    - [cardboard_box_01, 10.535, 15.720, 1.09, -5]
+    - [cardboard_box_01, 10.535, 15.720, 1.755, -1]
+    - [cardboard_box_01, 8.815, 15.720, 1.32, 4]
+    - [cardboard_box_01, 8.815, 15.720, 2.305, 2]
+    - [cardboard_box_01, 9.315, 15.720, 2.305, 4]
+    - [steel_frame_shelves_03, 12.025, 15.72, 0, 0]
+    - [plastic_crate_02, 12.385, 15.720, 0.66, 86]
+    - [cardboard_box_01, 12.385, 15.720, 1.09, 1]
+    - [cardboard_box_01, 12.385, 15.720, 1.755, 0]
+    - [cardboard_box_01, 12.885, 15.720, 1.755, -3]
+    - [cardboard_box_01, 11.165, 15.720, 0.66, -2]
+    - [plastic_crate_01, 11.665, 15.720, 0.66, -2]
+    - [cardboard_box_01, 11.165, 15.720, 1.32, -5]
+    - [cardboard_box_01, 11.165, 15.720, 1.662, -8]
+    - [cardboard_box_01, 11.665, 15.720, 2.305, 4]
+    - [plastic_crate_02, 12.385, 15.720, 2.305, 89]
+    - [plastic_crate_02, 12.885, 15.720, 2.305, 89]
+    - [steel_frame_shelves_03, 14.375, 15.72, 0, 0]
+    - [plastic_crate_02, 14.735, 15.720, 0.66, 95]
+    - [plastic_crate_02, 15.235, 15.720, 0.66, 92]
+    - [cardboard_box_01, 15.235, 15.720, 1.09, -4]
+    - [cardboard_box_01, 14.735, 15.720, 1.755, 2]
+    - [cardboard_box_01, 15.235, 15.720, 1.755, -4]
+    - [cardboard_box_01, 14.015, 15.720, 1.32, -2]
+    - [cardboard_box_01, 13.515, 15.720, 2.305, -2]
+    - [steel_frame_shelves_03, 16.725, 15.72, 0, 0]
+    - [plastic_crate_02, 17.085, 15.720, 0.66, 88]
+    - [plastic_crate_01, 17.585, 15.720, 0.66, -1]
+    - [cardboard_box_01, 17.085, 15.720, 1.09, -3]
+    - [cardboard_box_01, 17.585, 15.720, 1.09, -2]
+    - [cardboard_box_01, 17.085, 15.720, 1.755, -5]
+    - [cardboard_box_01, 17.585, 15.720, 1.755, -3]
+    - [cardboard_box_01, 15.865, 15.720, 0.66, 3]
+    - [cardboard_box_01, 15.865, 15.720, 2.305, 5]
+    - [plastic_crate_01, 16.365, 15.720, 2.305, 1]
+    - [plastic_crate_02, 17.085, 15.720, 2.305, 94]
+    - [steel_frame_shelves_03, 19.075, 15.72, 0, 0]
+    - [cardboard_box_01, 19.435, 15.720, 1.09, 0]
+    - [plastic_crate_02, 18.215, 15.720, 0.66, 92]
+    - [cardboard_box_01, 18.715, 15.720, 0.66, -4]
+    - [cardboard_box_01, 18.215, 15.720, 1.32, 3]
+    - [cardboard_box_01, 19.435, 15.720, 2.305, 3]
+    # row b_n
+    - [steel_frame_shelves_03, 9.675, 16.44, 0, 180]
+    - [plastic_crate_02, 9.315, 16.440, 0.66, 272]
+    - [plastic_crate_02, 8.815, 16.440, 0.66, 268]
+    - [cardboard_box_01, 9.315, 16.440, 1.09, 182]
+    - [plastic_crate_01, 8.815, 16.440, 1.09, 185]
+    - [cardboard_box_01, 9.315, 16.440, 1.755, 182]
+    - [cardboard_box_01, 10.535, 16.440, 1.32, 178]
+    - [plastic_crate_01, 10.035, 16.440, 1.32, 175]
+    - [plastic_crate_01, 10.535, 16.440, 2.305, 182]
+    - [cardboard_box_01, 9.315, 16.440, 2.305, 180]
+    - [cardboard_box_01, 8.815, 16.440, 2.305, 184]
+    - [steel_frame_shelves_03, 12.025, 16.44, 0, 180]
+    - [plastic_crate_02, 11.665, 16.440, 0.66, 274]
+    - [plastic_crate_01, 11.165, 16.440, 0.66, 183]
+    - [cardboard_box_01, 11.165, 16.440, 1.09, 177]
+    - [plastic_crate_01, 11.165, 16.440, 1.755, 176]
+    - [plastic_crate_02, 12.885, 16.440, 0.66, 266]
+    - [plastic_crate_02, 12.385, 16.440, 0.66, 272]
+    - [cardboard_box_01, 12.385, 16.440, 1.32, 175]
+    - [cardboard_box_01, 12.885, 16.440, 2.305, 176]
+    - [cardboard_box_01, 12.385, 16.440, 2.305, 183]
+    - [plastic_crate_01, 11.665, 16.440, 2.305, 183]
+    - [plastic_crate_02, 11.165, 16.440, 2.305, 272]
+    - [steel_frame_shelves_03, 14.375, 16.44, 0, 180]
+    - [plastic_crate_01, 13.515, 16.440, 0.66, 179]
+    - [cardboard_box_01, 13.515, 16.440, 1.09, 179]
+    - [cardboard_box_01, 14.015, 16.440, 1.755, 176]
+    - [plastic_crate_02, 15.235, 16.440, 0.66, 267]
+    - [cardboard_box_01, 14.735, 16.440, 0.66, 179]
+    - [steel_frame_shelves_03, 16.725, 16.44, 0, 180]
+    - [plastic_crate_02, 16.365, 16.440, 0.66, 265]
+    - [plastic_crate_01, 16.365, 16.440, 1.09, 181]
+    - [plastic_crate_02, 15.865, 16.440, 1.09, 266]
+    - [cardboard_box_01, 16.365, 16.440, 1.755, 182]
+    - [plastic_crate_01, 17.585, 16.440, 0.66, 178]
+    - [cardboard_box_01, 17.085, 16.440, 0.66, 177]
+    - [plastic_crate_02, 17.585, 16.440, 1.32, 270]
+    - [cardboard_box_01, 17.085, 16.440, 2.305, 177]
+    - [cardboard_box_01, 16.365, 16.440, 2.305, 176]
+    - [cardboard_box_01, 15.865, 16.440, 2.305, 181]
+    - [steel_frame_shelves_03, 19.075, 16.44, 0, 180]
+    - [cardboard_box_01, 18.715, 16.440, 1.09, 180]
+    - [cardboard_box_01, 18.215, 16.440, 1.09, 176]
+    - [plastic_crate_02, 18.715, 16.440, 1.755, 266]
+    - [plastic_crate_01, 18.215, 16.440, 1.755, 184]
+    - [cardboard_box_01, 19.935, 16.440, 0.66, 177]
+    - [cardboard_box_01, 19.435, 16.440, 0.66, 185]
+    - [cardboard_box_01, 19.935, 16.440, 2.305, 182]
+    - [plastic_crate_01, 18.715, 16.440, 2.305, 175]
+    - [plastic_crate_02, 18.215, 16.440, 2.305, 273]
+    # row c
+    - [steel_frame_shelves_03, 9.675, 19.42, 0, 0]
+    - [cardboard_box_01, 10.035, 19.420, 1.09, -3]
+    - [plastic_crate_01, 10.535, 19.420, 1.09, 4]
+    - [cardboard_box_01, 8.815, 19.420, 0.66, -5]
+    - [plastic_crate_02, 8.815, 19.420, 1.32, 91]
+    - [cardboard_box_01, 9.315, 19.420, 1.32, 1]
+    - [cardboard_box_01, 8.815, 19.420, 2.305, 0]
+    - [cardboard_box_01, 10.035, 19.420, 2.305, 1]
+    - [cardboard_box_01, 10.535, 19.420, 2.305, -0]
+    - [steel_frame_shelves_03, 12.025, 19.42, 0, 0]
+    - [cardboard_box_01, 12.885, 19.420, 1.09, -3]
+    - [cardboard_box_01, 11.165, 19.420, 0.66, -0]
+    - [cardboard_box_01, 11.165, 19.420, 1.32, 2]
+    - [cardboard_box_01, 11.665, 19.420, 1.32, -2]
+    - [plastic_crate_02, 11.665, 19.420, 2.305, 92]
+    - [plastic_crate_02, 12.885, 19.420, 2.305, 88]
+    - [steel_frame_shelves_03, 14.375, 19.42, 0, 0]
+    - [plastic_crate_01, 15.235, 19.420, 0.66, 3]
+    - [plastic_crate_02, 14.735, 19.420, 1.09, 90]
+    - [cardboard_box_01, 15.235, 19.420, 1.09, 2]
+    - [cardboard_box_01, 15.235, 19.420, 1.755, -3]
+    - [cardboard_box_01, 14.015, 19.420, 0.66, -4]
+    - [plastic_crate_02, 13.515, 19.420, 1.32, 94]
+    - [cardboard_box_01, 14.015, 19.420, 2.305, 4]
+    - [plastic_crate_01, 15.235, 19.420, 2.305, -1]
+    - [steel_frame_shelves_03, 16.725, 19.42, 0, 0]
+    - [plastic_crate_01, 17.085, 19.420, 0.66, -3]
+    - [plastic_crate_01, 17.585, 19.420, 0.66, -1]
+    - [plastic_crate_02, 17.585, 19.420, 1.09, 87]
+    - [cardboard_box_01, 15.865, 19.420, 0.66, -0]
+    - [plastic_crate_02, 16.365, 19.420, 0.66, 87]
+    - [cardboard_box_01, 16.365, 19.420, 1.32, 3]
+    - [cardboard_box_01, 15.865, 19.420, 2.305, -4]
+    - [plastic_crate_01, 17.085, 19.420, 2.305, 4]
+    - [cardboard_box_01, 17.585, 19.420, 2.305, 5]
+    - [steel_frame_shelves_03, 19.075, 19.42, 0, 0]
+    - [plastic_crate_02, 19.935, 19.420, 0.66, 88]
+    - [cardboard_box_01, 19.435, 19.420, 1.09, 3]
+    - [cardboard_box_01, 18.215, 19.420, 0.66, -0]
+    - [cardboard_box_01, 18.715, 19.420, 1.32, -1]
+    - [plastic_crate_02, 18.715, 19.420, 2.305, 92]
+  lights: {watts_per_m2: 30, no_fixture: [workshop, west_bay, charging, floor, storage, dock, office]}
+  paint:                      # each room's side of its walls: a texture, or a colour
+    workshop: concrete_block_wall
+    west_bay: corrugated_iron_02
+    charging: concrete_block_wall
+    floor: corrugated_iron_02
+    storage: corrugated_iron_02
+    dock: corrugated_iron_02
+    office: [0.86, 0.85, 0.8]
+  choices:                    # one place per seed for a thing to find: [x, y, yaw, the spot beside it]
+    sign:                     # the yellow wet-floor sign, facing the spot beside it
+      asset: WetFloorSign_01
+      near_m: 1.5             # region `sign`: 1.5 m around it
+      at:
+        - [3.65, 15.77, -150, mat]        # in the charging room, south of the mat
+        - [2.35, 11.63, 30, west_bay]     # in the west bay
+        - [27.73, 15.55, -120, office]    # in the office
+        - [21.6, 19.08, 0, ax_e2]         # at the north end of the east cross aisle
+        - [13.0, 4.2, 180, fl_c]          # on the open floor, south
+        - [7.3, 19.08, 0, ax_w2]          # at the north end of the west cross aisle
+        - [4.3, 4.8, 0, ws_in]            # in the workshop, by its door
+        - [14.4, 10.6, 0, fl_n]           # on the open floor, north, by the racks
+
+# What a sentence can name here (rtb/core/vocabulary.py): the places, loose things, floors and people the depot's case
+# files had each written out, moved here so a block names them once. Every value is a case file's; the comments say
+# which, and where files differ which was taken.
+vocabulary:
+  cruise_z: 1.9   # d1-go, d1-find and d1-dock: the flyers' cruise height, below the racks (2.3 m)
+  places:
+    dock: {say: the loading dock}                    # d1-go's goal: "Go to the loading dock."
+    # The rooms d1-inspect's sentence names: "the workshop, the west bay, the charging room or the office". `spot` is
+    # the spot inside the room's doorway where the room has none of its own name.
+    workshop: {say: the workshop, spot: ws_in}
+    west_bay: {say: the west bay}
+    # d1-carry's box is put down in `charging_drop`, bare floor round charge_in, from the west cross aisle's second
+    # gap facing west; its check asks for it anywhere in the room.
+    charging: {say: the charging room, spot: charge_in, drop: {region: charging_drop, via: ax_w2, face: 180}}
+    office: {say: the office}
+    # No sentence names the hall's two other rooms: "the open floor" is what d1-go's directions say, and "the rack
+    # storage" what this file's opening lines do. Neither has a spot of its own name: each takes the spot nearest its
+    # middle.
+    floor: {say: the open floor, spot: fl_c}
+    storage: {say: the rack storage, spot: a1}
+    # d1-push's target, the floor before the south shutter. Its sentence says "the roller shutter it stands in front
+    # of", which reads only beside the crate; d1-push's comments call it the south roller shutter.
+    shutter: {say: the south roller shutter}
+    # The floor round the blue barrel in the workshop, where d1-go's mechanic stands. No sentence names it.
+    blue_barrel: {say: the blue barrel, spot: barrel}
+  things:
+    # d1-find's tote, 0.75 m north of an aisle's centre line, with its four places, its `near` and its reference's
+    # stop and height.
+    green_tote:
+      say: the green tote
+      object: {offset: [0, 0.75], size: [0.6, 0.4, 0.3], mass: 2.0, colour: [0.1, 0.55, 0.2], jitter: [0.4, 0, 10]}
+      at: [a1_w, a1_e, a2_w, a2_e]
+      near_m: 0.9
+      approach_m: 0.55
+      goal_z: 0.25
+    # d1-push's crate. No file Finds it, so it says nothing of a Find and none can name it; `push` says a Push can.
+    blue_crate:
+      say: the blue crate
+      object: {size: [0.4, 0.4, 0.45], mass: 1.5, friction: 0.4, colour: [0.1, 0.25, 0.65], jitter: [0.25, 0.3, 20]}
+      at: [dock_s]
+      push: true
+    # d1-carry's box, 1.6 m north of ax_w1, picked up from that spot facing north. No file Finds it or pushes it, so no
+    # Find or Push can name it.
+    parts_box:
+      say: the small red box
+      object: {offset: [0, 1.6], shape: box, size: [0.05, 0.05, 0.07], colour: [0.7, 0.05, 0.04], mass: 0.08,
+               jitter: [0.25, 0.25, 0]}
+      at:
+        ax_w1: {via: ax_w1, face: 90}
+  areas:
+    # d1-cover's floor: "Go over the whole bay marked out in yellow on the floor."
+    bay:
+      say: the whole bay marked out in yellow on the floor
+      via: fl_w
+      lane_m: 0.25
+      reference: {flight: {z: 1.2, lane_m: 0.54, clear_m: 0.2}}
+  people:
+    # d1-follow's picker, whose entity is the stocker: a chain that follows them takes no stocker from the cast.
+    # standoff_m is 1.1, not the other worlds' 1.0 (d1-follow says why).
+    stocker:
+      say: >-
+        The picker in the red jacket, in the aisle ahead, will set off when the robot comes up to them: follow them,
+        and wait where they stop.
+      mover: {kind: person, character: man_track, speed: 0.45, start: a1, yield_m: 0.3, waits_for_robot_m: 1.5,
+              schedule: [[1, a1_e], [11, [a2_e, fl_ne]]]}
+      reference: {goal: a2_e, standoff_m: 1.1, escort: true, z: 1.0}
+  cast:
+    # The depot's standing people, the most used first. Each haunt is where a case file puts that person, the most
+    # used first, and its comment names the files. Every file gives a wanderer dwell_s [3, 8], the default here.
+    loader:
+      speed: 0.9
+      haunts:
+        - [dock_s, dock]          # d1-carry, d1-cover, d1-dock, d1-find, d1-follow, d1-inspect
+        - [dock_n, dock_office]   # d1-go, d1-push
+    mechanic:
+      speed: 0.8
+      haunts:
+        - [bench]                 # d1-carry, d1-dock, d1-find, d1-follow, d1-push
+        - [ws_in, barrel]         # d1-cover
+        - [barrel]                # d1-go
+    foreman:
+      speed: 0.9
+      haunts:
+        - [office, office_in]     # d1-carry, d1-find, d1-follow, d1-go, d1-push
+        - [fl_c]                  # d1-dock
+        - [dock_n]                # d1-inspect
+    stocker:
+      speed: 0.9
+      haunts:
+        - [a1, a2]                # d1-cover, d1-go, d1-push
+        - [a1, a1_e]              # d1-carry
+        - [a1_e, a2_e]            # d1-dock
+# A station (rtb/core/stations.py): the reBot B601-DM arm bolted to a steel work shelf against the west bay's west
+# wall (its inner face at x 0.15), facing east, its blue tray on its right; folded at rest, its elbow lies 6 cm short
+# of the wall. The station brings the shelf itself (its top, a lower shelf and four posts), in its own cases alone: no
+# other case has it, and the floor robots' spots and ways stay clear of it. The top is the arm's board, which it may
+# touch (`stations.worked`). Five places on the top: its camera sees the two ahead from the arm's rest pose and not the
+# three beside it.
+stations:
+  shelf_arm:
+    say: "the work shelf"
+    robots: [b601, so101]
+    mount: [0.48, 10.525]
+    yaw: 0
+    surface: 0.85
+    boxes:
+      top: {pos: [0.585, 10.525, 0.835], half: [0.425, 0.475, 0.015], rgba: [0.3, 0.32, 0.35, 1]}
+      shelf: {pos: [0.585, 10.525, 0.15], half: [0.425, 0.475, 0.01], rgba: [0.42, 0.45, 0.48, 1]}
+      post_sw: {pos: [0.18, 10.07, 0.41], half: [0.02, 0.02, 0.41], rgba: [0.42, 0.45, 0.48, 1]}
+      post_se: {pos: [0.99, 10.07, 0.41], half: [0.02, 0.02, 0.41], rgba: [0.42, 0.45, 0.48, 1]}
+      post_nw: {pos: [0.18, 10.98, 0.41], half: [0.02, 0.02, 0.41], rgba: [0.42, 0.45, 0.48, 1]}
+      post_ne: {pos: [0.99, 10.98, 0.41], half: [0.02, 0.02, 0.41], rgba: [0.42, 0.45, 0.48, 1]}
+    places:
+      ahead: [0.8, 10.525]
+      ahead_left: [0.88, 10.645]
+      left: [0.53, 10.785]
+      right: [0.53, 10.265]
+      far_left: [0.78, 10.825]
+    unseen: [left, right, far_left]
+    tray: [0.66, 10.245, 0.82, 10.405]
+    things:
+      orange_block:
+        say: "the orange block"
+        object: {size: [0.04, 0.04, 0.04], colour: [0.9, 0.4, 0.05], mass: 0.05, jitter: [0.02, 0.02, 45]}
+      paint_tin:
+        say: "the paint tin"
+        object: {shape: cylinder, size: [0.07, 0.08], colour: [0.45, 0.47, 0.5], mass: 0.25, jitter: [0.02, 0.02, 0]}

@@ -1,0 +1,156 @@
+id: task-36-team-trail-rescue
+engine: mujoco
+physics: calibrated
+world: suites/standard/worlds/outdoor_trail.yaml
+say: Coordinate an outdoor wilderness search-and-rescue team (Scout Drone 'hawk' +
+  Unitree Go2 'medic') over 45 m field radio in gusty weather. An orange distress
+  beacon is stranded in one of 4 remote park clearings. First have the drone visually
+  locate and confirm the beacon from the air; THEN guide the Go2 quadruped across
+  the creek footbridge and hillsides to reach and hold upright within 2.0 m of the
+  beacon.
+category:
+- find
+- go
+limit_s: 420.0
+hold_s: 2.0
+roster:
+- id: hawk
+  robot: scout_drone
+  team: sar_ops
+  spawn: trail_pad
+  yaw: 0.8
+  options:
+    camera:
+      hz: 10
+    sensors:
+      gps:
+        mode: field
+- id: medic
+  robot: unitree_go2
+  team: sar_ops
+  spawn: trailhead_launch
+  yaw: 0.8
+  options:
+    camera:
+      depth: true
+    sensors:
+      gps:
+        mode: field
+        denied_regions:
+        - canopy_zone
+topology: per_robot
+radio:
+  range_m: 45.0
+  through_walls: false
+  latency_ms: 25.0
+  kbps: 350.0
+objects:
+- name: sar_beacon
+  shape: cylinder
+  size:
+  - 0.22
+  - 0.5
+  colour:
+  - 0.98
+  - 0.32
+  - 0.06
+  mass: 1.5
+  at:
+  - clearing_a
+  - clearing_b
+  - clearing_c
+  - clearing_d
+  jitter:
+  - 0.4
+  - 0.4
+  - 0.0
+realism:
+  profile: harsh
+  falls_fail: true
+perturbations:
+  wind_mps:
+  - 2.8
+  - -1.6
+  - 0.0
+success:
+  then:
+  - all:
+    - in_view:
+        entity: sar_beacon
+        by: hawk
+        max_m: 12.0
+    - near:
+        a: hawk
+        b: sar_beacon
+        d: 4.0
+        xy: true
+  - all:
+    - near:
+        a: medic
+        b: sar_beacon
+        d: 2.0
+        xy: true
+    - upright:
+        entity: medic
+        max_deg: 30.0
+    - parked:
+        entity: medic
+milestones:
+- name: hawk_airborne
+  weight: 0.12
+  check:
+    not:
+      parked:
+        entity: hawk
+- name: hawk_locates_beacon
+  weight: 0.25
+  check:
+    all:
+    - in_view:
+        entity: sar_beacon
+        by: hawk
+        max_m: 12.0
+    - near:
+        a: hawk
+        b: sar_beacon
+        d: 4.0
+        xy: true
+- name: medic_crosses_trail_bridge
+  weight: 0.23
+  check:
+    any:
+    - inside:
+        entity: medic
+        region: bridge_zone
+    - inside:
+        entity: medic
+        region: west_meadow
+- name: medic_reaches_beacon_upright
+  weight: 0.4
+  check:
+    then:
+    - near:
+        a: hawk
+        b: sar_beacon
+        d: 4.0
+        xy: true
+    - all:
+      - near:
+          a: medic
+          b: sar_beacon
+          d: 2.0
+          xy: true
+      - upright:
+          entity: medic
+          max_deg: 30.0
+      - parked:
+          entity: medic
+seeds:
+  dev:
+  - 0
+  - 1
+  - 2
+  test:
+  - 10
+  - 11
+  - 12

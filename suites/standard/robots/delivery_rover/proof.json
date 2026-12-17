@@ -1,0 +1,47 @@
+{
+  "band": {
+    "max_s": 1.096,
+    "median_s": 1.096,
+    "min_s": 1.096,
+    "seeds": [
+      0
+    ]
+  },
+  "content_hash": "traits-delivery_rover-L1",
+  "created_at": "2026-12-05T09:27:41Z",
+  "gates": {
+    "ladder_rung0": {
+      "detail": "mass=27.40kg r=0.63m drift=0.000m tilt=0.2deg",
+      "duration_s": 0.007,
+      "passed": true
+    },
+    "ladder_rung1": {
+      "detail": "interface ok; ros2_control TCP loopback ok (10 joints)",
+      "duration_s": 0.106,
+      "passed": true
+    },
+    "ladder_rung2": {
+      "detail": "ackermann displacement=1.046m",
+      "duration_s": 0.098,
+      "passed": true
+    },
+    "ladder_rung3": {
+      "detail": "inaction_pass=False ref_pass=True ref_t=1.7",
+      "duration_s": 0.488,
+      "passed": true
+    },
+    "ladder_rung4": {
+      "detail": "outcome=a a=True b=False nan=False",
+      "duration_s": 0.391,
+      "passed": true
+    }
+  },
+  "kind": "robot",
+  "passed": true,
+  "proven_by": "reference",
+  "robot": "delivery_rover",
+  "rtb_tree": "",
+  "stl": null,
+  "target_id": "delivery_rover",
+  "world": "house"
+}

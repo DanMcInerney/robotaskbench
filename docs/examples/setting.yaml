@@ -1,0 +1,12 @@
+# Reviewed layout based on Maria Vorontsova's BLW Place setting (CC BY-SA 2.0 UK).
+# https://commons.wikimedia.org/wiki/File:BLW_Place_setting.jpg
+# Estimated dimensions in metres, using a 19.4 cm fork for scale.
+task: dinner
+mat_size: [0.39, 0.48]
+mat_color: [0.68, 0.58, 0.46]
+desk_height_m: 0.75
+saucer: true
+items:
+  - {name: fork, rel_xy: [-0.018, 0.151], yaw: -2}
+  - {name: knife, rel_xy: [-0.008, -0.091], yaw: 14}
+  - {name: spoon, rel_xy: [0.118, 0.027], yaw: 90}

@@ -1,0 +1,43 @@
+id: cv-race-air
+engine: mujoco
+world: city
+# The drone race in the city: two Crazyflies side
+# by side at Vine Street's south end, over its west lane and facing north up it, race 20 m up Vine to the junction with
+# Fifth, and the first to hold 2 s over the road there, level with the Carew Tower's door (`air_junction`), wins. The
+# course is the first 22 m of the city's long one (`air_a` to `air_goal`, about 100 m), straight: so short that the
+# reference flies it in well under a minute and a match the house plays idle in, which runs to the limit, stays short.
+# Each flies the route from `air_a` to `air_corner` set off by its own offset, so the two lanes are one straight route
+# moved 1.0 m across it: the same length to the goal's near edge, which runs across both, and each in a gap between
+# the stripes of the zebra south of Fifth (painted stripes are plain to the Flow deck: rtb/robots/crazyflie/sensing.py),
+# clear of Vine's painted centre line (x 38.5). The goal's middle across is between the lanes, so each holds 1.75 m
+# inside its side. A drone has no camera here, as on the street (cases/versus/sv-race-air.yaml): the case switches
+# each one's off (`camera: false`), and each agent flies on the owner's directions, the same for both. People stand
+# and walk on the sidewalks, clear of the road.
+robots:
+  - {name: crazyflie, entity: a, spawn: air_a, offset: [0.0, 0.0], yaw: 1.5708, options: {camera: false}}
+  - {name: crazyflie, entity: b, spawn: air_a, offset: [1.0, 0.0], yaw: 1.5708, options: {camera: false}}
+movers:
+  - {name: clerk, kind: person, speed: 0.8, start: vine_w_5th}
+  - {name: guest, kind: person, speed: 0.9, wander: [vine_e_s, westin_corner], dwell_s: [3, 8]}
+match:
+  kind: race
+  decides: first_success
+  sides:
+    # the flyers cruise at 0.6 m outdoors, as in s1-go and cy01: the down-ranger sees no farther than about 0.75 m
+    a:
+      success: {held_for: {seconds: 2, check: {inside: {entity: a, region: air_junction}}}}
+      reference: {kind: route, goal: air_corner, z: 0.6, clear_m: 0.15, hold_max_s: 4}
+    b:
+      success: {held_for: {seconds: 2, check: {inside: {entity: b, region: air_junction}}}}
+      reference: {kind: route, goal: air_corner, z: 0.6, clear_m: 0.15, hold_max_s: 4}
+say: "Race the other drone up the street to the junction."
+category: [go]
+brief:
+  directions: >-
+    You start over the road at the south end of Vine Street, in its left-hand lane, facing north up the street, with
+    the other drone beside you. Fly straight on up Vine over the road, keeping to your lane: past a parked car on your
+    left, then over a zebra crossing, to the junction where Fifth Street opens on your right, about twenty metres
+    from where you start. The tall Carew Tower is on your left all the way. Stop over the road level with the Carew
+    Tower's door, which is on your left at the junction.
+limit_s: 90
+seeds: {dev: [0, 1, 2], test: [100, 101, 102]}

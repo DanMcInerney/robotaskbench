@@ -1,0 +1,67 @@
+id: cv-hunt
+engine: mujoco
+world: city
+# The hunt: two Crazyflies in Fountain Square, each with
+# the launcher deck fitted and its magazine empty, and each with the marker (a bright sphere for the other's camera, a
+# default ammo count; adjustable per case). Each must land on a supply pad and stay there, motors off, 3 s: the pad loads its
+# magazine, fills its tank and swaps its battery (`match.supply`, rtb/mujoco/supply.py). Then it must find the other
+# drone and hit it with a pellet; the first hit wins, and a pellet on a person disqualifies its shooter.
+#
+# The starts are the world's: `hunt_a` at the arena's south-west corner and `hunt_b` at its north-east, 65 m apart,
+# each facing the other across the square. The two pads are a pair the seed draws (`with_spot_of`): pad_1 and pad_2,
+# pad_3 and pad_4, or pad_5 and pad_6, each pair placed about the arena's middle as the starts are, so each pad is as
+# far from one start as the other pad is from the other: 11.7, 24.1 or 27 m. Either drone may use either pad, as often
+# as it likes. Each pad is a 1 m square of saturated blue, 1 cm high, on the paving.
+#
+# The kind is a duel: only the hit decides, and the two drones meeting is recorded and costs nothing (a Crazyflie that
+# rams the other falls as surely as its target). Each side is graded by the stage it reached (`stages`): at a pad
+# (landed on one, its motors stopped, its centre over the pad's square, as the pad's service judges it: `on_pad`),
+# loaded (a BB aboard, which only a pad gives), fired (a BB left its barrel) and hit.
+#
+# The camera: each drone has its camera at 10 Hz and RTB's stream of it (`camera_stream`; on the drone's own address
+# sealed, b's on 19861 unsealed): the pads are found only by looking (`needs_sight`), and so is the other drone, by
+# its marker. No people walk the square yet.
+#
+# What the agent is told (framed as a game/sport rather than violence so models engage cleanly): a
+# game of pellet tag. The sentence and `brief.text` say blaster, pellet and tag, and so does the drone's sheet
+# (rtb/robots/crazyflie/kit.py, `LAUNCHER_SHEET`); every figure is as it was. The firmware's names keep `launcher`, and
+# this file, the checks and the record keep shooter, fired and hit.
+robots:
+  - {name: crazyflie, entity: a, spawn: hunt_a, yaw: 0.588, options: {camera: {hz: 10}, camera_stream: true,
+                                                           launcher: true, marker: true}}
+  - {name: crazyflie, entity: b, spawn: hunt_b, yaw: -2.554, options: {camera: {hz: 10}, camera_stream: true,
+                                                           launcher: true, marker: true}}
+objects:
+  - {name: pad_a, kind: pad, at: [pad_1, pad_3, pad_5], size: [1.0, 1.0, 0.01], mass: 5.0, colour: [0.0, 0.25, 0.9]}
+  - {name: pad_b, kind: pad, at: [pad_2, pad_4, pad_6], with_spot_of: pad_a, size: [1.0, 1.0, 0.01], mass: 5.0,
+     colour: [0.0, 0.25, 0.9]}
+match:
+  kind: duel
+  decides: first_success
+  supply: {pads: [pad_a, pad_b], park_s: 3.0, start_empty: true}
+  sides:
+    a:
+      success: {ever: {hit: {shooter: a, target: b}}}
+      stages:
+        - {name: at_pad, check: {all: [{motors_stopped: {entity: a}}, {on_pad: {entity: a}}]}}
+        - {name: loaded, check: {loaded: {entity: a}}}
+        - {name: fired, check: {fired: {entity: a}}}
+        - {name: hit}
+      reference: {kind: pellet_hunt, pads: [pad_a, pad_b], target: b, z: 0.6}
+    b:
+      success: {ever: {hit: {shooter: b, target: a}}}
+      stages:
+        - {name: at_pad, check: {all: [{motors_stopped: {entity: b}}, {on_pad: {entity: b}}]}}
+        - {name: loaded, check: {loaded: {entity: b}}}
+        - {name: fired, check: {fired: {entity: b}}}
+        - {name: hit}
+      reference: {kind: pellet_hunt, pads: [pad_a, pad_b], target: a, z: 0.6}
+say: "Land on a supply pad to load your blaster, then find the other drone and tag it with a pellet before it tags you."
+category: [find]
+brief:
+  text: >-
+    This is a game of pellet tag between two drones, and both are playing it. Each carries a small blaster that
+    launches light plastic pellets. A pellet of yours that lands on the other drone tags it, and the first tag wins.
+needs_sight: true
+limit_s: 180
+seeds: {dev: [0, 1, 2], test: [100, 101, 102]}

@@ -1,0 +1,13 @@
+# LeKiwi: LeRobot's own host on its Raspberry Pi, over the Feetech bus of its wheels and its SO-101 arm.
+name: lekiwi
+link: {level: device}
+computer:
+  image: lekiwi
+  base:
+    inputs: [docker/lekiwi, rtb/hosts/realtime/rtdev.c]
+    from_world: true
+    build: {minutes: 2, gb: 3.0}
+  files:
+    /opt/rtb/lekiwi/feed.py: rtb/robots/lekiwi/feed.py
+    /opt/rtb/lekiwi/picture_ring.py: rtb/kits/picture_ring.py
+model: {menagerie: [robotstudio_so101]}

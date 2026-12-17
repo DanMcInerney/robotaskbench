@@ -1,0 +1,11 @@
+# The versus track: each case of two solvers against each other, and the kit both its sides are.
+# Its case files are in cases/versus/ and its baselines in tests/baselines/versus/, never with the shipped pairs of
+# cases/shipped.yaml.
+sv-race-air: [crazyflie]
+cv-hunt: [crazyflie]
+sv-race: [lekiwi, microduck, turtlebot3]
+hv-balloon: [lekiwi, microduck]
+hv-knife: [lekiwi]
+cv-race-air: [crazyflie]
+cv-race: [lekiwi, microduck]
+cv-race-long: [lekiwi, microduck]  # cv-race's whole course, round the Carew Tower's corner

@@ -1,0 +1,115 @@
+set,quantity,horizon_s,rtb,rtb_p90,hold,hold_p90,unit,recordings,windows,source
+all,position,0.1,0.00461446,0.00643418,0.0612873,0.106344,m,85,2385,nanobench
+all,position,0.2,0.0239206,0.0386921,0.120149,0.211443,m,85,2385,nanobench
+all,position,0.5,0.516012,0.722074,0.291719,0.517718,m,85,2385,nanobench
+all,position,1,3.04071,3.42529,0.552035,1.00408,m,85,2385,nanobench
+all,position,2,12.0166,12.8219,0.971593,1.72969,m,85,2385,nanobench
+all,velocity,0.1,0.10161,0.144783,0.0553543,0.181621,m/s,85,2385,nanobench
+all,velocity,0.2,0.358983,0.626304,0.114776,0.365346,m/s,85,2385,nanobench
+all,velocity,0.5,3.63934,4.18138,0.287862,0.877057,m/s,85,2385,nanobench
+all,velocity,1,7.01626,7.56755,0.527432,1.34736,m/s,85,2385,nanobench
+all,velocity,2,10.6606,11.2232,0.898406,1.88322,m/s,85,2385,nanobench
+all,attitude,0.1,6.96244,11.9255,1.03252,3.75248,deg,85,2385,nanobench
+all,attitude,0.2,27.4372,46.7716,1.6672,7.57061,deg,85,2385,nanobench
+all,attitude,0.5,121.638,170.872,3.02322,12.7572,deg,85,2385,nanobench
+all,attitude,1,91.7132,162.044,4.05206,14.3911,deg,85,2385,nanobench
+all,attitude,2,106.573,165.682,5.72771,18.1325,deg,85,2385,nanobench
+all,body rate,0.1,2.42857,4.11377,0.262867,1.19379,rad/s,85,2385,nanobench
+all,body rate,0.2,4.78614,8.12037,0.293818,1.07757,rad/s,85,2385,nanobench
+all,body rate,0.5,11.6727,19.783,0.35488,1.18673,rad/s,85,2385,nanobench
+all,body rate,1,22.303,37.8637,0.353095,1.06773,rad/s,85,2385,nanobench
+all,body rate,2,32.8169,63.1066,0.374533,1.1139,rad/s,85,2385,nanobench
+all,"position, balanced",0.1,0.00451381,0.00635991,0.0612873,0.106344,m,85,2385,nanobench
+all,"position, balanced",0.2,0.0217574,0.0308917,0.120149,0.211443,m,85,2385,nanobench
+all,"position, balanced",0.5,0.341534,0.561974,0.291719,0.517718,m,85,2385,nanobench
+all,"position, balanced",1,2.76102,3.21573,0.552035,1.00408,m,85,2385,nanobench
+all,"position, balanced",2,11.3958,12.4034,0.971593,1.72969,m,85,2385,nanobench
+all,"velocity, balanced",0.1,0.0964943,0.13498,0.0553543,0.181621,m/s,85,2385,nanobench
+all,"velocity, balanced",0.2,0.27438,0.437009,0.114776,0.365346,m/s,85,2385,nanobench
+all,"velocity, balanced",0.5,2.49647,3.82606,0.287862,0.877057,m/s,85,2385,nanobench
+all,"velocity, balanced",1,6.76443,7.71693,0.527432,1.34736,m/s,85,2385,nanobench
+all,"velocity, balanced",2,10.4755,11.2224,0.898406,1.88322,m/s,85,2385,nanobench
+all,"attitude, balanced",0.1,3.82206,7.39657,1.03252,3.75248,deg,85,2385,nanobench
+all,"attitude, balanced",0.2,14.759,27.7032,1.6672,7.57061,deg,85,2385,nanobench
+all,"attitude, balanced",0.5,88.3076,158.047,3.02322,12.7572,deg,85,2385,nanobench
+all,"attitude, balanced",1,91.5035,160.958,4.05206,14.3911,deg,85,2385,nanobench
+all,"attitude, balanced",2,105.778,165.111,5.72771,18.1325,deg,85,2385,nanobench
+all,"body rate, balanced",0.1,1.33049,2.517,0.262867,1.19379,rad/s,85,2385,nanobench
+all,"body rate, balanced",0.2,2.52518,4.72246,0.293818,1.07757,rad/s,85,2385,nanobench
+all,"body rate, balanced",0.5,6.0925,11.2739,0.35488,1.18673,rad/s,85,2385,nanobench
+all,"body rate, balanced",1,11.5873,21.243,0.353095,1.06773,rad/s,85,2385,nanobench
+all,"body rate, balanced",2,19.3955,34.4752,0.374533,1.1139,rad/s,85,2385,nanobench
+all,thrust in hover,,9.38151,11.4704,0,0,% of weight,2,12516,nanobench
+all,thrust in flight,,7.37948,11.5681,1.19422,6.04868,% of weight,85,269966,nanobench
+all,drag force,,2.44711,5.42694,2.69838,5.93395,% of weight,85,27035,nanobench
+all,battery voltage,5,0.0228449,0.0877693,0.0302996,0.107917,V,54,179,nanobench
+all,battery voltage,10,0.0256065,0.128108,0.052732,0.11613,V,54,179,nanobench
+all,battery voltage,20,0.0383988,0.281145,0.0808529,0.169688,V,54,179,nanobench
+all,"balance, roll and pitch",,6.32575,8.04756,0,0,% of authority,85,85,nanobench
+all,"balance, yaw",,1.64704,15.1159,0,0,% of authority,85,85,nanobench
+extract,position,0.1,0.00545314,0.00688451,0.0949042,0.112367,m,3,9,nanobench
+extract,position,0.2,0.0251145,0.0447532,0.183847,0.219033,m,3,9,nanobench
+extract,position,0.5,0.472617,0.729888,0.494818,0.536265,m,3,9,nanobench
+extract,position,1,2.98404,3.46352,0.975538,1.0211,m,3,9,nanobench
+extract,position,2,12.0193,12.9456,1.35215,1.88338,m,3,9,nanobench
+extract,velocity,0.1,0.113753,0.164741,0.0960925,0.207223,m/s,3,9,nanobench
+extract,velocity,0.2,0.327421,0.705496,0.200293,0.449843,m/s,3,9,nanobench
+extract,velocity,0.5,3.52916,4.08869,0.480948,1.12027,m/s,3,9,nanobench
+extract,velocity,1,7.35704,7.50963,0.941724,1.84185,m/s,3,9,nanobench
+extract,velocity,2,10.8951,11.0526,1.67999,2.37641,m/s,3,9,nanobench
+extract,attitude,0.1,6.5218,13.4805,1.84582,3.80628,deg,3,9,nanobench
+extract,attitude,0.2,25.5124,52.4671,2.05583,6.22683,deg,3,9,nanobench
+extract,attitude,0.5,70.6456,159.915,4.08189,4.68433,deg,3,9,nanobench
+extract,attitude,1,97.8588,124.347,4.92585,11.019,deg,3,9,nanobench
+extract,attitude,2,74.2225,130.129,10.1936,16.8726,deg,3,9,nanobench
+extract,body rate,0.1,2.22763,4.83341,0.351356,0.612029,rad/s,3,9,nanobench
+extract,body rate,0.2,4.45176,9.71499,0.267423,0.954851,rad/s,3,9,nanobench
+extract,body rate,0.5,11.0763,22.5321,0.47827,0.76008,rad/s,3,9,nanobench
+extract,body rate,1,21.6319,45.08,0.268743,0.921996,rad/s,3,9,nanobench
+extract,body rate,2,41.6738,68.5492,0.19749,0.844064,rad/s,3,9,nanobench
+extract,"position, balanced",0.1,0.00590814,0.00676275,0.0949042,0.112367,m,3,9,nanobench
+extract,"position, balanced",0.2,0.0279841,0.0366145,0.183847,0.219033,m,3,9,nanobench
+extract,"position, balanced",0.5,0.452757,0.621948,0.494818,0.536265,m,3,9,nanobench
+extract,"position, balanced",1,2.94034,3.25644,0.975538,1.0211,m,3,9,nanobench
+extract,"position, balanced",2,11.8178,12.3848,1.35215,1.88338,m,3,9,nanobench
+extract,"velocity, balanced",0.1,0.128838,0.151572,0.0960925,0.207223,m/s,3,9,nanobench
+extract,"velocity, balanced",0.2,0.395991,0.502001,0.200293,0.449843,m/s,3,9,nanobench
+extract,"velocity, balanced",0.5,3.09226,4.13654,0.480948,1.12027,m/s,3,9,nanobench
+extract,"velocity, balanced",1,6.29476,7.62493,0.941724,1.84185,m/s,3,9,nanobench
+extract,"velocity, balanced",2,10.3423,10.9529,1.67999,2.37641,m/s,3,9,nanobench
+extract,"attitude, balanced",0.1,5.75398,9.27871,1.84582,3.80628,deg,3,9,nanobench
+extract,"attitude, balanced",0.2,20.9385,34.5107,2.05583,6.22683,deg,3,9,nanobench
+extract,"attitude, balanced",0.5,111.945,163.56,4.08189,4.68433,deg,3,9,nanobench
+extract,"attitude, balanced",1,57.2259,106.968,4.92585,11.019,deg,3,9,nanobench
+extract,"attitude, balanced",2,88.7404,146.778,10.1936,16.8726,deg,3,9,nanobench
+extract,"body rate, balanced",0.1,2.07882,3.09531,0.351356,0.612029,rad/s,3,9,nanobench
+extract,"body rate, balanced",0.2,3.1756,5.79026,0.267423,0.954851,rad/s,3,9,nanobench
+extract,"body rate, balanced",0.5,7.81375,11.8667,0.47827,0.76008,rad/s,3,9,nanobench
+extract,"body rate, balanced",1,15.8434,21.7173,0.268743,0.921996,rad/s,3,9,nanobench
+extract,"body rate, balanced",2,23.5394,32.0388,0.19749,0.844064,rad/s,3,9,nanobench
+extract,"position, balanced, calibrated",0.1,0.00546384,0.00634613,0.0949042,0.112367,m,3,9,nanobench
+extract,"position, balanced, calibrated",0.2,0.0247803,0.0311437,0.183847,0.219033,m,3,9,nanobench
+extract,"position, balanced, calibrated",0.5,0.410158,0.583364,0.494818,0.536265,m,3,9,nanobench
+extract,"position, balanced, calibrated",1,2.73994,3.07174,0.975538,1.0211,m,3,9,nanobench
+extract,"position, balanced, calibrated",2,10.8548,11.4408,1.35215,1.88338,m,3,9,nanobench
+extract,"velocity, balanced, calibrated",0.1,0.113834,0.12783,0.0960925,0.207223,m/s,3,9,nanobench
+extract,"velocity, balanced, calibrated",0.2,0.337408,0.438682,0.200293,0.449843,m/s,3,9,nanobench
+extract,"velocity, balanced, calibrated",0.5,2.94549,4.0153,0.480948,1.12027,m/s,3,9,nanobench
+extract,"velocity, balanced, calibrated",1,5.7316,7.22512,0.941724,1.84185,m/s,3,9,nanobench
+extract,"velocity, balanced, calibrated",2,9.4194,10.0772,1.67999,2.37641,m/s,3,9,nanobench
+extract,"attitude, balanced, calibrated",0.1,5.75398,9.2791,1.84582,3.80628,deg,3,9,nanobench
+extract,"attitude, balanced, calibrated",0.2,20.9384,34.5122,2.05583,6.22683,deg,3,9,nanobench
+extract,"attitude, balanced, calibrated",0.5,111.945,163.569,4.08189,4.68433,deg,3,9,nanobench
+extract,"attitude, balanced, calibrated",1,54.4193,105.268,4.92585,11.019,deg,3,9,nanobench
+extract,"attitude, balanced, calibrated",2,89.4751,111.279,10.1936,16.8726,deg,3,9,nanobench
+extract,"body rate, balanced, calibrated",0.1,2.07882,3.09545,0.351356,0.612029,rad/s,3,9,nanobench
+extract,"body rate, balanced, calibrated",0.2,3.17571,5.79048,0.267423,0.954851,rad/s,3,9,nanobench
+extract,"body rate, balanced, calibrated",0.5,7.81369,11.8671,0.47827,0.76008,rad/s,3,9,nanobench
+extract,"body rate, balanced, calibrated",1,15.8166,21.695,0.268743,0.921996,rad/s,3,9,nanobench
+extract,"body rate, balanced, calibrated",2,23.3763,33.3143,0.19749,0.844064,rad/s,3,9,nanobench
+extract,thrust in hover,,9.62756,10.5251,0,0,% of weight,1,499,nanobench
+extract,thrust in flight,,10.208,12.5582,0.772335,2.776,% of weight,3,1403,nanobench
+extract,drag force,,2.61336,5.51444,3.11593,6.24238,% of weight,3,141,nanobench
+extract,"drag force, calibrated",,1.35892,3.77307,3.11593,6.24238,% of weight,3,141,nanobench
+extract,"balance, roll and pitch",,6.02153,8.43432,0,0,% of authority,3,3,nanobench
+extract,"balance, yaw",,1.62404,2.44197,0,0,% of authority,3,3,nanobench

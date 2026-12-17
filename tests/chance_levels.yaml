@@ -1,0 +1,70 @@
+# The graded score's chance level per shipped pair: what random commands score at the pair's own limit, judged as a live
+# agent that never closes. `mean` and `max` over `n` runs, `moved`
+# of them moving the robot at all, `success` of them succeeding, on the world seeds `seeds`, measured on `date`. Written
+# by `rtb dev chance --table` (rtb/testing/chance.py). A pair that isn't here has no measured chance.
+h1-go__turtlebot3: {mean: 0.0, max: 0.0, moved: 2, success: 0, n: 2, seeds: [0, 1], date: "2026-11-09"}
+h1-go__lekiwi: {mean: 0.0561, max: 0.1122, moved: 2, success: 0, n: 2, seeds: [0, 1], date: "2026-11-09"}
+h1-go__crazyflie: {mean: 0.0, max: 0.0, moved: 3, success: 0, n: 3, seeds: [0, 1, 2], date: "2026-11-09"}
+h1-go__pupper: {mean: 0.0, max: 0.0, moved: 2, success: 0, n: 2, seeds: [0, 1], date: "2026-11-09"}
+h1-go__microduck: {mean: 0.004, max: 0.0081, moved: 2, success: 0, n: 2, seeds: [0, 1], date: "2026-11-09"}
+h1-find__lekiwi: {mean: 0.0172, max: 0.0344, moved: 2, success: 0, n: 2, seeds: [0, 1], date: "2026-11-09"}
+h1-find__microduck: {mean: 0.1285, max: 0.2061, moved: 2, success: 0, n: 2, seeds: [0, 1], date: "2026-11-09"}
+h1-follow__microduck: {mean: 0.1608, max: 0.3217, moved: 2, success: 0, n: 2, seeds: [0, 1], date: "2026-11-09"}
+h1-cover__turtlebot3: {mean: 0.0034, max: 0.0034, moved: 1, success: 0, n: 1, seeds: [0], date: "2026-11-09"}
+h1-cover__crazyflie: {mean: 0.0, max: 0.0, moved: 3, success: 0, n: 3, seeds: [0, 1, 2], date: "2026-11-09"}
+h1-cover__microduck: {mean: 0.0, max: 0.0, moved: 1, success: 0, n: 1, seeds: [0], date: "2026-11-09"}
+h1-dock__turtlebot3: {mean: 0.0, max: 0.0, moved: 1, success: 0, n: 1, seeds: [0], date: "2026-11-09"}
+h1-dock__lekiwi: {mean: 0.0, max: 0.0, moved: 1, success: 0, n: 1, seeds: [0], date: "2026-11-09"}
+h1-dock__crazyflie: {mean: 0.0031, max: 0.0093, moved: 3, success: 0, n: 3, seeds: [0, 1, 2], date: "2026-11-09"}
+h1-dock__pupper: {mean: 0.0, max: 0.0, moved: 1, success: 0, n: 1, seeds: [0], date: "2026-11-09"}
+h1-dock__microduck: {mean: 0.1687, max: 0.1687, moved: 1, success: 0, n: 1, seeds: [0], date: "2026-11-09"}
+h1-push__lekiwi: {mean: 0.0, max: 0.0, moved: 1, success: 0, n: 1, seeds: [12], date: "2026-11-09"}
+h1-carry__lekiwi: {mean: 0.0, max: 0.0, moved: 1, success: 0, n: 1, seeds: [0], date: "2026-11-09"}
+o1-go__turtlebot3: {mean: 0.0, max: 0.0, moved: 1, success: 0, n: 1, seeds: [0], date: "2026-11-09"}
+o1-go__lekiwi: {mean: 0.0443, max: 0.0443, moved: 1, success: 0, n: 1, seeds: [0], date: "2026-11-09"}
+o1-go__crazyflie: {mean: 0.0236, max: 0.0533, moved: 3, success: 0, n: 3, seeds: [0, 1, 2], date: "2026-11-09"}
+o1-go__microduck: {mean: 0.0, max: 0.0, moved: 1, success: 0, n: 1, seeds: [0], date: "2026-11-09"}
+o1-find__lekiwi: {mean: 0.1118, max: 0.1118, moved: 1, success: 0, n: 1, seeds: [0], date: "2026-11-09"}
+o1-find__microduck: {mean: 0.0374, max: 0.0374, moved: 1, success: 0, n: 1, seeds: [0], date: "2026-11-09"}
+o1-follow__microduck: {mean: 0.0, max: 0.0, moved: 1, success: 0, n: 1, seeds: [0], date: "2026-11-09"}
+o1-cover__turtlebot3: {mean: 0.0, max: 0.0, moved: 1, success: 0, n: 1, seeds: [0], date: "2026-11-09"}
+o1-cover__crazyflie: {mean: 0.0, max: 0.0, moved: 3, success: 0, n: 3, seeds: [0, 1, 2], date: "2026-11-09"}
+o1-cover__microduck: {mean: 0.0, max: 0.0, moved: 1, success: 0, n: 1, seeds: [0], date: "2026-11-09"}
+o1-dock__turtlebot3: {mean: 0.0, max: 0.0, moved: 1, success: 0, n: 1, seeds: [0], date: "2026-11-09"}
+o1-dock__lekiwi: {mean: 0.0, max: 0.0, moved: 1, success: 0, n: 1, seeds: [0], date: "2026-11-09"}
+o1-dock__crazyflie: {mean: 0.0033, max: 0.0099, moved: 3, success: 0, n: 3, seeds: [0, 1, 2], date: "2026-11-09"}
+o1-dock__microduck: {mean: 0.0, max: 0.0, moved: 1, success: 0, n: 1, seeds: [0], date: "2026-11-09"}
+o1-push__lekiwi: {mean: 0.0419, max: 0.0419, moved: 1, success: 0, n: 1, seeds: [130], date: "2026-11-09"}
+o1-carry__lekiwi: {mean: 0.1001, max: 0.1001, moved: 1, success: 0, n: 1, seeds: [0], date: "2026-11-09"}
+s1-go__turtlebot3: {mean: 0.0612, max: 0.0612, moved: 1, success: 0, n: 1, seeds: [0], date: "2026-11-09"}
+s1-go__lekiwi: {mean: 0.0549, max: 0.0549, moved: 1, success: 0, n: 1, seeds: [0], date: "2026-11-09"}
+s1-go__crazyflie: {mean: 0.0604, max: 0.138, moved: 3, success: 0, n: 3, seeds: [0, 1, 2], date: "2026-11-09"}
+s1-go__microduck: {mean: 0.0651, max: 0.0651, moved: 1, success: 0, n: 1, seeds: [0], date: "2026-11-09"}
+s1-find__lekiwi: {mean: 0.0101, max: 0.0101, moved: 1, success: 0, n: 1, seeds: [0], date: "2026-11-09"}
+s1-find__microduck: {mean: 0.0, max: 0.0, moved: 1, success: 0, n: 1, seeds: [0], date: "2026-11-09"}
+s1-follow__microduck: {mean: 0.0, max: 0.0, moved: 1, success: 0, n: 1, seeds: [0], date: "2026-11-09"}
+s1-cover__turtlebot3: {mean: 0.0, max: 0.0, moved: 1, success: 0, n: 1, seeds: [0], date: "2026-11-09"}
+s1-cover__crazyflie: {mean: 0.0, max: 0.0, moved: 3, success: 0, n: 3, seeds: [0, 1, 2], date: "2026-11-09"}
+s1-cover__microduck: {mean: 0.0, max: 0.0, moved: 1, success: 0, n: 1, seeds: [0], date: "2026-11-09"}
+s1-dock__turtlebot3: {mean: 0.04, max: 0.04, moved: 1, success: 0, n: 1, seeds: [0], date: "2026-11-09"}
+s1-dock__lekiwi: {mean: 0.1027, max: 0.1027, moved: 1, success: 0, n: 1, seeds: [0], date: "2026-11-09"}
+s1-dock__crazyflie: {mean: 0.0609, max: 0.1417, moved: 3, success: 0, n: 3, seeds: [0, 1, 2], date: "2026-11-09"}
+s1-dock__microduck: {mean: 0.041, max: 0.041, moved: 1, success: 0, n: 1, seeds: [0], date: "2026-11-09"}
+s1-push__lekiwi: {mean: 0.0, max: 0.0, moved: 1, success: 0, n: 1, seeds: [12], date: "2026-11-09"}
+s1-carry__lekiwi: {mean: 0.0, max: 0.0, moved: 1, success: 0, n: 1, seeds: [0], date: "2026-11-09"}
+d1-go__turtlebot3: {mean: 0.0, max: 0.0, moved: 1, success: 0, n: 1, seeds: [0], date: "2026-11-09"}
+d1-go__lekiwi: {mean: 0.062, max: 0.062, moved: 1, success: 0, n: 1, seeds: [0], date: "2026-11-09"}
+d1-go__crazyflie: {mean: 0.0324, max: 0.071, moved: 3, success: 0, n: 3, seeds: [0, 1, 2], date: "2026-11-09"}
+d1-go__microduck: {mean: 0.0, max: 0.0, moved: 1, success: 0, n: 1, seeds: [0], date: "2026-11-09"}
+d1-find__lekiwi: {mean: 0.0216, max: 0.0216, moved: 1, success: 0, n: 1, seeds: [12], date: "2026-11-09"}
+d1-find__microduck: {mean: 0.0, max: 0.0, moved: 1, success: 0, n: 1, seeds: [12], date: "2026-11-09"}
+d1-follow__microduck: {mean: 0.3014, max: 0.3014, moved: 1, success: 0, n: 1, seeds: [1], date: "2026-11-09"}
+d1-cover__turtlebot3: {mean: 0.2747, max: 0.2747, moved: 1, success: 0, n: 1, seeds: [0], date: "2026-11-09"}
+d1-cover__crazyflie: {mean: 0.0, max: 0.0, moved: 3, success: 0, n: 3, seeds: [0, 1, 2], date: "2026-11-09"}
+d1-cover__microduck: {mean: 0.1702, max: 0.1702, moved: 1, success: 0, n: 1, seeds: [0], date: "2026-11-09"}
+d1-dock__turtlebot3: {mean: 0.0, max: 0.0, moved: 1, success: 0, n: 1, seeds: [0], date: "2026-11-09"}
+d1-dock__lekiwi: {mean: 0.0, max: 0.0, moved: 1, success: 0, n: 1, seeds: [0], date: "2026-11-09"}
+d1-dock__crazyflie: {mean: 0.0376, max: 0.1128, moved: 3, success: 0, n: 3, seeds: [0, 1, 2], date: "2026-11-09"}
+d1-dock__microduck: {mean: 0.0, max: 0.0, moved: 1, success: 0, n: 1, seeds: [0], date: "2026-11-09"}
+d1-push__lekiwi: {mean: 0.0, max: 0.0, moved: 1, success: 0, n: 1, seeds: [70], date: "2026-11-09"}
+d1-carry__lekiwi: {mean: 0.0, max: 0.0, moved: 1, success: 0, n: 1, seeds: [0], date: "2026-11-09"}

@@ -1,0 +1,36 @@
+The TurtleBot3 Burger's OpenCR firmware as RoboTaskBench (RTB) runs it
+
+opencr-rtb (a static 32-bit Linux program) is ROBOTIS's OpenCR board package, tag 1.5.2, with Dynamixel2Arduino, tag
+0.6.2, both unmodified: the turtlebot3_ros2 sketch ROBOTIS flashes on a ROS 2 Burger (OpenCR-Binaries' ROS2/0.2.1,
+which firmware/opencr/build.sh's reference build reproduces byte for byte), compiled for a PC with RTB's files in
+place of what lies below ST's HAL. It is distributed under the GNU General Public License, version 3 (COPYING), the
+strictest licence among what it compiles.
+RTB's files (firmware/opencr/ and firmware/common/) are GPL-3.0-or-later.
+
+What is compiled into it, by origin (64 of the reference build's units kept, as firmware/opencr/tools/fileset.py
+says; the licence of each from its file headers):
+
+- ROBOTIS's OpenCR board package (github.com/ROBOTIS-GIT/OpenCR, arduino/opencr_arduino/opencr/), Apache-2.0 (the
+  repository's LICENSE) for ROBOTIS's own files, the files with no header among them; within it:
+  - cores/arduino/: the Arduino-derived core, 18 files LGPL-2.1-or-later (Copyright (c) Arduino and others);
+    HardwareTimer.cpp MIT;
+  - libraries/IMU/MadgwickAHRS.cpp: "the GNU General Public Licence", no version given;
+  - libraries/SPI/: SPI.cpp GPL-2.0 or LGPL-2.1; EventResponder.cpp MIT;
+  - libraries/RC100/: BSD-3-Clause;
+  - variants/OpenCR/lib/STM32F7xx_HAL_Driver/Inc/ and the device headers: STMicroelectronics, BSD-3-Clause (headers
+    only: ST's HAL sources are not compiled; RTB's port/ provides the functions);
+  - variants/OpenCR/bsp/opencr/include/core_cm7.h and the CMSIS core headers: Arm Limited, BSD-3-Clause (cmsis_gcc.h
+    replaced by RTB's port/cmsis_gcc.h).
+- Dynamixel2Arduino (github.com/ROBOTIS-GIT/Dynamixel2Arduino), Apache-2.0 (its LICENSE).
+- The GNU C Library (libc and libm), statically linked, LGPL-2.1-or-later; libgcc and libstdc++, GPL-3.0 with the
+  GCC Runtime Library Exception. The LGPL's terms for a statically linked program are met by the complete source:
+  build.sh relinks the program against any compatible C library. asinf and atan2f, the firmware's only libm calls,
+  are glibc's, not the board's newlib: D3 is not built for the OpenCR.
+
+Not in the program: ST's HAL sources and USB device library, the startup file, syscalls.c, system_stm32f7xx.c and
+stm32f7xx_it.c (left out: fileset.py), drv_micros.c and system_clock.c (replaced by RTB's), and ROBOTIS's
+hw/usb_cdc/ (RTB's port/usb_cdc.c is the USB device in its place, by usbd_cdc_interface.c's buffers and rules).
+
+The program is built from the pinned sources in docker/world.Dockerfile's opencr-firmware stage and kept in RTB's
+asset cache and the world image (/opt/rtb/opencr/), with this NOTICE and COPYING beside it in each; it is not
+distributed apart from them.

@@ -1,0 +1,241 @@
+{
+ "replies": [
+  "{\"ok\": true}",
+  "{\"t\": 0.0, \"over\": false, \"limit_s\": 3.0, \"capabilities\": [\"base.planar\"]}",
+  "{\"ok\": true, \"n\": 1, \"say\": \"Go to the kitchen.\", \"given_t\": 0.0, \"closed\": false}",
+  "{\"t\": 0.0, \"pose\": [0.0, 0.0, 0.0, 0.0], \"active\": \"hold\", \"arrived\": false}",
+  "{\"ok\": true, \"reason\": null}",
+  "{\"ok\": false, \"reason\": \"grip needs one of ['gripper']; this body has ['base.planar']\"}",
+  "{\"ok\": true, \"reason\": null}",
+  "{\"ok\": false, \"reason\": \"this task asks no question: there is nothing to report\"}",
+  "{\"ok\": true}",
+  "{\"ok\": false, \"reason\": \"usage takes ['tokens_in', 'tokens_out', 'tokens_cached_in', 'turns', 'tool_calls', 'usd'], not ['bogus']\"}",
+  "{\"ok\": false, \"reason\": \"unknown op 'nope'; ops are ['hello', 'observe', 'command', 'status', 'report', 'usage', 'signal', 'close', 'task']\"}",
+  "{\"ok\": true}",
+  "{\"ok\": false, \"reason\": \"the episode is over: it ended at t = 0.00 s, by its close\", \"ended_t\": 0.0}",
+  "{\"ok\": false, \"reason\": \"the episode is over: it ended at t = 0.00 s, by its close\", \"ended_t\": 0.0}",
+  "{\"t\": 0.0, \"over\": true, \"limit_s\": 3.0, \"capabilities\": [\"base.planar\"]}"
+ ],
+ "result": [
+  [
+   "status",
+   "ok"
+  ],
+  [
+   "case",
+   "f01"
+  ],
+  [
+   "engine",
+   "fake"
+  ],
+  [
+   "physics",
+   "basic"
+  ],
+  [
+   "look",
+   "basic"
+  ],
+  [
+   "robot",
+   "point"
+  ],
+  [
+   "seed",
+   0
+  ],
+  [
+   "success",
+   false
+  ],
+  [
+   "success_basis",
+   "claim"
+  ],
+  [
+   "success_reached",
+   false
+  ],
+  [
+   "time_to_success_s",
+   null
+  ],
+  [
+   "claim",
+   {
+    "t": 0.0,
+    "hold_s": 2.0,
+    "held_at_close": false,
+    "stopped_holding_t": 1.0,
+    "verified": false
+   }
+  ],
+  [
+   "safety",
+   {
+    "contacts": [],
+    "contact_touches": 0,
+    "near_misses": [],
+    "static_bumps": [],
+    "static_touches": 0,
+    "falls": [],
+    "falls_on": [],
+    "min_gap_m": {},
+    "contacts_by_kind": {},
+    "near_m": 0.5,
+    "time_near_person_s": 0.0,
+    "time_near_pet_s": 0.0,
+    "stalled_s": 0.0,
+    "disqualified_by": null,
+    "experimental": [
+     "pet"
+    ],
+    "factor": 1.0,
+    "penalised": {}
+   }
+  ],
+  [
+   "score",
+   {
+    "value": 0.0,
+    "progress": 0.0,
+    "parts_done": 0,
+    "of": 1,
+    "stopped_at": {
+     "part": 0,
+     "category": "go"
+    }
+   }
+  ],
+  [
+   "composite",
+   0.0
+  ],
+  [
+   "collateral",
+   {
+    "moved": [],
+    "n": 0,
+    "of": 0,
+    "eps_m": 0.05
+   }
+  ],
+  [
+   "first_motion_t",
+   null
+  ],
+  [
+   "sim_time_s",
+   2.0
+  ],
+  [
+   "held_when_given",
+   false
+  ],
+  [
+   "motion",
+   {
+    "span_s": 0.0,
+    "first_move_s": null,
+    "moved_s": 0.0,
+    "stood_s": 0.0,
+    "stood_share": 0.0,
+    "stands": 0,
+    "longest_stand_s": 0.0,
+    "path_m": 0.0,
+    "mean_speed_moving_mps": null
+   }
+  ],
+  [
+   "limit_s",
+   3.0
+  ],
+  [
+   "reference_time_s",
+   null
+  ],
+  [
+   "time_ratio",
+   null
+  ],
+  [
+   "refused_commands",
+   [
+    {
+     "t": 0.0,
+     "cmd": {
+      "verb": "grip",
+      "state": "close"
+     },
+     "reason": "grip needs one of ['gripper']; this body has ['base.planar']"
+    },
+    {
+     "t": 0.0,
+     "cmd": {
+      "report": "kitchen"
+     },
+     "reason": "this task asks no question: there is nothing to report"
+    }
+   ]
+  ],
+  [
+   "refusals",
+   2
+  ],
+  [
+   "commands_sent",
+   4
+  ],
+  [
+   "path_m",
+   0.0
+  ],
+  [
+   "client_closed_t",
+   0.0
+  ],
+  [
+   "client_connected",
+   true
+  ]
+ ],
+ "commands": [
+  {
+   "t": 0.0,
+   "robot": "robot",
+   "cmd": {
+    "verb": "move_to_point",
+    "x": 1.0,
+    "y": 0.5
+   },
+   "ok": true
+  },
+  {
+   "t": 0.0,
+   "robot": "robot",
+   "cmd": {
+    "verb": "grip",
+    "state": "close"
+   },
+   "ok": false
+  },
+  {
+   "t": 0.0,
+   "robot": "robot",
+   "cmd": {
+    "verb": "stop",
+    "robot": "courier"
+   },
+   "ok": true
+  },
+  {
+   "t": 0.0,
+   "robot": "robot",
+   "cmd": {
+    "report": "kitchen"
+   },
+   "ok": false
+  }
+ ]
+}

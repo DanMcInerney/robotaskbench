@@ -1,0 +1,9 @@
+{
+  "id": "modern_arm_chair_01",
+  "source": "polyhaven",
+  "license": "CC0",
+  "res": "1k",
+  "bbox": [0.82, 0.987, 1.023],
+  "triangles": 8916,
+  "collision": {"mode": "box"}
+}

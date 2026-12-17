@@ -1,0 +1,20 @@
+name: standard-dexterity
+trials:
+- case: ./cases/task-01-desk-thin-knife-align.yaml
+  seeds:
+  - 0
+- case: ./cases/task-02-kitchen-drawer-rack.yaml
+  seeds:
+  - 0
+- case: ./cases/task-03-desk-cutlery-setting.yaml
+  seeds:
+  - 0
+- case: ./cases/task-04-workshop-qa-precision.yaml
+  seeds:
+  - 0
+- case: ./cases/task-05-workshop-ft-kitting.yaml
+  seeds:
+  - 0
+- case: ./cases/task-06-kitchen-bimanual-cleanup.yaml
+  seeds:
+  - 0

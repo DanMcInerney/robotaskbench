@@ -1,0 +1,9 @@
+{
+  "id": "power_box_01",
+  "source": "polyhaven",
+  "license": "CC0",
+  "res": "1k",
+  "bbox": [0.461, 0.399, 0.503],
+  "triangles": 21272,
+  "collision": {"mode": "none"}
+}

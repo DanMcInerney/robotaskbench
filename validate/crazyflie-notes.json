@@ -1,0 +1,1906 @@
+{
+ "mass_kg": 0.04085,
+ "flights": [
+  {
+   "flight": "A1b_multisine_sysid_rep1",
+   "sha256": "fa4bc4d57cd9ad7b0e2f862e2e3adec7d10ba27bf2b28f11c26ad779cc519c1d",
+   "samples": 7224,
+   "airborne": 6447,
+   "windows": 62,
+   "balance_mm": [
+    0.312,
+    -1.196,
+    -0.081
+   ],
+   "torque_mNm": [
+    0.1387,
+    -0.5312,
+    -0.0362
+   ],
+   "vbat": [
+    3.381,
+    3.769
+   ],
+   "thrust_over_need_pct": 9.32
+  },
+  {
+   "flight": "A1b_multisine_sysid_rep2",
+   "sha256": "39d7e4fc8deeec12e5e871715d8392be573a646525f4aadb9ab963a0474485d9",
+   "samples": 7227,
+   "airborne": 6509,
+   "windows": 61,
+   "balance_mm": [
+    1.083,
+    -1.57,
+    0.002
+   ],
+   "torque_mNm": [
+    0.4859,
+    -0.7043,
+    0.0009
+   ],
+   "vbat": [
+    3.205,
+    3.56
+   ],
+   "thrust_over_need_pct": 10.52
+  },
+  {
+   "flight": "B10_lissajous_fast_rep1",
+   "sha256": "14e6ae607bd6bc507b3a3acc53a7e97df3539f3d2c862a4f5d073f610d18f1d0",
+   "samples": 4222,
+   "airborne": 3424,
+   "windows": 29,
+   "balance_mm": [
+    1.235,
+    -2.016,
+    0.016
+   ],
+   "torque_mNm": [
+    0.5539,
+    -0.9044,
+    0.0073
+   ],
+   "vbat": [
+    3.294,
+    3.595
+   ],
+   "thrust_over_need_pct": 10.83
+  },
+  {
+   "flight": "B10_lissajous_slow_rep1",
+   "sha256": "c5abd2383d5286c622b5b5d76fee2f277d391c35bebcfa1b789f47c191b346b3",
+   "samples": 4225,
+   "airborne": 3421,
+   "windows": 29,
+   "balance_mm": [
+    0.739,
+    -1.211,
+    -0.091
+   ],
+   "torque_mNm": [
+    0.3215,
+    -0.5272,
+    -0.0395
+   ],
+   "vbat": [
+    3.484,
+    3.737
+   ],
+   "thrust_over_need_pct": 8.88
+  },
+  {
+   "flight": "B11_random_waypoints_rep1",
+   "sha256": "30537453b0314d228ef0ba2141927b2044f83f65882730f24d96da05d662b230",
+   "samples": 7227,
+   "airborne": 6429,
+   "windows": 59,
+   "balance_mm": [
+    1.019,
+    -1.676,
+    0.168
+   ],
+   "torque_mNm": [
+    0.4415,
+    -0.7259,
+    0.0729
+   ],
+   "vbat": [
+    3.179,
+    3.605
+   ],
+   "thrust_over_need_pct": 8.03
+  },
+  {
+   "flight": "B11_random_waypoints_rep2",
+   "sha256": "1e7971c52c364625e0759ff1b149455ad6db626a4dc731db6f52d27b9d713f8f",
+   "samples": 7225,
+   "airborne": 6475,
+   "windows": 62,
+   "balance_mm": [
+    2.244,
+    0.286,
+    0.8
+   ],
+   "torque_mNm": [
+    0.964,
+    0.1231,
+    0.3438
+   ],
+   "vbat": [
+    3.242,
+    3.562
+   ],
+   "thrust_over_need_pct": 7.07
+  },
+  {
+   "flight": "B12_staircase_climb_rep1",
+   "sha256": "a800921b4d08dd0eb5fa8f1ec23daef738ac5abec03f4235cc5b9d2cfb9f1eb2",
+   "samples": 7225,
+   "airborne": 3705,
+   "windows": 34,
+   "out_of_range": 3023,
+   "balance_mm": [
+    1.197,
+    -1.403,
+    0.047
+   ],
+   "torque_mNm": [
+    0.5121,
+    -0.6002,
+    0.0199
+   ],
+   "vbat": [
+    3.173,
+    3.394
+   ],
+   "thrust_over_need_pct": 7.1
+  },
+  {
+   "flight": "B2_circle_fast_rep1",
+   "sha256": "221e337203c009491d27e4feef7baef246f971e3219ffa305d1b71641e64afd7",
+   "samples": 2677,
+   "airborne": 1809,
+   "windows": 13,
+   "balance_mm": [
+    1.245,
+    -2.112,
+    0.159
+   ],
+   "torque_mNm": [
+    0.549,
+    -0.9312,
+    0.0702
+   ],
+   "vbat": [
+    3.342,
+    3.651
+   ],
+   "thrust_over_need_pct": 9.8
+  },
+  {
+   "flight": "B2_circle_fast_rep2",
+   "sha256": "0f3c20f91b466a4050f223120d46d332c65c88ff3870b430d832385abb7c08ae",
+   "samples": 4227,
+   "airborne": 3442,
+   "windows": 32,
+   "balance_mm": [
+    0.846,
+    -0.036,
+    0.495
+   ],
+   "torque_mNm": [
+    0.3361,
+    -0.0141,
+    0.1967
+   ],
+   "vbat": [
+    2.945,
+    3.331
+   ],
+   "thrust_over_need_pct": -0.62
+  },
+  {
+   "flight": "B2_circle_fast_rep3",
+   "sha256": "ed504a1251de09183d50996aff5743c503e197d682baad7e1f3327197291b985",
+   "samples": 4228,
+   "airborne": 3442,
+   "windows": 32,
+   "balance_mm": [
+    2.588,
+    -0.076,
+    1.06
+   ],
+   "torque_mNm": [
+    1.1039,
+    -0.0325,
+    0.4519
+   ],
+   "vbat": [
+    3.317,
+    3.557
+   ],
+   "thrust_over_need_pct": 6.33
+  },
+  {
+   "flight": "B2_circle_medium_rep1",
+   "sha256": "5f8f254531d3e367eb30f437d7d7b5d4a6a401b8576a5a0196428d97c909aa76",
+   "samples": 2726,
+   "airborne": 1898,
+   "windows": 5,
+   "balance_mm": [
+    1.095,
+    -1.797,
+    0.038
+   ],
+   "torque_mNm": [
+    0.4774,
+    -0.7833,
+    0.0167
+   ],
+   "vbat": [
+    3.326,
+    3.542
+   ],
+   "thrust_over_need_pct": 8.92
+  },
+  {
+   "flight": "B2_circle_medium_rep2",
+   "sha256": "fc5579b60c791bf9045779c09d480fb81baef99d618a9197475e03afa1a52098",
+   "samples": 4230,
+   "airborne": 3443,
+   "windows": 32,
+   "balance_mm": [
+    1.314,
+    -1.627,
+    0.032
+   ],
+   "torque_mNm": [
+    0.571,
+    -0.7072,
+    0.0139
+   ],
+   "vbat": [
+    3.145,
+    3.542
+   ],
+   "thrust_over_need_pct": 8.96
+  },
+  {
+   "flight": "B2_circle_medium_rep3",
+   "sha256": "5bb877fc5b2925a58d71a3ee5347471984d4d3227b523cfa673240c4bec422a8",
+   "samples": 4227,
+   "airborne": 2759,
+   "windows": 25,
+   "out_of_range": 1093,
+   "balance_mm": [
+    0.473,
+    -0.082,
+    0.393
+   ],
+   "torque_mNm": [
+    0.1833,
+    -0.0316,
+    0.1524
+   ],
+   "vbat": [
+    2.989,
+    3.378
+   ],
+   "thrust_over_need_pct": -2.82
+  },
+  {
+   "flight": "B2_circle_slow_rep1",
+   "sha256": "e568b553ad2040cf6a5cc70915a5756aba87aa005f4e5f4fb9797616a6b3230d",
+   "samples": 2729,
+   "airborne": 1918,
+   "windows": 12,
+   "balance_mm": [
+    0.797,
+    -1.71,
+    0.015
+   ],
+   "torque_mNm": [
+    0.3447,
+    -0.7396,
+    0.0063
+   ],
+   "vbat": [
+    3.32,
+    3.505
+   ],
+   "thrust_over_need_pct": 8.82
+  },
+  {
+   "flight": "B2_circle_slow_rep2",
+   "sha256": "926a2881ad3590692047d193e1f9f0090b9dc258de7475f0e3038586fcbf9d89",
+   "samples": 4226,
+   "airborne": 3390,
+   "windows": 27,
+   "balance_mm": [
+    1.116,
+    -1.712,
+    -0.018
+   ],
+   "torque_mNm": [
+    0.5004,
+    -0.7676,
+    -0.0082
+   ],
+   "vbat": [
+    3.418,
+    3.7
+   ],
+   "thrust_over_need_pct": 12.21
+  },
+  {
+   "flight": "B2_circle_slow_rep3",
+   "sha256": "6a01162904e4941fa56505d2995205224aa61e8702782c6e6f670ac83eaaf50f",
+   "samples": 4228,
+   "airborne": 3423,
+   "windows": 30,
+   "balance_mm": [
+    0.911,
+    -1.421,
+    -0.063
+   ],
+   "torque_mNm": [
+    0.3999,
+    -0.6239,
+    -0.0279
+   ],
+   "vbat": [
+    3.278,
+    3.594
+   ],
+   "thrust_over_need_pct": 10.2
+  },
+  {
+   "flight": "B3_figure8_fast_rep1",
+   "sha256": "b99c65e1dd518c26b4f9fbad5d57fed09d627ad045a431a6fb27adacfeca0329",
+   "samples": 2678,
+   "airborne": 1902,
+   "windows": 17,
+   "balance_mm": [
+    1.374,
+    -2.099,
+    0.136
+   ],
+   "torque_mNm": [
+    0.6103,
+    -0.9321,
+    0.0604
+   ],
+   "vbat": [
+    3.41,
+    3.642
+   ],
+   "thrust_over_need_pct": 10.7
+  },
+  {
+   "flight": "B3_figure8_fast_rep2",
+   "sha256": "19572a96f0b2a054a21d20b67797e16cc1f90e287286fa0fade30cea40de2bf4",
+   "samples": 4227,
+   "airborne": 3376,
+   "windows": 31,
+   "balance_mm": [
+    2.468,
+    0.013,
+    1.036
+   ],
+   "torque_mNm": [
+    1.0488,
+    0.0055,
+    0.4401
+   ],
+   "vbat": [
+    3.205,
+    3.426
+   ],
+   "thrust_over_need_pct": 5.46
+  },
+  {
+   "flight": "B3_figure8_medium_rep1",
+   "sha256": "03713f2e118eff8332e79e6ab497e5d1a09025dbf411f1c8bd503d8af9d9bd98",
+   "samples": 2477,
+   "airborne": 1638,
+   "windows": 11,
+   "balance_mm": [
+    1.183,
+    -1.855,
+    0.213
+   ],
+   "torque_mNm": [
+    0.5043,
+    -0.7902,
+    0.0906
+   ],
+   "vbat": [
+    3.331,
+    3.647
+   ],
+   "thrust_over_need_pct": 6.55
+  },
+  {
+   "flight": "B3_figure8_medium_rep2",
+   "sha256": "6c5e7d6feb79c3e99c2f222c53a089a4884c09caf7e7397b3056437ccd0f6f2e",
+   "samples": 4227,
+   "airborne": 3426,
+   "windows": 30,
+   "balance_mm": [
+    1.483,
+    -0.762,
+    0.425
+   ],
+   "torque_mNm": [
+    0.5745,
+    -0.2952,
+    0.1647
+   ],
+   "vbat": [
+    2.956,
+    3.368
+   ],
+   "thrust_over_need_pct": -3.02
+  },
+  {
+   "flight": "B3_figure8_medium_rep3",
+   "sha256": "17a53a4693d42abfa4a53a86f82f300713e582adb6f082a6f1df48ea3204d3e5",
+   "samples": 4223,
+   "airborne": 3420,
+   "windows": 31,
+   "balance_mm": [
+    2.026,
+    0.453,
+    1.053
+   ],
+   "torque_mNm": [
+    0.8444,
+    0.1887,
+    0.4389
+   ],
+   "vbat": [
+    3.175,
+    3.557
+   ],
+   "thrust_over_need_pct": 4.22
+  },
+  {
+   "flight": "B3_figure8_slow_rep1",
+   "sha256": "e931559c582eb26076b2b31d0558e218a07f5cd4a95a72ed4049b8720adc6264",
+   "samples": 2675,
+   "airborne": 1905,
+   "windows": 17,
+   "balance_mm": [
+    1.239,
+    -1.594,
+    0.057
+   ],
+   "torque_mNm": [
+    0.5373,
+    -0.691,
+    0.0245
+   ],
+   "vbat": [
+    3.38,
+    3.594
+   ],
+   "thrust_over_need_pct": 8.72
+  },
+  {
+   "flight": "B3_figure8_slow_rep2",
+   "sha256": "0f8514636e91a0ce5366519c3022f355004ff9903059b98b4b2a009aadfbb8e4",
+   "samples": 4227,
+   "airborne": 3435,
+   "windows": 32,
+   "balance_mm": [
+    0.826,
+    -1.52,
+    -0.015
+   ],
+   "torque_mNm": [
+    0.3625,
+    -0.667,
+    -0.0066
+   ],
+   "vbat": [
+    3.324,
+    3.694
+   ],
+   "thrust_over_need_pct": 10.09
+  },
+  {
+   "flight": "B3_figure8_slow_rep3",
+   "sha256": "cab5b947fb953b91bf891a6c988c081a91db94cd127eafc57b26dca21df77320",
+   "samples": 4229,
+   "airborne": 3437,
+   "windows": 32,
+   "balance_mm": [
+    1.177,
+    -1.632,
+    0.06
+   ],
+   "torque_mNm": [
+    0.5264,
+    -0.7297,
+    0.0269
+   ],
+   "vbat": [
+    3.411,
+    3.621
+   ],
+   "thrust_over_need_pct": 11.8
+  },
+  {
+   "flight": "B5_helix_fast_mell_rep1",
+   "sha256": "04d9a3c55851b40e501b26762ffe082e117cfe113233e065fba49394f1653cbe",
+   "samples": 4228,
+   "airborne": 3433,
+   "windows": 32,
+   "balance_mm": [
+    0.176,
+    2.326,
+    0.13
+   ],
+   "torque_mNm": [
+    0.0728,
+    0.9635,
+    0.0538
+   ],
+   "vbat": [
+    3.492,
+    3.732
+   ],
+   "thrust_over_need_pct": 3.09
+  },
+  {
+   "flight": "B5_helix_fast_rep1",
+   "sha256": "cb38bc6b173b95a81a3ebab6bb08d8dc36280cf805d43da0e4f584e7f098e64a",
+   "samples": 4227,
+   "airborne": 3387,
+   "windows": 31,
+   "balance_mm": [
+    1.071,
+    -1.777,
+    -0.019
+   ],
+   "torque_mNm": [
+    0.4715,
+    -0.7826,
+    -0.0084
+   ],
+   "vbat": [
+    3.345,
+    3.563
+   ],
+   "thrust_over_need_pct": 10.24
+  },
+  {
+   "flight": "B5_helix_fast_rep2",
+   "sha256": "f2a7e983721b3ca40afc426d2e3f095043a2b3c9b847c8dcf911851fd785c99c",
+   "samples": 4226,
+   "airborne": 3393,
+   "windows": 31,
+   "balance_mm": [
+    1.903,
+    0.592,
+    1.106
+   ],
+   "torque_mNm": [
+    0.8025,
+    0.2495,
+    0.4666
+   ],
+   "vbat": [
+    3.267,
+    3.505
+   ],
+   "thrust_over_need_pct": 5.43
+  },
+  {
+   "flight": "B5_helix_fast_rep3",
+   "sha256": "d5c2ed3976d34ec647cf1beba23dde5c523a2ee4bac15d456de7b1373a896304",
+   "samples": 4226,
+   "airborne": 3450,
+   "windows": 32,
+   "balance_mm": [
+    1.892,
+    0.617,
+    1.203
+   ],
+   "torque_mNm": [
+    0.8094,
+    0.2639,
+    0.5148
+   ],
+   "vbat": [
+    3.194,
+    3.463
+   ],
+   "thrust_over_need_pct": 6.7
+  },
+  {
+   "flight": "B5_helix_medium_rep1",
+   "sha256": "b4c2a87c43dc5b19511d863cc8456b2ed7ffbe1dcf29579a05f232a292dae38c",
+   "samples": 4227,
+   "airborne": 3392,
+   "windows": 31,
+   "balance_mm": [
+    1.068,
+    -2.135,
+    0.095
+   ],
+   "torque_mNm": [
+    0.46,
+    -0.9198,
+    0.0407
+   ],
+   "vbat": [
+    3.164,
+    3.522
+   ],
+   "thrust_over_need_pct": 8.01
+  },
+  {
+   "flight": "B5_helix_medium_rep2",
+   "sha256": "7435be8917eea7d1ac4c475d2245f8f9e2c649326d6c8162ef961a445e1b1c8d",
+   "samples": 4226,
+   "airborne": 3367,
+   "windows": 28,
+   "balance_mm": [
+    0.022,
+    -0.722,
+    -0.129
+   ],
+   "torque_mNm": [
+    0.0095,
+    -0.3132,
+    -0.0561
+   ],
+   "vbat": [
+    3.478,
+    3.706
+   ],
+   "thrust_over_need_pct": 8.5
+  },
+  {
+   "flight": "B5_helix_medium_rep3",
+   "sha256": "5414cd1d0f83edbc87b5d7b42f60b9fa277e80dcc6936fa4e347d8bef53561b5",
+   "samples": 4224,
+   "airborne": 3349,
+   "windows": 27,
+   "balance_mm": [
+    0.108,
+    -0.8,
+    -0.139
+   ],
+   "torque_mNm": [
+    0.0466,
+    -0.3467,
+    -0.0603
+   ],
+   "vbat": [
+    3.39,
+    3.616
+   ],
+   "thrust_over_need_pct": 8.66
+  },
+  {
+   "flight": "B5_helix_rep1",
+   "sha256": "89a18758f2fc9731cf5b9352c8b7cb9bccadbdbc45c56ea93ae9046325fa8881",
+   "samples": 4224,
+   "airborne": 3383,
+   "windows": 31,
+   "balance_mm": [
+    1.008,
+    -1.869,
+    -0.022
+   ],
+   "torque_mNm": [
+    0.4461,
+    -0.827,
+    -0.0099
+   ],
+   "vbat": [
+    3.463,
+    3.637
+   ],
+   "thrust_over_need_pct": 11.09
+  },
+  {
+   "flight": "B5_helix_slow_rep1",
+   "sha256": "99201104cbdd388912b6ad3fae937987c51fddcdd2f00e7f0d9d4f71c23d0356",
+   "samples": 4225,
+   "airborne": 3394,
+   "windows": 31,
+   "balance_mm": [
+    1.831,
+    0.615,
+    0.987
+   ],
+   "torque_mNm": [
+    0.7816,
+    0.2625,
+    0.4215
+   ],
+   "vbat": [
+    3.355,
+    3.547
+   ],
+   "thrust_over_need_pct": 7.05
+  },
+  {
+   "flight": "B5_helix_slow_rep2",
+   "sha256": "3d263c6d9d9e3ade5db3687d558141a812f7f8313c9b2f84d24e537911f773c3",
+   "samples": 4226,
+   "airborne": 3401,
+   "windows": 31,
+   "balance_mm": [
+    1.634,
+    0.882,
+    1.021
+   ],
+   "torque_mNm": [
+    0.689,
+    0.372,
+    0.4305
+   ],
+   "vbat": [
+    3.173,
+    3.436
+   ],
+   "thrust_over_need_pct": 5.73
+  },
+  {
+   "flight": "B6_linear_ramp_rep1",
+   "sha256": "a4d1281854d937c94680ed8b49e176a1ac612c994c01d88964dff6689e73199a",
+   "samples": 3223,
+   "airborne": 0,
+   "windows": 0
+  },
+  {
+   "flight": "B6_linear_ramp_rep2",
+   "sha256": "d7b67a4f7c7136b0ccbd272b9329b4b248a7841ae64fc7612f5b1f15d78b0654",
+   "samples": 3226,
+   "airborne": 2342,
+   "windows": 21,
+   "balance_mm": [
+    2.432,
+    -0.271,
+    1.016
+   ],
+   "torque_mNm": [
+    0.9884,
+    -0.11,
+    0.413
+   ],
+   "vbat": [
+    3.155,
+    3.436
+   ],
+   "thrust_over_need_pct": 1.67
+  },
+  {
+   "flight": "B6_linear_ramp_rep3",
+   "sha256": "396d2d7ff2cff6cf34fc782ef5314c60c772ca17bd68608e0875b9d4ace92455",
+   "samples": 3225,
+   "airborne": 2434,
+   "windows": 22,
+   "balance_mm": [
+    2.366,
+    -0.052,
+    1.028
+   ],
+   "torque_mNm": [
+    0.9781,
+    -0.0214,
+    0.425
+   ],
+   "vbat": [
+    3.201,
+    3.516
+   ],
+   "thrust_over_need_pct": 3.8
+  },
+  {
+   "flight": "B6_linear_ramp_rep4",
+   "sha256": "a8a45a5177207b35c0c8b93d9b37c6dedd1c27213b265d0c9b7d07d1fc035b30",
+   "samples": 3224,
+   "airborne": 1948,
+   "windows": 17,
+   "out_of_range": 910,
+   "balance_mm": [
+    1.6,
+    0.564,
+    1.337
+   ],
+   "torque_mNm": [
+    0.6729,
+    0.2373,
+    0.5621
+   ],
+   "vbat": [
+    3.262,
+    3.405
+   ],
+   "thrust_over_need_pct": 5.42
+  },
+  {
+   "flight": "B7_oval_fast_rep1",
+   "sha256": "3cf2acd13c5f429adf78995e9edfd6617e5252faba067e79b6ac797385cccd66",
+   "samples": 4224,
+   "airborne": 3320,
+   "windows": 23,
+   "balance_mm": [
+    1.17,
+    -2.225,
+    0.074
+   ],
+   "torque_mNm": [
+    0.5114,
+    -0.9726,
+    0.0324
+   ],
+   "vbat": [
+    3.146,
+    3.505
+   ],
+   "thrust_over_need_pct": 8.59
+  },
+  {
+   "flight": "B7_oval_fast_rep2",
+   "sha256": "7a2a281d5de1cbf14c4d440b3d5c87a2039017d64ff2a3993ca67c49efe4b68e",
+   "samples": 4227,
+   "airborne": 3432,
+   "windows": 32,
+   "balance_mm": [
+    0.851,
+    -1.641,
+    -0.024
+   ],
+   "torque_mNm": [
+    0.3711,
+    -0.7153,
+    -0.0104
+   ],
+   "vbat": [
+    3.337,
+    3.626
+   ],
+   "thrust_over_need_pct": 8.52
+  },
+  {
+   "flight": "B7_oval_fast_rep3",
+   "sha256": "c2c8ae41503edcc25a77ceb339786421afb0badfa2c3708916ad2567254ccd62",
+   "samples": 4227,
+   "airborne": 3438,
+   "windows": 32,
+   "balance_mm": [
+    0.891,
+    -1.322,
+    -0.079
+   ],
+   "torque_mNm": [
+    0.3873,
+    -0.5751,
+    -0.0345
+   ],
+   "vbat": [
+    3.274,
+    3.652
+   ],
+   "thrust_over_need_pct": 8.5
+  },
+  {
+   "flight": "B7_oval_medium_rep1",
+   "sha256": "b4825e2f086219e24fb43eb8642c71d305547100ab03d762357b4a6d5809c1c8",
+   "samples": 4227,
+   "airborne": 3440,
+   "windows": 32,
+   "balance_mm": [
+    1.325,
+    -1.947,
+    0.052
+   ],
+   "torque_mNm": [
+    0.5833,
+    -0.857,
+    0.023
+   ],
+   "vbat": [
+    3.306,
+    3.626
+   ],
+   "thrust_over_need_pct": 10.11
+  },
+  {
+   "flight": "B7_oval_medium_rep2",
+   "sha256": "3f04deadeee680e96806fddea5c94c44f74458065c75815e8212ffe8a0b1e2d9",
+   "samples": 4227,
+   "airborne": 3429,
+   "windows": 32,
+   "balance_mm": [
+    0.959,
+    -1.418,
+    -0.049
+   ],
+   "torque_mNm": [
+    0.4291,
+    -0.6348,
+    -0.0219
+   ],
+   "vbat": [
+    3.552,
+    3.769
+   ],
+   "thrust_over_need_pct": 12.08
+  },
+  {
+   "flight": "B7_oval_medium_rep3",
+   "sha256": "b795c84f8c2e42df8ca972668d52b37082c35d276b9029259e7b2da2751a3eac",
+   "samples": 4230,
+   "airborne": 3414,
+   "windows": 29,
+   "balance_mm": [
+    0.973,
+    -1.429,
+    -0.044
+   ],
+   "torque_mNm": [
+    0.4339,
+    -0.6372,
+    -0.0195
+   ],
+   "vbat": [
+    3.39,
+    3.753
+   ],
+   "thrust_over_need_pct": 11.56
+  },
+  {
+   "flight": "B7_oval_slow_rep1",
+   "sha256": "a767bddb76c60b4a15cd0df380d184155924eefcf9a290bdf22c04913be3b079",
+   "samples": 211,
+   "airborne": 0,
+   "windows": 0
+  },
+  {
+   "flight": "B7_oval_slow_rep2",
+   "sha256": "f7f7ee38a4f39b8569e7a530a9e831aafcf5f03e6a88ca74e26d63d70debfc53",
+   "samples": 4228,
+   "airborne": 3431,
+   "windows": 32,
+   "balance_mm": [
+    1.211,
+    -2.161,
+    0.085
+   ],
+   "torque_mNm": [
+    0.5318,
+    -0.949,
+    0.0371
+   ],
+   "vbat": [
+    3.362,
+    3.605
+   ],
+   "thrust_over_need_pct": 9.89
+  },
+  {
+   "flight": "B7_oval_slow_rep3",
+   "sha256": "787183634306524371d21095f745d711cd52926ada9b9c64a8a5400659a22699",
+   "samples": 4227,
+   "airborne": 3429,
+   "windows": 32,
+   "balance_mm": [
+    2.418,
+    -0.079,
+    0.987
+   ],
+   "torque_mNm": [
+    1.0028,
+    -0.0328,
+    0.4096
+   ],
+   "vbat": [
+    3.215,
+    3.515
+   ],
+   "thrust_over_need_pct": 3.87
+  },
+  {
+   "flight": "B8_star_fast_rep1",
+   "sha256": "a2134e0d4e814deefb916f7034cddbcf5b5033d326545063378a383e0f2d85e9",
+   "samples": 4227,
+   "airborne": 3430,
+   "windows": 29,
+   "balance_mm": [
+    0.697,
+    -1.318,
+    -0.106
+   ],
+   "torque_mNm": [
+    0.3039,
+    -0.5751,
+    -0.0462
+   ],
+   "vbat": [
+    3.294,
+    3.621
+   ],
+   "thrust_over_need_pct": 8.2
+  },
+  {
+   "flight": "B8_star_fast_rep2",
+   "sha256": "b17c7574415e0ada175d6c1d8cda9cf4eee69db36e143d8cc608b5e7938bd394",
+   "samples": 4225,
+   "airborne": 3418,
+   "windows": 27,
+   "balance_mm": [
+    0.032,
+    -0.627,
+    -0.098
+   ],
+   "torque_mNm": [
+    0.0139,
+    -0.2746,
+    -0.0431
+   ],
+   "vbat": [
+    3.386,
+    3.874
+   ],
+   "thrust_over_need_pct": 8.7
+  },
+  {
+   "flight": "B8_star_fast_rep3",
+   "sha256": "cbe36b229507ea17919eba3fc9e036ec150e0c5a5ebbfda649e0f0433d9c2dc1",
+   "samples": 4228,
+   "airborne": 3435,
+   "windows": 31,
+   "balance_mm": [
+    1.79,
+    0.578,
+    1.146
+   ],
+   "torque_mNm": [
+    0.7659,
+    0.2475,
+    0.4902
+   ],
+   "vbat": [
+    3.241,
+    3.689
+   ],
+   "thrust_over_need_pct": 6.36
+  },
+  {
+   "flight": "B8_star_medium_rep1",
+   "sha256": "bb515fdd874f2cbc68e99b082cb7fa7c27fd593f54b568e23342f90df6fbeb06",
+   "samples": 4225,
+   "airborne": 3431,
+   "windows": 32,
+   "balance_mm": [
+    1.397,
+    -2.063,
+    0.08
+   ],
+   "torque_mNm": [
+    0.6275,
+    -0.927,
+    0.0358
+   ],
+   "vbat": [
+    3.399,
+    3.716
+   ],
+   "thrust_over_need_pct": 11.88
+  },
+  {
+   "flight": "B8_star_medium_rep2",
+   "sha256": "1b6b7427176c8c75a5196cbedefabe14134b883f712eab3d6bac2e5a38adeb93",
+   "samples": 4225,
+   "airborne": 3426,
+   "windows": 29,
+   "balance_mm": [
+    0.349,
+    -0.481,
+    -0.129
+   ],
+   "torque_mNm": [
+    0.1532,
+    -0.2113,
+    -0.0567
+   ],
+   "vbat": [
+    3.346,
+    3.805
+   ],
+   "thrust_over_need_pct": 9.6
+  },
+  {
+   "flight": "B8_star_medium_rep3",
+   "sha256": "aab9f8461a2098ed02e0815581c022d65b612940abbc58aac04c0126b9fa3dcd",
+   "samples": 4222,
+   "airborne": 3438,
+   "windows": 32,
+   "balance_mm": [
+    0.186,
+    -0.799,
+    -0.171
+   ],
+   "torque_mNm": [
+    0.0807,
+    -0.3476,
+    -0.0744
+   ],
+   "vbat": [
+    3.3,
+    3.694
+   ],
+   "thrust_over_need_pct": 8.64
+  },
+  {
+   "flight": "B8_star_slow_rep1",
+   "sha256": "02b3d1c235927ad6b057b22710faf0f62502afca7305f130cbace3f6506ec3ca",
+   "samples": 4228,
+   "airborne": 3407,
+   "windows": 27,
+   "balance_mm": [
+    1.157,
+    -2.123,
+    0.096
+   ],
+   "torque_mNm": [
+    0.5148,
+    -0.9447,
+    0.0427
+   ],
+   "vbat": [
+    3.531,
+    3.785
+   ],
+   "thrust_over_need_pct": 11.4
+  },
+  {
+   "flight": "B8_star_slow_rep2",
+   "sha256": "0bb4d351c6efe630b6341e6f28a6868d7112af36760f3962ca086ed100ca0135",
+   "samples": 4226,
+   "airborne": 3449,
+   "windows": 32,
+   "balance_mm": [
+    0.046,
+    2.465,
+    -0.1
+   ],
+   "torque_mNm": [
+    0.0187,
+    0.9999,
+    -0.0406
+   ],
+   "vbat": [
+    3.394,
+    3.658
+   ],
+   "thrust_over_need_pct": 1.69
+  },
+  {
+   "flight": "B8_star_slow_rep3",
+   "sha256": "526599bd996649a0e916c6c2695c226b9c5deb1d647137ec90cc0d67d781c0e0",
+   "samples": 4227,
+   "airborne": 3450,
+   "windows": 32,
+   "balance_mm": [
+    -0.128,
+    2.57,
+    -0.042
+   ],
+   "torque_mNm": [
+    -0.052,
+    1.0478,
+    -0.017
+   ],
+   "vbat": [
+    3.342,
+    3.589
+   ],
+   "thrust_over_need_pct": 2.18
+  },
+  {
+   "flight": "B9_trefoil_fast_rep1",
+   "sha256": "3882f1d278dd1d8a6902d2a89d6f532a0c6e114e95c300e75af8b517ba6c0944",
+   "samples": 2868,
+   "airborne": 2499,
+   "windows": 23,
+   "balance_mm": [
+    2.182,
+    0.296,
+    0.788
+   ],
+   "torque_mNm": [
+    0.9287,
+    0.1259,
+    0.3356
+   ],
+   "vbat": [
+    3.215,
+    3.489
+   ],
+   "thrust_over_need_pct": 5.67
+  },
+  {
+   "flight": "B9_trefoil_fast_rep10",
+   "sha256": "985baaa6dfaf062835e127851f69ea23f6ee49c348b3aa8d51b9a490edf9e11f",
+   "samples": 4227,
+   "airborne": 1617,
+   "windows": 14,
+   "out_of_range": 2291,
+   "balance_mm": [
+    0.57,
+    -0.935,
+    0.04
+   ],
+   "torque_mNm": [
+    0.2481,
+    -0.4067,
+    0.0176
+   ],
+   "vbat": [
+    3.501,
+    3.884
+   ],
+   "thrust_over_need_pct": 7.61
+  },
+  {
+   "flight": "B9_trefoil_fast_rep11",
+   "sha256": "6a8afe0962b96dc30085c790941c946a1e88d36b1e46d2e8885855cdcf9db5e9",
+   "samples": 4222,
+   "airborne": 3423,
+   "windows": 27,
+   "balance_mm": [
+    1.802,
+    -0.816,
+    0.078
+   ],
+   "torque_mNm": [
+    0.739,
+    -0.3348,
+    0.0319
+   ],
+   "vbat": [
+    3.081,
+    3.811
+   ],
+   "thrust_over_need_pct": 1.83
+  },
+  {
+   "flight": "B9_trefoil_fast_rep12",
+   "sha256": "5e68c57dd9b778c59eb76f0f9c05c1ed405716821c77a794f09393eb12d9a562",
+   "samples": 4222,
+   "airborne": 3451,
+   "windows": 32,
+   "balance_mm": [
+    0.093,
+    2.272,
+    0.131
+   ],
+   "torque_mNm": [
+    0.0387,
+    0.9407,
+    0.0543
+   ],
+   "vbat": [
+    3.447,
+    3.806
+   ],
+   "thrust_over_need_pct": 2.95
+  },
+  {
+   "flight": "B9_trefoil_fast_rep13",
+   "sha256": "ece2e6b6bcb1b240e46c90ad08410edd522b59a28cbe8cfe50a9d727948766cf",
+   "samples": 4225,
+   "airborne": 3453,
+   "windows": 32,
+   "balance_mm": [
+    0.063,
+    2.294,
+    0.185
+   ],
+   "torque_mNm": [
+    0.0259,
+    0.9495,
+    0.0766
+   ],
+   "vbat": [
+    3.358,
+    3.758
+   ],
+   "thrust_over_need_pct": 3.12
+  },
+  {
+   "flight": "B9_trefoil_fast_rep14",
+   "sha256": "f32b9fa2c07e39ac77daae0d89f6bf16dfc0e3155fd6d32708817d80a7992d7a",
+   "samples": 4228,
+   "airborne": 3392,
+   "windows": 24,
+   "balance_mm": [
+    0.411,
+    -0.612,
+    -0.012
+   ],
+   "torque_mNm": [
+    0.1772,
+    -0.2635,
+    -0.0051
+   ],
+   "vbat": [
+    3.453,
+    3.774
+   ],
+   "thrust_over_need_pct": 6.71
+  },
+  {
+   "flight": "B9_trefoil_fast_rep15",
+   "sha256": "9b8db5ba4a0c885cec5df9c096162fe0e2b4cf564dfc860202ed2c0a4096906f",
+   "samples": 4229,
+   "airborne": 1559,
+   "windows": 8,
+   "out_of_range": 2232,
+   "balance_mm": [
+    1.879,
+    -0.367,
+    0.028
+   ],
+   "torque_mNm": [
+    0.7608,
+    -0.1488,
+    0.0115
+   ],
+   "vbat": [
+    3.146,
+    3.525
+   ],
+   "thrust_over_need_pct": 0.14
+  },
+  {
+   "flight": "B9_trefoil_fast_rep2",
+   "sha256": "363e971a7d6c3e8b3f9a5abf4fe438fbb35fc1f05f806b9f608b568517739fcd",
+   "samples": 4228,
+   "airborne": 934,
+   "windows": 3,
+   "out_of_range": 2974,
+   "balance_mm": [
+    1.531,
+    -0.488,
+    0.406
+   ],
+   "torque_mNm": [
+    0.6122,
+    -0.195,
+    0.1625
+   ],
+   "vbat": [
+    3.037,
+    3.449
+   ],
+   "thrust_over_need_pct": -0.15
+  },
+  {
+   "flight": "B9_trefoil_fast_rep4",
+   "sha256": "2a3311c75d2302f10e2cb7ea0999adc560130afed3a6a6c8c1cd2facad2527e9",
+   "samples": 4227,
+   "airborne": 3425,
+   "windows": 28,
+   "balance_mm": [
+    -0.125,
+    2.185,
+    0.146
+   ],
+   "torque_mNm": [
+    -0.0513,
+    0.8983,
+    0.0599
+   ],
+   "vbat": [
+    3.5,
+    3.868
+   ],
+   "thrust_over_need_pct": 2.22
+  },
+  {
+   "flight": "B9_trefoil_medium_rep1",
+   "sha256": "56fb82de2a73554a78edaf35c1aa62f8aaa86568ec2a87b7931c9283d46eae85",
+   "samples": 4227,
+   "airborne": 3427,
+   "windows": 32,
+   "balance_mm": [
+    0.003,
+    -0.667,
+    -0.201
+   ],
+   "torque_mNm": [
+    0.0012,
+    -0.2905,
+    -0.0877
+   ],
+   "vbat": [
+    3.565,
+    3.894
+   ],
+   "thrust_over_need_pct": 9.19
+  },
+  {
+   "flight": "B9_trefoil_medium_rep10",
+   "sha256": "ae1861a2e8cb4af793ee89aa01ba39dfbd6d8169e4583fd1355fb62c8f1ca7a2",
+   "samples": 4222,
+   "airborne": 3426,
+   "windows": 32,
+   "balance_mm": [
+    0.016,
+    -0.717,
+    -0.195
+   ],
+   "torque_mNm": [
+    0.0071,
+    -0.3109,
+    -0.0847
+   ],
+   "vbat": [
+    3.558,
+    3.911
+   ],
+   "thrust_over_need_pct": 8.6
+  },
+  {
+   "flight": "B9_trefoil_medium_rep11",
+   "sha256": "400c5c9f39e1898475c50b679dc495eeeb2fdc1604574c326a69776825f62cec",
+   "samples": 4227,
+   "airborne": 3427,
+   "windows": 32,
+   "balance_mm": [
+    0.138,
+    -0.772,
+    -0.084
+   ],
+   "torque_mNm": [
+    0.0597,
+    -0.3349,
+    -0.0366
+   ],
+   "vbat": [
+    3.364,
+    3.785
+   ],
+   "thrust_over_need_pct": 8.67
+  },
+  {
+   "flight": "B9_trefoil_medium_rep12",
+   "sha256": "5343169cd4f888752f008a48d62f80b68e2f49e6d515c78b0e2d7915410264b8",
+   "samples": 4224,
+   "airborne": 3425,
+   "windows": 32,
+   "balance_mm": [
+    -0.008,
+    -0.641,
+    -0.225
+   ],
+   "torque_mNm": [
+    -0.0033,
+    -0.278,
+    -0.0976
+   ],
+   "vbat": [
+    3.542,
+    3.785
+   ],
+   "thrust_over_need_pct": 8.56
+  },
+  {
+   "flight": "B9_trefoil_medium_rep13",
+   "sha256": "9e5ddeb4ee781fa1e8b40e6d391bcc06fcc640c09b4ef2cb3e11126a35b136a4",
+   "samples": 4226,
+   "airborne": 3428,
+   "windows": 32,
+   "out_of_range": 427,
+   "balance_mm": [
+    2.158,
+    -0.666,
+    0.207
+   ],
+   "torque_mNm": [
+    0.858,
+    -0.2646,
+    0.0823
+   ],
+   "vbat": [
+    3.067,
+    3.394
+   ],
+   "thrust_over_need_pct": -0.29
+  },
+  {
+   "flight": "B9_trefoil_medium_rep14",
+   "sha256": "6063e42f128d1c35a646c5348facc029707b9524f74c81728bf2b5c7c797fae6",
+   "samples": 4223,
+   "airborne": 3413,
+   "windows": 29,
+   "balance_mm": [
+    0.143,
+    -0.55,
+    -0.251
+   ],
+   "torque_mNm": [
+    0.0618,
+    -0.2372,
+    -0.1083
+   ],
+   "vbat": [
+    3.542,
+    3.753
+   ],
+   "thrust_over_need_pct": 7.95
+  },
+  {
+   "flight": "B9_trefoil_medium_rep15",
+   "sha256": "c572ebd203554e4e6cd4444fbac968225ef1c6ae7cdd78e34500a00605bea127",
+   "samples": 4229,
+   "airborne": 3055,
+   "windows": 23,
+   "out_of_range": 775,
+   "balance_mm": [
+    0.054,
+    -0.786,
+    0.044
+   ],
+   "torque_mNm": [
+    0.0225,
+    -0.3269,
+    0.0184
+   ],
+   "vbat": [
+    3.584,
+    3.8
+   ],
+   "thrust_over_need_pct": 3.86
+  },
+  {
+   "flight": "B9_trefoil_medium_rep2",
+   "sha256": "b877039dd22f4e2b94430f5cca25b86fbb95de0879a14f2376823534a0a483c4",
+   "samples": 4228,
+   "airborne": 3427,
+   "windows": 32,
+   "balance_mm": [
+    0.093,
+    -0.552,
+    -0.236
+   ],
+   "torque_mNm": [
+    0.0403,
+    -0.2395,
+    -0.1024
+   ],
+   "vbat": [
+    3.452,
+    3.784
+   ],
+   "thrust_over_need_pct": 8.7
+  },
+  {
+   "flight": "B9_trefoil_slow_rep1",
+   "sha256": "451c315ceafe378f42041d096e3810ac7a929bd8155394facab132ae50350d0f",
+   "samples": 2727,
+   "airborne": 1942,
+   "windows": 17,
+   "balance_mm": [
+    2.101,
+    0.336,
+    0.85
+   ],
+   "torque_mNm": [
+    0.8562,
+    0.1371,
+    0.3464
+   ],
+   "vbat": [
+    3.172,
+    3.436
+   ],
+   "thrust_over_need_pct": 2.31
+  },
+  {
+   "flight": "B9_trefoil_slow_rep10",
+   "sha256": "895292ffdbe87c6cb6af34eb23aa9c9f63a22c5e3d9da7a80e758427a0ef1370",
+   "samples": 2720,
+   "airborne": 1953,
+   "windows": 17,
+   "balance_mm": [
+    -0.113,
+    2.244,
+    0.024
+   ],
+   "torque_mNm": [
+    -0.0464,
+    0.9203,
+    0.0097
+   ],
+   "vbat": [
+    3.437,
+    3.721
+   ],
+   "thrust_over_need_pct": 3.09
+  },
+  {
+   "flight": "B9_trefoil_slow_rep11",
+   "sha256": "913dedf66e92fd89a6c3889beb4d5e1f82283bc0cb0f70e18433fae870603da6",
+   "samples": 2725,
+   "airborne": 1943,
+   "windows": 14,
+   "balance_mm": [
+    -0.242,
+    2.338,
+    0.106
+   ],
+   "torque_mNm": [
+    -0.0991,
+    0.9583,
+    0.0436
+   ],
+   "vbat": [
+    3.5,
+    3.758
+   ],
+   "thrust_over_need_pct": 3.06
+  },
+  {
+   "flight": "B9_trefoil_slow_rep12",
+   "sha256": "958220b8b65559aa619b4571a06e2b7a35359c96e57054ab6b96430201205278",
+   "samples": 2724,
+   "airborne": 1955,
+   "windows": 17,
+   "balance_mm": [
+    -0.15,
+    2.305,
+    0.16
+   ],
+   "torque_mNm": [
+    -0.061,
+    0.9411,
+    0.0651
+   ],
+   "vbat": [
+    3.379,
+    3.716
+   ],
+   "thrust_over_need_pct": 2.62
+  },
+  {
+   "flight": "B9_trefoil_slow_rep13",
+   "sha256": "ac7226ec1f58804f813265b049e22f9ffd32bc6b45e43ef1583eeccd30aa8f16",
+   "samples": 2725,
+   "airborne": 1936,
+   "windows": 15,
+   "balance_mm": [
+    0.186,
+    -0.561,
+    -0.205
+   ],
+   "torque_mNm": [
+    0.08,
+    -0.2408,
+    -0.088
+   ],
+   "vbat": [
+    3.5,
+    3.771
+   ],
+   "thrust_over_need_pct": 7.81
+  },
+  {
+   "flight": "B9_trefoil_slow_rep14",
+   "sha256": "3dd878769d0a37de6cb1992ca6fe2be66d25976e600e9a4167910ee56b99bb31",
+   "samples": 2723,
+   "airborne": 1941,
+   "windows": 17,
+   "balance_mm": [
+    0.155,
+    -0.468,
+    -0.21
+   ],
+   "torque_mNm": [
+    0.0666,
+    -0.2012,
+    -0.09
+   ],
+   "vbat": [
+    3.474,
+    3.679
+   ],
+   "thrust_over_need_pct": 7.81
+  },
+  {
+   "flight": "B9_trefoil_slow_rep15",
+   "sha256": "9db33f9b41ab4e8754f2bd68ef5a8d604cc553c61ce0d7f0e41e9a172784b0b5",
+   "samples": 2725,
+   "airborne": 1931,
+   "windows": 15,
+   "balance_mm": [
+    0.217,
+    -0.977,
+    -0.009
+   ],
+   "torque_mNm": [
+    0.0885,
+    -0.3985,
+    -0.0038
+   ],
+   "vbat": [
+    3.579,
+    3.795
+   ],
+   "thrust_over_need_pct": 2.44
+  },
+  {
+   "flight": "B9_trefoil_slow_rep16",
+   "sha256": "d0da9323548f08748f65cc91421ae5a367e20213eb3d0a9d246e918f35c2d404",
+   "samples": 2729,
+   "airborne": 1920,
+   "windows": 13,
+   "balance_mm": [
+    0.038,
+    -0.898,
+    0.038
+   ],
+   "torque_mNm": [
+    0.0155,
+    -0.3669,
+    0.0154
+   ],
+   "vbat": [
+    3.463,
+    3.754
+   ],
+   "thrust_over_need_pct": 2.37
+  },
+  {
+   "flight": "B9_trefoil_slow_rep17",
+   "sha256": "6d2b66628f2c8be8f27497d5520364e7a06b7302c127c06445bc4c90478781fb",
+   "samples": 2723,
+   "airborne": 1923,
+   "windows": 16,
+   "balance_mm": [
+    0.216,
+    -0.647,
+    0.033
+   ],
+   "torque_mNm": [
+    0.0897,
+    -0.2694,
+    0.0136
+   ],
+   "vbat": [
+    3.494,
+    3.727
+   ],
+   "thrust_over_need_pct": 4.29
+  },
+  {
+   "flight": "B9_trefoil_slow_rep18",
+   "sha256": "8e9a5a5f6355b16fbd44e69ed8812ca23536dd6f55761cc16cb9f43dc74d76de",
+   "samples": 2726,
+   "airborne": 1931,
+   "windows": 17,
+   "balance_mm": [
+    1.877,
+    -0.253,
+    -0.057
+   ],
+   "torque_mNm": [
+    0.7585,
+    -0.1022,
+    -0.023
+   ],
+   "vbat": [
+    3.263,
+    3.52
+   ],
+   "thrust_over_need_pct": 1.43
+  },
+  {
+   "flight": "B9_trefoil_slow_rep2",
+   "sha256": "ca78608217f85a4ec51836d0b0b755096aed633772f65d9234e1acb608a20467",
+   "samples": 2735,
+   "airborne": 1936,
+   "windows": 17,
+   "balance_mm": [
+    0.033,
+    -0.82,
+    -0.189
+   ],
+   "torque_mNm": [
+    0.014,
+    -0.3485,
+    -0.0805
+   ],
+   "vbat": [
+    3.363,
+    3.699
+   ],
+   "thrust_over_need_pct": 6.71
+  },
+  {
+   "flight": "B9_trefoil_slow_rep6",
+   "sha256": "08ebc6b42eab3737a485777f78362808bc179822d9aebbc832af6457c03d2a74",
+   "samples": 2726,
+   "airborne": 1936,
+   "windows": 14,
+   "balance_mm": [
+    0.204,
+    -0.919,
+    0.036
+   ],
+   "torque_mNm": [
+    0.0877,
+    -0.3942,
+    0.0155
+   ],
+   "vbat": [
+    3.421,
+    3.8
+   ],
+   "thrust_over_need_pct": 7.56
+  },
+  {
+   "flight": "C4_battery_drain_rep1",
+   "sha256": "c49dd14407167278d5a6b992e25f5892ce1d8888fedf1e3cf3737022f8cf2b91",
+   "samples": 13433,
+   "airborne": 4658,
+   "windows": 44,
+   "out_of_range": 1827,
+   "balance_mm": [
+    2.13,
+    0.128,
+    0.813
+   ],
+   "torque_mNm": [
+    0.8838,
+    0.0529,
+    0.3374
+   ],
+   "vbat": [
+    3.105,
+    3.521
+   ],
+   "thrust_over_need_pct": 3.69,
+   "hover_thrust_over_weight_pct": 3.63
+  },
+  {
+   "flight": "C4_battery_drain_rep2",
+   "sha256": "2c922d35bc4e781225d5c7709fcdd1db8ba1f1ac757ace44bd2fc48e80778511",
+   "samples": 10085,
+   "airborne": 9381,
+   "windows": 92,
+   "balance_mm": [
+    0.91,
+    -1.676,
+    -0.076
+   ],
+   "torque_mNm": [
+    0.4006,
+    -0.7378,
+    -0.0334
+   ],
+   "vbat": [
+    3.199,
+    3.7
+   ],
+   "thrust_over_need_pct": 10.05,
+   "hover_thrust_over_weight_pct": 10.21
+  }
+ ],
+ "drag": {
+  "recorded_force_per_speed_1_per_s": 0.4062,
+  "plant_force_per_speed_1_per_s": 0.0562,
+  "speed_rms_mps": 0.477,
+  "samples": 27035
+ }
+}

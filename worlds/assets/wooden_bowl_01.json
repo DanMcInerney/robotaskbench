@@ -1,0 +1,9 @@
+{
+  "id": "wooden_bowl_01",
+  "source": "polyhaven",
+  "license": "CC0",
+  "res": "1k",
+  "bbox": [0.313, 0.309, 0.094],
+  "triangles": 14122,
+  "collision": {"mode": "none"}
+}

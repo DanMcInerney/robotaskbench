@@ -1,0 +1,9 @@
+{
+  "id": "jug_01",
+  "source": "polyhaven",
+  "license": "CC0",
+  "res": "1k",
+  "bbox": [0.275, 0.168, 0.211],
+  "triangles": 5770,
+  "collision": {"mode": "none"}
+}

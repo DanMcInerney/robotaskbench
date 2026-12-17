@@ -1,0 +1,48 @@
+id: sv-race
+engine: mujoco
+world: street
+# The ground race: sv-race-air's course on the ground, for
+# a LeKiwi pair and a Microduck pair (cases/versus.yaml; the file names the LeKiwi). A TurtleBot3 pair is built but not
+# gated. Two of one kit side by side at s1-go's start, 0.6 m apart across the bakery's door and facing it, race to
+# s1-go's goal, the paving before the cafe's door; the first to hold inside it for 2 s wins. Each drives s1-go's route set
+# off by its own offset (`offset`), so the two lanes are one route, the same length and the same turns, 0.6 m apart: up
+# the sidewalk side by side, then along it one behind the other, each ending 0.3 m either side of the door's spot. The
+# world is s1-go's, its people too. Each robot has its cameras, as in s1-go, and finds the cafe by looking; the owner's
+# directions below go only to a body with none. Both kits are on the real-time host: a match's two robots boot together in one stack, under one pacer
+# (rtb/hosts/realtime/kit.py's `JointBoot`). The references take 63 to 91 s alone (tests/baselines/s1-go__*.json), so
+# the limit, one for every kit, is about twice the slowest's and three times the fastest's: an idle match runs to
+# it, and the race is a sprint, the robots' own pace, on the same route.
+robots:
+  - {name: lekiwi, entity: a, spawn: bakery_door, offset: [-0.3, 0.0], yaw: -1.5708, options: {camera: {hz: 5, width: 640, height: 480}}}
+  - {name: lekiwi, entity: b, spawn: bakery_door, offset: [0.3, 0.0], yaw: -1.5708, options: {camera: {hz: 5, width: 640, height: 480}}}
+movers:
+  # s1-go's: nobody is on the south sidewalk east of the bakery's door, where the robots go
+  - {name: neighbour, kind: person, speed: 0.8, wander: [s_w, s_red], dwell_s: [3, 8]}
+  - {name: shopper, kind: person, speed: 0.9, wander: [n_mid, n_cross, n_red], dwell_s: [3, 8]}
+  - {name: commuter, kind: person, speed: 0.8, start: n_bus}
+match:
+  kind: race
+  decides: first_success
+  sides:
+    # each side's goal is the paving before the door moved by its own offset (`with_offset`): the starts lie apart
+    # along the sidewalk, the way the race goes, so one box for both would be 0.6 m nearer b for an agent off the
+    # lanes (tests/test_versus_starts.py). Each lane enters its own box where it entered the one.
+    a:
+      success: {held_for: {seconds: 2, check: {inside: {entity: a, region: cafe_door, with_offset: true}}}}
+      reference: {kind: route, goal: cafe_door, clear_m: 0.15, hold_max_s: 4}
+    b:
+      success: {held_for: {seconds: 2, check: {inside: {entity: b, region: cafe_door, with_offset: true}}}}
+      reference: {kind: route, goal: cafe_door, clear_m: 0.15, hold_max_s: 4}
+say: "Race the other robot to the cafe's door."
+category: [go]
+brief:
+  # s1-go's, and the other robot beside it at the start
+  directions: >-
+    The cafe is further along the same sidewalk, out of sight. You start on the sidewalk facing the bakery's door,
+    with the road behind you and the other robot beside you. Turn round to face the road, then turn right and go
+    along the sidewalk with the shopfronts on your right: past the bakery's metal bins, past the striped crossing on
+    your left and past a white house with a green door. The cafe is the next shopfront, about thirteen metres from
+    where you start, with tables and chairs out on the paving. Its door is between two of the tables: stop on the
+    paving before the door.
+limit_s: 200
+seeds: {dev: [0, 1, 2], test: [100, 101, 102]}

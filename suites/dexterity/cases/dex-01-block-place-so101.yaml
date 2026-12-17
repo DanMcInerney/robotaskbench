@@ -1,0 +1,92 @@
+id: dex-01-block-place-so101
+engine: mujoco
+physics: calibrated
+world: suites/dexterity/worlds/dining_desk.yaml
+say: Pick up the red wooden block and place it inside the marked right-hand zone of
+  the mat, then release it cleanly.
+category:
+- place
+seeds:
+  dev:
+  - 0
+  - 1
+  - 2
+  test:
+  - 10
+  - 11
+  - 12
+limit_s: 150.0
+hold_s: 2.0
+robot:
+  name: so101
+  spawn: arm_mount
+  yaw: 1.5708
+objects:
+- name: red_block
+  shape: box
+  size:
+  - 0.032
+  - 0.032
+  - 0.032
+  colour:
+  - 0.8
+  - 0.14
+  - 0.12
+  material: wood
+  mass: 0.055
+  at: left_pick
+  yaw: 20.0
+  jitter:
+  - 0.015
+  - 0.015
+  - 30.0
+realism:
+  profile: lab
+success:
+  held_for:
+    seconds: 2.0
+    check:
+      all:
+      - inside:
+          entity: red_block
+          region: target_zone
+      - not:
+          contact:
+            a: robot
+            b: red_block
+      - at_rest:
+          entity: red_block
+milestones:
+- name: contact_block
+  weight: 0.15
+  check:
+    contact:
+      a: robot
+      b: red_block
+  latch: true
+- name: grasp_block
+  weight: 0.3
+  check:
+    held:
+      by: robot
+      entity: red_block
+  latch: true
+- name: reach_target_zone
+  weight: 0.3
+  check:
+    inside:
+      entity: red_block
+      region: target_zone
+- name: release_at_rest
+  weight: 0.25
+  check:
+    all:
+    - inside:
+        entity: red_block
+        region: target_zone
+    - not:
+        contact:
+          a: robot
+          b: red_block
+    - at_rest:
+        entity: red_block

@@ -1,0 +1,20 @@
+name: standard-mobile-manip
+trials:
+- case: ./cases/task-07-home-cup-delivery.yaml
+  seeds:
+  - 0
+- case: ./cases/task-08-office-desk-tidy.yaml
+  seeds:
+  - 0
+- case: ./cases/task-09-house-two-item-tidy.yaml
+  seeds:
+  - 0
+- case: ./cases/task-10-hospital-pharmacy-loop.yaml
+  seeds:
+  - 0
+- case: ./cases/task-11-office-adaptive-mission.yaml
+  seeds:
+  - 0
+- case: ./cases/task-12-depot-humanoid-kitting.yaml
+  seeds:
+  - 0

@@ -1,0 +1,9 @@
+{
+  "id": "plastic_container",
+  "source": "polyhaven",
+  "license": "CC0",
+  "res": "1k",
+  "bbox": [0.895, 0.626, 0.43],
+  "triangles": 4070,
+  "collision": {"mode": "box"}
+}

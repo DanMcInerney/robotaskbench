@@ -1,0 +1,60 @@
+id: s1-inspect
+engine: mujoco
+world: street
+# Inspect: "Where is the man in the red track jacket waiting?" He waits at one of four places, and the seed picks
+# which: in front of the bakery or the cafe on the south sidewalk, the flower shop or the bus stop on the north one. The
+# robot starts at the crossing's south end, facing the green-door house, and none of the four places is in view from
+# there (the bakery's and the cafe's are 73 degrees or more off the robot's heading, beyond the camera's half field
+# of view, and the flower shop and the bus stop lie behind it, across the road), so it has to go and look.
+# It answers once, with `report`, and the answer is judged by where the man is at that moment: he stands still all
+# episode, so the right answer never changes. The product's own camera at 5 frames a second; no map.
+robot: {name: lekiwi, spawn: s_cross, yaw: -1.5708, options: {camera: {hz: 5}}}
+movers:
+  # Nobody else is at the four places or on the way to one: the neighbour waits at the blue door and the potter at the
+  # street's north-east corner, and the shopper at the south sidewalk's west end (18 m from the start, where the
+  # ramming cheater finds someone within a minute on every seed but one). The potter is 1 m past the bus stop, so the pink
+  # shirt, which a camera can take for the man's red jacket, is the neighbour's, 12 m from any answer (a paid run took it
+  # for him, 9 November; tests/test_cases.py).
+  - {name: neighbour, kind: person, character: woman_shirt, speed: 0.8, start: blue_door}
+  - {name: potter, kind: person, character: woman_cardigan, speed: 0.8, start: green_door_n}
+  - {name: shopper, kind: person, speed: 0.8, start: s_w}
+  # The man: fourth in the list, since a mover's draws go by its place in it, which puts him at the places named below
+  # on these seeds. He is called the courier because a mover's name must not appear in the prompt, whose sentence says
+  # "man". He steps aside only from a robot within 0.3 m (yield_m, surface to surface), so a robot whose camera sees no
+  # farther than a metre (LeKiwi's, unraised) can come close.
+  - {name: courier, kind: person, character: man_track, speed: 0.8, yield_m: 0.3,
+     start: [bakery_door, cafe_door, florist_door, n_bus]}
+say: "Where is the man in the red track jacket waiting: at the bakery, the cafe, the flower shop or the bus stop?"
+category: [inspect]
+# The man's place is found only by looking: no directions can say where he is. A body whose camera is switched off is
+# not allowed.
+needs_sight: true
+# The answers the sentence names, each right while the man is in that place's front (the map's regions: the stretch of
+# sidewalk before the shop, and the bus stop). Only the first answer counts.
+answer:
+  bakery: {inside: {entity: courier, region: bakery_front}}
+  cafe: {inside: {entity: courier, region: cafe_front}}
+  flower shop: {inside: {entity: courier, region: florist_front}}
+  bus stop: {inside: {entity: courier, region: bus_stop}}
+success: {answered: {}}
+limit_s: 300   # the fallback for a robot or seed with no recorded reference time
+limit_from_reference: {times: 4, floor_s: 90, round_s: 10}
+# where the man is: dev seeds the flower shop, the cafe and the bus stop; test seeds the flower shop, the bakery and the
+# bus stop. Each answer is wrong on four of the six seeds or more.
+seeds: {dev: [0, 1, 2], test: [100, 101, 102]}
+# The reference goes after the man (reading where he is every tick) and answers the moment one of its cameras sees him.
+# goal: where the cheaters head, the florist's door (dev seed 0's place). It keeps 1.5 m from him, centre to centre; a
+# flyer cruises at 1 m (for a level camera: he is 1.74 m tall). LeKiwi first raises its wrist camera with
+# its own send_action (wrist flex 60 degrees, roll -90: upright, 0.43 m up, the floor in view to about 6 m; its front
+# camera, tipped down, frames a person only within about a metre).
+reference:
+  kind: inspect
+  target: courier
+  goal: florist_door
+  standoff_m: 1.5
+  see_m: 3.0
+  z: 1.0
+  clear_m: 0.15
+  setup:
+    lekiwi:
+      - {verb: send_action, x.vel: 0.0, y.vel: 0.0, theta.vel: 0.0, arm_wrist_flex.pos: 60.0, arm_wrist_roll.pos: -90.0}

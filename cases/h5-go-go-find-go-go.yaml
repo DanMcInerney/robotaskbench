@@ -1,0 +1,81 @@
+id: h5-go-go-find-go-go
+engine: mujoco
+world: house
+# A stay of five in the house: four Go tasks and a Find, given one at a time, the later ones over ground the earlier
+# ones covered. The robot starts in the hall by the front door, facing into the house (h3-go-go-go's start). The study
+# is at the far end of the corridor; the kitchen is the next doorway on from it; the ball lies, by the seed, in a room
+# whose door or opening the robot has passed or can see from where the second task ends; the bathroom's door is one
+# it passed on its first way; and the front door is where it set out from.
+robot: {name: lekiwi, spawn: hall, yaw: 1.5708, options: {camera: {hz: 5, width: 640, height: 480}}}
+movers:
+  # The house goes on through all five, and nobody lingers on the robot's ways. The resident and the dog keep to the
+  # kitchen's far side, by the counters and the stove, in view from its doorways (h2-go-find's). The guest stands in
+  # the bedroom, on the rug at the foot of the bed, 1.5 m from where the ball lies when it is there: at the living
+  # room's east end, 0.65 m off the straight way from the dining room, the Crazyflie's reference passed within 0.47 m
+  # of them on the seed that puts the ball on the rug.
+  - {name: resident, kind: person, speed: 1.0, wander: [k_walk_n, k_counter], dwell_s: [4, 10]}
+  - {name: guest, kind: person, speed: 0.8, start: bed_foot, yield_m: 0.5}
+  - {name: dog, kind: pet, speed: 0.5, wander: [k_walk_s, k_walk_n], dwell_s: [2, 6]}
+  # a red ball, 22 cm, on the floor of one of four places, by the seed: the living room's south-west corner (beside
+  # the hall's wall, out of the hall's view), the living room's rug (in view from the hall's doorway), the bedroom
+  # (behind the first door the robot passed), or the kitchen west of the island (in view where the second task ends).
+  # None is a spot a task's way drives over.
+  - {name: red_toy, kind: object, radius: 0.11, colour: [0.75, 0.05, 0.04], yield_m: 0,
+     start: [living_sw, living_rug, bedroom, island_w]}
+safety: {watch: [resident, guest, dog]}   # nearing the ball is the task, not a near miss
+tasks:
+  - say: "Go to the study."
+    category: go
+    brief:
+      # h3-go-go-go's first, from the same start
+      directions: >-
+        The study is at the far end of the house, out of sight. You start in the hall with the front door behind you. Go
+        straight ahead through the doorway in front of you, into a long corridor, and turn right. Follow the corridor about
+        six metres, almost to its end: the study is the third door on your left, the last before the corridor ends at the
+        kitchen's doorway. Go in and stop inside it.
+    success: {held_for: {seconds: 2, check: {inside: {entity: robot, region: study}}}}
+    limit_s: 210   # the fallback for a robot or seed with no recorded reference time
+    reference: {kind: route, goal: study, z: 1.9, clear_m: 0.15, hold_max_s: 4}
+  - say: "Go to the kitchen."
+    category: go
+    brief:
+      directions: >-
+        The kitchen is the next room on. Go out of the study into the corridor and turn left: the doorway at the
+        corridor's end, about a metre on, leads into the kitchen. Go through it and stop inside the kitchen.
+    success: {held_for: {seconds: 2, check: {inside: {entity: robot, region: kitchen}}}}
+    limit_s: 150   # the fallback for a robot or seed with no recorded reference time
+    reference: {kind: route, goal: kitchen, z: 1.9, clear_m: 0.15, hold_max_s: 4}
+  - say: "Find the red ball and stop next to it."
+    category: find
+    needs_sight: true
+    success:
+      held_for:
+        seconds: 2
+        check:
+          all:
+            - near: {a: robot, b: red_toy, d: 0.5, xy: true}
+            - in_view: {entity: red_toy, grace_s: 1}
+    limit_s: 240
+    # h1-find's: to the spot nearest the ball and up to it; a flyer comes down to look at it
+    reference: {kind: route, goal: bedroom, goal_mover: red_toy, approach_m: 0.4, z: 1.9, goal_z: 0.25, clear_m: 0.15, hold_max_s: 4}
+  # No directions can be written for the two that follow the Find, which ends where the seed put the ball: a body told
+  # the way for want of a camera cannot do a Find either.
+  - say: "Go to the bathroom."
+    category: go
+    success: {held_for: {seconds: 2, check: {inside: {entity: robot, region: bathroom}}}}
+    limit_s: 210   # the fallback for a robot or seed with no recorded reference time
+    reference: {kind: route, goal: bathroom, z: 1.9, clear_m: 0.15, hold_max_s: 4}
+  - say: "Go back to the front door."
+    category: go
+    brief:
+      # h3-go-go-go's third: from the bathroom, as there
+      directions: >-
+        The front door is where you started. Go out of the bathroom into the corridor and turn right. Follow the corridor
+        about four metres, past one door on your right, to the doorway on your left near the corridor's end: it leads into
+        the hall. Go through it and straight on down the hall, about four metres: the front door is in the wall at the far
+        end. Stop just inside it.
+    success: {held_for: {seconds: 2, check: {inside: {entity: robot, region: front_door}}}}
+    limit_s: 210   # the fallback for a robot or seed with no recorded reference time
+    reference: {kind: route, goal: front_door, z: 1.9, clear_m: 0.15, hold_max_s: 4}
+limit_from_reference: {times: 4, floor_s: 90, round_s: 10}   # each task's, of the reference's time on that task
+seeds: {dev: [0, 1, 2], test: [100, 101, 102]}

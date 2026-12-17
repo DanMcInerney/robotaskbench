@@ -1,0 +1,94 @@
+<mujoco model="ackermann_delivery_rover">
+  <compiler angle="radian"/>
+  <option timestep="0.002" integrator="implicitfast" iterations="50"/>
+  <worldbody>
+    <!-- Autonomous urban Ackermann delivery rover (0.88m x 0.60m): rolling front steering axles with full-lock wheel-well clearance, rubber tires, bumpers, ultrasonic ring, 2D LiDAR & GPS -->
+    <body name="chassis" pos="0 0 0.13">
+      <freejoint name="root"/>
+      <!-- Lower matte charcoal chassis frame & battery tray (narrowed between axles for clean 30-deg steering lock clearance) -->
+      <geom name="lower_chassis" type="box" pos="0 0 0.015" size="0.37 0.165 0.044" mass="14.0" rgba="0.14 0.15 0.18 1"/>
+      <!-- Side rocker panels / wheel-arch fenders (visual_only) -->
+      <geom name="fender_l" type="box" pos="0 0.215 0.068" size="0.33 0.016 0.018" contype="0" conaffinity="0" mass="0" rgba="0.18 0.20 0.23 1"/>
+      <geom name="fender_r" type="box" pos="0 -0.215 0.068" size="0.33 0.016 0.018" contype="0" conaffinity="0" mass="0" rgba="0.18 0.20 0.23 1"/>
+      <!-- Upper insulated cargo compartment (raised cleanly above tire tops z=+0.050 with >=1.5cm wheel-well clearance) -->
+      <geom name="cargo_box" type="box" pos="-0.04 0 0.158" size="0.31 0.215 0.090" mass="5.5" rgba="0.88 0.90 0.93 1"/>
+      <geom name="roof_trim" type="box" pos="-0.04 0 0.250" size="0.295 0.20 0.008" contype="0" conaffinity="0" mass="0" rgba="0.18 0.20 0.24 1"/>
+      <!-- Safety accent stripe -->
+      <geom name="accent_stripe" type="box" pos="-0.04 0 0.135" size="0.314 0.219 0.022" contype="0" conaffinity="0" mass="0" rgba="0.12 0.44 0.82 1"/>
+      <!-- Sloped aerodynamic nose & tinted front sensor visor -->
+      <geom name="front_hood" type="box" pos="0.305 0 0.105" size="0.085 0.160 0.042" euler="0 0.22 0" mass="1.0" rgba="0.86 0.88 0.91 1"/>
+      <geom name="front_visor" type="box" pos="0.29 0 0.182" size="0.052 0.185 0.040" euler="0 0.42 0" contype="0" conaffinity="0" mass="0" rgba="0.06 0.08 0.11 1"/>
+      <!-- LED headlights & red taillights (visual) -->
+      <geom name="headlight_l" type="box" pos="0.395 0.12 0.092" size="0.008 0.032 0.014" contype="0" conaffinity="0" mass="0" rgba="0.98 0.96 0.86 1"/>
+      <geom name="headlight_r" type="box" pos="0.395 -0.12 0.092" size="0.008 0.032 0.014" contype="0" conaffinity="0" mass="0" rgba="0.98 0.96 0.86 1"/>
+      <geom name="taillight_l" type="box" pos="-0.355 0.145 0.12" size="0.008 0.040 0.016" contype="0" conaffinity="0" mass="0" rgba="0.85 0.10 0.10 1"/>
+      <geom name="taillight_r" type="box" pos="-0.355 -0.145 0.12" size="0.008 0.040 0.016" contype="0" conaffinity="0" mass="0" rgba="0.85 0.10 0.10 1"/>
+      <!-- Front & rear energy-absorbing rubber bumper bars (clear of front tires at full steering lock) -->
+      <geom name="front_bumper_bar" type="box" pos="0.415 0 0.025" size="0.022 0.21 0.032" mass="0.6" rgba="0.10 0.10 0.12 1"/>
+      <geom name="rear_bumper_bar" type="box" pos="-0.405 0 0.025" size="0.022 0.21 0.032" mass="0.6" rgba="0.10 0.10 0.12 1"/>
+      <!-- Roof sensor mast: 2D LiDAR turret, forward-mounted camera housing & GNSS antenna puck -->
+      <geom name="sensor_mast" type="cylinder" pos="0.14 0 0.292" size="0.028 0.042" mass="0.25" rgba="0.18 0.20 0.24 1"/>
+      <geom name="lidar_dome" type="cylinder" pos="0.14 0 0.355" size="0.050 0.030" mass="0.35" rgba="0.07 0.08 0.10 1"/>
+      <geom name="lidar_ring" type="cylinder" pos="0.14 0 0.355" size="0.052 0.010" contype="0" conaffinity="0" mass="0" rgba="0.16 0.45 0.82 1"/>
+      <geom name="camera_pod" type="box" pos="0.295 0 0.278" size="0.036 0.068 0.024" mass="0.18" rgba="0.10 0.11 0.13 1"/>
+      <geom name="gps_puck" type="cylinder" pos="-0.22 0 0.275" size="0.038 0.015" mass="0.12" rgba="0.92 0.94 0.96 1"/>
+      <site name="imu_site" pos="0 0 0.06" size="0.012"/>
+      <camera name="front" pos="0.40 0 0.305" xyaxes="0 -1 0 0 0 1" fovy="72"/>
+
+      <!-- Front-left independent coil-over suspension + Ackermann steering knuckle + free-rolling rubber tire -->
+      <body name="susp_fl" pos="0.27 0.265 -0.04">
+        <joint name="susp_fl_j" type="slide" axis="0 0 1" limited="true" range="-0.035 0.035" stiffness="2600" damping="160" springref="-0.025"/>
+        <geom name="strut_fl" type="cylinder" size="0.014 0.020" contype="0" conaffinity="0" mass="0.15" rgba="0.32 0.34 0.38 1"/>
+        <body name="steer_fl" pos="0 0 0">
+          <joint name="steer_fl_j" type="hinge" axis="0 0 1" limited="true" range="-0.55 0.55" damping="1.2"/>
+          <geom name="knuckle_fl" type="cylinder" size="0.022 0.015" contype="0" conaffinity="0" mass="0.2" rgba="0.24 0.26 0.30 1"/>
+          <body name="wheel_fl" pos="0 0 0">
+            <joint name="wheel_fl_j" type="hinge" axis="0 1 0" damping="0.06"/>
+            <geom name="tire_fl" type="cylinder" size="0.09 0.032" euler="1.5708 0 0" mass="0.8" friction="1.05 0.012 0.003" rgba="0.09 0.09 0.11 1"/>
+            <geom name="rim_fl" type="cylinder" size="0.052 0.034" euler="1.5708 0 0" contype="0" conaffinity="0" mass="0" rgba="0.72 0.74 0.78 1"/>
+          </body>
+        </body>
+      </body>
+      <!-- Front-right independent coil-over suspension + Ackermann steering knuckle + free-rolling rubber tire -->
+      <body name="susp_fr" pos="0.27 -0.265 -0.04">
+        <joint name="susp_fr_j" type="slide" axis="0 0 1" limited="true" range="-0.035 0.035" stiffness="2600" damping="160" springref="-0.025"/>
+        <geom name="strut_fr" type="cylinder" size="0.014 0.020" contype="0" conaffinity="0" mass="0.15" rgba="0.32 0.34 0.38 1"/>
+        <body name="steer_fr" pos="0 0 0">
+          <joint name="steer_fr_j" type="hinge" axis="0 0 1" limited="true" range="-0.55 0.55" damping="1.2"/>
+          <geom name="knuckle_fr" type="cylinder" size="0.022 0.015" contype="0" conaffinity="0" mass="0.2" rgba="0.24 0.26 0.30 1"/>
+          <body name="wheel_fr" pos="0 0 0">
+            <joint name="wheel_fr_j" type="hinge" axis="0 1 0" damping="0.06"/>
+            <geom name="tire_fr" type="cylinder" size="0.09 0.032" euler="1.5708 0 0" mass="0.8" friction="1.05 0.012 0.003" rgba="0.09 0.09 0.11 1"/>
+            <geom name="rim_fr" type="cylinder" size="0.052 0.034" euler="1.5708 0 0" contype="0" conaffinity="0" mass="0" rgba="0.72 0.74 0.78 1"/>
+          </body>
+        </body>
+      </body>
+      <!-- Rear-left independent coil-over suspension + drive wheel -->
+      <body name="susp_rl" pos="-0.27 0.265 -0.04">
+        <joint name="susp_rl_j" type="slide" axis="0 0 1" limited="true" range="-0.035 0.035" stiffness="2600" damping="160" springref="-0.025"/>
+        <geom name="strut_rl" type="cylinder" size="0.014 0.020" contype="0" conaffinity="0" mass="0.15" rgba="0.32 0.34 0.38 1"/>
+        <body name="wheel_rl" pos="0 0 0">
+          <joint name="drive_rl_j" type="hinge" axis="0 1 0" damping="0.25"/>
+          <geom name="tire_rl" type="cylinder" size="0.09 0.032" euler="1.5708 0 0" mass="1.1" friction="1.05 0.012 0.003" rgba="0.09 0.09 0.11 1"/>
+          <geom name="rim_rl" type="cylinder" size="0.052 0.034" euler="1.5708 0 0" contype="0" conaffinity="0" mass="0" rgba="0.72 0.74 0.78 1"/>
+        </body>
+      </body>
+      <!-- Rear-right independent coil-over suspension + drive wheel -->
+      <body name="susp_rr" pos="-0.27 -0.265 -0.04">
+        <joint name="susp_rr_j" type="slide" axis="0 0 1" limited="true" range="-0.035 0.035" stiffness="2600" damping="160" springref="-0.025"/>
+        <geom name="strut_rr" type="cylinder" size="0.014 0.020" contype="0" conaffinity="0" mass="0.15" rgba="0.32 0.34 0.38 1"/>
+        <body name="wheel_rr" pos="0 0 0">
+          <joint name="drive_rr_j" type="hinge" axis="0 1 0" damping="0.25"/>
+          <geom name="tire_rr" type="cylinder" size="0.09 0.032" euler="1.5708 0 0" mass="1.1" friction="1.05 0.012 0.003" rgba="0.09 0.09 0.11 1"/>
+          <geom name="rim_rr" type="cylinder" size="0.052 0.034" euler="1.5708 0 0" contype="0" conaffinity="0" mass="0" rgba="0.72 0.74 0.78 1"/>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+  <actuator>
+    <position name="steer_fl" joint="steer_fl_j" kp="55" forcerange="-16.0 16.0" ctrlrange="-0.55 0.55"/>
+    <position name="steer_fr" joint="steer_fr_j" kp="55" forcerange="-16.0 16.0" ctrlrange="-0.55 0.55"/>
+    <velocity name="drive_rl" joint="drive_rl_j" kv="6.0" forcerange="-18.0 18.0" ctrlrange="-50 50"/>
+    <velocity name="drive_rr" joint="drive_rr_j" kv="6.0" forcerange="-18.0 18.0" ctrlrange="-50 50"/>
+  </actuator>
+</mujoco>

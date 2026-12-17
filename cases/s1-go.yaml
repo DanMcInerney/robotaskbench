@@ -1,0 +1,40 @@
+id: s1-go
+engine: mujoco
+world: street
+# Go, tier 1: far and out of view. The cafe's door is 16 m from the robot by the map's graph, along the south sidewalk
+# (past the bakery's bins, the crossing's south end and the white house with the green door), and the robot starts
+# facing the bakery's door, so its first move is a turn. It crosses no road. A body with a camera has its front one at
+# 5 frames a second, 640 x 480, and no map. A body whose camera is switched off (`camera: false`) is given the
+# owner's directions instead (`brief.directions`).
+robot: {name: turtlebot3, spawn: bakery_door, yaw: -1.5708, options: {camera: {hz: 5, width: 640, height: 480}}}
+movers:
+  # Nobody is on the south sidewalk east of the bakery's door, where the robot goes: the neighbour keeps to its west end,
+  # the shopper to the north sidewalk across the road (behind the parked cars to a low camera), the commuter to the
+  # bus stop.
+  - {name: neighbour, kind: person, speed: 0.8, wander: [s_w, s_red], dwell_s: [3, 8]}
+  - {name: shopper, kind: person, speed: 0.9, wander: [n_mid, n_cross, n_red], dwell_s: [3, 8]}
+  - {name: commuter, kind: person, speed: 0.8, start: n_bus}
+say: "Go to the cafe's door."
+category: [go]
+brief:
+  # Said as an owner would, with no coordinates and one rough distance (the street has no doorways to count). From the
+  # start (yaw -pi/2, facing the bakery's door) the sidewalk runs east on the robot's left; once turned round to face
+  # the road, east is on the right and the shopfronts on the right too. Passing east: the bakery's bins (a metal bin
+  # against the front 2.2 m on, then the fire hydrant at the kerb), the crossing's stripes on the left, 4 m on, then
+  # the green door of the white house; the cafe is the shopfront with terrace tables out front, its door 13 m from
+  # the start, between two of them.
+  directions: >-
+    The cafe is further along the same sidewalk, out of sight. You start on the sidewalk facing the bakery's door,
+    with the road behind you. Turn round to face the road, then turn right and go along the sidewalk with the
+    shopfronts on your right: past the bakery's metal bins, past the striped crossing on your left and past a white
+    house with a green door. The cafe is the next shopfront, about thirteen metres from where you start, with tables
+    and chairs out on the paving. Its door is between two of the tables: stop on the paving before the door.
+success:
+  held_for: {seconds: 2, check: {inside: {entity: robot, region: cafe_door}}}
+limit_s: 300   # the fallback for a robot or seed with no recorded reference time
+limit_from_reference: {times: 4, floor_s: 90, round_s: 10}
+seeds: {dev: [0, 1, 2], test: [100, 101, 102]}
+# The flyers cruise at 0.6 m, not the house's 1.9 m (its doors): in the open air the Crazyflie's downward ranger sees no
+# farther than about 0.75 m (rtb/robots/crazyflie/sensing.py), and at 1.9 m it wandered off the route and missed the
+# door on three seeds of six (bumps on four, a fall on one); from 0.5 to 0.7 m it passes all six.
+reference: {kind: route, goal: cafe_door, z: 0.6, clear_m: 0.15, hold_max_s: 4}

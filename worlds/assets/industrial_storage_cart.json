@@ -1,0 +1,9 @@
+{
+  "id": "industrial_storage_cart",
+  "source": "polyhaven",
+  "license": "CC0",
+  "res": "1k",
+  "bbox": [1.603, 1.103, 1.377],
+  "triangles": 18902,
+  "collision": {"mode": "box"}
+}

@@ -1,0 +1,13 @@
+# Container scripts and configs are read inside Linux containers: keep them LF on every checkout.
+docker/** text eol=lf
+.dockerignore text eol=lf
+# Firmware sources are built inside Linux too, and their cache key hashes these bytes: LF on every checkout.
+firmware/** text eol=lf
+# Binary images are never line-ending converted.
+*.png binary
+# ROBOTIS upstream sources kept byte-identical to upstream (two have CRLF line ends) so their sha256 hashes match.
+third_party/robotis/*.cpp -text
+third_party/robotis/*.hpp -text
+third_party/robotis/*.model -text
+# The Pupper image copies RTB's launch capture and runs it inside Linux (docker/pupper.Dockerfile): keep LF across OSes.
+rtb/hosts/ros_launch.py text eol=lf

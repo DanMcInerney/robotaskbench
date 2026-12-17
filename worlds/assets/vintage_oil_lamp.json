@@ -1,0 +1,9 @@
+{
+  "id": "vintage_oil_lamp",
+  "source": "polyhaven",
+  "license": "CC0",
+  "res": "1k",
+  "bbox": [0.22, 0.22, 0.802],
+  "triangles": 7208,
+  "collision": {"mode": "none"}
+}

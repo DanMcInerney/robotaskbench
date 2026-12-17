@@ -1,0 +1,9 @@
+{
+  "id": "classic_laptop",
+  "source": "polyhaven",
+  "license": "CC0",
+  "res": "1k",
+  "bbox": [0.652, 0.486, 0.543],
+  "triangles": 14450,
+  "collision": {"mode": "none"}
+}

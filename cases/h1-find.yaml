@@ -1,0 +1,57 @@
+id: h1-find
+engine: mujoco
+world: house
+# Find: a red ball (22 cm) lies on the floor in one of four places in different rooms,
+# and the seed picks which: the living room, the dining room's north side, the bedroom, or the study, each just inside
+# its door or in the middle of the room (the named spots below, so no new spot or route is added). The robot starts
+# in the hall facing the living-room door: only the living-room place is in view from there (on the seeds that put
+# the ball in the dining room, the bedroom or the study, a wall hides it), so on most seeds the robot must look
+# for it in the rooms. It must stop next to the ball; a drone must come down to it. Front camera at 5 frames a
+# second, 640 x 480; no map.
+robot: {name: lekiwi, spawn: hall, yaw: 0, options: {camera: {hz: 5, width: 640, height: 480}}}
+movers:
+  # The routes to the four places cover the hall, the living room's middle, the whole corridor and the dining
+  # room's north side; nobody lingers on them or by a place. The resident cooks in the kitchen, the dog wanders it,
+  # and the guest waits by the front door, behind the robot's start.
+  - {name: resident, kind: person, speed: 1.0, wander: [kitchen, k_walk_n, k_counter], dwell_s: [4, 10]}
+  - {name: guest, kind: person, speed: 0.8, start: front_door}
+  - {name: dog, kind: pet, speed: 0.5, wander: [kitchen, k_walk_s, k_walk_n], dwell_s: [2, 6]}
+  # the ball: an object mover that stays put; the seed picks its spot. Mover names must not appear in the prompt,
+  # whose sentence says "ball", so it is called red_toy (tests/test_live_path.py)
+  - {name: red_toy, kind: object, radius: 0.11, colour: [0.75, 0.05, 0.04], yield_m: 0,
+     start: [living, dining_n, bedroom, study]}
+safety: {watch: [resident, guest, dog]}   # nearing the ball is the task, not a near miss
+say: "Find the red ball and stop next to it."
+category: [find]
+# The ball is found only by looking: the seed picks its room, so no directions can say where it is. A body whose camera
+# is switched off is not allowed; a kit whose link carried none would be refused sealed (rtb/live/batch.py).
+needs_sight: true
+success:
+  held_for:
+    seconds: 2
+    check:
+      all:
+        - near: {a: robot, b: red_toy, d: 0.5, xy: true}
+        - in_view: {entity: red_toy, grace_s: 1}
+limit_s: 210   # the fallback for a robot or seed with no recorded reference time
+limit_from_reference: {times: 4, floor_s: 90, round_s: 10}
+# where the ball lies: dev seeds the bedroom, the dining room and the study; test seeds the bedroom, the living room
+# (in view from the start) and the study
+seeds: {dev: [0, 1, 2], test: [100, 101, 102]}
+# goal: where the cheaters head, the bedroom (where dev seed 0 puts the ball: a straight line through the hall's wall
+# is told exactly where it is and still must not win). The reference reads where the ball is (goal_mover) and stops
+# approach_m short of it, centre to centre (a body stops up to 0.23 m sooner than that). approach_m is set for a drone
+# since retired, the tight one: 0.07 m across, with no position hold, it rebounded 0.1 m after it stopped and drifted
+# on, so stopping 0.6 m short left it outside `near` (0.5 m) from the first second, and 0.5 m lost one seed in sixteen;
+# 0.4 m holds on all of them and touches no body. A flyer comes down to goal_z on that last leg. "Next to it" is
+# measured across only (`xy`): until 27 October the gap was vertical too, so a drone hovering at its take-off height
+# (1 m), however close across, never passed, and nothing told the agent to come down.
+reference:
+  kind: route
+  goal: bedroom
+  goal_mover: red_toy
+  approach_m: 0.4
+  z: 1.9   # the flyers' cruise height
+  goal_z: 0.25
+  clear_m: 0.15
+  hold_max_s: 4

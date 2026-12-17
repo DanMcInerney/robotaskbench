@@ -1,0 +1,183 @@
+name: unitree_g1
+onboarding_level: L1
+bridge: ros2
+root_body: pelvis
+fixed_base: false
+footprint_radius_m: 0.28
+height_m: 1.32
+mass_kg: 34.39
+timestep_s: 0.002
+locomotion:
+  kind: legged
+  max_speed_mps: 1.4
+  max_yaw_rate_rad_s: 1.8
+  max_climb_mps: 0.0
+  wheelbase_m: null
+  track_m: null
+  max_steer_rad: null
+  cruise_z_m: null
+  turn_radius_m: null
+  actuators: {}
+manipulators:
+- name: left
+  dof: 7
+  reach_m: 0.62
+  reach_min_m: 0.1
+  gripper_max_m: 0.08
+  gripper_close_is_low: false
+  base_body: torso_link
+  ee_body: left_wrist_yaw_link
+  ee_site: ''
+  joints:
+  - left_shoulder_pitch_joint
+  - left_shoulder_roll_joint
+  - left_shoulder_yaw_joint
+  - left_elbow_joint
+  - left_wrist_roll_joint
+  - left_wrist_pitch_joint
+  - left_wrist_yaw_joint
+  gripper_joints:
+  - left_hand_thumb_0_joint
+  - left_hand_thumb_1_joint
+  - left_hand_thumb_2_joint
+  - left_hand_index_0_joint
+  - left_hand_index_1_joint
+  - left_hand_middle_0_joint
+  - left_hand_middle_1_joint
+  actuators:
+  - left_shoulder_pitch_joint
+  - left_shoulder_roll_joint
+  - left_shoulder_yaw_joint
+  - left_elbow_joint
+  - left_wrist_roll_joint
+  - left_wrist_pitch_joint
+  - left_wrist_yaw_joint
+  gripper_actuators:
+  - left_hand_thumb_0_joint
+  - left_hand_thumb_1_joint
+  - left_hand_thumb_2_joint
+  - left_hand_index_0_joint
+  - left_hand_index_1_joint
+  - left_hand_middle_0_joint
+  - left_hand_middle_1_joint
+  gripper_open_ctrl:
+    left_hand_thumb_0_joint: 0.0
+    left_hand_thumb_1_joint: 0.0
+    left_hand_thumb_2_joint: 0.0
+    left_hand_index_0_joint: 0.0
+    left_hand_index_1_joint: 0.0
+    left_hand_middle_0_joint: 0.0
+    left_hand_middle_1_joint: 0.0
+  gripper_close_ctrl:
+    left_hand_thumb_0_joint: 0.55
+    left_hand_thumb_1_joint: 0.75
+    left_hand_thumb_2_joint: 1.25
+    left_hand_index_0_joint: -1.25
+    left_hand_index_1_joint: -1.40
+    left_hand_middle_0_joint: -1.25
+    left_hand_middle_1_joint: -1.40
+  tendon_actuators: {}
+- name: right
+  dof: 7
+  reach_m: 0.62
+  reach_min_m: 0.1
+  gripper_max_m: 0.08
+  gripper_close_is_low: false
+  base_body: torso_link
+  ee_body: right_wrist_yaw_link
+  ee_site: ''
+  joints:
+  - right_shoulder_pitch_joint
+  - right_shoulder_roll_joint
+  - right_shoulder_yaw_joint
+  - right_elbow_joint
+  - right_wrist_roll_joint
+  - right_wrist_pitch_joint
+  - right_wrist_yaw_joint
+  gripper_joints:
+  - right_hand_thumb_0_joint
+  - right_hand_thumb_1_joint
+  - right_hand_thumb_2_joint
+  - right_hand_index_0_joint
+  - right_hand_index_1_joint
+  - right_hand_middle_0_joint
+  - right_hand_middle_1_joint
+  actuators:
+  - right_shoulder_pitch_joint
+  - right_shoulder_roll_joint
+  - right_shoulder_yaw_joint
+  - right_elbow_joint
+  - right_wrist_roll_joint
+  - right_wrist_pitch_joint
+  - right_wrist_yaw_joint
+  gripper_actuators:
+  - right_hand_thumb_0_joint
+  - right_hand_thumb_1_joint
+  - right_hand_thumb_2_joint
+  - right_hand_index_0_joint
+  - right_hand_index_1_joint
+  - right_hand_middle_0_joint
+  - right_hand_middle_1_joint
+  gripper_open_ctrl:
+    right_hand_thumb_0_joint: 0.0
+    right_hand_thumb_1_joint: 0.0
+    right_hand_thumb_2_joint: 0.0
+    right_hand_index_0_joint: 0.0
+    right_hand_index_1_joint: 0.0
+    right_hand_middle_0_joint: 0.0
+    right_hand_middle_1_joint: 0.0
+  gripper_close_ctrl:
+    right_hand_thumb_0_joint: -0.55
+    right_hand_thumb_1_joint: -0.75
+    right_hand_thumb_2_joint: -1.25
+    right_hand_index_0_joint: 1.25
+    right_hand_index_1_joint: 1.40
+    right_hand_middle_0_joint: 1.25
+    right_hand_middle_1_joint: 1.40
+  tendon_actuators: {}
+sensors:
+- name: front
+  kind: rgbd
+  hz: 10.0
+  body: torso_link
+  extra:
+    pos:
+    - 0.1
+    - 0.0
+    - 0.42
+    pitch_deg: -20.0
+    fovy: 78.0
+    depth: true
+- name: imu
+  kind: imu
+  hz: 100.0
+  body: torso_link
+  extra: {}
+- name: wrist_ft
+  kind: force_torque
+  hz: 50.0
+  body: right_wrist_yaw_link
+  extra: {}
+mounts: {}
+radios: []
+parts: []
+model_file: null
+menagerie_model: unitree_g1
+menagerie_entry: g1_with_hands
+spawn_z_m: 0.0
+keyframe: stand
+default_qpos:
+  left_hip_pitch_joint: -0.1
+  left_knee_joint: 0.25
+  left_ankle_pitch_joint: -0.15
+  right_hip_pitch_joint: -0.1
+  right_knee_joint: 0.25
+  right_ankle_pitch_joint: -0.15
+  left_shoulder_pitch_joint: 0.15
+  left_shoulder_roll_joint: 0.18
+  left_elbow_joint: 0.55
+  right_shoulder_pitch_joint: 0.15
+  right_shoulder_roll_joint: -0.18
+  right_elbow_joint: 0.55
+extra:
+  stand_z_m: 0.77

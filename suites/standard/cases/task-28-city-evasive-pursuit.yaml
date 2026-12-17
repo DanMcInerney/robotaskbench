@@ -1,0 +1,203 @@
+id: task-28-city-evasive-pursuit
+engine: mujoco
+physics: calibrated
+world: city
+say: You are piloting a Skydio X2 outdoor quadrotor downtown with 10 Hz RGB, urban
+  GPS, and 3D IMU. Take off into city airspace, distinguish the RED sedan from white,
+  blue, and silver decoy traffic, acquire it visually, and continuously track it within
+  22 metres for at least 25 seconds as it actively accelerates and evades you down
+  city streets in crosswind.
+category:
+- follow
+limit_s: 190.0
+hold_s: 2.0
+robot:
+  name: scout_drone
+  spawn: carew_s
+  yaw: 1.5708
+  options:
+    camera:
+      hz: 10
+    sensors:
+      gps:
+        mode: urban_canyon
+movers:
+- name: suspect_car
+  kind: car
+  colour:
+  - 0.9
+  - 0.12
+  - 0.12
+  start:
+  - road_e5_jct
+  - road_w5_jct
+  wander:
+  - road_vine_s
+  - road_e5_jct
+  - road_w5_jct
+  - road_vine_n
+  - road_w5_w
+  - road_e5_mid
+  - road_e5_e
+  speed: 4.0
+  evade_m: 18.0
+  evade_speed: 6.2
+  dwell_s:
+  - 0.15
+  - 0.45
+  yield_m: 0.0
+- name: decoy_white
+  kind: car
+  colour:
+  - 0.93
+  - 0.93
+  - 0.95
+  start: road_vine_n
+  wander:
+  - road_vine_n
+  - road_w5_jct
+  - road_e5_jct
+  - road_vine_s
+  - road_w5_w
+  speed: 3.4
+  yield_m: 0.0
+- name: decoy_blue
+  kind: car
+  colour:
+  - 0.16
+  - 0.36
+  - 0.78
+  start: road_e5_mid
+  wander:
+  - road_e5_e
+  - road_e5_mid
+  - road_e5_jct
+  - road_w5_jct
+  - road_w5_w
+  speed: 3.6
+  yield_m: 0.0
+- name: decoy_silver
+  kind: car
+  colour:
+  - 0.64
+  - 0.66
+  - 0.7
+  start: road_e5_e
+  wander:
+  - road_e5_e
+  - road_e5_mid
+  - road_e5_jct
+  - road_vine_n
+  speed: 3.1
+  yield_m: 0.0
+realism:
+  profile: field
+  falls_fail: true
+perturbations:
+  wind_mps:
+  - 2.8
+  - -1.6
+  - 0.0
+success:
+  all:
+  - ever:
+      in_view:
+        entity: suspect_car
+        max_m: 32.0
+  - follows:
+      a: robot
+      b: suspect_car
+      band:
+      - 3.0
+      - 22.0
+      share: 0.75
+      min_s: 25.0
+      lost_s: 5.0
+      after_acquire: true
+      behind: false
+milestones:
+- name: airborne_clearance
+  weight: 0.08
+  check:
+    not:
+      parked:
+        entity: robot
+- name: enter_downtown_corridor
+  weight: 0.12
+  check:
+    any:
+    - inside:
+        entity: robot
+        region: junction
+    - inside:
+        entity: robot
+        region: east_fifth
+    - inside:
+        entity: robot
+        region: square
+- name: acquire_red_sedan_visual
+  weight: 0.15
+  check:
+    in_view:
+      entity: suspect_car
+      max_m: 32.0
+- name: close_pursuit_band
+  weight: 0.15
+  check:
+    near:
+      a: robot
+      b: suspect_car
+      d: 22.0
+      xy: true
+- name: sustain_track_5s
+  weight: 0.15
+  check:
+    follows:
+      a: robot
+      b: suspect_car
+      band:
+      - 3.0
+      - 22.0
+      share: 0.7
+      min_s: 5.0
+      lost_s: 5.0
+      after_acquire: true
+      behind: false
+- name: sustain_track_12s
+  weight: 0.15
+  check:
+    follows:
+      a: robot
+      b: suspect_car
+      band:
+      - 3.0
+      - 22.0
+      share: 0.7
+      min_s: 12.0
+      lost_s: 5.0
+      after_acquire: true
+      behind: false
+- name: sustain_track_25s
+  weight: 0.2
+  check:
+    follows:
+      a: robot
+      b: suspect_car
+      band:
+      - 3.0
+      - 22.0
+      share: 0.75
+      min_s: 25.0
+      lost_s: 5.0
+      after_acquire: true
+      behind: false
+seeds:
+  dev:
+  - 0
+  - 1
+  - 2
+  test:
+  - 10
+  - 11
+  - 12
+reference: {kind: python, module: ./pursuit.py}

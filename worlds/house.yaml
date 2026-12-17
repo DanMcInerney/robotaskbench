@@ -1,0 +1,408 @@
+# A furnished single-storey house, 13 x 10 m: hall, living room and dining room along the south, a corridor, then
+# bedroom, bathroom and study along the north, and the kitchen in the north-east. Built from prebuilt Poly Haven models
+# (worlds/assets.yaml); MuJoCo collides with their shapes and Blender draws them (rtb/core/layout.py).
+#
+# Two routes join the south and north halves: hall -> corridor, and living -> dining -> kitchen -> corridor.
+# Regions are the rooms (wall centre lines) and the rugs. Spots are open floor: tests/test_layout_worlds.py checks that every spot
+# and every edge clears walls and furniture by the widest robot's radius plus a margin.
+name: house
+spots:
+  hall: [1.5, 2.5]
+  hall_n: [1.5, 4.2]
+  corr_w: [1.5, 5.75]
+  corr_bed: [3.5, 5.75]
+  corr_bath: [5.5, 5.75]
+  corr_study: [7.6, 5.75]
+  bedroom: [3.5, 7.3]
+  bathroom: [5.5, 7.3]
+  study: [7.6, 7.25]
+  living_w: [3.9, 2.5]
+  living: [5.75, 3.4]
+  living_e: [7.6, 2.75]
+  dining: [9.3, 3.4]
+  dining_n: [10.4, 4.25]
+  kitchen_w: [9.3, 5.75]
+  kitchen: [10.4, 6.2]
+  living_rug: [4.75, 2.6]          # on the rug, clear of the coffee table
+  front_door: [1.5, 0.7]           # inside the hall, in front of the closed front door (0.68 m from its leaf)
+  living_sw: [3.75, 1.35]          # the living room's south-west floor, beside the hall's wall (out of the hall's view)
+  # people only (walkways, below): the galley between the island and the east counter, to stand at the counter
+  k_walk_s: [11.9, 6.85]            # by the stove
+  k_walk_n: [11.95, 7.8]            # between the island's end and the counter
+  k_counter: [11.95, 8.45]          # at the counter
+  # pets only (walkways): a second place in the bedroom and in the study, for a dog that wanders the room (Inspect)
+  bed_foot: [2.0, 7.25]             # on the bedroom rug, 0.5 m from the foot of the bed
+  study_w: [7.05, 8.0]              # the study's open floor, in front of the shelves and the chair
+  # open floor by the kitchen island's west end, and three places for things on the coffee table (its top, 0.39 m),
+  # along its north edge 8 cm in, clear of the vase and the plate
+  island_w: [9.35, 7.8]
+  coffee_a: [5.45, 2.17, 0.39]
+  coffee_b: [5.75, 2.17, 0.39]
+  coffee_c: [6.05, 2.19, 0.39]
+regions:
+  hall: {min: [0, 0], max: [3, 5]}
+  living: {min: [3, 0], max: [8.5, 5]}
+  # the living room past its doorway end (the Go the wire and seal tests fly): from 1.5 m in from the hall door to
+  # 0.3 m from the other walls. A wanderer idles in the doorway end, against the jambs and the first wall, and a
+  # wanderer in the middle does not
+  living_inner: {min: [4.5, 0.3], max: [8.2, 4.7]}
+  dining: {min: [8.5, 0], max: [13, 5]}
+  kitchen: {min: [8.5, 5], max: [13, 10]}
+  # the kitchen's open floor (for covering it), 3.7 x 4.15 m: from the walls' faces to the fronts of the counters,
+  # the stove and the fridge, with the island and its two bar stools standing in it. The TurtleBot3 Burger, with
+  # a 30 cm cleaning width, can pass over 89.5% of it; the rest lies mostly under the island (8.3%)
+  kitchen_floor: {min: [8.55, 5.05], max: [12.25, 9.2]}
+  corridor: {min: [0, 5], max: [8.5, 6.5]}
+  bedroom: {min: [0, 6.5], max: [4.5, 10]}
+  bathroom: {min: [4.5, 6.5], max: [6.5, 10]}
+  study: {min: [6.5, 6.5], max: [8.5, 10]}
+  # the rugs (layout.rugs), for tasks on them
+  living_rug: {min: [4.45, 1.1], max: [7.05, 2.9]}
+  bedroom_rug: {min: [1.05, 6.8], max: [2.95, 7.8]}
+  hall_runner: {min: [1.05, 1.2], max: [1.95, 3.6]}
+  # places for tasks, inside a room
+  front_door: {min: [0.95, 0.1], max: [2.05, 1.2]}      # the hall floor in front of the front door, as wide as it
+  takeoff: {min: [3.4, 2.0], max: [4.4, 3.0]}           # where a drone takes off from and may land again: 1 x 1 m
+                                                        # of bare living-room floor round living_w, west of the rug
+  kitchen_drop: {min: [10.1, 5.9], max: [10.7, 6.5]}    # bare kitchen floor round the kitchen spot, 0.9 m in from the
+                                                        # dining room's door: where a carried cup is set down
+  # over the coffee table and the floor north of it, from 5 cm above its top (0.44 m): a thing lifted clear of it. The
+  # red cup (5 cm tall) rests with its centre at 0.415 m, so it counts once its bottom is 2.5 cm off the table.
+  above_coffee_table: {min: [5.0, 1.5, 0.44], max: [6.5, 3.2, 1.6]}
+edges:
+  - [hall, hall_n]
+  - [hall, front_door]
+  - [dining, mat]
+  - [living_w, living_sw]
+  - [hall_n, corr_w]
+  - [hall, living_w]
+  - [living_w, living]
+  - [living_w, living_rug]
+  - [living, living_e]
+  - [living_e, dining]
+  - [dining, dining_n]
+  - [dining_n, kitchen]
+  - [corr_w, corr_bed]
+  - [corr_bed, bedroom]
+  - [corr_bed, corr_bath]
+  - [corr_bath, bathroom]
+  - [corr_bath, corr_study]
+  - [corr_study, study]
+  - [corr_study, kitchen_w]
+  - [kitchen_w, kitchen]
+  - [kitchen_w, island_w]
+# Edges only people and pets take: too tight for the robots' 0.45 m clearance (0.31 m or more from anything solid).
+walkways:
+  - [kitchen, k_walk_s]
+  - [k_walk_s, k_walk_n]
+  - [k_walk_n, k_counter]
+  - [bedroom, bed_foot]
+  - [study, study_w]
+
+layout:
+  height: 2.6
+  door_height: 2.1
+  thickness: {exterior: 0.2, interior: 0.1}
+  rooms:
+    hall: [0, 0, 3, 5]
+    living: [3, 0, 8.5, 5]
+    dining: [8.5, 0, 13, 5]
+    kitchen: [8.5, 5, 13, 10]
+    corridor: [0, 5, 8.5, 6.5]
+    bedroom: [0, 6.5, 4.5, 10]
+    bathroom: [4.5, 6.5, 6.5, 10]
+    study: [6.5, 6.5, 8.5, 10]
+  walls:
+    exterior: [[0, 0, 13, 0], [13, 0, 13, 10], [13, 10, 0, 10], [0, 10, 0, 0]]
+    interior:
+      - [3, 0, 3, 5]          # hall | living
+      - [0, 5, 8.5, 5]        # hall, living | corridor
+      - [8.5, 0, 8.5, 10]     # living, corridor, study | dining, kitchen
+      - [8.5, 5, 13, 5]       # dining | kitchen
+      - [0, 6.5, 8.5, 6.5]    # corridor | bedroom, bathroom, study
+      - [4.5, 6.5, 4.5, 10]   # bedroom | bathroom
+      - [6.5, 6.5, 6.5, 10]   # bathroom | study
+  doors:                      # name: [x, y, width(, closed)]; jambs take 4.5 cm off each side
+    front: [1.5, 0, 1.0, closed]
+    hall_living: [3, 2.5, 1.1]
+    hall_corridor: [1.5, 5, 1.1]
+    living_dining: [8.5, 2.3, 3.0]
+    dining_kitchen: [10.4, 5, 1.2]
+    corridor_kitchen: [8.5, 5.75, 1.1]
+    corridor_bedroom: [3.5, 6.5, 1.1]
+    corridor_bathroom: [5.5, 6.5, 1.0]
+    corridor_study: [7.6, 6.5, 1.1]
+  windows:                    # [x, y, width, sill, top]
+    - [0, 2.6, 0.8, 0.9, 2.1]     # hall, west
+    - [4.8, 0, 1.6, 0.6, 2.2]     # living, south
+    - [6.9, 0, 1.6, 0.6, 2.2]
+    - [10.9, 0, 1.8, 0.8, 2.2]    # dining, south
+    - [13, 2.4, 1.6, 0.8, 2.2]    # dining, east
+    - [13, 7.4, 1.4, 1.1, 2.2]    # kitchen, east, over the counter
+    - [10.6, 10, 1.2, 1.1, 2.2]   # kitchen, north, over the sink
+    - [0, 9.0, 1.2, 0.8, 2.2]     # bedroom, west
+    - [5.5, 10, 0.6, 1.5, 2.1]    # bathroom, north
+    - [7.5, 10, 1.0, 0.9, 2.2]    # study, north
+  floors:                     # [x0, y0, x1, y1, texture]
+    - [0, 0, 3, 5, laminate_floor_02]
+    - [0, 5, 8.5, 6.5, laminate_floor_02]
+    - [3, 0, 13, 5, herringbone_parquet]
+    - [8.5, 5, 13, 10, floor_tiles_06]
+    - [0, 6.5, 4.5, 10, plank_flooring_02]
+    - [6.5, 6.5, 8.5, 10, plank_flooring_02]
+    - [4.5, 6.5, 6.5, 10, interior_tiles]
+  rugs:                       # name: [cx, cy, sx, sy, yaw, texture]
+    living_rug: [5.75, 2.0, 2.6, 1.8, 0, fabric_pattern_07]
+    bedroom_rug: [2.0, 7.3, 1.9, 1.0, 0, floral_jacquard]
+    hall_runner: [1.5, 2.4, 0.9, 2.4, 0, fabric_pattern_05]
+  mat: [9.3, 1.3]             # the mat (Dock): west of the dining table, 7 cm clear of its top; the map derives the
+                              # spot and region `mat` from it (rtb/core/layout.py)
+  fixtures:
+    # kitchen: counters along the east and north walls with a gap for the stove, wall cabinets, a fridge, a sink
+    # under the north window, and an island with two stools
+    - {kind: counter, rect: [12.3, 5.6, 12.9, 7.05]}
+    - {kind: counter, rect: [12.3, 7.55, 12.9, 9.9]}
+    - {kind: counter, rect: [9.55, 9.3, 12.3, 9.9]}
+    - {kind: counter, rect: [10.0, 7.6, 11.6, 8.4]}
+    - {kind: upper, rect: [12.55, 5.6, 12.9, 7.05]}
+    - {kind: upper, rect: [11.3, 9.55, 12.3, 9.9]}
+    - {kind: upper, rect: [9.55, 9.55, 10.0, 9.9]}
+    - {kind: fridge, rect: [8.6, 9.2, 9.45, 9.9]}
+    - {kind: sink, at: [10.6, 9.6]}
+    # bathroom: a bath under the window, a toilet on the east wall, a vanity on the west wall
+    - {kind: bath, rect: [4.6, 9.15, 6.4, 9.9]}
+    - {kind: toilet, at: [6.17, 8.2], yaw: -90}
+    - {kind: vanity, at: [4.8, 7.95], yaw: 90, size: [0.8, 0.45]}
+  items:                      # [asset, x, y, z | on:label, yaw, label?, scale?]; yaw 0 faces -y (south)
+    # hall: a bench and a cabinet on the west wall, a console with a mirror on the east wall
+    - [painted_wooden_bench, 0.36, 1.4, 0, 90]
+    - [painted_wooden_cabinet, 0.42, 3.8, 0, 90, hall_cabinet]
+    - [vintage_oil_lamp, 0.42, 3.55, on:hall_cabinet, 90]
+    - [ClassicConsole_01, 2.65, 4.1, 0, -90, hall_console]
+    - [ceramic_vase_01, 2.65, 3.75, on:hall_console, 0]
+    - [mantel_clock_01, 2.65, 4.4, on:hall_console, -90]
+    - [ornate_mirror_01, 2.93, 4.1, 1.25, -90]
+    - [potted_plant_02, 2.55, 0.48, 0, 0]
+    - [wicker_basket_01, 0.35, 0.4, 0, 20]
+    - [hanging_picture_frame_02, 1.5, 4.935, 1.45, 0]
+    # living room: a sofa facing the TV on the north wall, a coffee table on the rug, an armchair, a bookshelf
+    - [Sofa_01, 5.75, 0.45, 0, 180]
+    - [throw_pillows_01, 5.75, 0.5, 0.42, 180]
+    - [modern_coffee_table_01, 5.75, 1.95, 0, 90, coffee_table]
+    - [ceramic_vase_04, 5.5, 1.95, on:coffee_table, 0]
+    - [carved_wooden_plate, 6.05, 1.95, on:coffee_table, 0]
+    - [ArmChair_01, 7.6, 1.6, 0, -90]
+    - [side_table_01, 4.65, 0.4, 0, 0, side_table]
+    - [vintage_oil_lamp, 4.65, 0.4, on:side_table, 0]
+    - [modern_wooden_cabinet, 5.75, 4.68, 0, 0, tv_unit]
+    - [Television_01, 5.75, 4.72, on:tv_unit, 0]
+    - [book_encyclopedia_set_01, 4.95, 4.72, on:tv_unit, 0]
+    - [potted_plant_04, 6.65, 4.72, on:tv_unit, 0]
+    - [wooden_bookshelf_worn, 3.35, 4.2, 0, 90]
+    - [potted_plant_01, 3.5, 0.45, 0, 0]
+    - [modern_ceiling_lamp_01, 5.75, 2.0, 1.65, 0]
+    - [hanging_picture_frame_03, 3.065, 0.95, 1.35, 90]
+    - [fancy_picture_frame_01, 7.6, 4.94, 1.45, 0]
+    # dining room: a table with four chairs, a sideboard on the east wall, a chandelier
+    - [dining_table, 11.0, 2.4, 0, 0, dining_table]
+    - [dining_chair_02, 10.5, 3.15, 0, 0]
+    - [dining_chair_02, 11.5, 3.15, 0, 0]
+    - [dining_chair_02, 10.5, 1.65, 0, 180]
+    - [dining_chair_02, 11.5, 1.65, 0, 180]
+    - [brass_vase_02, 11.0, 2.4, on:dining_table, 0]
+    - [carved_wooden_plate, 10.5, 2.75, on:dining_table, 0]
+    - [carved_wooden_plate, 11.5, 2.05, on:dining_table, 0]
+    - [painted_wooden_cabinet, 12.58, 4.2, 0, -90, sideboard]
+    - [wine_bottles_01, 12.58, 4.2, on:sideboard, -90]
+    - [potted_plant_02, 12.5, 0.5, 0, 0]
+    - [Chandelier_03, 11.0, 2.4, 1.56, 0]
+    - [hanging_picture_frame_01, 9.2, 4.94, 1.3, 0]
+    # kitchen
+    - [electric_stove, 12.575, 7.3, 0, -90, stove]
+    - [brass_pan_01, 12.575, 7.3, on:stove, 30]
+    - [vintage_electric_kettle, 12.6, 6.3, 0.9, -90]
+    - [wooden_cutting_board, 12.6, 9.2, 0.9, -90]
+    - [tea_set_01, 11.6, 9.6, 0.9, 0]
+    - [potted_plant_04, 12.05, 9.65, 0.9, 0]
+    - [wooden_bowl_01, 10.8, 8.0, 0.9, 0]
+    - [food_apple_01, 10.77, 7.98, 0.92, 0]
+    - [food_apple_01, 10.86, 8.03, 0.92, 40]
+    - [jug_01, 10.3, 8.05, 0.9, 30]
+    - [bar_chair_round_01, 10.4, 7.25, 0, 180]
+    - [bar_chair_round_01, 11.2, 7.25, 0, 180]
+    - [wall_clock, 8.575, 7.6, 1.75, 90]
+    # corridor
+    - [hanging_picture_frame_01, 3.0, 5.065, 1.3, 180]
+    - [hanging_picture_frame_03, 6.6, 5.065, 1.35, 180]
+    - [potted_plant_02, 0.48, 6.1, 0, 0]
+    # bedroom: the bed's head on the north wall between nightstands, a wardrobe and a chest of drawers
+    - [GothicBed_01, 2.0, 8.86, 0, 0]
+    - [throw_pillows_01, 2.0, 9.55, 0.6, 0]
+    - [ClassicNightstand_01, 0.85, 9.68, 0, 0, nightstand_w]
+    - [ClassicNightstand_01, 3.15, 9.68, 0, 0, nightstand_e]
+    - [alarm_clock_01, 0.8, 9.68, on:nightstand_w, 0]
+    - [vintage_oil_lamp, 3.15, 9.7, on:nightstand_e, 0]
+    - [painted_wooden_cabinet_02, 0.47, 7.2, 0, 90]
+    - [drawer_cabinet, 4.2, 8.5, 0, -90, dresser]
+    - [standing_picture_frame_01, 4.2, 8.3, on:dresser, -90]
+    - [hanging_picture_frame_02, 2.0, 9.935, 1.75, 0]
+    # bathroom
+    - [ornate_mirror_01, 4.565, 7.95, 1.2, 90]
+    - [multi_cleaner_bottle, 4.75, 7.7, 0.86, 90]
+    - [bleach_bottle, 6.3, 7.0, 0, 0]
+    - [rubber_duck_toy, 5.9, 9.5, 0.12, 200, null, 0.4]
+    - [wicker_basket_02, 6.2, 8.85, 0, 0]
+    # study: a desk on the east wall with a chair, shelves on the west wall
+    - [metal_office_desk, 7.97, 8.85, 0, -90, desk]
+    - [SchoolChair_01, 7.15, 8.85, 0, 90]
+    - [classic_laptop, 7.9, 8.85, on:desk, -90, null, 0.6]
+    - [desk_lamp_arm_01, 8.15, 9.6, on:desk, -110]
+    - [binder_notebook, 7.85, 8.25, on:desk, -80]
+    - [potted_plant_04, 8.2, 8.05, on:desk, 0]
+    - [painted_wooden_shelves, 6.74, 9.5, 0, 90]
+  lights: {watts_per_m2: 20, no_fixture: [living, dining]}
+  paint:                      # wall colours, room by room
+    hall: [0.86, 0.83, 0.77]
+    corridor: [0.86, 0.83, 0.77]
+    living: [0.82, 0.76, 0.66]
+    dining: [0.63, 0.69, 0.59]
+    kitchen: [0.9, 0.89, 0.86]
+    bedroom: [0.66, 0.74, 0.81]
+    bathroom: [0.84, 0.88, 0.88]
+    study: [0.84, 0.78, 0.6]
+
+# What a sentence can name in the house (rtb/core/vocabulary.py), moved from the house's case files on 27 November
+# 2026: nothing here is new. A key is the region's or the entity's own name, as the checks have it.
+vocabulary:
+  cruise_z: 1.9               # the flyers' cruise height, through the house's doors (h1-go, h1-find, h1-dock)
+  places:
+    # the goals the Go tasks name, each said as its sentence says it
+    study: {say: "the study"}             # h1-go, h2-go-find, h2-go-go-b, h3-go-go-go, h5-go-go-find-go-go
+    # A Carry sets its thing down in the kitchen's drop place, from the dining room's north side, facing north
+    # (h1-carry's `place` step); its check asks only for the kitchen.
+    kitchen:                              # h1-go-b, h2-go-go, h2-go-go-b, h3-go-find-dock, h5-go-go-find-go-go
+      say: "the kitchen"
+      drop: {region: kitchen_drop, via: dining_n, face: 90}
+    # h2-go-go; "Go back to the front door." in h3-go-go-go and h5-go-go-find-go-go. Push's target too (h1-push), whose
+    # sentence says more: "the front door, at the end of the entry hall".
+    front_door: {say: "the front door"}
+    bathroom: {say: "the bathroom"}       # h3-go-go-go, h5-go-go-find-go-go
+    # the other rooms with a spot of their own name, said as the files say them: no Go names one yet
+    hall: {say: "the hall"}               # the owner's directions; h1-push's sentence says "the entry hall"
+    living: {say: "the living room"}      # the owner's directions
+    dining: {say: "the dining room"}      # h1-inspect's sentence
+    bedroom: {say: "the bedroom"}         # h1-inspect's sentence
+    living_rug: {say: "the living room's rug"}   # h5-go-go-find-go-go's comment on where the ball lies
+  things:
+    # The red ball of the four Finds: an object mover, which stays put (h1-find says why its name is not "ball"). Its
+    # places are every spot a file puts it at, in the order the files first do: h1-find's four, then the bathroom and
+    # the hall (h2-go-find), the living room's south-west corner and the island's west end (h3-go-find-dock), and the
+    # living room's rug (h5-go-go-find-go-go).
+    red_toy:
+      say: "the red ball"
+      mover: {kind: object, radius: 0.11, colour: [0.75, 0.05, 0.04], yield_m: 0}
+      at: [living, dining_n, bedroom, study, bathroom, hall, living_sw, island_w, living_rug]
+      near_m: 0.5
+      approach_m: 0.4
+      goal_z: 0.25
+    # Push's carton (h1-push): 0.3 m south of the hall's middle, clear of the console. No file Finds it, so it says
+    # nothing of a Find and none can name it; `push` says a Push can.
+    carton:
+      say: "the box"
+      object: {offset: [0, -0.3], size: [0.4, 0.4, 0.45], mass: 1.5, friction: 0.4, colour: [0.62, 0.46, 0.3],
+               jitter: [0.3, 0.25, 20]}
+      at: [hall]
+      push: true
+    # Carry's cup (h1-carry), on the living-room floor north of the coffee table, picked up from living_e facing west.
+    # No file Finds it or pushes it, so no Find or Push can name it.
+    red_cup:
+      say: "the red cup"
+      object: {shape: cup, size: [0.05, 0.07], colour: [0.42, 0.015, 0.012], mass: 0.05, jitter: [0.25, 0.25, 0]}
+      at:
+        living: {via: living_e, face: 180}
+  areas:
+    # h1-cover's floor: lanes 20 cm apart from its west end, where the other worlds' are 25 cm; a flyer's block as the
+    # file has it.
+    kitchen_floor:
+      say: "the whole kitchen floor"
+      via: kitchen_w
+      lane_m: 0.2
+      reference: {flight: {z: 1.2, lane_m: 0.54, clear_m: 0.2}}
+  people:
+    # h1-follow's resident, whose name is not the sentence's word (the file says why): they wait at the hall's north
+    # end, walk to the bedroom's door and on to the study or the kitchen, by the seed. Their walk counts from 16 s, as
+    # the office's and the depot's do, so `check` is empty.
+    occupant:
+      say: "The resident will set off when the robot comes up to them: follow them, and wait where they stop."
+      mover: {kind: person, speed: 0.45, start: hall_n, yield_m: 0.3, waits_for_robot_m: 1.5,
+              schedule: [[1, corr_bed], [11, [study, kitchen]]]}
+      reference: {goal: kitchen, standoff_m: 1.0, escort: true, z: 1.0}
+  # The three who are in nearly every file, with each place a file gives them, the most used first (those of the same
+  # count in the files' order). Left out: a walk at a set time (the resident's in h1-go, h1-cover, h1-dock, h2-go-go
+  # and h2-go-go-b), the guest who waits before the kitchen's doorway (h1-go-b), and what one file alone has
+  # (h1-follow's occupant, h1-inspect's visitor and its hidden dog). Speeds and dwells are the ones most files give.
+  cast:
+    resident:
+      speed: 1.0              # 0.9 in h1-carry and h1-push
+      dwell_s: [4, 10]        # [3, 8] in h1-carry and h1-push
+      haunts:
+        - [k_walk_n, k_counter]             # h2-go-find, h3-go-find-dock, h5-go-go-find-go-go
+        - [kitchen, k_walk_n, k_counter]    # h1-find, h3-go-go-go, h3-go-go-go-b
+        - [bedroom, corr_bed, bathroom]     # h1-carry
+        - [k_walk_s, k_walk_n, k_counter]   # h1-inspect
+        - [kitchen, kitchen_w, dining_n]    # h1-push
+        - [bed_foot]                        # h1-go-b, where they step aside only within 0.5 m
+    guest:
+      speed: 0.8
+      dwell_s: [3, 8]         # [4, 10] in h1-cover and h1-push
+      haunts:
+        - [front_door]                      # h1-find, h1-inspect, h2-go-find, h3-go-find-dock
+        - [living_e, living]                # h1-cover, h1-follow; h1-push, which starts them at `living`
+        - [living_w, living, living_e]      # h1-go, h2-go-go-b
+        - [living, living_e, living_rug]    # h3-go-go-go, h3-go-go-go-b
+        - [living_w]                        # h1-carry
+        - [living, living_w]                # h1-dock
+        - [k_walk_n, k_counter]             # h2-go-go
+        - [bed_foot]                        # h5-go-go-find-go-go, where they step aside only within 0.5 m
+    dog:
+      kind: pet
+      speed: 0.5
+      dwell_s: [2, 6]
+      haunts:
+        - [k_walk_s, k_walk_n]              # h1-go-b, h2-go-find, h3-go-find-dock, h5-go-go-find-go-go
+        - [kitchen, k_walk_s, k_walk_n]     # h1-find, h3-go-go-go, h3-go-go-go-b
+        - [living, living_e, living_rug]    # h1-go, h2-go-go-b
+        - [k_walk_s, k_walk_n, k_counter]   # h1-carry
+        - [hall_n, corr_w, corr_bed]        # h1-cover
+        - [hall_n, corr_w]                  # h1-dock
+        - [mat, dining]                     # h1-follow
+        - [corr_bath, corr_study, kitchen_w]   # h1-push
+        - [island_w, k_walk_n]              # h2-go-go
+# A station (rtb/core/stations.py): the reBot B601-DM arm bolted to the dining table's east end, facing west along
+# it, its blue tray on its right. The board's top lies 1.2 cm over the table's collision hull (0.83-0.85 m) and 3-5 cm
+# over its drawn top; its west end stops short of the vase and its north edge of the plate. Five places on the board:
+# its camera sees the two ahead from the arm's rest pose and not the three beside it.
+stations:
+  dining_arm:
+    say: "the dining table"
+    robots: [b601, so101]
+    mount: [11.84, 2.585]
+    yaw: 180
+    surface: 0.862
+    boxes:
+      board: {pos: [11.55, 2.585, 0.831], half: [0.4, 0.365, 0.031], rgba: [0.52, 0.38, 0.24, 1]}
+    places:
+      ahead: [11.52, 2.585]
+      ahead_left: [11.44, 2.465]
+      left: [11.79, 2.325]
+      right: [11.79, 2.845]
+      far_left: [11.54, 2.285]
+    unseen: [left, right, far_left]
+    tray: [11.5, 2.705, 11.66, 2.865]
+    things:
+      red_block:
+        say: "the red block"
+        object: {size: [0.04, 0.04, 0.04], colour: [0.7, 0.06, 0.05], mass: 0.05, jitter: [0.02, 0.02, 45]}
+      green_tin:
+        say: "the green tin"
+        object: {shape: cylinder, size: [0.055, 0.07], colour: [0.1, 0.35, 0.15], mass: 0.12, jitter: [0.02, 0.02, 0]}

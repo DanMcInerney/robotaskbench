@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!--
+  The Burger's programs' Fast DDS profile on the real-time host (FASTRTPS_DEFAULT_PROFILES_FILE, the kit's environment:
+  rtb/kits/turtlebot3_realtime.py). ROBOTIS ships none, and the robot runs Fast DDS as Jazzy has it: shared memory between
+  its own programs and UDP on every interface, discovery by multicast and at the unicast ports. The one departure is the
+  world's whole-datagram rule (docker/ros2/fastdds-world.xml): no message over
+  1,400 bytes (the participant's `fastdds.max_message_size`), so a LaserScan of 400 ranges and intensities, about 3.3 KB,
+  is cut into RTPS fragments of Fast DDS's own and never into IP fragments on the episode's network, whose fragments wait
+  in one pool of the Docker host's kernel with every other episode's. The transport still takes in messages of Fast
+  DDS's default size, so a solver's larger message reaches the robot.
+-->
+<profiles xmlns="http://www.eprosima.com/XMLSchemas/fastRTPS_Profiles">
+    <participant profile_name="burger" is_default_profile="true">
+        <rtps>
+            <propertiesPolicy>
+                <properties>
+                    <property>
+                        <name>fastdds.max_message_size</name>
+                        <value>1400</value>
+                    </property>
+                </properties>
+            </propertiesPolicy>
+        </rtps>
+    </participant>
+</profiles>

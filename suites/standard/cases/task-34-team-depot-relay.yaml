@@ -1,0 +1,137 @@
+id: task-34-team-depot-relay
+engine: mujoco
+physics: calibrated
+world: depot
+say: 'Coordinate an asymmetric warehouse relay team over depot radio: a Unitree G1
+  humanoid (''loader'', RGB-D + F/T) and a camera-off LiDAR-only TurtleBot3 (''sweeper'').
+  First have the humanoid clear and stage the randomized blue crate into the loading
+  dock; THEN have the blind LiDAR sweeper sweep at least 65% of the cleared bay floor
+  and return to park on the charging mat.'
+category:
+- carry
+- cover
+limit_s: 720.0
+hold_s: 2.0
+roster:
+- id: loader
+  robot: unitree_g1
+  team: depot_ops
+  spawn: office
+  yaw: 0.0
+  options:
+    camera:
+      depth: true
+- id: sweeper
+  robot: turtlebot3
+  team: depot_ops
+  spawn: mat
+  yaw: 0.0
+  options:
+    camera: false
+topology: per_robot
+radio:
+  range_m: 24.0
+  through_walls: false
+  latency_ms: 20.0
+  kbps: 300.0
+objects:
+- name: blue_crate
+  shape: box
+  size:
+  - 0.18
+  - 0.18
+  - 0.16
+  colour:
+  - 0.18
+  - 0.44
+  - 0.86
+  mass: 0.35
+  at:
+  - fl_c
+  - fl_e
+  - a1
+  jitter:
+  - 0.12
+  - 0.12
+  - 20.0
+realism:
+  profile: field
+  falls_fail: true
+success:
+  then:
+  - all:
+    - inside:
+        entity: blue_crate
+        region: dock
+    - at_rest:
+        entity: blue_crate
+  - all:
+    - covered:
+        entity: sweeper
+        region: bay
+        fraction: 0.65
+        width_m: 0.45
+    - inside:
+        entity: sweeper
+        region: mat
+    - parked:
+        entity: sweeper
+milestones:
+- name: loader_approaches_crate
+  weight: 0.15
+  check:
+    near:
+      a: loader
+      b: blue_crate
+      d: 1.0
+      xy: true
+- name: loader_stages_crate_dock
+  weight: 0.3
+  check:
+    inside:
+      entity: blue_crate
+      region: dock
+- name: sweeper_cleans_35pct
+  weight: 0.2
+  check:
+    covered:
+      entity: sweeper
+      region: bay
+      fraction: 0.35
+      width_m: 0.45
+- name: sweeper_cleans_65pct_after_stage
+  weight: 0.2
+  check:
+    then:
+    - inside:
+        entity: blue_crate
+        region: dock
+    - covered:
+        entity: sweeper
+        region: bay
+        fraction: 0.65
+        width_m: 0.45
+- name: sweeper_docks_mat
+  weight: 0.15
+  check:
+    then:
+    - covered:
+        entity: sweeper
+        region: bay
+        fraction: 0.65
+        width_m: 0.45
+    - all:
+      - inside:
+          entity: sweeper
+          region: mat
+      - parked:
+          entity: sweeper
+seeds:
+  dev:
+  - 0
+  - 1
+  - 2
+  test:
+  - 10
+  - 11
+  - 12

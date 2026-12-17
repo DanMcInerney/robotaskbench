@@ -1,0 +1,223 @@
+--- a/filament/backend/src/vulkan/VulkanReadPixels.h
++++ b/filament/backend/src/vulkan/VulkanReadPixels.h
+@@ -86,7 +86,18 @@
+     // Vulkan objects are allocated there and VkCommandPool is externally synchronized, and
+     // `srcTexture`'s refcount is not atomic. The handler thread therefore never holds a Request -
+     // it hands one back by fence via `retire()`, and `gc()` releases it.
++    struct Slot {
++        uint32_t size;
++        VkBuffer buffer;
++        VkDeviceMemory memory;
++        VkFence fence;
++        bool cached;
++    };
++    std::vector<Slot> mAvailable;
++
+     struct Request {
++        uint32_t size;
++        bool cached;
+         VkBuffer stagingBuffer = VK_NULL_HANDLE;
+         VkDeviceMemory stagingMemory = VK_NULL_HANDLE;
+         VkFence fence = VK_NULL_HANDLE;
+--- a/filament/backend/src/vulkan/VulkanReadPixels.cpp
++++ b/filament/backend/src/vulkan/VulkanReadPixels.cpp
+@@ -63,6 +63,12 @@
+     // outlive the ResourceManager and release its image reference far too late.
+     assert_invariant(mInFlightRequests.empty());
+
++    for (auto const& slot : mAvailable) {
++        vkDestroyBuffer(mDevice, slot.buffer, VKALLOC);
++        vkFreeMemory(mDevice, slot.memory, VKALLOC);
++        vkDestroyFence(mDevice, slot.fence, VKALLOC);
++    }
++    mAvailable.clear();
+     vkDestroyCommandPool(mDevice, mCommandPool, VKALLOC);
+     mCommandPool = VK_NULL_HANDLE;
+     mDevice = VK_NULL_HANDLE;
+@@ -96,9 +102,17 @@
+         if (UTILS_UNLIKELY(pos == mInFlightRequests.end())) {
+             continue;
+         }
+-        vkDestroyBuffer(mDevice, pos->stagingBuffer, VKALLOC);
+-        vkFreeMemory(mDevice, pos->stagingMemory, VKALLOC);
+-        vkDestroyFence(mDevice, pos->fence, VKALLOC);
++        // Only recycle buffers after the handler finished mapping and copying.
++        if (mAvailable.size() < 4 && pos->size <= 16u * 1024u * 1024u &&
++                vkGetFenceStatus(mDevice, pos->fence) == VK_SUCCESS &&
++                vkResetFences(mDevice, 1, &pos->fence) == VK_SUCCESS) {
++            mAvailable.push_back({pos->size, pos->stagingBuffer, pos->stagingMemory,
++                    pos->fence, pos->cached});
++        } else {
++            vkDestroyBuffer(mDevice, pos->stagingBuffer, VKALLOC);
++            vkFreeMemory(mDevice, pos->stagingMemory, VKALLOC);
++            vkDestroyFence(mDevice, pos->fence, VKALLOC);
++        }
+         vkFreeCommandBuffers(mDevice, mCommandPool, 1, &pos->cmdbuffer);
+         // This releases our reference to the source image, possibly destroying the VkImage. It is
+         // only safe here because the handler thread waited on the fence before retiring, so the
+@@ -222,51 +236,72 @@
+     VkMemoryRequirements memReqs;
+
+     uint32_t const stagingSize = width * height * bpp * samples;
+-    VkBufferCreateInfo bufferInfo = {
+-        .sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO,
+-        .size = stagingSize,
+-        .usage = VK_BUFFER_USAGE_TRANSFER_DST_BIT,
+-    };
+-    // TODO: we could now allocate from VulkanStagePool/VulkanBufferCache: the staging buffer is
+-    // created and destroyed on the backend thread, the handler thread only maps it.
+-    vkCreateBuffer(device, &bufferInfo, VKALLOC, &stagingBuffer);
+-    vkGetBufferMemoryRequirements(device, stagingBuffer, &memReqs);
++    VkDeviceMemory stagingMemory;
++    VkFence readCompleteFence;
++    bool hostCachedStaging = true;
++    auto const it = std::find_if(mAvailable.begin(), mAvailable.end(),
++            [stagingSize](Slot const& slot) { return slot.size == stagingSize; });
++    if (it != mAvailable.end()) {
++        stagingMemory = it->memory;
++        stagingBuffer = it->buffer;
++        readCompleteFence = it->fence;
++        hostCachedStaging = it->cached;
++        mAvailable.erase(it);
++    } else {
++        VkBufferCreateInfo bufferInfo = {
++            .sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO,
++            .size = stagingSize,
++            .usage = VK_BUFFER_USAGE_TRANSFER_DST_BIT,
++        };
++        // TODO: we could now allocate from VulkanStagePool/VulkanBufferCache: the staging buffer is
++        // created and destroyed on the backend thread, the handler thread only maps it.
++        vkCreateBuffer(device, &bufferInfo, VKALLOC, &stagingBuffer);
++        vkGetBufferMemoryRequirements(device, stagingBuffer, &memReqs);
+
+ #if FVK_ENABLED(FVK_DEBUG_READ_PIXELS)
+-    FVK_LOGD << "readPixels created staging area buffer"
+-             << " to copy from image=" << srcTexture->getVkImage()
+-             << " src-layout=" << srcTexture->getLayout(level, layer);
++        FVK_LOGD << "readPixels created staging area buffer"
++                 << " to copy from image=" << srcTexture->getVkImage()
++                 << " src-layout=" << srcTexture->getLayout(level, layer);
+ #endif
+
+-    VkDeviceMemory stagingMemory;
+-
+-    uint32_t memoryTypeIndex = mContext.selectMemoryType(memReqs.memoryTypeBits,
+-            VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT |
+-                    VK_MEMORY_PROPERTY_HOST_CACHED_BIT);
+-    bool hostCachedStaging = true;
+-
+-    // If VK_MEMORY_PROPERTY_HOST_CACHED_BIT is not supported, we try only
+-    // HOST_VISIBLE+HOST_COHERENT.  HOST_CACHED helps a lot with readpixels performance.
+-    if (memoryTypeIndex >= VK_MAX_MEMORY_TYPES) {
+-        memoryTypeIndex = mContext.selectMemoryType(memReqs.memoryTypeBits,
+-                VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
+-        hostCachedStaging = false;
+-        FVK_LOGW << "readPixels: VK_MEMORY_PROPERTY_HOST_CACHED_BIT is not available; "
+-                    "reshaping through a cached bounce copy";
+-    }
+-
+-    FILAMENT_CHECK_POSTCONDITION(memoryTypeIndex < VK_MAX_MEMORY_TYPES)
+-            << "VulkanReadPixels: unable to find a memory type that meets requirements.";
+-
+-    VkMemoryAllocateInfo const allocInfo = {
+-        .sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO,
+-        .allocationSize = memReqs.size,
+-        .memoryTypeIndex = memoryTypeIndex,
+-    };
+-
+-    vkAllocateMemory(device, &allocInfo, VKALLOC, &stagingMemory);
+-    vkBindBufferMemory(device, stagingBuffer, stagingMemory, 0);
+-
++
++        uint32_t memoryTypeIndex = mContext.selectMemoryType(memReqs.memoryTypeBits,
++                VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT |
++                        VK_MEMORY_PROPERTY_HOST_CACHED_BIT);
++
++        // If VK_MEMORY_PROPERTY_HOST_CACHED_BIT is not supported, we try only
++        // HOST_VISIBLE+HOST_COHERENT.  HOST_CACHED helps a lot with readpixels performance.
++        if (memoryTypeIndex >= VK_MAX_MEMORY_TYPES) {
++            memoryTypeIndex = mContext.selectMemoryType(memReqs.memoryTypeBits,
++                    VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
++            hostCachedStaging = false;
++            FVK_LOGW << "readPixels: VK_MEMORY_PROPERTY_HOST_CACHED_BIT is not available; "
++                        "reshaping through a cached bounce copy";
++        }
++
++        FILAMENT_CHECK_POSTCONDITION(memoryTypeIndex < VK_MAX_MEMORY_TYPES)
++                << "VulkanReadPixels: unable to find a memory type that meets requirements.";
++
++        VkMemoryAllocateInfo const allocInfo = {
++            .sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO,
++            .allocationSize = memReqs.size,
++            .memoryTypeIndex = memoryTypeIndex,
++        };
++
++        vkAllocateMemory(device, &allocInfo, VKALLOC, &stagingMemory);
++        vkBindBufferMemory(device, stagingBuffer, stagingMemory, 0);
++
++        VkFenceCreateInfo const fenceCreateInfo{
++                .sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO,
++        };
++        vkCreateFence(device, &fenceCreateInfo, VKALLOC, &readCompleteFence);
++    }
++    // Diagnostic only. Poison every reuse so an incomplete transfer cannot pass as a previous frame.
++    void* destination;
++    auto result = vkMapMemory(device, stagingMemory, 0, VK_WHOLE_SIZE, 0, &destination);
++    FILAMENT_CHECK_POSTCONDITION(result == VK_SUCCESS) << "Cannot initialize readback";
++    memset(destination, pbd.type == PixelDataType::FLOAT ? 255 : 0, stagingSize);
++    vkUnmapMemory(device, stagingMemory);
+     VkCommandBuffer cmdbuffer;
+     VkCommandBufferAllocateInfo const allocateInfo = {
+         .sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO,
+@@ -339,16 +374,20 @@
+     vkCmdCopyImageToBuffer(cmdbuffer, srcTexture->getVkImage(),
+             fvkutils::getVkLayout(VulkanLayout::TRANSFER_SRC), stagingBuffer, 1, &region);
+
++    // The completion fence covers execution. Make the transfer visible to the CPU too.
++    VkMemoryBarrier const toHost = {
++        .sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER,
++        .srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT,
++        .dstAccessMask = VK_ACCESS_HOST_READ_BIT,
++    };
++    vkCmdPipelineBarrier(cmdbuffer, VK_PIPELINE_STAGE_TRANSFER_BIT,
++            VK_PIPELINE_STAGE_HOST_BIT, 0, 1, &toHost, 0, nullptr, 0, nullptr);
++
+     // Restore the source image layout.
+     srcTexture->transitionLayout(cmdbuffer, srcRange, srcLayout);
+
+     vkEndCommandBuffer(cmdbuffer);
+
+-    VkFence readCompleteFence;
+-    VkFenceCreateInfo const fenceCreateInfo{
+-            .sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO,
+-    };
+-    vkCreateFence(device, &fenceCreateInfo, VKALLOC, &readCompleteFence);
+     VkSubmitInfo const submitInfo{
+             .sType = VK_STRUCTURE_TYPE_SUBMIT_INFO,
+             .waitSemaphoreCount = 0,
+@@ -364,6 +403,8 @@
+     // The request keeps the source image alive until `gc()` collects it. It must be recorded before
+     // the task is posted: the handler thread can retire the fence as soon as it picks the task up.
+     mInFlightRequests.push_back(Request{
++        .size = stagingSize,
++        .cached = hostCachedStaging,
+         .stagingBuffer = stagingBuffer,
+         .stagingMemory = stagingMemory,
+         .fence = readCompleteFence,
+@@ -405,7 +446,15 @@
+                 memcpy(cachedCopy.get(), srcPixels, size);
+                 reshapeSrc = cachedCopy.get();
+             }
+-            if (!DataReshaper::reshapeImage(&pbd, componentType, componentCount, reshapeSrc,
++            // A tightly packed R32F depth plane already has the requested representation.
++            if (componentType == PixelDataType::FLOAT && componentCount == 1 &&
++                    pbd.alignment == 1 &&
++                    pbd.type == PixelDataType::FLOAT && pbd.format == PixelDataFormat::R &&
++                    !swizzle && pbd.left == 0 && pbd.top == 0 &&
++                    (pbd.stride == 0 || pbd.stride == width) &&
++                    pbd.size == size_t(rowPitch) * height) {
++                memcpy(pbd.buffer, reshapeSrc, pbd.size);
++            } else if (!DataReshaper::reshapeImage(&pbd, componentType, componentCount, reshapeSrc,
+                         rowPitch, static_cast<int>(width), static_cast<int>(height), swizzle)) {
+                 FVK_LOGE << "Unsupported PixelDataFormat or PixelDataType";
+             }

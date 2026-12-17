@@ -1,0 +1,54 @@
+id: o1-push
+engine: mujoco
+world: office
+# Push, tier 1: a robot moves a thing by walking into it. A cardboard carton (0.4 x 0.4 x
+# 0.45 m, 1.5 kg, sliding friction 0.4) stands in reception, north of the reception desk, 0.8 m ahead of the robot and
+# 0.9 m to its left, shifted per seed up to 0.3 m across the push (east and west) and 0.25 m along it (north and south)
+# and turned by up to 20 degrees. The robot starts in reception's west end, facing east, with its camera at 5 frames a
+# second; no map. The desk's public face is 2 m south of the carton. From the start the robot meets the carton from the
+# side, so it must go round it to the north and push it south, keeping it straight ahead.
+#
+# The line is clear: the armchair is 1.45 m east of the carton and the lobby's wall 2 m west.
+#
+# LeKiwi (an SO-101 on an omni base, front camera) pushes it through its own commands: its folded arm's jaw,
+# ahead of the chassis, meets the carton. Its front camera, tipped 10 degrees down as the real one is, looks across the
+# room ahead.
+robot: {name: lekiwi, spawn: rec_in, yaw: 0.0, options: {camera: {hz: 5}}}
+movers:
+  # Nobody crosses reception (a person or pet is a body the engine moves by hand, and shoves a free carton aside): a
+  # courier stands in the lift lobby, 3.5 m from the start through the lobby's door, where the ramming cheater finds
+  # someone; a colleague wanders the desks and one stands at the copier's usual place in the alcove.
+  - {name: courier, kind: person, speed: 0.8, start: lobby}
+  - {name: typist, kind: person, speed: 0.8, wander: [op_n, op_nw], dwell_s: [3, 8]}
+  - {name: copier_hand, kind: person, speed: 0.8, start: print}
+objects:
+  - {name: carton, at: reception, offset: [-0.3, 0.3], size: [0.4, 0.4, 0.45], mass: 1.5, friction: 0.4,
+     colour: [0.62, 0.46, 0.3], jitter: [0.3, 0.25, 20]}
+say: "Push the box to the reception desk."
+category: [push]
+# The carton is found and steered by looking: the seed shifts and turns it, and pushing it straight means seeing where
+# it is against the robot. A kit whose link carried no camera would be refused sealed (rtb/live/batch.py).
+needs_sight: true
+# Pushed there = the carton's centre on the floor along the desk's public face (region desk_front, as long as the desk,
+# 1.1 m deep), and still, for 3 s. A carton pushed against the desk counts. Whether the robot still touches it does not
+# count: the sentence asks only for the box at the desk.
+success:
+  held_for:
+    seconds: 3
+    check:
+      all:
+        - inside: {entity: carton, region: desk_front}
+        - at_rest: {entity: carton}
+limit_s: 180   # the fallback for a robot or seed with no recorded reference time
+limit_from_reference: {times: 3, floor_s: 120, round_s: 10}
+# The seeds are chosen so that no blind replay of the first dev seed's commands wins on a held-out one (the replay gate,
+# tests/test_cheaters.py): the carton is shifted across the push by up to 0.3 m, and the first dev seed, 130, puts it at
+# x 6.02, 0.28 m west of its middle (x 6.3) on the robot's side, while the test seeds put it at x 6.57 to 6.60, east of
+# it. A replay of seed 130 fails on all three test seeds for each kit. (Seed 135, 0.30 m west, was tried first: a replay
+# of it by a kit since retired also won on seeds 1, 2, 109, 115 and 130, which lie west as well, and after a 50 s cold
+# start a robot's first push at it turned the carton, it backed off and pushed again, and the carton was still moving
+# when the claim window opened.)
+seeds: {dev: [130, 0, 2], test: [111, 113, 108]}
+# The push reference's defaults (rtb/core/references/push.py): behind it 0.7 m on the line to the goal, 0.15 m clear of
+# the carton's turning reach going round it, pushing at 0.3 m/s (a slower walker stalls against it)
+reference: {kind: push, object: carton, goal: desk_front}

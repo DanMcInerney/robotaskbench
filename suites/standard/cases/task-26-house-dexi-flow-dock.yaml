@@ -1,0 +1,80 @@
+id: task-26-house-dexi-flow-dock
+engine: mujoco
+physics: calibrated
+world: house
+robot:
+  name: dexi3
+  spawn: hall
+  yaw: 0.0
+  options:
+    camera: false
+realism:
+  profile: field
+  falls_fail: true
+tasks:
+- say: Step 1/2 (camera off). Take off in the hall and fly straight through the doorway into the living
+    room. Stabilize inside.
+  brief:
+    directions: Your DEXI 3 faces east. The centre of the 1.1 m wide doorway is 1.5 m straight ahead.
+      Fly at about 1.2 m and stop 1 m beyond the door. Use local PX4 odometry. The range sensor points
+      down.
+  category: go
+  limit_s: 180.0
+  hold_s: 1.5
+  success:
+    inside:
+      entity: robot
+      region: living
+  milestones:
+  - name: takeoff_airborne
+    weight: 0.35
+    check:
+      not:
+        parked:
+          entity: robot
+  - name: transit_living_room
+    weight: 0.65
+    check:
+      inside:
+        entity: robot
+        region: living
+- say: Step 2/2. Fly east across the living room through the wide opening and land on the dining room
+    charging mat.
+  brief:
+    directions: Relative to launch, the wide opening is 7 m ahead and 0.2 m right. The mat centre is 7.8
+      m ahead and 1.2 m right. Maintain clearance over furniture and wait for disarm after landing.
+  category: dock
+  limit_s: 180.0
+  hold_s: 2.0
+  success:
+    all:
+    - inside:
+        entity: robot
+        region: mat
+    - parked:
+        entity: robot
+  milestones:
+  - name: enter_dining_room
+    weight: 0.45
+    check:
+      inside:
+        entity: robot
+        region: dining
+  - name: land_dining_mat
+    weight: 0.55
+    check:
+      all:
+      - inside:
+          entity: robot
+          region: mat
+      - parked:
+          entity: robot
+seeds:
+  dev:
+  - 0
+  - 1
+  - 2
+  test:
+  - 10
+  - 11
+  - 12

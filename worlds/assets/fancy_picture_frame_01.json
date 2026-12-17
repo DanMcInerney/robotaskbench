@@ -1,0 +1,9 @@
+{
+  "id": "fancy_picture_frame_01",
+  "source": "polyhaven",
+  "license": "CC0",
+  "res": "1k",
+  "bbox": [0.603, 0.02, 0.464],
+  "triangles": 938,
+  "collision": {"mode": "none"}
+}

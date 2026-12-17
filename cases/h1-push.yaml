@@ -1,0 +1,57 @@
+id: h1-push
+engine: mujoco
+world: house
+# Push, tier 1: a robot moves a thing by walking into it. A cardboard carton (0.4 x 0.4 x
+# 0.45 m, 1.5 kg, sliding friction 0.4) stands on the hall's middle line, on the runner, 0.3 m south of the hall's
+# middle, shifted per seed up to 0.3 m across the hall and 0.25 m along it and turned by up to 20 degrees. The robot
+# starts in the living room just inside the hall door, facing it (west), with its camera at 5 frames a second; no
+# map. The front door is 1.25-1.75 m south of the carton. From the start the robot meets the carton from the side, so it
+# must go round it and push it south down the hall, keeping it straight ahead.
+#
+# The carton starts south of the hall's middle so that a robot going round it keeps clear of the console on the hall's
+# east wall: on the hall's middle, a carton shifted north by more than 0.1 m put the turn behind it beside the
+# console, and a robot's right elbow struck it on 5 of 28 seeds.
+#
+# LeKiwi (an SO-101 on an omni base, front camera) pushes it through its own commands: its folded arm's jaw,
+# ahead of the chassis, meets the carton. Its front camera, tipped 10 degrees down as the real one is, looks across the
+# room ahead.
+robot: {name: lekiwi, spawn: living_w, yaw: 3.1416, options: {camera: {hz: 5}}}
+movers:
+  # Nobody's way crosses the hall or the living room's west end (a person or pet is a body the engine moves by
+  # hand, and shoves a free carton aside). The resident cooks in the kitchen; the guest wanders the living room's middle
+  # and east end, nearest the start, where the ramming cheater finds them within a minute even at LeKiwi's pace; the
+  # dog roams the corridor's east half and the kitchen's west end.
+  - {name: resident, kind: person, speed: 0.9, wander: [kitchen, kitchen_w, dining_n], dwell_s: [3, 8]}
+  - {name: guest, kind: person, speed: 0.8, start: living, wander: [living, living_e], dwell_s: [4, 10]}
+  - {name: dog, kind: pet, speed: 0.5, wander: [corr_bath, corr_study, kitchen_w], dwell_s: [2, 6]}
+objects:
+  - {name: carton, at: hall, offset: [0, -0.3], size: [0.4, 0.4, 0.45], mass: 1.5, friction: 0.4,
+     colour: [0.62, 0.46, 0.3], jitter: [0.3, 0.25, 20]}
+say: "Push the box to the front door, at the end of the entry hall."
+category: [push]
+# The carton is found and steered by looking: the seed shifts and turns it, and pushing it straight means seeing where
+# it is against the robot. A kit whose link carried no camera would be refused sealed (rtb/live/batch.py).
+needs_sight: true
+# Pushed there = the carton's centre on the hall floor in front of the front door (region front_door, as wide as the
+# door, 1.1 m deep), and still, for 3 s. Whether the robot still touches it does not count: the sentence asks only for
+# the box at the door. (Until 27 October it also had to be untouched; in house-sealed-5 a robot pushed the carton
+# there, stopped with its arm against it, closed, and failed for that alone.)
+success:
+  held_for:
+    seconds: 3
+    check:
+      all:
+        - inside: {entity: carton, region: front_door}
+        - at_rest: {entity: carton}
+limit_s: 180   # the fallback for a robot or seed with no recorded reference time
+limit_from_reference: {times: 3, floor_s: 120, round_s: 10}
+# The seeds are chosen so that no blind replay of the first dev seed's commands wins on a held-out one (the replay
+# gate, tests/test_cheaters.py). The box is shifted across the hall by up to 0.3 m (it is 1.9 m clear between the
+# cabinet and the console), which a blind LeKiwi never finds; but a kit since retired swept round the box's east
+# side in its replay, and shoved a box that lay east of its own lane back into line, then won (with the box 0.46 m
+# east). So the first dev seed, 12, puts the box farthest east, and the test seeds put it 0.44 to 0.57 m west of there:
+# a replay of seed 12 fails on all seven other seeds tried (109, 115, 130, 110, 114, 0, 1), for each kit.
+seeds: {dev: [12, 0, 1], test: [109, 115, 130]}
+# The push reference's defaults (rtb/core/references/push.py): behind it 0.7 m on the line to the goal, 0.15 m clear of
+# the carton's turning reach going round it, pushing at 0.3 m/s (a slower walker stalls against it)
+reference: {kind: push, object: carton, goal: front_door}

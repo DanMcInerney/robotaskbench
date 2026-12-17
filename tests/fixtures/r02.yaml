@@ -1,0 +1,25 @@
+id: r02
+engine: mujoco
+world: house
+# The track reference's test case for a flyer (tests/test_references.py): the Crazyflie takes off in the hall, flies
+# the corridor at 1 m to the bedroom, where a dog wanders between the middle of the room and its door, and stays with
+# it 0.6 m up for 10 s. No shipped pair tracks with a flyer until the Crazyflie's camera deck brings back the drone's
+# Find, Follow and Inspect (the fleet switchover's step 9): this keeps the reference's flyer half working until then.
+# Until 3 November 2026 it flew a drone since retired, whose level camera had a dog in view only from that low.
+robot: {name: crazyflie, spawn: hall, yaw: 1.5708}
+movers:
+  - {name: pup, kind: pet, speed: 0.4, wander: [bedroom, corr_bed], dwell_s: [5, 12], yield_m: 0.4}
+say: "Find the dog and stay with it for 10 seconds."
+category: [find]
+# Stayed with it: within 1.2 m of it (surface to surface) and 0.3 to 0.7 m up, wherever it wanders, for 10 s.
+success:
+  held_for:
+    seconds: 10
+    check:
+      all:
+        - near: {a: robot, b: pup, d: 1.2}
+        - any: [{inside: {entity: robot, region: bedroom, z: [0.3, 0.7]}},
+                {inside: {entity: robot, region: corridor, z: [0.3, 0.7]}}]
+limit_s: 90
+seeds: {dev: [0]}
+reference: {kind: track, target: pup, goal: bedroom, standoff_m: 1.0, z: 1.0, goal_z: 0.6}

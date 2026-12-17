@@ -1,0 +1,9 @@
+{
+  "id": "Television_01",
+  "source": "polyhaven",
+  "license": "CC0",
+  "res": "1k",
+  "bbox": [0.6, 0.471, 0.457],
+  "triangles": 1918,
+  "collision": {"mode": "box"}
+}

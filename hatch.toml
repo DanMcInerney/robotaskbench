@@ -1,0 +1,31 @@
+# The wheel's build. Hatchling reads this file in place of pyproject.toml's [tool.hatch] tables, whose `packages` this
+# repeats: pyproject.toml is an input of the world image's base (rtb/install/images.py's INPUTS), so what only the wheel
+# needs lives here, and an edit to it rebuilds no image.
+[build.targets.wheel]
+packages = ["rtb"]
+
+# The tree's data, shipped with the package (rtb/core/root.py): what a run reads by its place in the repository and what
+# the images are built from, every input a base's name hashes among it (tests/test_install.py). An installed package
+# lays it out as a repository on its first use.
+[build.targets.wheel.force-include]
+"pyproject.toml" = "rtb/_tree/pyproject.toml"
+"uv.lock" = "rtb/_tree/uv.lock"
+".dockerignore" = "rtb/_tree/.dockerignore"
+"hosts" = "rtb/_tree/hosts"
+"README.md" = "rtb/_tree/README.md"
+"AGENTS.md" = "rtb/_tree/AGENTS.md"
+"LICENSE" = "rtb/_tree/LICENSE"
+"NOTICE" = "rtb/_tree/NOTICE"
+"docs/architecture.md" = "rtb/_tree/docs/architecture.md"
+"docs/authoring.md" = "rtb/_tree/docs/authoring.md"
+"skills" = "rtb/_tree/skills"
+"cases" = "rtb/_tree/cases"
+"worlds" = "rtb/_tree/worlds"
+"suites" = "rtb/_tree/suites"
+"docker" = "rtb/_tree/docker"
+"firmware" = "rtb/_tree/firmware"
+"third_party" = "rtb/_tree/third_party"
+"validate" = "rtb/_tree/validate"
+"tests/fixtures" = "rtb/_tree/tests/fixtures"
+"tests/baselines" = "rtb/_tree/tests/baselines"
+"tests/chance_levels.yaml" = "rtb/_tree/tests/chance_levels.yaml"

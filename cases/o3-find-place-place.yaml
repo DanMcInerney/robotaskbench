@@ -1,0 +1,10 @@
+id: o3-find-place-place
+world: office
+# Tier 3 at a station, a Find and then two Places, until the desk is clear: o2-find-place's two tasks, and then
+# the white mug goes in the same tray, beside the yellow block already there. Only a station's own robot can attempt one; the
+# scene is the station's composer's (rtb/core/station_blocks.py).
+robot: {name: b601, spawn: desk_arm, options: {camera: {hz: 5}}}
+tasks:
+  - find:yellow_block
+  - place:yellow_block>tray
+  - place:white_mug>tray

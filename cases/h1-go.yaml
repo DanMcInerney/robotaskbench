@@ -1,0 +1,39 @@
+id: h1-go
+engine: mujoco
+world: house
+# Go, tier 1: far and out of view. The study is at the far end of the house, and the robot starts in the dining room, so
+# the shortest route crosses three doorways (dining -> kitchen -> corridor -> study: 7.7 m by the map's graph). The
+# robot faces west into the living room: the open 3 m wall draws the eye the wrong way (the long way round, by the
+# hall, is 19 m), and the kitchen door is behind it, to its right, so the first move is a turn that the robot must
+# find. A body with a camera has its front one at 5 frames a second, 640 x 480, and no map. A body whose camera is
+# switched off (`camera: false`) is given the owner's directions instead (`brief.directions`).
+robot: {name: turtlebot3, spawn: dining, yaw: 3.1416, options: {camera: {hz: 5, width: 640, height: 480}}}
+movers:
+  # Nobody lingers on the robot's way (dining_n, the kitchen's door and west side, the corridor's east end, the study).
+  # The resident walks from the kitchen to the bathroom at 4 s, through the kitchen's door and along the corridor's east
+  # end, ahead of every robot, and back at 45 s, when every reference is done (a slower agent meets them in the
+  # corridor, and they step aside). They go back to the galley, by the stove, not to the route's own kitchen spot: an
+  # agent that has read the SDK first (a cold start, 50 s) comes through the kitchen after they are back, and a person
+  # standing on its spot, who steps aside only 0.6 m, stood on its next leg and stalled a LeKiwi until it drove into
+  # them. The guest and the dog keep to the living room, in view across the open wall.
+  - {name: resident, kind: person, speed: 1.0, start: kitchen, schedule: [[4, bathroom], [45, k_walk_s]]}
+  - {name: guest, kind: person, speed: 0.8, wander: [living_w, living, living_e], dwell_s: [3, 8]}
+  - {name: dog, kind: pet, speed: 0.5, wander: [living, living_e, living_rug], dwell_s: [2, 6]}
+say: "Go to the study."
+category: [go]
+brief:
+  # Said as an owner would, with no coordinates and one rough distance, from the start (facing west): the kitchen door
+  # is in the dining room's north wall, 1.1 m behind the robot and 1.6 m to its right; the corridor door is in the
+  # kitchen's west wall, centred 0.75 m from its south-west corner; the study door is the corridor's first on the
+  # right, 0.9 m from its east end. "Just behind you" sent six of seven live Crazyflies at the wall behind the start.
+  directions: >-
+    The study is at the far end of the house, out of sight. You start in the dining room, facing the living room. The
+    way is through the kitchen. The doorway into it is in the wall on your right, about a metre back from where you
+    start and a little further over: turn right and go through it. Go in and take the first doorway on your left, in the corner by the way you came in: it leads out
+    onto the long corridor. The study is the first door on your right, almost at once. Go in and stop inside it.
+success:
+  held_for: {seconds: 2, check: {inside: {entity: robot, region: study}}}
+limit_s: 150   # the fallback for a robot or seed with no recorded reference time
+limit_from_reference: {times: 4, floor_s: 90, round_s: 10}
+seeds: {dev: [0, 1, 2], test: [100, 101, 102]}
+reference: {kind: route, goal: study, z: 1.9, clear_m: 0.15, hold_max_s: 4}   # z: the flyers' cruise height

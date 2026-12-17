@@ -1,0 +1,107 @@
+id: task-21-trail-fisheye-forage
+engine: mujoco
+physics: calibrated
+world: suites/standard/worlds/outdoor_trail.yaml
+say: You are operating a Unitree Go2 quadruped on an outdoor wilderness trail with
+  a 222-degree fisheye camera and 3D IMU (GPS and LiDAR are disabled). Follow the
+  dirt path from the trailhead pad, cross the wooden creek footbridge onto the east
+  meadow, visually locate the bright orange supply beacon (placed in one of the eastern
+  clearings), and stop upright beside it.
+category:
+- find
+limit_s: 340.0
+hold_s: 2.0
+robot:
+  name: unitree_go2
+  spawn: trail_pad
+  yaw: 0.8
+  options:
+    camera:
+      lens: fisheye
+      width: 480
+      height: 360
+      depth: false
+    sensors:
+      lidar: false
+      gps: false
+objects:
+- name: trail_beacon
+  shape: cylinder
+  size:
+  - 0.18
+  - 0.42
+  colour:
+  - 0.98
+  - 0.36
+  - 0.06
+  mass: 1.2
+  at:
+  - clearing_a
+  - clearing_d
+  - overlook
+  jitter:
+  - 0.35
+  - 0.35
+  - 0.0
+realism:
+  profile: field
+  falls_fail: true
+success:
+  all:
+  - ever:
+      inside:
+        entity: robot
+        region: bridge_zone
+  - near:
+      a: robot
+      b: trail_beacon
+      d: 1.8
+      xy: true
+  - upright:
+      entity: robot
+      max_deg: 30.0
+  - parked:
+      entity: robot
+milestones:
+- name: leave_trail_pad
+  weight: 0.15
+  check:
+    not:
+      inside:
+        entity: robot
+        region: trail_pad
+- name: cross_creek_bridge
+  weight: 0.3
+  check:
+    inside:
+      entity: robot
+      region: bridge_zone
+- name: enter_east_meadow
+  weight: 0.2
+  check:
+    inside:
+      entity: robot
+      region: east_meadow
+- name: locate_beacon_upright
+  weight: 0.35
+  check:
+    all:
+    - near:
+        a: robot
+        b: trail_beacon
+        d: 1.8
+        xy: true
+    - upright:
+        entity: robot
+        max_deg: 30.0
+    - parked:
+        entity: robot
+seeds:
+  dev:
+  - 0
+  - 1
+  - 2
+  test:
+  - 10
+  - 11
+  - 12

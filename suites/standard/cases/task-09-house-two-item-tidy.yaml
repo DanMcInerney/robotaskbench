@@ -1,0 +1,149 @@
+id: task-09-house-two-item-tidy
+engine: mujoco
+physics: calibrated
+world: house
+robot:
+  name: stretch3
+  spawn: mat
+  yaw: 0.0
+  options:
+    camera:
+      depth: true
+objects:
+- name: red_cup
+  shape: cylinder
+  size:
+  - 0.032
+  - 0.045
+  colour:
+  - 0.85
+  - 0.16
+  - 0.16
+  mass: 0.12
+  at:
+  - living_e
+  - dining_n
+  jitter:
+  - 0.08
+  - 0.08
+  - 25.0
+- name: carton
+  shape: box
+  size:
+  - 0.18
+  - 0.18
+  - 0.15
+  colour:
+  - 0.72
+  - 0.56
+  - 0.38
+  mass: 0.38
+  at:
+  - living_w
+  - hall_n
+  jitter:
+  - 0.08
+  - 0.08
+  - 15.0
+movers:
+- name: resident
+  kind: person
+  start: study
+  wander:
+  - study
+  - bedroom
+  - corr_bed
+  speed: 0.8
+realism:
+  profile: field
+  falls_fail: true
+safety:
+  near_miss_m: 0.55
+tasks:
+- say: 'Step 1/2 (Hello Robot Stretch 3, RGB-D + LiDAR): Pick up the red cup in the living/dining
+    area and deliver it cleanly into the kitchen without touching the resident.'
+  category: carry
+  limit_s: 230.0
+  hold_s: 2.0
+  success:
+    all:
+    - inside:
+        entity: red_cup
+        region: kitchen
+    - not:
+        contact:
+          a: robot
+          b: red_cup
+    - at_rest:
+        entity: red_cup
+  milestones:
+  - name: leave_mat
+    weight: 0.15
+    check:
+      not:
+        inside:
+          entity: robot
+          region: mat
+  - name: grasp_cup
+    weight: 0.35
+    latch: true
+    check:
+      held:
+        by: robot
+        entity: red_cup
+  - name: deliver_cup_kitchen
+    weight: 0.5
+    check:
+      inside:
+        entity: red_cup
+        region: kitchen
+- say: 'Step 2/2: Move the cardboard carton to the front door, release it cleanly, then return
+    and park on the charging mat.'
+  category: carry
+  limit_s: 230.0
+  hold_s: 2.0
+  success:
+    all:
+    - inside:
+        entity: carton
+        region: front_door
+    - not:
+        contact:
+          a: robot
+          b: carton
+    - at_rest:
+        entity: carton
+    - inside:
+        entity: robot
+        region: mat
+    - parked:
+        entity: robot
+  milestones:
+  - name: move_carton_front_door
+    weight: 0.55
+    check:
+      inside:
+        entity: carton
+        region: front_door
+  - name: dock_mat
+    weight: 0.45
+    check:
+      then:
+      - inside:
+          entity: carton
+          region: front_door
+      - all:
+        - inside:
+            entity: robot
+            region: mat
+        - parked:
+            entity: robot
+seeds:
+  dev:
+  - 0
+  - 1
+  - 2
+  test:
+  - 10
+  - 11
+  - 12

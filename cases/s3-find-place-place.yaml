@@ -1,0 +1,10 @@
+id: s3-find-place-place
+world: street
+# Tier 3 at a station, a Find and then two Places, until the cafe table is clear: s2-find-place's two tasks, and then
+# the blue block goes in the same tray, beside the silver can already there. Only a station's own robot can attempt one; the
+# scene is the station's composer's (rtb/core/station_blocks.py).
+robot: {name: b601, spawn: cafe_arm, options: {camera: {hz: 5}}}
+tasks:
+  - find:silver_can
+  - place:silver_can>tray
+  - place:blue_block>tray

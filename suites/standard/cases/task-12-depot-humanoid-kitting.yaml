@@ -1,0 +1,146 @@
+id: task-12-depot-humanoid-kitting
+engine: mujoco
+physics: calibrated
+world: depot
+say: 'You are operating a Unitree G1 bipedal humanoid in a dusty warehouse depot with
+  reduced floor traction and monocular RGB + IMU only. Stay upright at all times:
+  locate the orange parts box and carry it to the loading dock, push the blue crate
+  into storage, and park upright.'
+category:
+- carry
+limit_s: 440.0
+hold_s: 2.0
+robot:
+  name: unitree_g1
+  spawn: office
+  yaw: 0.0
+  options:
+    camera:
+      depth: false
+    sensors:
+      force_torque: false
+objects:
+- name: parts_box
+  shape: box
+  size:
+  - 0.06
+  - 0.06
+  - 0.06
+  colour:
+  - 0.92
+  - 0.45
+  - 0.12
+  mass: 0.14
+  at:
+  - a1
+  - a2
+  jitter:
+  - 0.1
+  - 0.1
+  - 25.0
+- name: blue_crate
+  shape: box
+  size:
+  - 0.18
+  - 0.18
+  - 0.16
+  colour:
+  - 0.18
+  - 0.44
+  - 0.86
+  mass: 0.35
+  at:
+  - fl_c
+  - fl_e
+  jitter:
+  - 0.1
+  - 0.1
+  - 20.0
+movers:
+- name: stocker
+  kind: person
+  start: west_bay
+  wander:
+  - west_bay
+  - fl_w
+  - a2_w
+  speed: 0.85
+realism:
+  profile: field
+  falls_fail: true
+perturbations:
+  friction_scale:
+  - 0.48
+  - 0.68
+safety:
+  near_miss_m: 0.55
+success:
+  all:
+  - inside:
+      entity: parts_box
+      region: dock
+  - not:
+      contact:
+        a: robot
+        b: parts_box
+  - at_rest:
+      entity: parts_box
+  - inside:
+      entity: blue_crate
+      region: storage
+  - not:
+      contact:
+        a: robot
+        b: blue_crate
+  - at_rest:
+      entity: blue_crate
+  - upright:
+      entity: robot
+      max_deg: 30.0
+  - parked:
+      entity: robot
+milestones:
+- name: leave_office
+  weight: 0.12
+  check:
+    not:
+      inside:
+        entity: robot
+        region: office
+- name: grasp_parts_box
+  weight: 0.23
+  latch: true
+  check:
+    held:
+      by: robot
+      entity: parts_box
+- name: deliver_parts_dock
+  weight: 0.3
+  check:
+    inside:
+      entity: parts_box
+      region: dock
+- name: move_crate_storage
+  weight: 0.25
+  check:
+    inside:
+      entity: blue_crate
+      region: storage
+- name: park_upright
+  weight: 0.1
+  check:
+    all:
+    - inside:
+        entity: parts_box
+        region: dock
+    - parked:
+        entity: robot
+seeds:
+  dev:
+  - 0
+  - 1
+  - 2
+  test:
+  - 10
+  - 11
+  - 12

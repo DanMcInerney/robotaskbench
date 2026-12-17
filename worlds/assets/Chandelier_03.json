@@ -1,0 +1,9 @@
+{
+  "id": "Chandelier_03",
+  "source": "polyhaven",
+  "license": "CC0",
+  "res": "1k",
+  "bbox": [0.78, 0.785, 1.041],
+  "triangles": 29301,
+  "collision": {"mode": "box"}
+}

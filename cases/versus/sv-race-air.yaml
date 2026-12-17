@@ -1,0 +1,46 @@
+id: sv-race-air
+engine: mujoco
+world: street
+# The drone race: two Crazyflies side by side at s1-go's
+# start, 0.6 m apart across the bakery's door and facing it, race to s1-go's goal, the paving before the cafe's door;
+# the first to hold inside it for 2 s wins. Each flies s1-go's route set off by its own offset (`offset`), so the two
+# lanes are one route, the same length and the same turns, 0.6 m apart: up the sidewalk side by side, then along it one
+# behind the other, each ending 0.3 m either side of the door's spot. The world is s1-go's, its people too. A drone has
+# no camera here: the case switches each one's off (`camera: false`), so no stream is served and nothing is drawn, and
+# each agent flies on the owner's directions, the same for both. The reference takes about 27 s alone
+# (tests/baselines/s1-go__crazyflie.json), so the limit is about four times that.
+robots:
+  - {name: crazyflie, entity: a, spawn: bakery_door, offset: [-0.3, 0.0], yaw: -1.5708, options: {camera: false}}
+  - {name: crazyflie, entity: b, spawn: bakery_door, offset: [0.3, 0.0], yaw: -1.5708, options: {camera: false}}
+movers:
+  # s1-go's: nobody is on the south sidewalk east of the bakery's door, where the drones go
+  - {name: neighbour, kind: person, speed: 0.8, wander: [s_w, s_red], dwell_s: [3, 8]}
+  - {name: shopper, kind: person, speed: 0.9, wander: [n_mid, n_cross, n_red], dwell_s: [3, 8]}
+  - {name: commuter, kind: person, speed: 0.8, start: n_bus}
+match:
+  kind: race
+  decides: first_success
+  sides:
+    # each side's goal is the paving before the door moved by its own offset (`with_offset`): the starts lie apart
+    # along the sidewalk, the way the race goes, so one box for both would be 0.6 m nearer b for an agent off the
+    # lanes (tests/test_versus_starts.py). Each lane enters its own box where it entered the one.
+    # the flyers cruise at 0.6 m on the street, as in s1-go (its file says why)
+    a:
+      success: {held_for: {seconds: 2, check: {inside: {entity: a, region: cafe_door, with_offset: true}}}}
+      reference: {kind: route, goal: cafe_door, z: 0.6, clear_m: 0.15, hold_max_s: 4}
+    b:
+      success: {held_for: {seconds: 2, check: {inside: {entity: b, region: cafe_door, with_offset: true}}}}
+      reference: {kind: route, goal: cafe_door, z: 0.6, clear_m: 0.15, hold_max_s: 4}
+say: "Race the other drone to the cafe's door."
+category: [go]
+brief:
+  # s1-go's, and the other drone beside it at the start
+  directions: >-
+    The cafe is further along the same sidewalk, out of sight. You start on the sidewalk facing the bakery's door,
+    with the road behind you and the other drone beside you. Turn round to face the road, then turn right and go
+    along the sidewalk with the shopfronts on your right: past the bakery's metal bins, past the striped crossing on
+    your left and past a white house with a green door. The cafe is the next shopfront, about thirteen metres from
+    where you start, with tables and chairs out on the paving. Its door is between two of the tables: stop on the
+    paving before the door.
+limit_s: 120
+seeds: {dev: [0, 1, 2], test: [100, 101, 102]}

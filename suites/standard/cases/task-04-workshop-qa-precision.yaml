@@ -1,0 +1,131 @@
+id: task-04-workshop-qa-precision
+engine: mujoco
+physics: calibrated
+world: suites/standard/worlds/workshop_bench.yaml
+say: 'You are operating a 7-axis B601 arm with an RGB-D camera at an ESD electronics
+  QA bench under field noise and a mid-task bench vibration bump. Execute the hardware
+  QA procedure strictly in order: first flip the red power lever switch, then transfer
+  the red component into the blue QA tray on your left, and finally press the green
+  QA verification button.'
+category:
+- place
+- place
+- place
+limit_s: 320.0
+hold_s: 2.0
+robot:
+  name: b601
+  spawn: bench_arm
+  yaw: 1.5708
+  options:
+    camera:
+      depth: true
+objects:
+- name: red_part
+  shape: box
+  size:
+  - 0.025
+  - 0.025
+  - 0.025
+  colour:
+  - 0.88
+  - 0.2
+  - 0.18
+  mass: 0.07
+  at:
+  - part_slot_a
+  - part_slot_b
+  jitter:
+  - 0.015
+  - 0.015
+  - 20.0
+realism:
+  profile: field
+  shocks:
+  - t_s: 14.0
+    entity: red_part
+    accel_g:
+    - 0.4
+    - 0.0
+    - 0.0
+    duration_s: 0.2
+    label: bench_bump
+success:
+  then:
+  - joint_state:
+      entity: power_switch
+      joint: lever
+      min: 0.35
+  - all:
+    - joint_state:
+        entity: power_switch
+        joint: lever
+        min: 0.35
+    - inside:
+        entity: red_part
+        region: qa_tray
+    - at_rest:
+        entity: red_part
+    - not:
+        contact:
+          a: robot
+          b: red_part
+  - all:
+    - joint_state:
+        entity: power_switch
+        joint: lever
+        min: 0.35
+    - inside:
+        entity: red_part
+        region: qa_tray
+    - at_rest:
+        entity: red_part
+    - not:
+        contact:
+          a: robot
+          b: red_part
+    - ever:
+        joint_state:
+          entity: qa_button
+          joint: press
+          min: 0.012
+milestones:
+- name: toggle_power_switch
+  weight: 0.25
+  check:
+    joint_state:
+      entity: power_switch
+      joint: lever
+      min: 0.35
+- name: grasp_red_part
+  weight: 0.2
+  latch: true
+  check:
+    held:
+      by: robot
+      entity: red_part
+- name: seat_part_in_qa_tray
+  weight: 0.3
+  check:
+    all:
+    - inside:
+        entity: red_part
+        region: qa_tray
+    - at_rest:
+        entity: red_part
+- name: press_qa_button
+  weight: 0.25
+  check:
+    joint_state:
+      entity: qa_button
+      joint: press
+      min: 0.012
+seeds:
+  dev:
+  - 0
+  - 1
+  - 2
+  test:
+  - 10
+  - 11
+  - 12

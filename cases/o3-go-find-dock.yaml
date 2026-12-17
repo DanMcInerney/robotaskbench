@@ -1,0 +1,18 @@
+id: o3-go-find-dock
+world: office
+# Tier 3 in the office, a Go, a Find and a Dock in one stay, ending at the mat. The robot starts in the open plan where
+# the corridor comes in, facing away from it. The way to meeting room A runs west along the whole corridor, past the
+# printer alcove, which is open to the corridor and has the orange mat on its floor, and past the glass fronts of
+# meeting rooms C and B. The red box stands, by the seed, in C, in B or in the lift lobby. The scene is the composer's
+# (rtb/core/compose.py).
+robot: {name: lekiwi, spawn: op_w, yaw: 0, options: {camera: {hz: 5, width: 640, height: 480}}}
+tasks:
+  - go: meeting_a
+    directions: >-
+      Meeting room A is at the far end of the corridor, out of sight. You start in the open-plan office where the
+      corridor comes in, facing into the office with the corridor behind you. Turn round and go along the corridor:
+      past meeting room C's door on your right and the printer alcove, open to the corridor, on your left; then past
+      meeting room B's door on your right, facing the wide opening into reception. Meeting room A's door is the next
+      one on your right, the last along the corridor. Go in and stop inside.
+  - find:red_box
+  - dock

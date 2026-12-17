@@ -1,0 +1,120 @@
+id: task-24-trail-go2-gps-patrol
+engine: mujoco
+physics: calibrated
+world: suites/standard/worlds/outdoor_trail.yaml
+robot:
+  name: unitree_go2
+  spawn: trail_pad
+  yaw: 0.8
+  options:
+    camera:
+      depth: true
+    sensors:
+      gps:
+        mode: field
+        denied_regions:
+        - canopy_zone
+realism:
+  profile: harsh
+  falls_fail: true
+  shocks:
+  - t_s: 18.0
+    entity: robot
+    accel_g:
+    - 0.55
+    - -0.45
+    - 0.0
+    duration_s: 0.12
+    label: trail_root_stumble
+perturbations:
+  wind_mps:
+  - 2.8
+  - -1.5
+  - 0.0
+  friction_scale:
+  - 0.6
+  - 0.85
+tasks:
+- say: 'Step 1/4 (Unitree Go2 wilderness patrol, RGB-D + LiDAR + IMU + GPS with canopy dropout):
+    Walk upright from the trailhead pad across the creek footbridge.'
+  category: go
+  limit_s: 180.0
+  hold_s: 1.5
+  success:
+    inside:
+      entity: robot
+      region: bridge_zone
+  milestones:
+  - name: cross_creek_bridge
+    weight: 1.0
+    check:
+      inside:
+        entity: robot
+        region: bridge_zone
+- say: 'Step 2/4: Navigate upright into the GPS-denied dense tree canopy grove using vision,
+    LiDAR, and IMU.'
+  category: go
+  limit_s: 180.0
+  hold_s: 1.5
+  success:
+    inside:
+      entity: robot
+      region: canopy_zone
+  milestones:
+  - name: traverse_gps_denied_canopy
+    weight: 1.0
+    check:
+      inside:
+        entity: robot
+        region: canopy_zone
+- say: 'Step 3/4: Exit the canopy and climb upright onto the north ridge hillside.'
+  category: go
+  limit_s: 180.0
+  hold_s: 1.5
+  success:
+    inside:
+      entity: robot
+      region: north_ridge
+  milestones:
+  - name: climb_north_ridge
+    weight: 1.0
+    check:
+      inside:
+        entity: robot
+        region: north_ridge
+- say: 'Step 4/4: Return upright to the trailhead and park cleanly on the trailhead pad.'
+  category: dock
+  limit_s: 180.0
+  hold_s: 2.0
+  success:
+    all:
+    - inside:
+        entity: robot
+        region: trail_pad
+    - upright:
+        entity: robot
+        max_deg: 30.0
+    - parked:
+        entity: robot
+  milestones:
+  - name: return_trail_pad_upright
+    weight: 1.0
+    check:
+      all:
+      - inside:
+          entity: robot
+          region: trail_pad
+      - upright:
+          entity: robot
+          max_deg: 30.0
+      - parked:
+          entity: robot
+seeds:
+  dev:
+  - 0
+  - 1
+  - 2
+  test:
+  - 10
+  - 11
+  - 12

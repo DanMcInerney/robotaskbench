@@ -1,0 +1,9 @@
+{
+  "id": "security_camera_01",
+  "source": "polyhaven",
+  "license": "CC0",
+  "res": "1k",
+  "bbox": [0.17, 0.554, 0.286],
+  "triangles": 13571,
+  "collision": {"mode": "none"}
+}

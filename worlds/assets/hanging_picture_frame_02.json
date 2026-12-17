@@ -1,0 +1,9 @@
+{
+  "id": "hanging_picture_frame_02",
+  "source": "polyhaven",
+  "license": "CC0",
+  "res": "1k",
+  "bbox": [0.752, 0.033, 0.5],
+  "triangles": 3678,
+  "collision": {"mode": "none"}
+}

@@ -1,0 +1,24 @@
+<mujoco model="quadrotor">
+  <option timestep="0.002" integrator="implicitfast" iterations="50"/>
+  <worldbody>
+    <body name="base_link" pos="0 0 0.06">
+      <freejoint name="root"/>
+      <geom name="hub" type="box" size="0.07 0.07 0.025" mass="0.85" rgba="0.18 0.18 0.22 1"/>
+      <geom name="arm1" type="capsule" fromto="-0.16 -0.16 0 0.16 0.16 0" size="0.012" mass="0.08" rgba="0.3 0.3 0.35 1"/>
+      <geom name="arm2" type="capsule" fromto="-0.16 0.16 0 0.16 -0.16 0" size="0.012" mass="0.08" rgba="0.3 0.3 0.35 1"/>
+      <geom name="skid_l" type="capsule" fromto="-0.09 0.08 -0.045 0.09 0.08 -0.045" size="0.008" mass="0.04" rgba="0.1 0.1 0.1 1"/>
+      <geom name="skid_r" type="capsule" fromto="-0.09 -0.08 -0.045 0.09 -0.08 -0.045" size="0.008" mass="0.04" rgba="0.1 0.1 0.1 1"/>
+      <site name="rotor_1" pos="0.16 0.16 0.02" size="0.015"/>
+      <site name="rotor_2" pos="-0.16 0.16 0.02" size="0.015"/>
+      <site name="rotor_3" pos="-0.16 -0.16 0.02" size="0.015"/>
+      <site name="rotor_4" pos="0.16 -0.16 0.02" size="0.015"/>
+      <camera name="front" pos="0.09 0 0.01" xyaxes="0 -1 0 0 0 1" fovy="70"/>
+    </body>
+  </worldbody>
+  <actuator>
+    <motor name="rotor1_thrust" site="rotor_1" gear="0 0 1 0 0 0.02" ctrlrange="0 12"/>
+    <motor name="rotor2_thrust" site="rotor_2" gear="0 0 1 0 0 -0.02" ctrlrange="0 12"/>
+    <motor name="rotor3_thrust" site="rotor_3" gear="0 0 1 0 0 0.02" ctrlrange="0 12"/>
+    <motor name="rotor4_thrust" site="rotor_4" gear="0 0 1 0 0 -0.02" ctrlrange="0 12"/>
+  </actuator>
+</mujoco>

@@ -1,0 +1,47 @@
+{
+  "band": {
+    "max_s": 6.094,
+    "median_s": 6.094,
+    "min_s": 6.094,
+    "seeds": [
+      0
+    ]
+  },
+  "content_hash": "traits-unitree_g1-L1",
+  "created_at": "2026-12-05T09:27:36Z",
+  "gates": {
+    "ladder_rung0": {
+      "detail": "mass=34.39kg r=0.46m stand_z=0.79->0.79m Fn=326.8/337.4N xfrcZ=0.0N",
+      "duration_s": 0.584,
+      "passed": true
+    },
+    "ladder_rung1": {
+      "detail": "interface ok; ros2_control TCP loopback ok (43 joints)",
+      "duration_s": 0.049,
+      "passed": true
+    },
+    "ladder_rung2": {
+      "detail": "legged displacement=0.513m",
+      "duration_s": 0.152,
+      "passed": true
+    },
+    "ladder_rung3": {
+      "detail": "inaction_pass=False ref_pass=True ref_t=6.95",
+      "duration_s": 2.323,
+      "passed": true
+    },
+    "ladder_rung4": {
+      "detail": "outcome=a a=True b=False nan=False",
+      "duration_s": 2.979,
+      "passed": true
+    }
+  },
+  "kind": "robot",
+  "passed": true,
+  "proven_by": "reference",
+  "robot": "unitree_g1",
+  "rtb_tree": "",
+  "stl": null,
+  "target_id": "unitree_g1",
+  "world": "house"
+}

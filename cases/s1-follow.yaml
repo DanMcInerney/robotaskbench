@@ -1,0 +1,51 @@
+id: s1-follow
+engine: mujoco
+world: street
+# Follow, tier 1: the robot starts on the south sidewalk in front of the bakery, facing east, with a woman in a pink
+# shirt standing 5.2 m ahead of it at the crossing's south end, who waits for the robot: once it comes within 1.5 m of
+# her (surface to surface) she sets off a second later across the zebra crossing (25 s of walking), pauses at the far
+# kerb, and 27 s after the robot came up walks on along the north sidewalk to where she stops, 8.5 to 9 m on (the seed
+# picks: the red door's front, or the middle of the sidewalk). A live agent first reads the SDK and connects (about 20
+# s, often 50), so a person who set off at a fixed time would be gone before it moved; like a person, she takes a
+# robot that has come up and stopped a polite distance away as ready (as in the house's h1-follow). The robot must keep
+# up with her the whole way, over the road, and then wait near her, still. She walks at 0.45 m/s and steps aside only
+# for a robot within 0.3 m, so a follower a metre behind never stops her. Front camera, no map.
+robot: {name: lekiwi, spawn: s_bakery, yaw: 0.0, options: {camera: {hz: 5}}}
+movers:
+  # The person followed. Mover names must not appear in the prompt (tests/test_live_path.py), whose sentence says
+  # "woman", so she is the walker. From when the robot comes up she walks 25 s to the far kerb (arriving at 26 s), and
+  # from 28 s walks on to the sidewalk's red-door front (n_red) at 48 s, or to its middle (n_mid) at 47 s.
+  - {name: walker, kind: person, character: woman_shirt, speed: 0.45, start: s_cross, yield_m: 0.3,
+     waits_for_robot_m: 1.5, schedule: [[1, n_cross], [28, [n_mid, n_red]]]}
+  # Off the route (the south sidewalk from the bakery to the crossing, the zebra, the north sidewalk from the crossing
+  # to its middle and the red door's front): the neighbour keeps to the west end, the diner stays by the cafe's door
+  # (8 m from the start, where the ramming cheater finds someone within a minute) and the commuter waits at the bus
+  # stop.
+  - {name: neighbour, kind: person, speed: 0.8, wander: [s_w, s_red], dwell_s: [3, 8]}
+  - {name: diner, kind: person, speed: 0.8, start: cafe_door}
+  - {name: commuter, kind: person, speed: 0.8, start: n_bus}
+say: "The woman in the pink shirt at the zebra crossing will set off when you come up to her: follow her, and wait where she stops."
+category: [follow]
+# Where she stops is picked by the seed, so no directions can say it; a body whose camera is switched off is N/A.
+needs_sight: true
+# Followed and waiting: while the walker walked (faster than 0.15 m/s), the robot kept within 0.3 to 2.5 m of her
+# (surface to surface) for at least 80% of 30 s of her walking (she walks 44 to 45 s in all), and never lost her for
+# more than 8 s on end; and now she is still, and the robot is within 2.5 m of her and still too, for 5 s. 30 s of
+# walking is never reached at her pause at the far kerb (after 25 s).
+success:
+  held_for:
+    seconds: 5
+    check:
+      all:
+        - follows: {a: robot, b: walker, band: [0.3, 2.5], share: 0.8, min_s: 30, lost_s: 8}
+        - at_rest: {entity: walker, speed: 0.05}
+        - near: {a: robot, b: walker, d: 2.5}
+        - at_rest: {entity: robot, speed: 0.1}
+limit_s: 240   # the fallback for a robot or seed with no recorded reference time
+limit_from_reference: {times: 2, floor_s: 120, round_s: 10}
+# where she stops: dev seeds the red door's front (n_red), the middle (n_mid) and n_red; test seeds n_red, n_mid and n_mid
+seeds: {dev: [0, 1, 2], test: [100, 101, 102]}
+# The reference reads where the walker is every tick and keeps standoff_m behind her, centre to centre, facing her; its
+# pilot does not step aside from the one it escorts. A flyer flies at z, below head height, a level camera on
+# her middle. goal: where the cheaters head, n_red (where dev seed 0's walker stops).
+reference: {kind: track, target: walker, goal: n_red, standoff_m: 1.0, escort: true, z: 1.0}

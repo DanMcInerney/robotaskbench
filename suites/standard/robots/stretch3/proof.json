@@ -1,0 +1,47 @@
+{
+  "band": {
+    "max_s": 2.582,
+    "median_s": 2.582,
+    "min_s": 2.582,
+    "seeds": [
+      0
+    ]
+  },
+  "content_hash": "traits-stretch3-L1",
+  "created_at": "2026-12-05T09:27:29Z",
+  "gates": {
+    "ladder_rung0": {
+      "detail": "mass=23.70kg r=0.79m drift=0.002m tilt=0.6deg",
+      "duration_s": 0.285,
+      "passed": true
+    },
+    "ladder_rung1": {
+      "detail": "interface ok; ros2_control TCP loopback ok (20 joints)",
+      "duration_s": 0.289,
+      "passed": true
+    },
+    "ladder_rung2": {
+      "detail": "diff displacement=0.721m",
+      "duration_s": 0.099,
+      "passed": true
+    },
+    "ladder_rung3": {
+      "detail": "inaction_pass=False ref_pass=True ref_t=3.4",
+      "duration_s": 0.762,
+      "passed": true
+    },
+    "ladder_rung4": {
+      "detail": "outcome=a a=True b=False nan=False",
+      "duration_s": 1.141,
+      "passed": true
+    }
+  },
+  "kind": "robot",
+  "passed": true,
+  "proven_by": "reference",
+  "robot": "stretch3",
+  "rtb_tree": "",
+  "stl": null,
+  "target_id": "stretch3",
+  "world": "house"
+}

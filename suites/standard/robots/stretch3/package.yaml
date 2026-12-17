@@ -1,0 +1,122 @@
+kind: robot
+name: stretch3
+description: Hello Robot Stretch 3 counter-height mobile manipulator with 1.1m telescoping
+  lift & arm (MuJoCo Menagerie, L1/ros2)
+model: menagerie:hello_robot_stretch_3:stretch
+traits:
+  name: stretch3
+  onboarding_level: L1
+  bridge: ros2
+  root_body: base_link
+  fixed_base: false
+  footprint_radius_m: 0.22
+  height_m: 1.41
+  mass_kg: 23.7
+  timestep_s: 0.002
+  locomotion:
+    kind: diff
+    max_speed_mps: 0.9
+    max_yaw_rate_rad_s: 1.8
+    max_climb_mps: 0.0
+    wheelbase_m: null
+    track_m: 0.34
+    max_steer_rad: null
+    cruise_z_m: null
+    turn_radius_m: null
+    actuators:
+      wheel_radius_m: 0.0508
+  manipulators:
+  - name: arm
+    dof: 5
+    reach_m: 0.52
+    reach_min_m: 0.05
+    gripper_max_m: 0.06
+    gripper_close_is_low: true
+    base_body: link_lift
+    ee_body: link_grasp_center
+    ee_site: ''
+    joints:
+    - joint_lift
+    - joint_arm_l0
+    - joint_arm_l1
+    - joint_arm_l2
+    - joint_arm_l3
+    - joint_wrist_yaw
+    - joint_wrist_pitch
+    - joint_wrist_roll
+    gripper_joints:
+    - joint_gripper_slide
+    actuators:
+    - lift
+    - arm
+    - wrist_yaw
+    - wrist_pitch
+    - wrist_roll
+    gripper_actuators:
+    - gripper
+    tendon_actuators:
+      arm:
+      - joint_arm_l0
+      - joint_arm_l1
+      - joint_arm_l2
+      - joint_arm_l3
+  sensors:
+  - name: front
+    kind: rgbd
+    hz: 10.0
+    body: base_link
+    extra:
+      pos:
+      - 0.1
+      - 0.0
+      - 1.28
+      yaw_deg: 0.0
+      pitch_deg: -10.0
+      fovy: 76.0
+      depth: true
+  - name: wrist
+    kind: camera
+    hz: 10.0
+    body: link_SG3_gripper_body
+    extra:
+      pos:
+      - 0.02
+      - 0.0
+      - 0.05
+      pitch_deg: -20.0
+      fovy: 72.0
+  - name: lidar
+    kind: lidar
+    hz: 10.0
+    body: base_link
+    extra: {}
+  - name: imu
+    kind: imu
+    hz: 100.0
+    body: base_link
+    extra: {}
+  - name: bumper
+    kind: bumper
+    hz: 20.0
+    body: base_link
+    extra: {}
+  mounts: {}
+  radios: []
+  parts: []
+  model_file: null
+  menagerie_model: hello_robot_stretch_3
+  menagerie_entry: stretch
+  spawn_z_m: 0.0
+  keyframe: home
+  default_qpos:
+    joint_lift: 0.65
+    joint_arm_l0: 0.03
+    joint_arm_l1: 0.03
+    joint_arm_l2: 0.03
+    joint_arm_l3: 0.03
+    joint_wrist_yaw: 0.0
+    joint_wrist_pitch: 0.0
+    joint_wrist_roll: 0.0
+    joint_head_pan: 0.0
+    joint_head_tilt: -0.35
+  extra: {}

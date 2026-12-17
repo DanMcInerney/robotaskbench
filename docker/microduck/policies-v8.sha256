@@ -1,0 +1,14 @@
+# The Microduck's walking-policy set, pollen-robotics/microduck-policies at tag v8 (revision 665ae4eb), file by file:
+# the SHA-256 sums of the maker's Yocto recipe (microduck_yocto 1ee5838, microduck-policies_v8.bb), which
+# docker/world.Dockerfile's stage microduck-daemons fetches and checks.
+c566390738dd90a54c1e2de829aaab0e904c636949e2c2c6158ee7bbb889b818  manifest.json
+2fc7f8ee6acd7d0d3f66a99927b5d5a56589aeed02ec714de329b252d5ccf492  velstand.onnx
+e36332d383997d51401897734cd3e79cf5038406feddb18b4d57ecfb141daa6c  alpha_walking.onnx
+1569268713e40deea795dd2922dba50d3621e15a872855408b6b1b125b1c094b  alpha_stand.onnx
+a6f102d9fd655782ba85bfffe18175c34621da719cffcdd673be7982a06fc254  alpha_sitstand.onnx
+ffbf5109982ff999b0ba53afe86b9ae731bbec679d67fb7f8ab4c52152c88872  alpha_ground_pick.onnx
+d6928284dccd3dd61e08bf2f760effa74309fbefd97b2b31afb2a60f526d196a  ball_kick_left.onnx
+147a32c388c6b19111b3ac3b550a9a6dc8b8bf267118af4d8c3712522eedb5af  ball_kick_right.onnx
+3d60da08fc13f29c1b57f41977aa898132c0d60042100149d8e775affcbca32b  roulade.onnx
+cf05651d2708a2f9364212e86b866c97a70ace8131c492500105e8f28bf99afd  roller.onnx
+a1a084be240469c76ac9d3fa44d4792f16d4b1da60398b3ecd3cfc5e2244d990  roller_crouch.onnx

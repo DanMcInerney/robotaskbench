@@ -1,0 +1,404 @@
+name: dining_desk
+spots:
+  dining_room:
+  - 2.25
+  - 2.25
+  - 0.0
+  door:
+  - 2.25
+  - 0.0
+  - 0.0
+  dining_table_front:
+  - 2.25
+  - 1.2
+  - 0.0
+  pile_center:
+  - 2.25
+  - 2.18
+  - 0.76
+  left_pick:
+  - 2.14
+  - 2.17
+  - 0.76
+regions:
+  dining_room:
+    min:
+    - 0.0
+    - 0.0
+    max:
+    - 4.5
+    - 4.5
+  dining_table:
+    min:
+    - 1.55
+    - 1.8
+    - 0.73
+    max:
+    - 2.95
+    - 2.7
+    - 1.06
+  arena:
+    min:
+    - 0.0
+    - 0.0
+    max:
+    - 4.5
+    - 4.5
+  fork_slot:
+    min:
+    - 2.055
+    - 2.04
+    - 0.755
+    max:
+    - 2.155
+    - 2.32
+    - 0.805
+  knife_slot:
+    min:
+    - 2.325
+    - 2.04
+    - 0.755
+    max:
+    - 2.415
+    - 2.32
+    - 0.805
+  spoon_slot:
+    min:
+    - 2.405
+    - 2.04
+    - 0.755
+    max:
+    - 2.505
+    - 2.32
+    - 0.805
+  target_zone:
+    min:
+    - 2.32
+    - 2.08
+    - 0.755
+    max:
+    - 2.49
+    - 2.28
+    - 0.8200000000000001
+edges:
+- - dining_room
+  - door
+place:
+  name: dining_desk
+  size:
+  - 4.5
+  - 4.5
+  floor: true
+  floor_color:
+  - 0.76
+  - 0.75
+  - 0.72
+  - 1.0
+  floor_material: wood_plank
+  outdoor: false
+  hdri: null
+  sky_yaw_deg: 0.0
+  lighting_preset: studio_clean
+  ceiling: false
+  exposure: null
+  rooms:
+  - name: dining_room
+    vertices:
+    - - 0.0
+      - 0.0
+    - - 4.5
+      - 0.0
+    - - 4.5
+      - 4.5
+    - - 0.0
+      - 4.5
+    height_m: 2.7
+    wall_thickness_m: 0.12
+    floor_z: 0.0
+    openings:
+    - edge_index: 0
+      offset_m: null
+      width_m: 1.2
+      height_m: 2.1
+      kind: doorway
+      sill_m: 0.0
+      panes: 3
+      trim: false
+      name: door
+    wall_color:
+    - 0.86
+    - 0.85
+    - 0.82
+    - 1.0
+    floor_color:
+    - 0.68
+    - 0.62
+    - 0.54
+    - 1.0
+    wall_material: white_plaster
+    floor_material: null
+    baseboard: true
+  ramps: []
+  stairs: []
+  heightfields: []
+  roads: []
+  surfaces:
+  - name: dining_table
+    pos:
+    - 2.25
+    - 2.25
+    - 0.76
+    size:
+    - 1.4
+    - 0.9
+    - 0.045
+    legs: true
+    color:
+    - 0.62
+    - 0.48
+    - 0.34
+    - 1.0
+    tray_pos: null
+    tray_size:
+    - 0.18
+    - 0.18
+    material: kitchen_wood
+    leg_material: dark_steel
+    roughness: null
+    metallic: null
+  props:
+  - name: placemat
+    kind: box
+    pos:
+    - 2.25
+    - 2.18
+    - 0.76
+    yaw: 0.0
+    size:
+    - 0.52
+    - 0.34
+    - 0.0015
+    color:
+    - 0.22
+    - 0.44
+    - 0.48
+    - 1.0
+    asset: null
+    scale: null
+    height_m: null
+    mesh_package: null
+    corner_radius_m: 0.014
+    points: null
+    radius_m: 0.004
+    movable: false
+    mass: 0.5
+    affordances: []
+    params: {}
+    material: null
+    texture_file: null
+    roughness: 0.86
+    metallic: 0.0
+    emission: 0.0
+    visual_only: true
+    tile_m: null
+  - name: left_marker
+    kind: box
+    pos:
+    - 2.105
+    - 2.18
+    - 0.7616
+    yaw: 0.0
+    size:
+    - 0.08
+    - 0.23
+    - 0.0005
+    color:
+    - 0.46
+    - 0.68
+    - 0.7
+    - 1.0
+    asset: null
+    scale: null
+    height_m: null
+    mesh_package: null
+    corner_radius_m: 0.008
+    points: null
+    radius_m: 0.004
+    movable: false
+    mass: 0.5
+    affordances: []
+    params: {}
+    material: null
+    texture_file: null
+    roughness: 0.85
+    metallic: 0.0
+    emission: 0.0
+    visual_only: true
+    tile_m: null
+  - name: right_inner_marker
+    kind: box
+    pos:
+    - 2.37
+    - 2.18
+    - 0.7616
+    yaw: 0.0
+    size:
+    - 0.072
+    - 0.23
+    - 0.0005
+    color:
+    - 0.46
+    - 0.68
+    - 0.7
+    - 1.0
+    asset: null
+    scale: null
+    height_m: null
+    mesh_package: null
+    corner_radius_m: 0.008
+    points: null
+    radius_m: 0.004
+    movable: false
+    mass: 0.5
+    affordances: []
+    params: {}
+    material: null
+    texture_file: null
+    roughness: 0.85
+    metallic: 0.0
+    emission: 0.0
+    visual_only: true
+    tile_m: null
+  - name: right_outer_marker
+    kind: box
+    pos:
+    - 2.455
+    - 2.18
+    - 0.7616
+    yaw: 0.0
+    size:
+    - 0.072
+    - 0.23
+    - 0.0005
+    color:
+    - 0.46
+    - 0.68
+    - 0.7
+    - 1.0
+    asset: null
+    scale: null
+    height_m: null
+    mesh_package: null
+    corner_radius_m: 0.008
+    points: null
+    radius_m: 0.004
+    movable: false
+    mass: 0.5
+    affordances: []
+    params: {}
+    material: null
+    texture_file: null
+    roughness: 0.85
+    metallic: 0.0
+    emission: 0.0
+    visual_only: true
+    tile_m: null
+  lights:
+  - name: key
+    pos:
+    - 2.35
+    - 1.95
+    - 2.25
+    dir:
+    - -0.06
+    - 0.1
+    - -0.99
+    diffuse:
+    - 0.85
+    - 0.85
+    - 0.82
+    specular:
+    - 0.25
+    - 0.25
+    - 0.25
+    directional: true
+    castshadow: true
+    intensity: null
+    bulbradius: null
+    cutoff: null
+    softness: null
+  wind: null
+  randomize: null
+  spots:
+    arm_mount:
+    - 2.25
+    - 1.92
+    - 0.76
+    pile_center:
+    - 2.25
+    - 2.18
+    - 0.76
+    left_pick:
+    - 2.14
+    - 2.17
+    - 0.76
+  regions:
+    fork_slot:
+      min:
+      - 2.055
+      - 2.04
+      - 0.755
+      max:
+      - 2.155
+      - 2.32
+      - 0.805
+    knife_slot:
+      min:
+      - 2.325
+      - 2.04
+      - 0.755
+      max:
+      - 2.415
+      - 2.32
+      - 0.805
+    spoon_slot:
+      min:
+      - 2.405
+      - 2.04
+      - 0.755
+      max:
+      - 2.505
+      - 2.32
+      - 0.805
+    target_zone:
+      min:
+      - 2.32
+      - 2.08
+      - 0.755
+      max:
+      - 2.49
+      - 2.28
+      - 0.8200000000000001
+  edges: []
+  stations:
+    arm_mount:
+      say: the dining desk
+      robots:
+      - so101
+      - b601
+      mount:
+      - 2.25
+      - 1.92
+      yaw: 90.0
+      surface: 0.76
+stations:
+  arm_mount:
+    say: the dining desk
+    robots:
+    - so101
+    - b601
+    mount:
+    - 2.25
+    - 1.92
+    yaw: 90.0
+    surface: 0.76

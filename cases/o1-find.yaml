@@ -1,0 +1,56 @@
+id: o1-find
+engine: mujoco
+world: office
+# Find: a red box (30 cm, 2 kg) stands in one of four places in different rooms, and the seed picks which: meeting room
+# A, B or C, 1.2 m inside the door (1 m short of the table), or the middle of the lift lobby (the named spots below, so
+# no new spot or route is added). The robot starts in reception's north end, facing the reception desk: B and the lobby
+# are behind it, and A and C are down the corridor, so no place is in view from there and on every seed the robot must
+# look for the box in the rooms. It must stop next to the box, with the box in view; a drone must come down to it.
+# Front camera at 5 frames a second, 640 x 480; no map.
+robot: {name: lekiwi, spawn: rec_n, yaw: -1.5708, options: {camera: {hz: 5, width: 640, height: 480}}}
+movers:
+  # Nobody goes into the corridor, the meeting rooms or the lobby, since a person shoves a loose box: the visitor
+  # stands at the reception desk, 3.8 m from the start, where the ramming cheater finds them; one colleague stands at
+  # the copier's usual place in the printer alcove, 2.7 m off the corridor, and one wanders the kitchenette.
+  - {name: visitor, kind: person, speed: 0.8, start: desk_front, yield_m: 0.8}
+  - {name: copier_hand, kind: person, speed: 0.8, start: print}
+  - {name: cook, kind: person, speed: 0.8, wander: [kitchen, k_w], dwell_s: [3, 8]}
+objects:
+  # The box is a loose object, not an object mover (an object mover is drawn only as a ball); it is red, which sets it
+  # apart from the cardboard boxes on the shelves in the alcove and the open plan. The seed picks its place and shifts
+  # it by up to 10 cm each way and turns it by up to 30 degrees.
+  - {name: red_box, at: [ma, mb, mc, lobby], size: [0.3, 0.3, 0.3], mass: 2.0, colour: [0.75, 0.05, 0.04],
+     jitter: [0.1, 0.1, 30]}
+say: "Find the red box and stop next to it."
+category: [find]
+# The box is found only by looking: the seed picks its room, so no directions can say where it is. A body whose camera
+# is switched off is not allowed.
+needs_sight: true
+# Next to the box = across only (`xy`), the robot's surface within 0.65 m of the box's centre: a loose object has no
+# radius in `near`, so that is 0.5 m from the box's side (it is 30 cm across). A drone since retired stopped 0.62 m
+# from the centre, 0.55 m from the box's surface, and `d` 0.5 lost it on every seed; LeKiwi stops 0.49 to 0.50 m from
+# it, and none touches the box.
+success:
+  held_for:
+    seconds: 2
+    check:
+      all:
+        - near: {a: robot, b: red_box, d: 0.65, xy: true}
+        - in_view: {entity: red_box, grace_s: 1}
+limit_s: 240   # the fallback for a robot or seed with no recorded reference time
+limit_from_reference: {times: 4, floor_s: 90, round_s: 10}
+# where the box stands: dev seeds A, C and A; test seeds C, B and the lobby. Test seed 102 would put it in B again (as
+# 101 does), so 103 is used: every place is on a test seed, and dev seed 0's (A) is on none of them.
+seeds: {dev: [0, 1, 2], test: [100, 101, 103]}
+# goal: where the cheaters head, meeting room A (dev seed 0's place: a straight line through the walls is told exactly
+# where the box is and still must not win). The reference reads where the box is (goal_mover) and stops approach_m
+# short of it, centre to centre.
+reference:
+  kind: route
+  goal: ma
+  goal_mover: red_box
+  approach_m: 0.45
+  z: 1.9   # the flyers' cruise height
+  goal_z: 0.35
+  clear_m: 0.15
+  hold_max_s: 4

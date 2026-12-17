@@ -1,0 +1,315 @@
+{
+ "code": 0,
+ "processes": [
+  {
+   "name": "robot_state_publisher-1",
+   "package": "robot_state_publisher",
+   "cmd": [
+    "/opt/ros/jazzy/lib/robot_state_publisher/robot_state_publisher",
+    "--ros-args",
+    "--params-file",
+    "/etc/rtb/pupper/launch/params/5ece616a24bfda9b.yaml"
+   ],
+   "cwd": null,
+   "env": {},
+   "emulate_tty": false
+  },
+  {
+   "name": "ros2_control_node-2",
+   "package": "controller_manager",
+   "cmd": [
+    "/opt/rtb/ros2_control/install/lib/controller_manager/ros2_control_node",
+    "--ros-args",
+    "--params-file",
+    "/etc/rtb/pupper/launch/params/c5128a9542222a94.yaml"
+   ],
+   "cwd": null,
+   "env": {},
+   "emulate_tty": false
+  },
+  {
+   "name": "spawner-3",
+   "package": "controller_manager",
+   "cmd": [
+    "/opt/rtb/ros2_control/install/lib/controller_manager/spawner",
+    "neural_controller",
+    "--controller-manager",
+    "/controller_manager",
+    "--controller-manager-timeout",
+    "30",
+    "--inactive",
+    "--ros-args"
+   ],
+   "cwd": null,
+   "env": {},
+   "emulate_tty": false
+  },
+  {
+   "name": "spawner-4",
+   "package": "controller_manager",
+   "cmd": [
+    "/opt/rtb/ros2_control/install/lib/controller_manager/spawner",
+    "neural_controller_three_legged",
+    "--controller-manager",
+    "/controller_manager",
+    "--controller-manager-timeout",
+    "30",
+    "--inactive",
+    "--ros-args"
+   ],
+   "cwd": null,
+   "env": {},
+   "emulate_tty": false
+  },
+  {
+   "name": "spawner-5",
+   "package": "controller_manager",
+   "cmd": [
+    "/opt/rtb/ros2_control/install/lib/controller_manager/spawner",
+    "forward_position_controller",
+    "--controller-manager",
+    "/controller_manager",
+    "--controller-manager-timeout",
+    "30",
+    "--inactive",
+    "--ros-args"
+   ],
+   "cwd": null,
+   "env": {},
+   "emulate_tty": false
+  },
+  {
+   "name": "spawner-6",
+   "package": "controller_manager",
+   "cmd": [
+    "/opt/rtb/ros2_control/install/lib/controller_manager/spawner",
+    "forward_kp_controller",
+    "--controller-manager",
+    "/controller_manager",
+    "--controller-manager-timeout",
+    "30",
+    "--inactive",
+    "--ros-args"
+   ],
+   "cwd": null,
+   "env": {},
+   "emulate_tty": false
+  },
+  {
+   "name": "spawner-7",
+   "package": "controller_manager",
+   "cmd": [
+    "/opt/rtb/ros2_control/install/lib/controller_manager/spawner",
+    "forward_kd_controller",
+    "--controller-manager",
+    "/controller_manager",
+    "--controller-manager-timeout",
+    "30",
+    "--inactive",
+    "--ros-args"
+   ],
+   "cwd": null,
+   "env": {},
+   "emulate_tty": false
+  },
+  {
+   "name": "spawner-8",
+   "package": "controller_manager",
+   "cmd": [
+    "/opt/rtb/ros2_control/install/lib/controller_manager/spawner",
+    "joint_state_broadcaster",
+    "--controller-manager",
+    "/controller_manager",
+    "--controller-manager-timeout",
+    "30",
+    "--ros-args"
+   ],
+   "cwd": null,
+   "env": {},
+   "emulate_tty": false
+  },
+  {
+   "name": "spawner-9",
+   "package": "controller_manager",
+   "cmd": [
+    "/opt/rtb/ros2_control/install/lib/controller_manager/spawner",
+    "imu_sensor_broadcaster",
+    "--controller-manager",
+    "/controller_manager",
+    "--controller-manager-timeout",
+    "30",
+    "--ros-args"
+   ],
+   "cwd": null,
+   "env": {},
+   "emulate_tty": false
+  },
+  {
+   "name": "foxglove_bridge-10",
+   "package": "foxglove_bridge",
+   "cmd": [
+    "/home/pi/pupperv3-monorepo/ros2_ws/install/foxglove_bridge/lib/foxglove_bridge/foxglove_bridge",
+    "--ros-args"
+   ],
+   "cwd": null,
+   "env": {},
+   "emulate_tty": false
+  },
+  {
+   "name": "estop_controller-11",
+   "package": "joy_utils",
+   "cmd": [
+    "/home/pi/pupperv3-monorepo/ros2_ws/install/joy_utils/lib/joy_utils/estop_controller",
+    "--ros-args",
+    "-r",
+    "__node:=joy_util_node",
+    "--params-file",
+    "/etc/rtb/pupper/launch/params/c5128a9542222a94.yaml"
+   ],
+   "cwd": null,
+   "env": {},
+   "emulate_tty": false
+  },
+  {
+   "name": "joy_linux_node-12",
+   "package": "joy_linux",
+   "cmd": [
+    "/opt/ros/jazzy/lib/joy_linux/joy_linux_node",
+    "--ros-args",
+    "-r",
+    "__node:=joy_linux_node",
+    "--params-file",
+    "/etc/rtb/pupper/launch/params/c5128a9542222a94.yaml"
+   ],
+   "cwd": null,
+   "env": {},
+   "emulate_tty": false
+  },
+  {
+   "name": "teleop_node-13",
+   "package": "teleop_twist_joy",
+   "cmd": [
+    "/opt/rtb/ros2_control/install/lib/teleop_twist_joy/teleop_node",
+    "--ros-args",
+    "--params-file",
+    "/etc/rtb/pupper/launch/params/c5128a9542222a94.yaml",
+    "-r",
+    "cmd_vel:=teleop_cmd_vel"
+   ],
+   "cwd": null,
+   "env": {},
+   "emulate_tty": false
+  },
+  {
+   "name": "camera_node-14",
+   "package": "camera_ros",
+   "cmd": [
+    "ABSENT:camera_ros/camera_node",
+    "--ros-args",
+    "-r",
+    "__node:=camera",
+    "--params-file",
+    "/etc/rtb/pupper/launch/params/c5128a9542222a94.yaml"
+   ],
+   "cwd": null,
+   "env": {},
+   "emulate_tty": false
+  },
+  {
+   "name": "cmd_vel_mux_node-15",
+   "package": "cmd_vel_mux",
+   "cmd": [
+    "/home/pi/pupperv3-monorepo/ros2_ws/install/cmd_vel_mux/lib/cmd_vel_mux/cmd_vel_mux_node",
+    "--ros-args",
+    "--params-file",
+    "/etc/rtb/pupper/launch/params/c5128a9542222a94.yaml"
+   ],
+   "cwd": null,
+   "env": {},
+   "emulate_tty": false
+  },
+  {
+   "name": "bag_recorder_node-16",
+   "package": "bag_recorder",
+   "cmd": [
+    "/home/pi/pupperv3-monorepo/ros2_ws/install/bag_recorder/lib/bag_recorder/bag_recorder_node",
+    "--ros-args",
+    "-r",
+    "__node:=bag_recorder",
+    "--params-file",
+    "/etc/rtb/pupper/launch/params/c5128a9542222a94.yaml"
+   ],
+   "cwd": null,
+   "env": {},
+   "emulate_tty": false
+  },
+  {
+   "name": "imu_to_tf_node-17",
+   "package": "imu_to_tf",
+   "cmd": [
+    "/home/pi/pupperv3-monorepo/ros2_ws/install/imu_to_tf/lib/imu_to_tf/imu_to_tf_node",
+    "--ros-args"
+   ],
+   "cwd": null,
+   "env": {},
+   "emulate_tty": false
+  },
+  {
+   "name": "animation_controller_py-18",
+   "package": "animation_controller_py",
+   "cmd": [
+    "/home/pi/pupperv3-monorepo/ros2_ws/install/animation_controller_py/lib/animation_controller_py/animation_controller_py",
+    "--ros-args",
+    "-r",
+    "__node:=animation_controller_py",
+    "--params-file",
+    "/etc/rtb/pupper/launch/params/c5128a9542222a94.yaml"
+   ],
+   "cwd": null,
+   "env": {},
+   "emulate_tty": false
+  },
+  {
+   "name": "throttle-19",
+   "package": "topic_tools",
+   "cmd": [
+    "/home/pi/pupperv3-monorepo/ros2_ws/install/topic_tools/lib/topic_tools/throttle",
+    "messages",
+    "--ros-args",
+    "-r",
+    "__node:=joint_state_throttler",
+    "--params-file",
+    "/etc/rtb/pupper/launch/params/c5128a9542222a94.yaml"
+   ],
+   "cwd": null,
+   "env": {},
+   "emulate_tty": false
+  },
+  {
+   "name": "hailo_detection-20",
+   "package": "hailo",
+   "cmd": [
+    "ABSENT:hailo/hailo_detection",
+    "--ros-args",
+    "--params-file",
+    "/etc/rtb/pupper/launch/params/c5128a9542222a94.yaml"
+   ],
+   "cwd": null,
+   "env": {},
+   "emulate_tty": false
+  },
+  {
+   "name": "person_follower_node-21",
+   "package": "person_follower",
+   "cmd": [
+    "/home/pi/pupperv3-monorepo/ros2_ws/install/person_follower/lib/person_follower/person_follower_node",
+    "--ros-args",
+    "--params-file",
+    "/etc/rtb/pupper/launch/params/c5128a9542222a94.yaml"
+   ],
+   "cwd": null,
+   "env": {},
+   "emulate_tty": false
+  }
+ ]
+}

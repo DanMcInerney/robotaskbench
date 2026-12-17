@@ -1,0 +1,9 @@
+{
+  "id": "steel_frame_shelves_03",
+  "source": "polyhaven",
+  "license": "CC0",
+  "res": "2k",
+  "bbox": [2.351, 0.721, 2.312],
+  "triangles": 8396,
+  "collision": {"mode": "box"}
+}

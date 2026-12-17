@@ -1,0 +1,9 @@
+{
+  "id": "drill_press_01",
+  "source": "polyhaven",
+  "license": "CC0",
+  "res": "1k",
+  "bbox": [0.354, 0.599, 0.901],
+  "triangles": 58526,
+  "collision": {"mode": "box"}
+}

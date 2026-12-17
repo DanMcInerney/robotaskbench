@@ -1,0 +1,19 @@
+id: f02
+engine: fake
+world: tests/fixtures/flat.yaml
+# Two tasks given one after the other (`tasks`): to the kitchen, and then back to the hall the robot started in.
+robot: {name: point, spawn: hall}
+movers:
+  - {name: resident, kind: person, speed: 1.0, schedule: [[0, living], [6, bedroom]]}
+tasks:
+  - say: "Go to the kitchen."
+    category: go
+    success: {held_for: {seconds: 1.0, check: {inside: {entity: robot, region: kitchen}}}}
+    limit_s: 40
+    reference: {kind: route, goal: kitchen}
+  - say: "Go back to the hall."
+    category: go
+    success: {held_for: {seconds: 1.0, check: {inside: {entity: robot, region: hall}}}}
+    limit_s: 30
+    reference: {kind: route, goal: hall}
+seeds: {dev: [0, 1, 2], test: [100]}

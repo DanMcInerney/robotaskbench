@@ -1,0 +1,13 @@
+# The SO-101 follower arm: LeRobot on the PC the arm is plugged into, over the serial bus of its STS3215 servos.
+name: so101
+link: {level: device}
+computer:
+  image: so101
+  base:
+    inputs: [docker/so101, rtb/hosts/realtime/rtdev.c]
+    from_world: true
+    build: {minutes: 2, gb: 2.7}
+  files:
+    /opt/rtb/so101/feed.py: rtb/kits/zmq_feed.py
+    /opt/rtb/so101/picture_ring.py: rtb/kits/picture_ring.py
+model: {menagerie: [robotstudio_so101]}

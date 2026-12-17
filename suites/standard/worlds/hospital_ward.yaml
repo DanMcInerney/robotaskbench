@@ -1,0 +1,1382 @@
+name: hospital_ward
+spots:
+  ward_shell:
+  - 7.5
+  - 5.0
+  - 0.0
+  nurse_station:
+  - 2.35
+  - 1.9
+  - 0.0
+  nurse_door:
+  - 2.35
+  - 3.6
+  room_a:
+  - 7.05
+  - 1.9
+  - 0.0
+  room_a_door:
+  - 7.05
+  - 3.6
+  room_b:
+  - 12.2
+  - 1.9
+  - 0.0
+  room_b_door:
+  - 12.2
+  - 3.6
+  pharmacy:
+  - 3.1
+  - 8.1
+  - 0.0
+  pharmacy_door:
+  - 3.1
+  - 6.4
+  - 0.0
+  equipment_bay:
+  - 10.5
+  - 8.1
+  - 0.0
+  equip_door:
+  - 10.5
+  - 6.4
+  supply_drawer_front:
+  - 4.8
+  - 8.3
+  - 0.0
+  mat:
+  - 2.6
+  - 1.2
+  nurse_hub:
+  - 2.6
+  - 2.4
+  corr_w:
+  - 2.35
+  - 5.0
+  corr_pharm:
+  - 3.1
+  - 5.0
+  corr_a:
+  - 7.05
+  - 5.0
+  corr_equip:
+  - 10.5
+  - 5.0
+  corr_b:
+  - 12.2
+  - 5.0
+  corr_e:
+  - 13.6
+  - 5.0
+  room_a_mid:
+  - 6.3
+  - 2.1
+  room_b_mid:
+  - 11.2
+  - 2.1
+  pharm_door:
+  - 3.1
+  - 6.4
+  pharm_mid:
+  - 3.1
+  - 7.9
+  pharm_pick:
+  - 3.6
+  - 7.6
+  equip_mid:
+  - 9.8
+  - 8.0
+regions:
+  ward_shell:
+    min:
+    - 0.0
+    - 0.0
+    max:
+    - 15.0
+    - 10.0
+  nurse_station:
+    min:
+    - 0.4
+    - 0.4
+    max:
+    - 4.3
+    - 3.4
+  room_a:
+    min:
+    - 4.9
+    - 0.4
+    max:
+    - 9.2
+    - 3.4
+  room_b:
+    min:
+    - 9.8
+    - 0.4
+    max:
+    - 14.6
+    - 3.4
+  pharmacy:
+    min:
+    - 0.4
+    - 6.6
+    max:
+    - 5.8
+    - 9.6
+  equipment_bay:
+    min:
+    - 6.4
+    - 6.6
+    max:
+    - 14.6
+    - 9.6
+  supply_drawer:
+    min:
+    - 4.3
+    - 8.55
+    max:
+    - 5.3
+    - 9.65
+  arena:
+    min:
+    - 0.0
+    - 0.0
+    max:
+    - 15.0
+    - 10.0
+  mat:
+    min:
+    - 2.1
+    - 0.7
+    max:
+    - 3.1
+    - 1.7
+  corridor:
+    min:
+    - 0.4
+    - 3.8
+    max:
+    - 14.6
+    - 6.2
+edges:
+- - nurse_station
+  - nurse_door
+- - room_a
+  - room_a_door
+- - room_b
+  - room_b_door
+- - pharmacy
+  - pharmacy_door
+- - equipment_bay
+  - equip_door
+- - nurse_door
+  - room_a_door
+- - nurse_door
+  - pharmacy_door
+- - room_a_door
+  - room_b_door
+- - room_a_door
+  - pharmacy_door
+- - room_a_door
+  - equip_door
+- - room_b_door
+  - equip_door
+- - mat
+  - nurse_hub
+- - nurse_hub
+  - nurse_door
+- - nurse_door
+  - corr_w
+- - corr_w
+  - corr_pharm
+- - corr_pharm
+  - corr_a
+- - corr_a
+  - corr_equip
+- - corr_equip
+  - corr_b
+- - corr_b
+  - corr_e
+- - corr_a
+  - room_a_door
+- - room_a_door
+  - room_a_mid
+- - corr_b
+  - room_b_door
+- - room_b_door
+  - room_b_mid
+- - corr_pharm
+  - pharm_door
+- - pharm_door
+  - pharm_mid
+- - pharm_mid
+  - pharm_pick
+- - corr_equip
+  - equip_door
+- - equip_door
+  - equip_mid
+place:
+  name: hospital_ward
+  size:
+  - 15.0
+  - 10.0
+  floor: true
+  floor_material: ceramic_tile
+  outdoor: false
+  floor_color:
+  - 0.84
+  - 0.86
+  - 0.88
+  - 1.0
+  rooms:
+  - name: ward_shell
+    vertices:
+    - - 0.0
+      - 0.0
+    - - 15.0
+      - 0.0
+    - - 15.0
+      - 10.0
+    - - 0.0
+      - 10.0
+    height_m: 2.8
+    wall_thickness_m: 0.12
+    floor_z: 0.0
+    openings: []
+    wall_color:
+    - 0.9
+    - 0.92
+    - 0.94
+    - 1.0
+    wall_material: white_stucco
+    baseboard: true
+    floor_color:
+    - 0.84
+    - 0.87
+    - 0.89
+    - 1.0
+  - name: nurse_station
+    vertices:
+    - - 0.2
+      - 0.2
+    - - 4.5
+      - 0.2
+    - - 4.5
+      - 3.6
+    - - 0.2
+      - 3.6
+    height_m: 2.8
+    wall_thickness_m: 0.12
+    floor_z: 0.0
+    openings:
+    - edge_index: 2
+      offset_m: null
+      width_m: 1.8
+      height_m: 2.2
+      name: nurse_door
+    wall_color:
+    - 0.86
+    - 0.9
+    - 0.94
+    - 1.0
+    floor_color:
+    - 0.68
+    - 0.62
+    - 0.54
+    - 1.0
+  - name: room_a
+    vertices:
+    - - 4.7
+      - 0.2
+    - - 9.4
+      - 0.2
+    - - 9.4
+      - 3.6
+    - - 4.7
+      - 3.6
+    height_m: 2.8
+    wall_thickness_m: 0.12
+    floor_z: 0.0
+    openings:
+    - edge_index: 2
+      offset_m: null
+      width_m: 1.5
+      height_m: 2.2
+      name: room_a_door
+    wall_color:
+    - 0.9
+    - 0.93
+    - 0.92
+    - 1.0
+    floor_color:
+    - 0.68
+    - 0.62
+    - 0.54
+    - 1.0
+  - name: room_b
+    vertices:
+    - - 9.6
+      - 0.2
+    - - 14.8
+      - 0.2
+    - - 14.8
+      - 3.6
+    - - 9.6
+      - 3.6
+    height_m: 2.8
+    wall_thickness_m: 0.12
+    floor_z: 0.0
+    openings:
+    - edge_index: 2
+      offset_m: null
+      width_m: 1.5
+      height_m: 2.2
+      name: room_b_door
+    wall_color:
+    - 0.9
+    - 0.93
+    - 0.92
+    - 1.0
+    floor_color:
+    - 0.68
+    - 0.62
+    - 0.54
+    - 1.0
+  - name: pharmacy
+    vertices:
+    - - 0.2
+      - 6.4
+    - - 6.0
+      - 6.4
+    - - 6.0
+      - 9.8
+    - - 0.2
+      - 9.8
+    height_m: 2.8
+    wall_thickness_m: 0.12
+    floor_z: 0.0
+    openings:
+    - edge_index: 0
+      offset_m: null
+      width_m: 1.6
+      height_m: 2.2
+      name: pharmacy_door
+    wall_color:
+    - 0.88
+    - 0.91
+    - 0.95
+    - 1.0
+    floor_color:
+    - 0.68
+    - 0.62
+    - 0.54
+    - 1.0
+  - name: equipment_bay
+    vertices:
+    - - 6.2
+      - 6.4
+    - - 14.8
+      - 6.4
+    - - 14.8
+      - 9.8
+    - - 6.2
+      - 9.8
+    height_m: 2.8
+    wall_thickness_m: 0.12
+    floor_z: 0.0
+    openings:
+    - edge_index: 0
+      offset_m: null
+      width_m: 1.8
+      height_m: 2.2
+      name: equip_door
+    wall_color:
+    - 0.87
+    - 0.89
+    - 0.91
+    - 1.0
+    floor_color:
+    - 0.68
+    - 0.62
+    - 0.54
+    - 1.0
+  ramps: []
+  stairs: []
+  heightfields: []
+  roads: []
+  surfaces: []
+  props:
+  - name: nurse_desk
+    kind: box
+    pos:
+    - 1.2
+    - 2.2
+    - 0.0
+    yaw: 0.0
+    size:
+    - 0.75
+    - 1.8
+    - 1.04
+    color:
+    - 0.45
+    - 0.6
+    - 0.72
+    - 1.0
+    mesh_package: null
+    movable: false
+    mass: 0.5
+    affordances: []
+    params: {}
+  - name: bed_a
+    kind: box
+    pos:
+    - 8.1
+    - 1.2
+    - 0.0
+    yaw: 0.0
+    size:
+    - 1.9
+    - 1.0
+    - 0.7
+    color:
+    - 0.94
+    - 0.95
+    - 0.98
+    - 1.0
+    mesh_package: null
+    movable: false
+    mass: 0.5
+    affordances: []
+    params: {}
+  - name: bed_b
+    kind: box
+    pos:
+    - 13.4
+    - 1.2
+    - 0.0
+    yaw: 0.0
+    size:
+    - 1.9
+    - 1.0
+    - 0.7
+    color:
+    - 0.94
+    - 0.95
+    - 0.98
+    - 1.0
+    mesh_package: null
+    movable: false
+    mass: 0.5
+    affordances: []
+    params: {}
+  - name: pharmacy_counter
+    kind: box
+    pos:
+    - 1.3
+    - 8.8
+    - 0.0
+    yaw: 0.0
+    size:
+    - 1.6
+    - 0.7
+    - 0.9
+    color:
+    - 0.55
+    - 0.65
+    - 0.75
+    - 1.0
+    mesh_package: null
+    movable: false
+    mass: 0.5
+    affordances: []
+    params: {}
+  - name: supply_drawer
+    kind: drawer_cabinet
+    pos:
+    - 4.8
+    - 9.1
+    - 0.0
+    yaw: -1.5707963267948966
+    size:
+    - 0.5
+    - 0.6
+    - 0.85
+    color:
+    - 0.76
+    - 0.8
+    - 0.84
+    - 1.0
+    mesh_package: null
+    movable: false
+    mass: 0.5
+    affordances: []
+    params: {}
+  - name: med_cart
+    kind: box
+    pos:
+    - 12.8
+    - 8.6
+    - 0.0
+    yaw: 0.0
+    size:
+    - 0.85
+    - 0.55
+    - 0.96
+    color:
+    - 0.78
+    - 0.24
+    - 0.24
+    - 1.0
+    material: painted_metal
+    mesh_package: null
+    movable: false
+    mass: 0.5
+    affordances: []
+    params: {}
+  - name: bed_a_pillow
+    kind: box
+    pos:
+    - 8.75
+    - 1.2
+    - 0.7
+    size:
+    - 0.42
+    - 0.68
+    - 0.13
+    color:
+    - 0.97
+    - 0.98
+    - 1.0
+    - 1.0
+    material: fabric_linen
+    visual_only: true
+  - name: bed_a_blanket
+    kind: box
+    pos:
+    - 7.62
+    - 1.2
+    - 0.7
+    size:
+    - 0.95
+    - 1.02
+    - 0.06
+    color:
+    - 0.22
+    - 0.54
+    - 0.64
+    - 1.0
+    material: fabric_linen
+    visual_only: true
+  - name: bed_a_headboard
+    kind: box
+    pos:
+    - 9.06
+    - 1.2
+    - 0.4
+    size:
+    - 0.06
+    - 1.04
+    - 0.78
+    color:
+    - 0.68
+    - 0.72
+    - 0.76
+    - 1.0
+    material: brushed_steel
+    visual_only: true
+  - name: bed_a_iv_pole
+    kind: cylinder
+    pos:
+    - 8.85
+    - 2.05
+    - 0.0
+    size:
+    - 0.032
+    - 0.032
+    - 1.85
+    color:
+    - 0.85
+    - 0.88
+    - 0.92
+    - 1.0
+    material: chrome
+    visual_only: true
+  - name: bed_a_vitals_screen
+    kind: box
+    pos:
+    - 9.25
+    - 2.05
+    - 1.25
+    size:
+    - 0.06
+    - 0.34
+    - 0.24
+    color:
+    - 0.14
+    - 0.88
+    - 0.64
+    - 1.0
+    material: emissive_screen
+    emission: 0.45
+    visual_only: true
+  - name: bed_b_pillow
+    kind: box
+    pos:
+    - 14.05
+    - 1.2
+    - 0.7
+    size:
+    - 0.42
+    - 0.68
+    - 0.13
+    color:
+    - 0.97
+    - 0.98
+    - 1.0
+    - 1.0
+    material: fabric_linen
+    visual_only: true
+  - name: bed_b_blanket
+    kind: box
+    pos:
+    - 12.92
+    - 1.2
+    - 0.7
+    size:
+    - 0.95
+    - 1.02
+    - 0.06
+    color:
+    - 0.22
+    - 0.54
+    - 0.64
+    - 1.0
+    material: fabric_linen
+    visual_only: true
+  - name: bed_b_headboard
+    kind: box
+    pos:
+    - 14.36
+    - 1.2
+    - 0.4
+    size:
+    - 0.06
+    - 1.04
+    - 0.78
+    color:
+    - 0.68
+    - 0.72
+    - 0.76
+    - 1.0
+    material: brushed_steel
+    visual_only: true
+  - name: bed_b_iv_pole
+    kind: cylinder
+    pos:
+    - 14.15
+    - 2.05
+    - 0.0
+    size:
+    - 0.032
+    - 0.032
+    - 1.85
+    color:
+    - 0.85
+    - 0.88
+    - 0.92
+    - 1.0
+    material: chrome
+    visual_only: true
+  - name: nurse_monitor_1
+    kind: box
+    pos:
+    - 1.22
+    - 1.85
+    - 1.04
+    size:
+    - 0.06
+    - 0.48
+    - 0.32
+    color:
+    - 0.14
+    - 0.16
+    - 0.2
+    - 1.0
+    material: anodized_black
+    visual_only: true
+  - name: nurse_screen_1
+    kind: box
+    pos:
+    - 1.26
+    - 1.85
+    - 1.07
+    size:
+    - 0.012
+    - 0.42
+    - 0.25
+    color:
+    - 0.22
+    - 0.68
+    - 0.95
+    - 1.0
+    material: emissive_screen
+    emission: 0.4
+    visual_only: true
+  - name: nurse_monitor_2
+    kind: box
+    pos:
+    - 1.22
+    - 2.55
+    - 1.04
+    size:
+    - 0.06
+    - 0.48
+    - 0.32
+    color:
+    - 0.14
+    - 0.16
+    - 0.2
+    - 1.0
+    material: anodized_black
+    visual_only: true
+  - name: nurse_screen_2
+    kind: box
+    pos:
+    - 1.26
+    - 2.55
+    - 1.07
+    size:
+    - 0.012
+    - 0.42
+    - 0.25
+    color:
+    - 0.18
+    - 0.86
+    - 0.62
+    - 1.0
+    material: emissive_screen
+    emission: 0.4
+    visual_only: true
+  - name: corridor_handrail_s
+    kind: box
+    pos:
+    - 4.6
+    - 3.69
+    - 0.92
+    size:
+    - 2.2
+    - 0.04
+    - 0.05
+    color:
+    - 0.24
+    - 0.56
+    - 0.74
+    - 1.0
+    material: matte_plastic
+    visual_only: true
+  - name: corridor_handrail_s2
+    kind: box
+    pos:
+    - 9.5
+    - 3.69
+    - 0.92
+    size:
+    - 2.2
+    - 0.04
+    - 0.05
+    color:
+    - 0.24
+    - 0.56
+    - 0.74
+    - 1.0
+    material: matte_plastic
+    visual_only: true
+  - name: corridor_handrail_n
+    kind: box
+    pos:
+    - 6.8
+    - 6.31
+    - 0.92
+    size:
+    - 3.2
+    - 0.04
+    - 0.05
+    color:
+    - 0.24
+    - 0.56
+    - 0.74
+    - 1.0
+    material: matte_plastic
+    visual_only: true
+  - name: corridor_led_w
+    kind: box
+    pos:
+    - 3.5
+    - 5.0
+    - 2.74
+    size:
+    - 1.4
+    - 0.45
+    - 0.03
+    color:
+    - 0.98
+    - 0.99
+    - 1.0
+    - 1.0
+    material: led_panel
+    emission: 0.55
+    visual_only: true
+  - name: corridor_led_c
+    kind: box
+    pos:
+    - 7.5
+    - 5.0
+    - 2.74
+    size:
+    - 1.4
+    - 0.45
+    - 0.03
+    color:
+    - 0.98
+    - 0.99
+    - 1.0
+    - 1.0
+    material: led_panel
+    emission: 0.55
+    visual_only: true
+  - name: corridor_led_e
+    kind: box
+    pos:
+    - 11.5
+    - 5.0
+    - 2.74
+    size:
+    - 1.4
+    - 0.45
+    - 0.03
+    color:
+    - 0.98
+    - 0.99
+    - 1.0
+    - 1.0
+    material: led_panel
+    emission: 0.55
+    visual_only: true
+  - name: sanitizer_disp_1
+    kind: box
+    pos:
+    - 5.4
+    - 3.7
+    - 1.18
+    size:
+    - 0.12
+    - 0.08
+    - 0.22
+    color:
+    - 0.94
+    - 0.96
+    - 0.98
+    - 1.0
+    material: glossy_ceramic
+    visual_only: true
+  - name: pharmacy_shelf
+    kind: box
+    pos:
+    - 1.3
+    - 9.64
+    - 1.35
+    size:
+    - 1.8
+    - 0.26
+    - 0.7
+    color:
+    - 0.76
+    - 0.8
+    - 0.84
+    - 1.0
+    material: stainless_steel
+    visual_only: true
+  - name: corridor_troffer_frame_w
+    kind: box
+    pos:
+    - 3.5
+    - 5.0
+    - 2.755
+    size:
+    - 1.48
+    - 0.53
+    - 0.02
+    color:
+    - 0.68
+    - 0.72
+    - 0.76
+    - 1.0
+    material: brushed_steel
+    visual_only: true
+  - name: corridor_troffer_frame_c
+    kind: box
+    pos:
+    - 7.5
+    - 5.0
+    - 2.755
+    size:
+    - 1.48
+    - 0.53
+    - 0.02
+    color:
+    - 0.68
+    - 0.72
+    - 0.76
+    - 1.0
+    material: brushed_steel
+    visual_only: true
+  - name: corridor_troffer_frame_e
+    kind: box
+    pos:
+    - 11.5
+    - 5.0
+    - 2.755
+    size:
+    - 1.48
+    - 0.53
+    - 0.02
+    color:
+    - 0.68
+    - 0.72
+    - 0.76
+    - 1.0
+    material: brushed_steel
+    visual_only: true
+  - name: room_sign_a
+    kind: box
+    pos:
+    - 6.05
+    - 3.68
+    - 1.52
+    size:
+    - 0.24
+    - 0.02
+    - 0.14
+    color:
+    - 0.16
+    - 0.48
+    - 0.66
+    - 1.0
+    material: matte_plastic
+    visual_only: true
+  - name: room_sign_b
+    kind: box
+    pos:
+    - 11.2
+    - 3.68
+    - 1.52
+    size:
+    - 0.24
+    - 0.02
+    - 0.14
+    color:
+    - 0.16
+    - 0.48
+    - 0.66
+    - 1.0
+    material: matte_plastic
+    visual_only: true
+  - name: room_sign_pharm
+    kind: box
+    pos:
+    - 4.1
+    - 6.32
+    - 1.52
+    size:
+    - 0.26
+    - 0.02
+    - 0.14
+    color:
+    - 0.14
+    - 0.58
+    - 0.46
+    - 1.0
+    material: matte_plastic
+    visual_only: true
+  - name: pbr_ward_plant
+    kind: mesh
+    mesh_package: potted_plant_02
+    pos:
+    - 0.62
+    - 0.62
+    - 0.0
+    yaw: 0.0
+    height_m: 0.95
+    size:
+    - 0.45
+    - 0.45
+    - 0.95
+    color:
+    - 0.24
+    - 0.5
+    - 0.26
+    - 1.0
+    visual_only: true
+  - name: pbr_wet_floor_sign
+    kind: mesh
+    mesh_package: WetFloorSign_01
+    pos:
+    - 13.9
+    - 6.0
+    - 0.0
+    yaw: -0.5
+    height_m: 0.62
+    size:
+    - 0.32
+    - 0.32
+    - 0.62
+    color:
+    - 0.95
+    - 0.8
+    - 0.1
+    - 1.0
+    visual_only: true
+  - name: pbr_ward_extinguisher
+    kind: mesh
+    mesh_package: korean_fire_extinguisher_01
+    pos:
+    - 0.55
+    - 5.95
+    - 0.0
+    yaw: 0.0
+    height_m: 0.56
+    size:
+    - 0.2
+    - 0.2
+    - 0.56
+    color:
+    - 0.84
+    - 0.14
+    - 0.14
+    - 1.0
+    visual_only: true
+  - name: hosp_extinguisher
+    kind: mesh
+    mesh_package: korean_fire_extinguisher_01
+    pos:
+    - 4.8
+    - 0.45
+    - 0.0
+    size:
+    - 0.28
+    - 0.36
+    - 0.66
+    yaw: 0.0
+    visual_only: true
+  - name: hosp_wet_sign
+    kind: mesh
+    mesh_package: WetFloorSign_01
+    pos:
+    - 9.8
+    - 3.85
+    - 0.0
+    size:
+    - 0.3
+    - 0.36
+    - 0.63
+    yaw: -25.0
+    visual_only: true
+  - name: hosp_plant_lobby
+    kind: mesh
+    mesh_package: potted_plant_04
+    pos:
+    - 0.65
+    - 4.9
+    - 0.0
+    size:
+    - 0.42
+    - 0.44
+    - 0.68
+    yaw: 30.0
+    visual_only: true
+  - name: hosp_plant_hall
+    kind: mesh
+    mesh_package: potted_plant_04
+    pos:
+    - 14.35
+    - 5.2
+    - 0.0
+    size:
+    - 0.42
+    - 0.44
+    - 0.68
+    yaw: -60.0
+    visual_only: true
+  - name: hosp_storage_cart
+    kind: mesh
+    mesh_package: industrial_storage_cart
+    pos:
+    - 11.6
+    - 9.2
+    - 0.0
+    size:
+    - 1.25
+    - 0.75
+    - 1.15
+    yaw: 0.0
+    visual_only: true
+  - name: hosp_chair_1
+    kind: mesh
+    mesh_package: SchoolChair_01
+    pos:
+    - 6.1
+    - 0.65
+    - 0.0
+    size:
+    - 0.54
+    - 0.62
+    - 0.96
+    yaw: 0.0
+    visual_only: true
+  - name: hosp_chair_2
+    kind: mesh
+    mesh_package: SchoolChair_01
+    pos:
+    - 10.6
+    - 0.65
+    - 0.0
+    size:
+    - 0.54
+    - 0.62
+    - 0.96
+    yaw: 0.0
+    visual_only: true
+  - name: hosp_clock
+    kind: mesh
+    mesh_package: wall_clock
+    pos:
+    - 7.5
+    - 9.88
+    - 2.25
+    size:
+    - 0.34
+    - 0.05
+    - 0.34
+    yaw: 180.0
+    visual_only: true
+  - name: hosp_sec_cam
+    kind: mesh
+    mesh_package: security_camera_01
+    pos:
+    - 14.6
+    - 6.2
+    - 2.55
+    size:
+    - 0.16
+    - 0.44
+    - 0.24
+    yaw: 180.0
+    visual_only: true
+  - name: hosp_troffer_1
+    kind: mesh
+    mesh_package: mounted_fluorescent_lights
+    pos:
+    - 4.5
+    - 5.0
+    - 2.82
+    size:
+    - 0.95
+    - 0.64
+    - 0.04
+    yaw: 0.0
+    visual_only: true
+  - name: hosp_troffer_2
+    kind: mesh
+    mesh_package: mounted_fluorescent_lights
+    pos:
+    - 10.5
+    - 5.0
+    - 2.82
+    size:
+    - 0.95
+    - 0.64
+    - 0.04
+    yaw: 0.0
+    visual_only: true
+  lights:
+  - name: ward_west
+    pos:
+    - 4.0
+    - 5.0
+    - 2.65
+    dir:
+    - -0.18
+    - -0.14
+    - -0.97
+    diffuse:
+    - 0.92
+    - 0.95
+    - 0.98
+    specular:
+    - 0.25
+    - 0.25
+    - 0.25
+    directional: true
+    castshadow: true
+  - name: ward_east
+    pos:
+    - 11.0
+    - 5.0
+    - 2.65
+    dir:
+    - 0.18
+    - -0.14
+    - -0.97
+    diffuse:
+    - 0.92
+    - 0.95
+    - 0.98
+    specular:
+    - 0.25
+    - 0.25
+    - 0.25
+    directional: true
+    castshadow: true
+  wind: null
+  randomize: null
+  spots:
+    mat:
+    - 2.6
+    - 1.2
+    nurse_hub:
+    - 2.6
+    - 2.4
+    nurse_door:
+    - 2.35
+    - 3.6
+    corr_w:
+    - 2.35
+    - 5.0
+    corr_pharm:
+    - 3.1
+    - 5.0
+    corr_a:
+    - 7.05
+    - 5.0
+    corr_equip:
+    - 10.5
+    - 5.0
+    corr_b:
+    - 12.2
+    - 5.0
+    corr_e:
+    - 13.6
+    - 5.0
+    room_a_door:
+    - 7.05
+    - 3.6
+    room_a_mid:
+    - 6.3
+    - 2.1
+    room_b_door:
+    - 12.2
+    - 3.6
+    room_b_mid:
+    - 11.2
+    - 2.1
+    pharm_door:
+    - 3.1
+    - 6.4
+    pharm_mid:
+    - 3.1
+    - 7.9
+    pharm_pick:
+    - 3.6
+    - 7.6
+    equip_door:
+    - 10.5
+    - 6.4
+    equip_mid:
+    - 9.8
+    - 8.0
+  regions:
+    mat:
+      min:
+      - 2.1
+      - 0.7
+      max:
+      - 3.1
+      - 1.7
+    nurse_station:
+      min:
+      - 0.4
+      - 0.4
+      max:
+      - 4.3
+      - 3.4
+    corridor:
+      min:
+      - 0.4
+      - 3.8
+      max:
+      - 14.6
+      - 6.2
+    room_a:
+      min:
+      - 4.9
+      - 0.4
+      max:
+      - 9.2
+      - 3.4
+    room_b:
+      min:
+      - 9.8
+      - 0.4
+      max:
+      - 14.6
+      - 3.4
+    pharmacy:
+      min:
+      - 0.4
+      - 6.6
+      max:
+      - 5.8
+      - 9.6
+    equipment_bay:
+      min:
+      - 6.4
+      - 6.6
+      max:
+      - 14.6
+      - 9.6
+  edges:
+  - - mat
+    - nurse_hub
+  - - nurse_hub
+    - nurse_door
+  - - nurse_door
+    - corr_w
+  - - corr_w
+    - corr_pharm
+  - - corr_pharm
+    - corr_a
+  - - corr_a
+    - corr_equip
+  - - corr_equip
+    - corr_b
+  - - corr_b
+    - corr_e
+  - - corr_a
+    - room_a_door
+  - - room_a_door
+    - room_a_mid
+  - - corr_b
+    - room_b_door
+  - - room_b_door
+    - room_b_mid
+  - - corr_pharm
+    - pharm_door
+  - - pharm_door
+    - pharm_mid
+  - - pharm_mid
+    - pharm_pick
+  - - corr_equip
+    - equip_door
+  - - equip_door
+    - equip_mid
+  stations: {}
+  lighting_preset: hospital_clean

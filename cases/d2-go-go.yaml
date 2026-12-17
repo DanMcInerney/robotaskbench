@@ -1,0 +1,23 @@
+id: d2-go-go
+world: depot
+# Tier 2 in the depot, two Go tasks given one after the other in one stay: to the loading dock, which is d1-go's task
+# from d1-go's start, and then back to the workshop, where the robot began. The way back is the way it came, across
+# the hall's open floor. A body whose camera is switched off is given the owner's directions with each task. The
+# scene is the composer's (rtb/core/compose.py).
+robot: {name: lekiwi, spawn: bench, yaw: -1.5708, options: {camera: {hz: 5, width: 640, height: 480}}}
+tasks:
+  - go: dock
+    # d1-go's, word for word: the same start and the same goal
+    directions: >-
+      The loading dock is at the far end of the hall, out of sight. You start in the workshop, standing at the workbench
+      and facing it. The way out is a wide doorway in the wall on your left, a little behind you: turn to it and go out
+      onto the hall's open floor. Keep straight on across the open floor, with the racks well off to your left, to the far
+      wall with the two big roller shutters: the loading dock is the floor in front of them. Stop there.
+  - go: workshop
+    say: "Go back to the workshop."
+    # told by the shutters and the racks, not by which way the robot faces: a flyer may have turned
+    directions: >-
+      The workshop is where you started, back at the other end of the hall, out of sight. You are on the loading dock,
+      where the open floor meets it. Put the roller shutters behind you and go back across the open floor, with the
+      racks off to your right. At the far end of the hall the workshop is the walled room in the left-hand corner,
+      and its wide doorway is in the wall facing you: go through it and stop inside the workshop.
