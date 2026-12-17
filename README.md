@@ -12,17 +12,36 @@
 
 ## Real2Sim
 
-**Turn a photo into a robot trial.** Neither photo below had a robot in it. We estimated dimensions, checked the layouts by hand and added a robot and a goal. You can edit both scenes and run them yourself.
+**The real setup.** Five camera angles show where the B601 DM arm is mounted and how the knife crosses the spoon. We used them to estimate the layout in RTB.
+
+<p align="center">
+<a href="docs/media/dinner/table.jpg"><img src="docs/media/dinner/table.jpg" width="18.5%" alt="Across the table, the B601 faces three crossed utensils on a blue mat."></a>
+<a href="docs/media/dinner/overhead.jpg"><img src="docs/media/dinner/overhead.jpg" width="18.5%" alt="Overhead view of the fork, spoon and knife under the gripper."></a>
+<a href="docs/media/dinner/side.jpg"><img src="docs/media/dinner/side.jpg" width="18.5%" alt="Side view of the wrist camera, gripper and tabletop."></a>
+<a href="docs/media/dinner/clamp.jpg"><img src="docs/media/dinner/clamp.jpg" width="18.5%" alt="A blue clamp fixes the arm to the edge of the table."></a>
+<a href="docs/media/dinner/reach.jpg"><img src="docs/media/dinner/reach.jpg" width="18.5%" alt="View from behind the arm showing its reach across the mat."></a>
+</p>
+
+**The RTB trial.** Watch the simulated arm move the knife twice. First it frees the spoon. Then it comes back to put the knife beside it.
+
+<a href="docs/media/dinner.mp4"><img src="docs/media/dinner.webp" width="100%" alt="A B601 arm separates a fork, spoon and knife. The replay and recorded wrist camera run side by side as each utensil settles into place."></a>
+
+[**Watch the replay** · 18 s · MP4](docs/media/dinner.mp4) · Wrist camera on the right · Scripted controller with simulator state · 3× playback
+
+**Try it with your coding agent.** RTB ships with [seven skills](skills) that guide the agent through building scenes, checking goals and diagnosing failures. Open the repo and try the [tabletop skill](skills/rtb-task-from-photo/SKILL.md) with [these photos](docs/media/dinner) or your own.
+
+> Use `rtb-task-from-photo` with the photos in `docs/media/dinner/`. Recreate the B601 DM arm and crossed utensils. Show me the layout and scale estimates first. Have the arm put the fork on the left, the knife on the right and the spoon outside the knife. Require all three to stay still for 1.5 seconds. Record the replay and wrist view side by side.
+
+<details>
+<summary><b>What if the robot isn’t in the photo?</b> Try a second table setting from a single image.</summary>
 
 <a href="docs/media/place-setting.mp4"><img src="docs/media/place-setting.webp" width="100%" alt="Left, a photograph of a place setting. Right, a simulated B601 arm rearranges the fork, spoon and knife around a saucer."></a>
 
 **Set the table.** We used a 19.4 cm fork for scale. Watch the arm lift the spoon from above the saucer and lay it beside the knife. [13 s · MP4](docs/media/place-setting.mp4) · [Edit the layout](docs/examples/setting.yaml) · [Run it](docs/workflows.md#build-a-dinner-trial)
 
-<a href="docs/media/museum.mp4"><img src="docs/media/museum.webp" width="100%" alt="Left, a photo of a museum lobby. Right, the reconstructed ramp, doorway and queue, followed by a TurtleBot3 driving down the aisle and back."></a>
+<sub>Photo by <a href="https://commons.wikimedia.org/wiki/File:BLW_Place_setting.jpg">Maria Vorontsova</a>. Scripted controller with simulator state. <a href="NOTICE">Credits and licence</a></sub>
 
-**Navigate the museum.** The railings and queue ropes define the route. Move the barriers, narrow the aisle and see if the same controller can still get to the door and back. [14 s · MP4](docs/media/museum.mp4) · [Edit the room](docs/examples/lobby/world.yaml) · [Run it](docs/workflows.md#drive-through-the-museum)
-
-<sub>Photos by <a href="https://commons.wikimedia.org/wiki/File:BLW_Place_setting.jpg">Maria Vorontsova</a> and <a href="https://commons.wikimedia.org/wiki/File:Museum_Lobby_and_Entrance_Hallway_Interior_View.jpg">PAULIX04</a>. Both replays use scripted controllers with simulator state. <a href="NOTICE">Credits and licences</a></sub>
+</details>
 
 ## Parallel runs
 
@@ -36,13 +55,17 @@ Median of three runs on one 20-core NVIDIA DGX Spark. This controller test runs 
 
 ## Build your own trial
 
-Start with a sentence like *“Use a B601 DM arm to set the placemat with silverware for dinner.”* Now change the starting conditions. What if the utensils are tangled in a pile?
+**How narrow can the aisle get?** We used a museum lobby photo to build a route for a TurtleBot3. It has 65 seconds to reach the glass door and another 65 to get back to the entrance.
 
-<a href="docs/media/dinner.mp4"><img src="docs/media/dinner.webp" width="100%" alt="A B601 arm separates a fork, spoon and knife. The replay and recorded wrist camera run side by side as each utensil settles into place."></a>
+<a href="docs/media/museum.mp4"><img src="docs/media/museum.webp" width="100%" alt="Left, a photo of a museum lobby. Right, the reconstructed ramp, doorway and queue, followed by a TurtleBot3 driving down the aisle and back."></a>
 
-**Watch the knife move twice.** The arm clears the knife out of the pile, then comes back to set it beside the spoon. The right panel is the wrist camera. This [18-second demo](docs/media/dinner.mp4) uses a script with simulator state at 3× playback.
+[**Watch the round trip** · 14 s · MP4](docs/media/museum.mp4) · [Run it](docs/workflows.md#drive-through-the-museum) · [Edit the room](docs/examples/lobby/world.yaml) · [Edit the goals](docs/examples/lobby/case.yaml)
 
-[Import your own robot](docs/workflows.md#create-a-task-or-import-a-robot), build a room from a floor plan, or change the sensors, deadlines and grading rules. [Pack the trial](#create-and-share-a-trial) into one file so someone else can run it.
+Try moving the queue barriers closer to the ramp. Keep the controller and time limits fixed, then see where it gets stuck. The [rtb-create-from-media](skills/rtb-create-from-media/SKILL.md) skill can guide your coding agent through building a new scene from a photo, video or description.
+
+[Import your own robot](docs/workflows.md#create-a-task-or-import-a-robot), change its sensors or [pack the trial](#create-and-share-a-trial) into one file for someone else to run.
+
+<sub>Photo by <a href="https://commons.wikimedia.org/wiki/File:Museum_Lobby_and_Entrance_Hallway_Interior_View.jpg">PAULIX04</a>. Scripted controller with simulator state. <a href="NOTICE">Credits and licence</a></sub>
 
 <details>
 <summary><b>Explore the 12 worlds in the standard suite</b></summary>

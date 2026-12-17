@@ -98,7 +98,11 @@ uv run rtb objects list
 
 ## Real2Sim from photos
 
-Both examples start with a real photograph and a layout reviewed by a person. The dimensions are estimates. The clips pair the original view with a simulation. The robots, goals and motion are simulated. The local controllers below use simulator state and simulation time.
+The [B601 demo](../README.md#real2sim) used [five photos of one setup](media/dinner). We estimated the mat size at 32 × 42.5 cm, placed the arm and utensils by hand in the simulation, and used a script to set the table. The replay and wrist view show that simulated run.
+
+To build a similar trial, open the checkout with your coding agent, attach the photos and use the [tabletop skill](../skills/rtb-task-from-photo/SKILL.md) with the [example prompt](../README.md#real2sim). Check the proposed scale, mount and starting positions against the photos. The [media skill](../skills/rtb-create-from-media/SKILL.md) covers larger scenes such as the museum below.
+
+The two runnable examples below each start from a single photo without a robot. They use reviewed layouts, simulation time and scripted controllers with simulator state.
 
 ### Build a dinner trial
 
@@ -125,7 +129,7 @@ uv run rtb video runs/setting/cameras --bundle runs/setting.rtb -o runs/setting.
 
 Keep the original bundle alongside the recording when moving it. Playback verifies the recorded inputs. For older recordings without asset hashes, an expanded-case match produces a warning.
 
-For a practice layout without a photo, use [the one-sentence example](../README.md#build-your-own-trial). Direct photo import supports a narrower scene with colored objects and a blue sorting tray viewed from overhead. Review the estimated scale and positions. A missing tray leaves an incomplete draft. Supply `tray_rel_xy` and a measured `desk_size` in the returned layout before continuing.
+For a practice layout without a photo, use [the one-sentence example](../README.md#create-and-share-a-trial). Direct photo import supports a narrower scene with colored objects and a blue sorting tray viewed from overhead. Review the estimated scale and positions. A missing tray leaves an incomplete draft. Supply `tray_rel_xy` and a measured `desk_size` in the returned layout before continuing.
 
 ### Drive through the museum
 
