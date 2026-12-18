@@ -387,3 +387,34 @@ def test_coding_agent_receipts_count_once_and_keep_unmeasured_fields_unknown(tmp
                 {"type": "turn.completed", "usage": {"input_tokens": 123, "cached_input_tokens": 20, "output_tokens": 7}})
     assert usage.block() == dict(source="reported", usd=None, turns=1, tool_calls=1,
                                  tokens_in=123, tokens_cached_in=20, tokens_out=7)
+
+
+@pytest.mark.skipif(os.name != "posix", reason="the agent wrappers use a POSIX shell")
+def test_coding_agent_wrappers_emit_receipts_live_when_background_child_holds_stdout_open(tmp_path):
+    """If the coding agent leaves a background child holding stdout open or is stopped mid-run after a receipt arrives,
+    streaming rtb-final-usage preserves measured usage instead of waiting for pipe EOF."""
+    from rtb.box import presets
+
+    claude_event = json.dumps({
+        "type": "result", "session_id": "s1", "uuid": "u1", "total_cost_usd": 0.0219,
+        "num_turns": 4, "usage": {"input_tokens": 10, "cache_read_input_tokens": 90, "output_tokens": 5},
+    }) + "\n"
+    cmd_claude = ["sh", "-c", "claude() { cat; sleep 30 & }\n" + presets.CLAUDE_CODE_SCRIPT]
+    ran_claude = solver.run_command(cmd_claude, tmp_path, claude_event, 1.0, {"PATH": "/usr/bin:/bin"})
+    assert ran_claude.stopped == solver.ALLOWANCE
+    usage_claude = solver.final_usage(ran_claude.stderr)
+    assert usage_claude is not None and usage_claude.usd == pytest.approx(0.0219)
+    assert usage_claude.turns == 4 and usage_claude.tokens_in == 100 and usage_claude.tokens_out == 5
+
+    codex_events = (
+        json.dumps({"type": "item.completed", "item": {"type": "command_execution"}}) + "\n"
+        + json.dumps({"type": "turn.completed",
+                      "usage": {"input_tokens": 50, "cached_input_tokens": 10, "output_tokens": 8}}) + "\n"
+    )
+    cmd_codex = ["sh", "-c", "codex() { cat; sleep 30 & }\n" + presets.CODEX_SCRIPT]
+    ran_codex = solver.run_command(cmd_codex, tmp_path, codex_events, 1.0, {"PATH": "/usr/bin:/bin"})
+    assert ran_codex.stopped == solver.ALLOWANCE
+    usage_codex = solver.final_usage(ran_codex.stderr)
+    assert usage_codex is not None
+    assert usage_codex.block() == dict(source="reported", usd=None, turns=1, tool_calls=1,
+                                       tokens_in=50, tokens_cached_in=10, tokens_out=8)

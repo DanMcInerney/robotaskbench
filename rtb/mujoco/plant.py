@@ -892,6 +892,8 @@ class MujocoPlant(Plant):
             self._keyframes = None
 
     def pace(self, wait) -> None:
+        if any(getattr(robot, "on_wall_clock", False) for robot in self.adapters.values()):
+            return  # wall-clock hosts already pace every physics step (`JointBoot.control`)
         for robot in self.adapters.values():
             robot.pace(wait)
 

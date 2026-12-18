@@ -978,3 +978,76 @@ def test_filament_layout_init_releases_refcount_on_warmup_failure_and_stats_avoi
     svc.call = lambda fn: pytest.fail("stats() must not dispatch onto the GPU thread")
     st = svc.stats()
     assert st["cached_worlds"] == 0 and st["readback_retries"] == 2
+
+
+@pytest.mark.contract
+def test_router_door_falls_back_to_healthy_worker_when_secondary_spawn_fails(stand_in_gl, tmp_path):
+    """If spawning a secondary Filament worker fails (e.g. Vulkan driver context limit), `RouterDoor` cleans up the
+    failed slot, enters spawn cooldown, and routes the client onto a healthy ready worker instead of failing the trial."""
+    import socket
+    from contextlib import closing
+
+    from rtb.render import pool, serve
+
+    (tmp_path / "three").mkdir(exist_ok=True)
+    (tmp_path / "three" / "done").write_text("")
+    attempts: list[int] = []
+    notes: list[str] = []
+
+    class DeadProc:
+        def poll(self) -> int:
+            return -6
+
+        def terminate(self) -> None:
+            pass
+
+        kill = terminate
+
+        def wait(self, timeout: float | None = None) -> int:
+            return -6
+
+    class HealthyWorker:
+        def __init__(self, slot_id: int, child_sock: socket.socket):
+            self.rc: int | None = None
+            self.r = Renderer("gpu:0", tmp_path, say=lambda _: None)
+            self.door = serve.Door(self.r, tmp_path / f"fb-{slot_id}.sock", say=lambda _: None,
+                                   control_sock=child_sock)
+
+        def poll(self) -> int | None:
+            return self.rc
+
+        def terminate(self) -> None:
+            if self.rc is None:
+                self.rc = 0
+                self.door.close()
+                self.r.close()
+
+        kill = terminate
+
+        def wait(self, timeout: float | None = None) -> int:
+            self.terminate()
+            return 0
+
+    def spawn(slot_id: int, child_sock: socket.socket):
+        attempts.append(slot_id)
+        if slot_id == 0:
+            return HealthyWorker(slot_id, child_sock)
+        child_sock.close()  # simulate worker aborting during FEngine::create before sending "ready"
+        return DeadProc()
+
+    sock = tmp_path / "fallback.sock"
+    with closing(pool.RouterDoor(
+        sock, "gpu:0", notes.append, max_workers=None,
+        spawn_worker=spawn, gpu_probe=lambda: {"free_mb": 40_000.0, "used_mb": 2_000.0, "util": 10.0},
+        min_free_mb=lambda: 4000.0,
+    )) as router:
+        with closing(link.Remote(sock, _scene("one"), part(WINDOW), None)) as c1, \
+             closing(link.Remote(sock, _scene("two"), part(WINDOW), None)) as c2, \
+             closing(link.Remote(sock, _scene("three"), part(WINDOW), None)) as c3:
+            # Worker 1 failed on "two" -> fell back to worker 0 and set spawn cooldown so "three" did not re-attempt
+            assert attempts == [0, 1]
+            assert list(router.slots) == [0]
+            assert any("falling back to worker 0" in n for n in notes), notes
+            for cam in (c1, c2, c3):
+                _, (img,) = cam.draw(POSES)
+                assert img.shape == (120, 160, 3)

@@ -1761,3 +1761,51 @@ def test_calibrated_non_gl_cameras_scale_by_host_resources_and_sharded_gpu(tmp_p
     assert try_boot(keeper, "b1")
     assert try_boot(keeper, "b2")
     assert not try_boot(keeper, "b3")
+
+
+@pytest.mark.contract
+def test_live_active_cpu_expands_world_layout_and_curbs_overadmission(tmp_path):
+    """Sustained live CPU above idle calibration expands `layout().worlds` off the fast cores and feeds back into
+    `room.fits()` before trials finish, while brief blips (< LIVE_CPU_SAMPLES or single-second spikes) do not."""
+    from rtb.keeper.keeper import LIVE_CPU_SAMPLES, Keeper
+    from rtb.keeper.kinds import Kinds
+    from rtb.keeper.room import Ask, Machine, Share, Use, fits
+
+    kinds = Kinds(tmp_path)
+    kinds.add("so101-idle", Use(world_cpus=0.25, robot_cpus=0.05, memory_gb=1.0, box_cpus=0.10, box_memory_gb=0.5),
+              what=target.What.COUNTED, trial="seed0", solver="claude-code", boxes=1)
+    keeper = Keeper(kinds)
+    host = Machine(CORES, others_cpus=0.0, memory_gb=128.0, free_gb=120.0, disk_free_gb=500.0, target=0.95)
+    keeper.look(host)
+
+    # Historical idle calibration: 0.25 world_cpus -> 10 trials total 2.5 (2.5 * 1.75 = 4.375 <= 10 fast cores).
+    idle = kinds.priced(Ask(kind="so101-idle", use=Use(world_cpus=0.25, robot_cpus=0.05, memory_gb=1.0),
+                            boxes=(Share(cpus=1.0, memory_gb=2.0),), solver="claude-code"))
+    for i in range(10):
+        ident = f"t{i}"
+        assert keeper.admit(ident, idle)
+        assert keeper.boot(ident)
+        keeper.up(ident)
+
+    assert keeper.layout().worlds == FAST
+
+    # Single 1-second spike + 9 quiet seconds: median stays at 0.25, so fast-core pinning holds.
+    for i in range(10):
+        keeper.measured(f"t{i}", world_cpus=2.5, robot_cpus=0.05, memory_gb=1.0, taken_gb=1.0, box_cpus=0.10)
+        for _ in range(LIVE_CPU_SAMPLES - 1):
+            keeper.measured(f"t{i}", world_cpus=0.25, robot_cpus=0.05, memory_gb=1.0, taken_gb=1.0, box_cpus=0.10)
+    assert keeper.layout().worlds == FAST
+
+    # Sustained active load (0.70 world_cpus -> 10 trials = 7.0; 7.0 * 1.75 = 12.25 > 10 fast cores):
+    # layout expands onto spare slow cores and room.fits() immediately sees the higher live CPU load.
+    for _ in range(LIVE_CPU_SAMPLES):
+        for i in range(10):
+            keeper.measured(f"t{i}", world_cpus=0.70, robot_cpus=0.15, memory_gb=1.0, taken_gb=1.0, box_cpus=0.10)
+    expanded = keeper.layout()
+    assert set(FAST) < set(expanded.worlds), f"expected worlds to expand onto slow cores, got {expanded.worlds}"
+    assert set(expanded.worlds).isdisjoint(expanded.rest)
+
+    # Live pricing in held() now sums 7.0 world_cpus + 1.5 robot_cpus + 1.0 box_cpus = 9.5 CPUs,
+    # so a large arrival that would have fit under idle priors (4.0 CPUs) is refused by live load.
+    big = Ask(kind="heavy", use=Use(world_cpus=4.0, robot_cpus=1.0, memory_gb=2.0))
+    assert fits(big, keeper.held(), keeper.machine) is not None

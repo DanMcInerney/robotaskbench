@@ -1,18 +1,19 @@
 #!/bin/sh
-# Keep the agent's stream intact on stdout. Its final usage can arrive after the world has exited.
-events=$(mktemp) && status=$(mktemp) || exit 1
-trap 'rm -f "$events" "$status"' EXIT
+# Keep the agent's stream intact on stdout and emit rtb-final-usage live as receipts arrive,
+# so a background child holding stdout open or a post-trial stop never drops measured usage.
+status=$(mktemp) || exit 1
+trap 'rm -f "$status"' EXIT
 set --
 if [ -n "$EFFORT" ]; then set -- --effort "$EFFORT"; fi
 { claude -p "$@" --dangerously-skip-permissions --model "${MODEL:-haiku}" --max-budget-usd "${MAX_USD:-1}" \
     --output-format stream-json --verbose
-  echo $? > "$status"; } | tee "$events"
-python3 - "$events" <<'PY'
+  echo $? > "$status"; } | python3 -c '
 import json
 import sys
 
 # A monitor can resume the session. Each result covers one group of turns, while dollars
-# (and modelUsage, which we don't add) cover the session to date.
+# (and modelUsage, which we do not add) cover the session to date.
+sys.stdin.reconfigure(errors="replace")
 seen, costs = set(), {}
 spent = dict.fromkeys(("turns", "tokens_in", "tokens_cached_in", "tokens_out"), 0)
 
@@ -24,7 +25,9 @@ def add(key, value):
         spent[key] += value
 
 
-for line in open(sys.argv[1], errors="replace"):
+for line in sys.stdin:
+    sys.stdout.write(line)
+    sys.stdout.flush()
     try:
         event = json.loads(line)
     except (ValueError, RecursionError):
@@ -45,10 +48,10 @@ for line in open(sys.argv[1], errors="replace"):
     add("tokens_in", usage.get("cache_read_input_tokens", 0))
     add("tokens_cached_in", usage.get("cache_read_input_tokens"))
     add("tokens_out", usage.get("output_tokens"))
-
-if costs:
+    out = dict(spent)
     if all(type(v) in (int, float) and v >= 0 for v in costs.values()):
-        spent["usd"] = sum(costs.values())
-    print("\nrtb-final-usage " + json.dumps(spent), file=sys.stderr)
-PY
-exit "$(cat "$status")"
+        out["usd"] = sum(costs.values())
+    print("\nrtb-final-usage " + json.dumps(out), file=sys.stderr, flush=True)
+'
+rc=$(cat "$status")
+exit "${rc:-1}"

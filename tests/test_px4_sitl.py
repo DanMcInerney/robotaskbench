@@ -67,6 +67,33 @@ def test_replay_drives_individual_rotors_and_rejects_a_missing_tick(tmp_path):
         plant.close()
 
 
+def test_plant_pace_skips_local_adapters_when_wall_clock_host_paces_the_world():
+    """In mixed wall-clock + local-adapter trials (`task-33`: `dexi3 + lekiwi`), `JointBoot` already paces every
+    physics step; wiring `ep.pacer.sync(..., lead_s=control_dt)` onto `Px4Quad` would double-pace and shift the whole
+    world 50 ms behind the wall-clock host. Worlds without a wall-clock host still pace their local adapters."""
+
+    class FakeAdapter:
+        def __init__(self, *, wall_clock: bool = False):
+            self.on_wall_clock = wall_clock
+            self.wait = None
+
+        def pace(self, wait):
+            self.wait = wait
+
+    wait = object()
+    mixed = MujocoPlant.__new__(MujocoPlant)
+    scout, carrier = FakeAdapter(wall_clock=False), FakeAdapter(wall_clock=True)
+    mixed.adapters = {"scout": scout, "carrier": carrier}
+    mixed.pace(wait)
+    assert scout.wait is None and carrier.wait is None
+
+    local_only = MujocoPlant.__new__(MujocoPlant)
+    drone, rover = FakeAdapter(wall_clock=False), FakeAdapter(wall_clock=False)
+    local_only.adapters = {"eagle": drone, "rover": rover}
+    local_only.pace(wait)
+    assert drone.wait is wait and rover.wait is wait
+
+
 # This program runs inside the standard offline agent image, over the solver's normal network.
 FLIGHT = r"""
 import os, time, urllib.request

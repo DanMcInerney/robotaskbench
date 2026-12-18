@@ -45,6 +45,10 @@ from .room import Ask, Held, Machine, Use
 # page of its record written) is what the worlds' headroom is for (placing.py's HEADROOM), and counted as the kind's
 # use it left a DGX Spark room for four trials where nine had run (1 December 2026).
 AT_ITS_BUSIEST = 0.95
+# Live CPU feedback while a trial is up: once enough 1-Hz samples arrive, sustained active load above historical
+# calibration expands world core placement and curbs over-admission before trials finish.
+LIVE_CPU_SAMPLES = 10  # median over 10..19 samples ignores short startup blips
+LIVE_CPU_P95_SAMPLES = 20  # p95 (`_at_its_busiest`) once >= 20 samples exist, matching `ended()`
 # How often a trial that waits for room looks whether its owner has gone: one that gave up holds the ones behind it
 # until the keeper sees it
 GONE_LOOK_S = 0.2
@@ -101,7 +105,8 @@ class Trial:
     owner: str | None = None  # whose it is, in its owner's own word (a run's name for it): told back in `status`
     parallel: int = 1  # peak number of camera trials sharing this device
     slot: str | None = None  # persistent cgroups, assigned only for this trial
-    seconds: list = field(default_factory=list)  # (its world's CPUs, its robots') in each second it was up
+    seconds: list = field(default_factory=list)  # (world_cpus, robot_cpus, box_cpus) in each second it was up
+    live_cpus: tuple[float, float, float] | None = None  # sustained live CPU estimate once LIVE_CPU_SAMPLES arrive
 
 
 class NoSuchTrial(KeyError):
@@ -160,6 +165,14 @@ class Keeper:
             which = "boot" if isinstance(trial.state, (Admitted, Booting)) else "used"
             if isinstance(trial.state, Up):
                 trial.seconds.append((world_cpus, robot_cpus, box_cpus))
+                n = len(trial.seconds)
+                if n >= LIVE_CPU_SAMPLES:
+                    pick = _at_its_busiest if n >= LIVE_CPU_P95_SAMPLES else _median
+                    trial.live_cpus = (
+                        pick([second[0] for second in trial.seconds]),
+                        pick([second[1] for second in trial.seconds]),
+                        pick([second[2] for second in trial.seconds]),
+                    )
             was = getattr(trial, which)
             setattr(trial, which, Use(max(was.world_cpus, seen.world_cpus), max(was.robot_cpus, seen.robot_cpus),
                                       max(was.memory_gb, seen.memory_gb),
@@ -187,8 +200,22 @@ class Keeper:
         with self.changed:
             return [self._priced(trial) for trial in self.trials.values()]
 
+    def _live_ask(self, trial: Trial, priced: Ask | None = None) -> Ask:
+        """Effective ask for a held trial: historical estimate raised by sustained live CPU load while up."""
+        ask = self.kinds.priced(trial.ask) if priced is None else priced
+        if trial.live_cpus is None or not isinstance(trial.state, (Up, Ended)):
+            return ask
+        live_world, live_robot, live_box = trial.live_cpus
+        use = ask.use
+        world = max(use.world_cpus, live_world)
+        robot = max(use.robot_cpus, live_robot)
+        box = max(use.box_cpus, live_box) if (use.box_cpus > 0.0 and ask.boxes) else use.box_cpus
+        if world == use.world_cpus and robot == use.robot_cpus and box == use.box_cpus:
+            return ask
+        return replace(ask, use=replace(use, world_cpus=world, robot_cpus=robot, box_cpus=box))
+
     def _priced(self, trial: Trial) -> Held:
-        return Held(self.kinds.priced(trial.ask), trial.taken_gb, isinstance(trial.state, Waiting),
+        return Held(self._live_ask(trial), trial.taken_gb, isinstance(trial.state, Waiting),
                     self._frame_share(trial))
 
     def _asked_before(self, trial: Trial, other: Trial) -> bool:
@@ -276,7 +303,7 @@ class Keeper:
         sets = self.layout()
         if sets is None:
             return False
-        up = [t.ask for t in self.trials.values() if isinstance(t.state, (Up, Ended))]
+        up = [self._live_ask(t) for t in self.trials.values() if isinstance(t.state, (Up, Ended))]
         spare = len(sets.rest) - room.rest_cpus(up)
         return sum(max(BOOT_CPU_FLOOR, t.ask.use.boot_cpus) for t in booting) <= spare + 1e-9
 
@@ -344,7 +371,8 @@ class Keeper:
         with self.changed:
             if self.machine is None:
                 return None
-            return room.laid([t.ask for t in self.trials.values() if not isinstance(t.state, Waiting)], self.machine)
+            return room.laid([self._live_ask(t) for t in self.trials.values()
+                              if not isinstance(t.state, Waiting)], self.machine)
 
     def laid(self, stop: Callable[[], bool] = lambda: False) -> placing.Layout | None:
         """`layout`, once there is one: a keeper just started takes its trials' lines up again before its first look
@@ -368,6 +396,12 @@ class Keeper:
                     "kinds": {kind: use.trials for kind in self.kinds.seen if (use := self.kinds.use(kind))},
                     "layout": None if sets is None else {"worlds": list(sets.worlds), "rest": list(sets.rest),
                                                          "interrupts": list(sets.interrupts)}}
+
+
+def _median(seconds: list[float]) -> float:
+    """Lower median of `seconds`: immune to short bursts before enough samples exist for p95."""
+    ordered = sorted(seconds)
+    return ordered[(len(ordered) - 1) // 2]
 
 
 def _at_its_busiest(seconds: list[float]) -> float:

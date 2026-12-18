@@ -45,6 +45,7 @@ WORKER_HEADROOM_MB = 2000.0  # VRAM/unified-RAM reserve per newly spawned worker
 WORKER_ALLOC_S = 5.0  # window during which a newly spawned worker's scene allocation may not show in gpu_state yet
 GPU_PROBE_TTL_S = 2.0  # refresh cached GPU telemetry on spawn decisions if older than this
 WORKER_SPILL_SHARE = 0.50  # spill a hot world onto a second worker once its worker passes this load
+WORKER_SPAWN_COOLDOWN_S = 10.0  # cool off dynamic worker spawns after a worker fails to boot (e.g. Vulkan context cap)
 
 
 @dataclass
@@ -164,6 +165,7 @@ class RouterDoor:
         self._gpu_free_mb: float | None = None
         self._gpu_util: float | None = None
         self._gpu_probed_at: float = 0.0
+        self._spawn_blocked_until: float = 0.0
 
         # Pre-start worker 0 BEFORE listening so live cameras never pay for GPU initialization.
         slot0 = self._alloc_slot(0)
@@ -307,6 +309,10 @@ class RouterDoor:
 
     def _can_spawn_locked(self, now: float) -> bool:
         """Whether another worker fits: explicit `max_workers` ceiling, or live free GPU/unified memory."""
+        if not self.slots:
+            return True
+        if now < self._spawn_blocked_until:
+            return False
         if self.max_workers is not None:
             return len(self.slots) < self.max_workers
         if self._gpu_free_mb is None:
@@ -318,6 +324,24 @@ class RouterDoor:
         )
         effective_free = self._gpu_free_mb - pending * WORKER_HEADROOM_MB
         return effective_free >= self._min_free_mb() + WORKER_HEADROOM_MB
+
+    def _fallback_slot_locked(self, world_key: str, now: float) -> _WorkerSlot | None:
+        """Pick the best ready, alive worker when a newly spawned worker fails to boot."""
+        self._prune_dead_locked()
+        ready = [s for s in self.slots.values() if s.ready.is_set() and s.alive()]
+        if not ready:
+            return None
+        matches = [s for s in ready if world_key in s.keys()]
+        target = (
+            min(matches, key=lambda s: (max(s.draw_share, s.latency_share), s.open, s.slot_id))
+            if matches else
+            min(ready, key=lambda s: (s.open, max(s.draw_share, s.latency_share), len(s.keys()), s.last_routed))
+        )
+        if world_key != "classic":
+            target.loading[world_key] = now
+        target.last_routed = target.last_active = now
+        target.open += 1
+        return target
 
     def _next_slot_id_locked(self) -> int:
         sid = 0
@@ -400,13 +424,27 @@ class RouterDoor:
                 with self.lock:
                     if self.slots.get(boot_slot.slot_id) is boot_slot:
                         del self.slots[boot_slot.slot_id]
+                    now_fail = time.monotonic()
+                    self._spawn_blocked_until = now_fail + WORKER_SPAWN_COOLDOWN_S
+                    fallback = self._fallback_slot_locked(world_key, now_fail)
                 self._terminate_slot(boot_slot)
+                if fallback is not None:
+                    self.say(f"renderer worker {boot_slot.slot_id} failed to start ({boot_slot.error}); "
+                             f"falling back to worker {fallback.slot_id}")
+                    return fallback
                 raise RuntimeError(boot_slot.error)
             return boot_slot
         if wait_slot is not None:
             wait_slot.ready.wait(WORKER_START_S)
-            if wait_slot.error is not None:
-                raise RuntimeError(wait_slot.error)
+            if wait_slot.error is not None or not wait_slot.ready.is_set():
+                err = wait_slot.error or f"renderer worker {wait_slot.slot_id} timed out starting"
+                with self.lock:
+                    fallback = self._fallback_slot_locked(world_key, time.monotonic())
+                if fallback is not None:
+                    self.say(f"renderer worker {wait_slot.slot_id} failed while waiting ({err}); "
+                             f"falling back to worker {fallback.slot_id}")
+                    return fallback
+                raise RuntimeError(err)
         return slot
 
     def poll(self) -> None:
