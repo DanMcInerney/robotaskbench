@@ -715,3 +715,60 @@ def test_worker_starts_the_layout_before_the_place_even_when_the_place_is_listed
     assert worker._room(waiting) == ({"first": 1}, {})
     admitted.append(room.Held(room.Ask("first", keeper.Use(1, 1, 1), device="gpu:0", gl_scene="house@4")))
     assert worker._room([waiting[0], waiting[2]]) == ({"place": 1}, {})
+
+
+@pytest.mark.contract
+def test_worker_packs_warm_worlds_first_and_sends_world_affinity_lease_hints(monkeypatch, tmp_path):
+    """Under GPU Filament (`gl_scene=None`), `Machine._room` evaluates and packs waiting trials whose world is
+    active locally or recently run (without probing `rtb-render`), while preserving classic `gl_scene` priority
+    and propagating warm-world hints to `_warm_kinds`."""
+    import time
+
+    from rtb.bench import bench as B
+    from rtb.render import start
+
+    (trial,) = B.plan(B.of(bench({"case": W01, "seeds": [0]})))
+    worker = M.Machine(tmp_path)
+    monkeypatch.setattr(keeper, "status", lambda: {"trials": [{"owner": "run/t-live"}]})
+    monkeypatch.setattr(start, "status", lambda *a, **kw: pytest.fail("Machine._room must not probe rtb-render"))
+    worker.drawn[("gpu:0",)] = None
+
+    # Mark "house" active locally and "dining_desk" recently finished (plus an expired world that must be pruned)
+    now = time.monotonic()
+    worker.running["t-live"] = M._Playing(
+        trial, 1, tmp_path, "run/t-live", keeper.Ask("live_house", keeper.Use(1, 1, 1), world="house"),
+    )
+    worker._recent_worlds["dining_desk"] = now - 10.0
+    worker._recent_worlds["stale_city"] = now - M.RECENT_WORLD_S - 5.0
+
+    order: list[str] = []
+
+    def holds(ask, beside, most):
+        order.append(ask.kind)
+        return {"count": 1 if not beside else 0, "never": None}
+
+    monkeypatch.setattr(keeper, "holds", holds)
+    waiting = []
+    for kind, world, scene in (
+        ("cold_office", "office", None),
+        ("warm_house", "house", None),
+        ("warm_desk", "dining_desk", None),
+        ("classic_depot", "depot", "depot@4"),
+    ):
+        worker.asks[kind] = keeper.Ask(kind, keeper.Use(1, 1, 1), devices=("gpu:0",), gl_scene=scene, world=world)
+        waiting.append({"kind": kind, "trial": trial.said(), "count": 1})
+
+    # Classic GL scene still evaluated first, then warm Filament worlds (plan order), then cold Filament world
+    want, never = worker._room(waiting)
+    assert never == {}
+    assert "stale_city" not in worker._recent_worlds
+    assert order == ["classic_depot", "warm_house", "warm_desk", "cold_office"]
+    assert want == {"classic_depot": 1}
+
+    # Without classic GL, warm worlds pack ahead of cold worlds and `_warm_kinds` advertises them
+    order.clear()
+    filament_waiting = waiting[:3]
+    want2, _ = worker._room(filament_waiting)
+    assert order == ["warm_house", "warm_desk", "cold_office"]
+    assert want2 == {"warm_house": 1}
+    assert worker._warm_kinds(filament_waiting) == ["warm_house", "warm_desk"]

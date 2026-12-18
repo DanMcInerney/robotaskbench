@@ -491,10 +491,12 @@ def test_mixed_camera_release(tmp_path):
 
 @pytest.mark.manual
 @pytest.mark.stack(lane="seal", robots=("lekiwi",))
-def test_office_admission_waits_for_live_house_camera(images, tmp_path):
-    """A cold office must wait without reserving a slot, opening a camera or starting a clock."""
+def test_office_admission_waits_for_live_house_camera(images, tmp_path, monkeypatch):
+    """Under classic OpenGL (`RTB_RENDERER=classic`), a cold office must wait without reserving a slot,
+    opening a camera or starting a clock."""
     from rtb.keeper import client
 
+    monkeypatch.setenv("RTB_RENDERER", "classic")
     seal.build("lekiwi")
     owner = f"qualification-{tmp_path.name}"
 

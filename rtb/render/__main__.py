@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import signal
+import socket
 import sys
 import time
 from pathlib import Path
@@ -47,7 +48,11 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--keeper", type=Path, help="keeper socket for live frame timing")
     ap.add_argument("--idle", type=float, default=IDLE_S, help="seconds with no camera connected before it ends")
     ap.add_argument("--filament-image", help="experimental renderer image ID for camera reports")
+    ap.add_argument("--workers", default="1", help="GPU worker ceiling ('auto' = memory-gated, 1 = single-process)")
+    ap.add_argument("--worker-fd", type=int, default=None, help="internal: inherited SCM_RIGHTS control FD from RouterDoor")
     a = ap.parse_args(argv)
+    raw_workers = str(a.workers).strip().lower()
+    workers: int | None = None if raw_workers == "auto" else max(1, int(raw_workers))
     log = open(a.socket.with_suffix(".log"), "a", encoding="utf-8")
 
     def say(text: str) -> None:
@@ -59,9 +64,35 @@ def main(argv: list[str] | None = None) -> int:
 
     signal.signal(signal.SIGTERM, stopped)
     sys.setswitchinterval(SWITCH_S)
-    renderer = Renderer(a.device, cache_root(), say=say)
-    door = Door(renderer, a.socket, say, filament_image=a.filament_image)
-    say(f"the renderer of {a.device} listens at {a.socket}")
+    renderer: Renderer | None = None
+    is_worker = a.worker_fd is not None
+    if is_worker:
+        ctrl = socket.socket(fileno=a.worker_fd)
+        renderer = Renderer(a.device, cache_root(), say=say)
+        door = Door(renderer, a.socket, say, filament_image=a.filament_image, control_sock=ctrl)
+        try:
+            door.control_closed.wait()
+            return 0
+        finally:
+            door.close()
+            renderer.close()
+            log.close()
+
+    if a.device != "cpu" and (workers is None or workers > 1):
+        from .pool import RouterDoor
+
+        try:
+            door = RouterDoor(a.socket, a.device, say, max_workers=workers, filament_image=a.filament_image)
+            desc = "memory-gated workers" if workers is None else f"up to {workers} workers"
+            say(f"the sharded renderer of {a.device} ({desc}) listens at {a.socket}")
+        except Exception as exc:  # noqa: BLE001 (degrade cleanly to single-process Door on worker 0 failure)
+            say(f"sharded renderer startup failed ({exc}); falling back to single-process door")
+            renderer = Renderer(a.device, cache_root(), say=say)
+            door = Door(renderer, a.socket, say, filament_image=a.filament_image)
+    else:
+        renderer = Renderer(a.device, cache_root(), say=say)
+        door = Door(renderer, a.socket, say, filament_image=a.filament_image)
+        say(f"the renderer of {a.device} listens at {a.socket}")
     try:
         while not door.close_if_idle(a.idle):
             if a.keeper and (share := door.frame_share()) is not None:
@@ -71,7 +102,8 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     finally:
         door.close()
-        renderer.close()
+        if renderer is not None:
+            renderer.close()
         a.socket.unlink(missing_ok=True)
         log.close()
 

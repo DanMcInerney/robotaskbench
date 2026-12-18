@@ -94,8 +94,8 @@ def test_a_bases_name_changes_with_what_goes_into_it_and_with_nothing_else(copy,
     pins.write_bytes(pins.read_bytes().replace(b"\n", b"\r\n"))  # a Windows checkout's line endings: the same bases
     assert changed(first) == set()
     pins.write_bytes(pins.read_bytes() + b"# one more pin\n")
-    # the world's, the robot images built on it, and the two that install from the same snapshot
-    assert changed(first) == {"world", "microduck", "lekiwi", "b601", "so101", "pupper", "turtlebot3"}
+    # the world's, the images built on it, and the two that install from the same snapshot
+    assert changed(first) == {"world", "render", "microduck", "lekiwi", "b601", "so101", "pupper", "turtlebot3"}
     second = keys()
     (copy / "rtb" / "hosts" / "realtime" / "rtdev.c").write_text("/* the device layer, changed */\n", encoding="utf-8")
     assert changed(second) == set(images.ROBOTS)  # compiled in each robot's base; the world and the agent hold none of it
@@ -172,7 +172,7 @@ def on_tree(monkeypatch, tree: str, now: str | None = None) -> None:
 def test_images_are_made_once_for_a_tree_and_an_episode_after_the_first_only_looks(docker, monkeypatch):
     on_tree(monkeypatch, "a" * 20)
     seal.build(robot="turtlebot3")  # what every sealed episode of the Burger calls (rtb/trial/play.py)
-    names = ("world", "agent", "proxy", "turtlebot3")
+    names = ("world", "render", "agent", "proxy", "turtlebot3")
     assert docker.builds("tree.Dockerfile") == [images.ref(n) for n in names]
     assert all(images.ref(n) == f"rtb-{n}{images.TAG}:{'a' * 20}" for n in names)  # the tree is in the name
     assert sorted(docker.builds(f"{n}.Dockerfile")[0] for n in names) == sorted(images.base_ref(n) for n in names)
@@ -335,7 +335,7 @@ def test_a_setup_that_fetches_has_no_blender_and_one_robots_setup_only_its_own_n
     monkeypatch.setenv("RTB_ARTIFACTS", str(tmp_path / "artifacts"))
     one = named(["crazyflie"])
     assert not tools & set(one) and "the cameras' models" in one and "the firmware" in one
-    assert [n for n in one if n.endswith(" image")] == ["the world image", "the agent image", "the proxy image"]
+    assert [n for n in one if n.endswith(" image")] == ["the world image", "the render image", "the agent image", "the proxy image"]
     assert "the firmware" not in named(["lekiwi"]) and "the lekiwi image" in named(["lekiwi"])
     assert tools <= set(named(["crazyflie"], build=True))  # someone who changes worlds or firmware
     assert setup.setup_disk_gb(["crazyflie"]) < setup.setup_disk_gb()
@@ -351,7 +351,7 @@ def test_the_doctor_judges_a_machine_by_what_its_robots_runs_need(monkeypatch, t
     built = {images.base_ref(n) for n in images.SEAL} | {images.ref("world")}  # one robot's setup, and one layer built
 
     assert [line.state for line in doctor.images(built, ["crazyflie"])] == ["pass"]
-    assert "2 without this tree's layer yet" in doctor.images(built, ["crazyflie"])[0].text
+    assert "3 without this tree's layer yet" in doctor.images(built, ["crazyflie"])[0].text
     assert [line.state for line in doctor.files(["crazyflie"])] == ["pass", "pass", "pass"]
     lacking = doctor.ready(built, KITS)
     assert lacking["crazyflie"] == [] and lacking["pupper"] == ["the pupper image"]
@@ -367,7 +367,7 @@ def test_the_doctor_judges_a_machine_by_what_its_robots_runs_need(monkeypatch, t
 
     every = doctor.images(built)  # asked about every robot: the robots' own computers are not here
     assert every[0].state == "fail"
-    assert "6 of 9 images not here: b601, lekiwi, microduck, pupper, so101, turtlebot3" in every[0].text
+    assert "6 of 10 images not here: b601, lekiwi, microduck, pupper, so101, turtlebot3" in every[0].text
     assert "run `rtb setup`, which builds them" in every[0].fix
     monkeypatch.setenv("RTB_REGISTRY", "registry.test:5000")
     assert "run `rtb setup --robot pupper`, which pulls them from registry.test:5000" in doctor.images(built, ["pupper"])[0].fix
@@ -574,3 +574,55 @@ def test_setup_materializes_verified_worktree_models_for_offline_workers(tmp_pat
     assert folder == local and (local / "mesh").read_bytes() == blob and not needs.missing_models(["b601"])
     (local / "mesh").write_bytes(b"damaged")
     assert needs.missing_models(["b601"]) == ["body"] and (shared / "mesh").read_bytes() == blob
+
+
+@pytest.mark.contract
+def test_render_base_key_and_patch_key_isolate_from_world_and_ensure_builds_over_world(docker, monkeypatch):
+    """`render` is a first-class base built over `world` (`FROM_WORLD`): editing `render.Dockerfile` or either
+    Filament patch changes only `base_key("render")` while leaving all 9 other bases byte-identical, and
+    `render_patch_key()` ignores `uv.lock` / `world.Dockerfile` edits so keeper draw keys stay stable."""
+    on_tree(monkeypatch, "a" * 20)
+    other_targets = [name for name in images.INPUTS if name != "render"]
+    others_before = {name: images.base_key(name) for name in other_targets}
+    rkey_before = images.base_key("render")
+    pkey_before = images.render_patch_key()
+    assert len(rkey_before) == 16 and len(pkey_before) == 8
+    assert not any(p in images.INPUTS["world"] for p in images.INPUTS["render"])
+
+    orig_read = Path.read_bytes
+
+    def tweaked(path_name: str):
+        def _read(self: Path) -> bytes:
+            data = orig_read(self)
+            return data + b"\n# tweak\n" if self.as_posix().endswith(path_name) else data
+        return _read
+
+    for target_file in ("docker/render.Dockerfile", *images.INPUTS["render"]):
+        with monkeypatch.context() as mp:
+            mp.setattr(Path, "read_bytes", tweaked(target_file))
+            images.render_patch_key.cache_clear()
+            assert images.base_key("render") != rkey_before, target_file
+            assert {name: images.base_key(name) for name in other_targets} == others_before
+            if target_file in images.INPUTS["render"]:
+                assert images.render_patch_key() != pkey_before
+            else:
+                assert images.render_patch_key() == pkey_before
+    images.render_patch_key.cache_clear()
+
+    # Editing uv.lock changes base_key("world") and base_key("render"), but NOT render_patch_key()
+    with monkeypatch.context() as mp:
+        mp.setattr(Path, "read_bytes", tweaked("uv.lock"))
+        images.render_patch_key.cache_clear()
+        assert images.base_key("render") != rkey_before
+        assert images.render_patch_key() == pkey_before
+    images.render_patch_key.cache_clear()
+
+    # Generic images.ensure("render") builds rtb-render-base over world-base and layers tree.Dockerfile --target render
+    docker.have[images.base_ref("world")] = {}
+    images.ensure("render", build=True)
+    assert images.base_ref("render") in docker.have and images.ref("render") in docker.have
+    render_builds = [c for c in docker.said if any("render.Dockerfile" in a for a in c)]
+    assert len(render_builds) == 1 and any(a.startswith("world=docker-image://") for a in render_builds[0])
+    tree_builds = [c for c in docker.said if any("tree.Dockerfile" in a for a in c)
+                   and f"BASE={images.base_ref('render')}" in c]
+    assert len(tree_builds) == 1 and ("--target", "render") in zip(tree_builds[0], tree_builds[0][1:])

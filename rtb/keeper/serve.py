@@ -170,12 +170,13 @@ class Server:
         that may draw its cameras the one that draws the least for the trials `beside` it."""
         kind = str(said["kind"])
         devices = [str(device) for device in said.get("devices") or ()]
+        solver = str(said.get("solver") or "") or None
         use = self.use_of(kind, said.get("use"))
         boxes = tuple(Share(**box) for box in said.get("boxes") or ())
         limits = Limits(**(said.get("limits") or {}))
         cores = float(said.get("cores") or 0.0)
         asks = [self.keeper.kinds.priced(Ask(kind, use, boxes, device, limits, cores,
-                                             gl_scene=said.get("gl_scene")))
+                                             gl_scene=said.get("gl_scene"), solver=solver))
                 for device in devices or [None]]
         if len(asks) == 1:
             return asks[0]

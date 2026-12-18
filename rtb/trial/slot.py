@@ -278,9 +278,11 @@ _SLOT_NEXT: dict[type, frozenset[type]] = {
 
 def _slot_ask(case, robot: str, player: Solver | str, camera: bool, device: str | None = None) -> keeper.Ask:
     rt = robot_realtime(robot)
+    is_solver = P.house_level(player) is None
     return ask_of(rt, rt.image if rt is not None else robot, world=case.world, renderers=int(camera),
                   cameras=CameraAsk.of(case) if camera else None, device=device,
-                  boxes=(player.box_share,) if P.house_level(player) is None else ())
+                  boxes=(player.box_share,) if is_solver else (),
+                  solver=player.box_key() if is_solver else None)
 
 
 def _release(line: keeper.TrialLine | None) -> None:

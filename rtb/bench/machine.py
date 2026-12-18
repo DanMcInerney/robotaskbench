@@ -67,6 +67,7 @@ from . import wire
 from .bench import SOLVER, Planned
 
 ASK_MOST = 64  # kinds of trial the run says wait, at once: the first of them
+RECENT_WORLD_S = 180.0  # worlds run within the renderer's idle window stay preferred without cross-process probing
 STOP_LOOK_S = 0.5  # cheap control heartbeat during a stop-on-void run, independent of capacity checks
 JOIN_TRIES = 10  # a second apart
 GIVE_TRIES = 4  # transient socket retries when uploading a finished trial record/folder
@@ -143,6 +144,7 @@ class Machine:
         self._content: tempfile.TemporaryDirectory | None = None
         self.leaving = False  # its own operator stopped it: its trials go back to the run, to be played elsewhere
         self._slots = None  # lazy SlotPool for standing-slot reuse + standby pre-warming (RTB_SLOTS != "0")
+        self._recent_worlds: dict[str, float] = {}  # world -> last monotonic time run on this machine
 
     # ---------------------------------------------------------------------------------------------------- its life
     def take(self) -> int:
@@ -334,14 +336,34 @@ class Machine:
             self._pending_signals.clear()
         self._say({"say": "signal", "signals": batch})
 
+    def _warm_worlds(self) -> set[str]:
+        """Worlds currently running on this machine or finished within `RECENT_WORLD_S`."""
+        now = time.monotonic()
+        with self.lock:
+            cutoff = now - RECENT_WORLD_S
+            self._recent_worlds = {w: ts for w, ts in self._recent_worlds.items() if ts >= cutoff}
+            return {p.ask.world for p in self.running.values() if p.ask and p.ask.world} | set(self._recent_worlds)
+
     def _warm_kinds(self, waiting: list[dict]) -> list[str]:
-        """Return kind keys among `waiting` matching robots with already-warm idle slots on this machine."""
-        if self._slots is None:
+        """Return kind keys among `waiting` matching warm worlds (active/recent) or warm idle robot slots."""
+        warm_robots = (self._slots.warm_robots()
+                       if self._slots is not None and hasattr(self._slots, "warm_robots") else set())
+        worlds = self._warm_worlds()
+        if not warm_robots and not worlds:
             return []
-        warm_robots = self._slots.warm_robots() if hasattr(self._slots, "warm_robots") else set()
-        if not warm_robots:
-            return []
-        return [k["kind"] for k in waiting if (k.get("trial") or {}).get("robot") in warm_robots]
+        both, by_world, by_robot = [], [], []
+        for k in waiting:
+            kind = k["kind"]
+            ask = self.asks.get(kind)
+            w_hit = bool(ask and ask.world and ask.world in worlds)
+            r_hit = (k.get("trial") or {}).get("robot") in warm_robots
+            if w_hit and r_hit:
+                both.append(kind)
+            elif w_hit:
+                by_world.append(kind)
+            elif r_hit:
+                by_robot.append(kind)
+        return [*both, *by_world, *by_robot]
 
     def _world_void(self, playing: _Playing, verdict: dict) -> None:
         with self.lock:
@@ -460,13 +482,18 @@ class Machine:
                 beside = [p.ask for p in self.running.values() if p.word not in asked]
                 alone = not self.running
             # OpenGL needs a quiet device to start. Place can join it once loaded.
-            # Keep plan order within each group, including the next scene to preload.
+            # Within each group, pack worlds already warm on this machine/renderer before cold worlds
+            # (preserving plan order within each tie group) so sharded Filament workers stay hot.
             choices = []
             for kind in waiting:
                 trial = Planned.of(kind["trial"])
                 choices.append((kind, trial, self._ask_of(kind["kind"], trial)))
+            warm_worlds = self._warm_worlds()
             preload = None
-            for kind, trial, ask in sorted(choices, key=lambda item: item[2].gl_scene is None):
+            for kind, trial, ask in sorted(
+                choices,
+                key=lambda item: (item[2].gl_scene is None, not (item[2].world and item[2].world in warm_worlds)),
+            ):
                 if (small := self._never_drawn(ask.devices)) is not None:
                     never[kind["kind"]] = small
                     continue
@@ -514,11 +541,12 @@ class Machine:
 
         played = {side: T.SOLVER if isinstance(self._player_of(word), Solver) else self._player_of(word)
                   for side, word in trial.players}
+        solver = box_mod.box_key(p for _, word in trial.players if isinstance(p := self._player_of(word), Solver))
         share = self.solver.box_share if self.solver is not None else Share()
         robot = str(self.external_cases.get(trial.robot, trial.robot))
         return T.Trial(self._case_arg(trial.case), trial.seed, folder, robot=None if trial.is_multi_robot else robot,
                        players=played, share=share, camera=self.plan.get("camera"), limit_s=trial.limit_override_s,
-                       time_scale=trial.time_scale)
+                       time_scale=trial.time_scale, solver=solver)
 
     def _player_of(self, word: str):
         """Who plays a side the plan says `word` plays: the run's solver (a `Solver`, or the house's level where the
@@ -535,6 +563,8 @@ class Machine:
                                                                                                    trial))
         with self.lock:
             self.running[trial.id] = playing
+            if playing.ask and playing.ask.world:
+                self._recent_worlds[playing.ask.world] = time.monotonic()
         self.say(f"{trial.id} (try {playing.try_}) starts")
         threading.Thread(target=copy_context().run, args=(self._play, playing), name=f"rtb-trial-{trial.id}",
                          daemon=True).start()
@@ -570,6 +600,8 @@ class Machine:
                 remove_tree(playing.folder)
             with self.lock:
                 self.running.pop(trial.id, None)
+                if playing.ask and playing.ask.world:
+                    self._recent_worlds[playing.ask.world] = time.monotonic()
             self.ended.set()
 
     def _use_slots(self) -> bool:

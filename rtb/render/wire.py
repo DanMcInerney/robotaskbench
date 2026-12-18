@@ -8,8 +8,8 @@ A connection is one camera's, and opens with what it is for:
   (rtb/mujoco/geoms.py's export, as `.npz`): answered `{"joined": {...}}`, what drew it (renderer.py's `Joined`), or
   `{"refused": why}`. Then the world asks, each answered in turn:
   - `{"op": "draw", "cams": [...], "movers": {...}, "robot": [...], "t": t, "shots": {...}}`: answered
-    `{"drawn": {"ms": ms}, "bytes": n}` and each view's pixels, RGB, its rows bottom first as OpenGL reads them, one
-    view after another. Requested depth planes follow in view order as float32 metres, also bottom row first.
+    `{"drawn": {"ms": ms}, "bytes": n}` and each view's RGB pixels followed by requested float32 depth planes in view
+    order; `joined.bottom_up` (default `True` for OpenGL, `False` for Filament) gives row orientation.
     A failure returns `{"failed": why}` and ends the connection.
   The camera's part goes when its connection closes.
 - On either backend, a live draw request can include `frame_timing`, the previous frame's request-to-publication

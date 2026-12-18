@@ -583,7 +583,8 @@ class Trial:
                  time_scale: float | None = None, disk_cap: int = DISK_CAP, world_main: str | None = None,
                  share: Share = Share(), images: Mapping[str, str] | str | None = None,
                  logins: Mapping[str, Sequence[str]] | Sequence[str] = (),
-                 mounts: Mapping[str, str | None] | str | None = None):
+                 mounts: Mapping[str, str | None] | str | None = None,
+                 solver: str | None = None):
         from ..core.case import load_case
         from ..core.categories import has_camera
         from ..core.pairs import case_for
@@ -634,6 +635,7 @@ class Trial:
             self.wire = all(available.values())
         self.way_out = way_out  # how far each box reaches beyond its robot (rtb/box/network.py)
         self.share = share  # each box's share of the machine (rtb/box/share.py)
+        self.solver = solver  # solver identity scoping keeper box CPU/memory measurements
         self.first_request_timeout_s, self.linger_s = first_request_timeout_s, linger_s
         self.limit_s = limit_s
         self.time_scale = time_scale
@@ -928,11 +930,13 @@ class Trial:
         each side that has one, and a box for each side a solver or a tool plays, with its `share`."""
         if self.played.roster is not None or self.played.scripted:
             return ask_roster(self.played, boxes=dict.fromkeys(self.served, self.share),
-                              cameras=self.cameras, option=self.camera_option)
+                              cameras=self.cameras, option=self.camera_option,
+                              solver=self.solver if self.served else None)
         return ask_of(self.realtime, self.realtime.image if self.realtime is not None else self.robot,
                       world=self.played.sides()[0].world, robots=len(self.sides), renderers=self.renderers,
                       cameras=self._camera_ask() if self.renderers else None,
-                      boxes=(self.share,) * len(self.served))
+                      boxes=(self.share,) * len(self.served),
+                      solver=self.solver if self.served else None)
 
     @property
     def renderers(self) -> int:

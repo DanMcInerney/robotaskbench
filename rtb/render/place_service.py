@@ -163,10 +163,13 @@ class _PlaceEntry:
     batched: int = 0
 
 
+_UNSET = object()
+
+
 class PlacePool:
     """Thread-safe shared GPU pool of compiled MuJoCo `Place` models inside `rtb-render`."""
 
-    def __init__(self, device: str = "gpu:0", *, say: Callable[[str], None] = print):
+    def __init__(self, device: str = "gpu:0", *, say: Callable[[str], None] = print, filament_service: Any = _UNSET):
         self.device = str(device)
         self._say = say
         # Creating the native GPU context can hold the GIL for hundreds of ms.
@@ -176,7 +179,11 @@ class PlacePool:
         if self.device != "cpu":
             from . import filament
 
-            if filament.is_available():
+            if filament_service is not _UNSET:
+                self._filament_service = filament_service
+                if filament_service is not None:
+                    self._filament_session = filament.FilamentModelSession
+            elif filament.is_available():
                 try:
                     self._filament_service = filament.service()
                     self._filament_session = filament.FilamentModelSession
@@ -212,7 +219,8 @@ class PlacePool:
             gl_name = "mujoco.Renderer"
             if self._filament_session is not None and model.nmesh <= 1200:
                 try:
-                    fsess = self._filament_session(model, hide_geoms=set(hset), scene_key=key)
+                    fsess = self._filament_session(model, hide_geoms=set(hset), scene_key=key,
+                                                   svc=self._filament_service)
                     gl_name = "mujoco.mjrf (Filament PBR shared)"
                 except Exception as exc:
                     self._say(f"Filament failed for model {key[:16]}, using mujoco.Renderer: {exc}")

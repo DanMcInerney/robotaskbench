@@ -52,6 +52,7 @@ KEEP_FREE = 0.05  # of the machine's memory, left free whatever is asked
 DRAW_SHARE = 0.6  # CPU or probing a new camera workload
 PROBE_DRAW = DRAW_SHARE / 2  # two unknown workloads can share the initial budget
 MEASURED_DRAW_SHARE = 0.75  # leave a quarter of each GPU second free even after clean measurements
+MEASURED_FRAME_MARGIN = 0.05  # minimum live frame-share reserve for an already calibrated camera workload
 DISK_KEEP_GB = 6.0  # on Docker's disk, beside what the boxes may write
 BOX_CPU_FLOOR = 0.2  # minimum reserved CPUs per empirically measured solver box
 BOX_MEM_FLOOR_GB = 0.25  # minimum reserved GiB per empirically measured solver box
@@ -107,6 +108,7 @@ class Ask:
     camera_limit: int | None = None  # max camera trials sharing this device while this workload runs
     gl_scene: str | None = None  # OpenGL world and sampling, absent for Place or no camera
     draw_measured: bool = False  # latest observation included a counted camera measurement on this device
+    solver: str | None = None  # solver identity scoping empirical box CPU/memory measurements
 
 
 @dataclass(frozen=True)
@@ -137,7 +139,7 @@ def box_cpus(ask: Ask) -> float:
     if not ask.boxes:
         return 0.0
     promised = sum(share.cpus for share in ask.boxes)
-    if ask.use.trials > 0 and ask.use.box_cpus > 0.0:
+    if ask.use.box_cpus > 0.0:
         return min(promised, max(BOX_CPU_FLOOR * len(ask.boxes), ask.use.box_cpus))
     return promised
 
@@ -148,7 +150,7 @@ def box_memory(ask: Ask) -> float:
     if not ask.boxes:
         return 0.0
     promised = sum(share.memory_gb for share in ask.boxes)
-    if ask.use.trials > 0 and ask.use.box_memory_gb > 0.0:
+    if ask.use.box_memory_gb > 0.0:
         return min(promised, max(BOX_MEM_FLOOR_GB * len(ask.boxes), ask.use.box_memory_gb))
     return promised
 
@@ -184,16 +186,21 @@ def scene_wait(ask: Ask, held: list[Held]) -> str | None:
     return None
 
 
-def frame_wait(ask: Ask, held: list[Held]) -> str | None:
+def frame_need(ask: Ask) -> float:
+    """Live GPU frame share to reserve before adding `ask`: full `PROBE_DRAW` unless calibrated."""
+    return max(MEASURED_FRAME_MARGIN, ask.use.draw_s) if ask.draw_measured else max(PROBE_DRAW, ask.use.draw_s)
+
+
+def frame_wait(ask: Ask, held: list[Held], *, pending_draw: float = 0.0) -> str | None:
     """Can another stream consume its expected share of the time left between frames?
 
-    Live demand includes all active cameras. Reserve at least one probe for the new mix.
-    A cheap solo median misses the extra work of switching scenes on a busy renderer.
-    The separate drawing budget still reserves space for every pending boot.
+    Live demand includes all active cameras. Unmeasured cameras (or workloads after a rate miss)
+    reserve at least `PROBE_DRAW`; calibrated cameras reserve their measured draw share (with a
+    `MEASURED_FRAME_MARGIN` floor) plus any concurrent camera boots already in flight on the device.
     """
     if ask.device:
         share = max((h.frame_share for h in held if h.ask.device == ask.device), default=0.)
-        if share and share + max(PROBE_DRAW, ask.use.draw_s) > MEASURED_DRAW_SHARE + 1e-9:
+        if share and share + pending_draw + frame_need(ask) > MEASURED_DRAW_SHARE + 1e-9:
             return f"a live camera on {ask.device} needs more time between frames before adding {ask.kind}"
     return None
 
@@ -265,9 +272,22 @@ def drawing(ask: Ask, asks: list[Ask]) -> str | None:
         if stream.camera_limit and len(streams) > stream.camera_limit:
             return (f"a camera missed a deadline on {ask.device}. At most {stream.camera_limit} camera trials "
                     f"while drawing {stream.kind}")
-    drawing = sum(a.use.draw_s for a in streams)
-    measured = ask.device and ask.device.startswith("gpu:") and all(a.draw_measured for a in streams)
+    measured = bool(ask.device and ask.device.startswith("gpu:") and all(a.draw_measured for a in streams))
     budget = MEASURED_DRAW_SHARE if measured else DRAW_SHARE
+    if measured and all(not a.gl_scene for a in streams):
+        # Sharded GPU Filament workers run distinct worlds in parallel across processes; static admission bounds
+        # per-kind single-worker saturation while live `frame_share` (per-worker + GPU util) bounds whole-GPU load.
+        by_kind: dict[str, list[Ask]] = {}
+        for stream in streams:
+            by_kind.setdefault(stream.kind, []).append(stream)
+        for kind in sorted(by_kind):
+            group = by_kind[kind]
+            load = sum(a.use.draw_s for a in group)
+            if len(group) > 1 and load > budget + 1e-9:
+                return (f"the {kind} cameras would draw for {load:.2f} s of each second on {ask.device}, "
+                        f"past {budget:.0%} of it")
+        return None
+    drawing = sum(a.use.draw_s for a in streams)
     if len(streams) > 1 and drawing > budget + 1e-9:
         return (f"the cameras would draw for {drawing:.2f} s of each second on {ask.device}, past {budget:.0%} "
                 "of it")

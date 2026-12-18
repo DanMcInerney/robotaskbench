@@ -41,16 +41,18 @@ exit and write a final snapshot to stderr, which the runner still collects after
 
 from __future__ import annotations
 
+import hashlib
+import json
 import os
 import shlex
 import subprocess
 import sys
 import threading
 import time
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
-from dataclasses import dataclass, field, fields
+from dataclasses import asdict, dataclass, field, fields
 from pathlib import Path
 
 from pydantic import TypeAdapter, ValidationError
@@ -149,6 +151,29 @@ class Solver:
     @property
     def way_out(self) -> WayOut:
         return WayOut.of(self.internet, self.reach)
+
+    def box_key(self) -> str:
+        """Stable keeper budget key for this solver's box: its name plus a digest of its box configuration."""
+        payload = json.dumps(
+            {
+                "image": self.image or "",
+                "command": list(self.command),
+                "env": sorted(self.env.items()),
+                "secrets": sorted(self.secrets),
+                "logins": sorted(self.logins),
+                "share": asdict(self.box_share),
+                "mount": self.mount or "",
+            },
+            sort_keys=True,
+            separators=(",", ":"),
+        ).encode("utf-8")
+        return f"{self.name}:{hashlib.sha256(payload).hexdigest()[:8]}"
+
+
+def box_key(solvers: Iterable[Solver]) -> str | None:
+    """Combined keeper budget key for one or more solvers sharing a trial (single owner)."""
+    keys = sorted(s.box_key() for s in solvers)
+    return "+".join(keys) if keys else None
 
 
 def image_of(solver: Solver) -> str:

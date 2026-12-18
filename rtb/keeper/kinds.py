@@ -71,6 +71,10 @@ def _draw_key(device: str, kind: str) -> str:
     return f"draw/{device}/{kind}"
 
 
+def _box_key(solver: str) -> str:
+    return f"box/{solver}"
+
+
 def _reduced(parallel: int) -> int:
     return max(1, int(parallel * BACK_OFF))
 
@@ -108,9 +112,31 @@ class Kinds:
                              "box_memory_gb")}
         return Use(trials=len(rows), **most)
 
+    def with_box(self, use: Use, solver: str | None, boxes: int = 1) -> Use:
+        """Overlay solver-scoped per-box CPU/memory peaks scaled by `boxes` so solvers never cross-pollute.
+
+        When `solver` is given and has not been measured yet, clears inherited per-kind box figures so
+        `room.box_cpus`/`room.box_memory` conservatively reserve the full promised `Share` until this solver is
+        observed. When `solver` is None, preserves legacy per-kind behavior.
+        """
+        if not solver:
+            return use
+        if boxes <= 0:
+            return replace(use, box_cpus=0.0, box_memory_gb=0.0)
+        rows = [r for r in self.seen.get(_box_key(solver), ()) if isinstance(r, dict)]
+        if not rows:
+            return replace(use, box_cpus=0.0, box_memory_gb=0.0)
+        return replace(
+            use,
+            box_cpus=max(float(r.get("box_cpus", 0.0)) for r in rows) * boxes,
+            box_memory_gb=max(float(r.get("box_memory_gb", 0.0)) for r in rows) * boxes,
+        )
+
     def priced(self, ask: Ask) -> Ask:
-        """Reserve median drawing service. A miss limits sharing while that workload is present.
-        A clean run admitted under the current limit proves one increase. Never slow an active trial."""
+        """Reserve median drawing service and solver-scoped box bounds. A miss limits sharing while that workload
+        is present. A clean run admitted under the current limit proves one increase. Never slow an active trial."""
+        if ask.solver:
+            ask = replace(ask, use=self.with_box(ask.use, ask.solver, len(ask.boxes)))
         rows = self.seen.get(_draw_key(ask.device, ask.kind), ()) if ask.device else ()
         if not rows:
             return ask
@@ -122,16 +148,20 @@ class Kinds:
 
     def recorded(self, ask: Ask, ident: str) -> bool:
         """Was this completion already sampled before a keeper restart and a lost acknowledgement?"""
-        return self._recorded(self.seen, ask.kind, ask.device, ident)
+        return self._recorded(self.seen, ask.kind, ask.device, ident, ask.solver)
 
     @staticmethod
-    def _recorded(seen: dict, kind: str, device: str | None, ident: str) -> bool:
-        keys = (kind, _draw_key(device, kind)) if device else (kind,)
+    def _recorded(seen: dict, kind: str, device: str | None, ident: str, solver: str | None = None) -> bool:
+        keys = [kind]
+        if device:
+            keys.append(_draw_key(device, kind))
+        if solver:
+            keys.append(_box_key(solver))
         return any(row.get("trial") == ident for key in keys for row in seen.get(key, ()))
 
     def add(self, kind: str, used: Use | None, *, device: str | None = None, draw_s: float | None = None,
             what: What = What.OTHER, parallel: int = 1, trial: str | None = None,
-            admitted_limit: int | None = None) -> str | None:
+            admitted_limit: int | None = None, solver: str | None = None, boxes: int = 1) -> str | None:
         """Count one observation. On an I/O warning the local sample can be superseded by a fresh read."""
         if type(draw_s) not in (float, int) or not math.isfinite(draw_s) or draw_s <= 0:
             draw_s = None
@@ -140,12 +170,20 @@ class Kinds:
             return None
 
         def updated(seen):
-            if trial is not None and self._recorded(seen, kind, device, trial):
+            if trial is not None and self._recorded(seen, kind, device, trial, solver):
                 return seen
             rows = seen.copy()
             if used is not None:
                 row = {k: v for k, v in asdict(used).items() if k != "trials"}
                 rows[kind] = [*seen.get(kind, []), {**row, "trial": trial}][-KEPT:]
+                if solver and boxes > 0 and (used.box_cpus > 0.0 or used.box_memory_gb > 0.0):
+                    bkey = _box_key(solver)
+                    brow = {
+                        "box_cpus": used.box_cpus / boxes,
+                        "box_memory_gb": used.box_memory_gb / boxes,
+                        "trial": trial,
+                    }
+                    rows[bkey] = [*seen.get(bkey, []), brow][-KEPT:]
             if sample:
                 key = _draw_key(device, kind)
                 history = seen.get(key, [])

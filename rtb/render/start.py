@@ -43,6 +43,44 @@ SHADERS = "shaders"  # in FOLDER: what a GPU's driver compiled, for every tree's
 CACHE_MOUNT = "/cache"  # where a container sees the render cache
 START_S = 60.0  # for a renderer just started to answer
 PYTHON = "/rtb/.venv/bin/python"  # the world's image's
+WORKERS_ENV = "RTB_RENDER_WORKERS"
+_BACKEND_ENVS = ("RTB_RENDERER", "RTB_FILAMENT_API", "RTB_FILAMENT_SW")
+_RUNTIME_ENVS = ("RTB_GPU_MIN_FREE_MB",)
+
+
+def backend(device: str) -> str:
+    """Single owner of the renderer backend decision (`'filament'` or `'classic'`)."""
+    if device == gpus.CPU or os.environ.get("RTB_RENDERER", "").strip().lower() == "classic":
+        return "classic"
+    return "filament"
+
+
+def kind_tag(on_gpu: bool) -> str:
+    """Stable keeper kind suffix separating camera draw histories by backend and Filament patch set."""
+    if not on_gpu:
+        return ""
+    if explicit := images.filament_image():
+        return explicit
+    if backend("gpu:0") == "classic":
+        return "classic"
+    return f"filament:{images.render_patch_key()}"
+
+
+def worker_count(device: str) -> int | None:
+    """Worker limit for `device` (`RTB_RENDER_WORKERS`, default `auto`): `None` = memory-gated sharding,
+    `1` = single-process, `N >= 2` = explicit max worker count."""
+    if backend(device) == "classic":
+        return 1
+    raw = os.environ.get(WORKERS_ENV, "").strip().lower()
+    if not raw or raw == "auto":
+        return None
+    try:
+        n = int(raw)
+    except ValueError:
+        n = 0
+    if n < 1:
+        raise ValueError(f"{WORKERS_ENV} must be 'auto' or an integer >= 1, got {raw!r}")
+    return n
 
 
 def _check_image(image: str) -> None:
@@ -57,10 +95,14 @@ def _check_image(image: str) -> None:
 
 
 def ident() -> str:
-    """This tree's renderers' name: their folder's in the cache, and each one's container's with its device's."""
+    """This tree's renderers' name: deterministic from tree, explicit Filament image, and non-default backend env."""
     key = images.tree()
-    if image := images.filament_image():
-        key = hashlib.sha256(f"{key}/{image}".encode()).hexdigest()
+    extras = [images.filament_image()]
+    for env in _BACKEND_ENVS:
+        if val := os.environ.get(env, "").strip().lower():
+            extras.append(f"{env}={val}")
+    if any(extras):
+        key = hashlib.sha256(f"{key}/{'/'.join(extras)}".encode()).hexdigest()
     return f"rtb-render{images.TAG}-{key[:12]}"
 
 
@@ -136,37 +178,52 @@ def ensure(device: str) -> Path:
     from ..keeper.wire import KEEPER, PART
     from .health import check_gpu
 
-    image = images.filament_image() if device != gpus.CPU else ""
+    explicit = images.filament_image() if device != gpus.CPU else ""
+    mode = backend(device)
 
     def ready() -> bool:
         running = status(device)
-        if running is not None and running.get("filament_image", "") != image:
+        if running is not None and running.get("filament_image", "") != explicit:
             raise NoAnswer("The running renderer does not match the requested Filament image")
         return running is not None
 
     if ready():
         return socket_path(device)
-    images.ensure("world")
+    if explicit:
+        images.ensure("world")
+        _check_image(explicit)
+        container_image = explicit
+    elif mode == "filament":
+        images.ensure("render")
+        container_image = images.ref("render")
+    else:
+        images.ensure("world")
+        container_image = images.ref("world")
     gpu = gpus.named(device)
-    if image:
-        _check_image(image)
     if gpu is not None:
         check_gpu(smi=gpu.smi)
+    workers = worker_count(device)
     where, shaders = folder(), f"{CACHE_MOUNT}/{FOLDER}/{SHADERS}"
     groups = sorted({os.stat(node).st_gid for node in (gpu.nodes if gpu is not None else ()) if os.path.exists(node)})
     reports = Path(CACHE_MOUNT) / keeper.socket_path().relative_to(cache_dir())
+    forwarded = [arg for env in (*_BACKEND_ENVS, *_RUNTIME_ENVS) if (val := os.environ.get(env))
+                 for arg in ("-e", f"{env}={val}")]
     run = ["run", "-d", "--rm", "--name", name(device), "--pull", "never", "--label", f"{KEEPER}={keeper.ident()}",
            "--label", f"{PART}=render", "--network", "none", "--user", f"{os.getuid()}:{os.getgid()}",
            *(arg for gid in groups for arg in ("--group-add", str(gid))),
            *gpus.container_args(gpu, docker_cli.docker_on_wsl2()),
            "-v", f"{cache_dir()}:{CACHE_MOUNT}:ro", "-v", f"{where}:{CACHE_MOUNT}/{FOLDER}/{ident()}",
            "-v", f"{cache_dir(FOLDER, SHADERS)}:{shaders}", "-e", "__GL_SHADER_DISK_CACHE=1",
-           "-e", f"__GL_SHADER_DISK_CACHE_PATH={shaders}",
+           "-e", f"__GL_SHADER_DISK_CACHE_PATH={shaders}", *forwarded,
            "-e", f"RTB_CACHE={CACHE_MOUNT}", "-e", "HOME=/tmp", "-e", "PYTHONDONTWRITEBYTECODE=1",
-           "-e", "PYTHONPATH=/rtb", "--entrypoint", PYTHON, image or images.ref("world"), "-m", "rtb.render",
+           "-e", "PYTHONPATH=/rtb", "--entrypoint", PYTHON, container_image, "-m", "rtb.render",
            _seen(device), "--device", device, "--keeper", str(reports)]
-    if image:
-        run.extend(["--filament-image", image])
+    if workers is None:
+        run.extend(["--workers", "auto"])
+    elif workers > 1:
+        run.extend(["--workers", str(workers)])
+    if explicit:
+        run.extend(["--filament-image", explicit])
     deadline, started, removed = time.monotonic() + START_S, False, False
     while not ready():
         if time.monotonic() > deadline:

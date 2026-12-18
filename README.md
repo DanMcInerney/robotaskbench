@@ -283,10 +283,11 @@ With no `EFFORT`, Codex requests `xhigh` and Claude Code uses its own default. C
 | --- | --- | --- |
 | `RTB_HOSTS` | `~/.config/rtb/hosts`, if present | Machines `rtb run` and `rtb check --play` distribute across (`here`, or `NAME:CHECKOUT` separated by spaces/commas/lines). Set and empty: this machine alone. |
 | `RTB_CAMERA_DEVICE` | `auto` | What draws robot cameras: `auto` (GPU if available, else CPU), `cpu`, `gpu`, or `gpu:<k>`. |
-| `RTB_RENDERER` | `filament` | Camera backend for MuJoCo/Place cameras: `filament` (shared-VRAM Google Filament PBR, default when available) or `classic` (classic MuJoCo OpenGL fallback). |
+| `RTB_RENDERER` | `filament` | Camera backend for GPU MuJoCo cameras (both `Place` and layout worlds): `filament` (shared-VRAM Google Filament PBR, default when available) or `classic` (classic MuJoCo OpenGL fallback). |
+| `RTB_RENDER_WORKERS` | `auto` | World-sharded GPU Filament worker limit inside `rtb-render` (`auto` spawns workers lazily whenever live free GPU/unified memory stays above `RTB_GPU_MIN_FREE_MB + 2000 MB`, reaps idle workers, and spills saturated hot worlds; set an integer `>= 1` for a hard cap or `1` for single-process mode). |
 | `RTB_PLACE_SHARED_RENDER` | `1` | Route zero-Blender `Place` worlds through the shared-VRAM `rtb-render` daemon (`PlacePool`). Set `0` for per-container GPU passthrough. |
 | `RTB_FILAMENT_API` | `vulkan` on Linux w/ ICD, else `opengl` | Graphics API used by Google Filament PBR (`vulkan` or `opengl`). |
-| `RTB_FILAMENT_IMAGE` | unset | Experimental shared GPU renderer for local validation. Use the full local image ID from [the camera throughput guide](validate/filament/README.md) with a dedicated `RTB_CACHE` and `RTB_SEAL_TAG`. The world and solver images stay unchanged. |
+| `RTB_FILAMENT_IMAGE` | unset | Optional explicit local image ID override for the shared GPU renderer (by default `rtb-render` runs the `render` image built by `rtb setup`, which layers the patched Filament Vulkan readback extension over `world`). |
 | `RTB_FILAMENT_SW` | `0` | `1`: allow software GPU drivers (llvmpipe / SwiftShader) for Filament PBR instead of falling back to classic MuJoCo. |
 | `RTB_CAMERA_THREADS` | `4` | Threads for CPU software camera rendering (Mesa llvmpipe). |
 | `RTB_GPU_MIN_FREE_MB` | `4000` | Minimum free NVIDIA VRAM required to start a GPU camera renderer. |

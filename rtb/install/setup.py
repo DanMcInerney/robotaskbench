@@ -64,7 +64,7 @@ from . import artifacts, doctor, images, needs
 BUILD_STAGES_GB = 30.0
 # Each image: how long its base takes to build from nothing, and its size on Docker's disk; a robot's computer's, as its
 # manifest says (rtb/robots/<robot>/robot.yaml)
-IMAGES = {"world": ("30 min", 5.6), "agent": ("5 min", 5.1), "proxy": ("1 min", 0.1),
+IMAGES = {"world": ("30 min", 5.6), "render": ("3 min", 0.01), "agent": ("5 min", 5.1), "proxy": ("1 min", 0.1),
           **{r.computer.image: (f"{r.computer.base.minutes} min", r.computer.base.gb)
              for r in manifests.every() if r.computer is not None}}
 
@@ -184,7 +184,7 @@ def steps(robots=None, build: bool = False) -> list[Step]:
         # on ARM64, built for x86-64 by BuildKit's QEMU (rtb/kits/firmware_build.py): 15 min each on a DGX Spark
         *([_artifacts("the firmware", programs, allowed, ("10 min" if x86.native() else f"{15 * len(programs)} min", 0.1),
                       "built in Docker")] if programs else []),
-        # the world's first: the Microduck's and LeKiwi's bases take programs from its base
+        # the world's first: render, Microduck and LeKiwi bases build on its base
         *(_image(name, allowed) for name in needs.images(robots)),
         Step(f"the solvers' base, {images.solver_base()}", "1 s", 0.0, images.solver_base_named,
              images.name_solver_base, "the agent image by the name a solver's own Dockerfile starts FROM"),

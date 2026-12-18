@@ -652,3 +652,329 @@ def test_renderer_image_is_pinned_and_its_draw_history_is_separate(tmp_path, mon
         start._check_image(digest)
     monkeypatch.setenv("RTB_FILAMENT_IMAGE", "sha256:" + "b" * 64)
     assert start.ident() != alternate
+
+
+@pytest.mark.contract
+def test_worker_count_backend_and_ident_isolation(monkeypatch):
+    """`start.worker_count`, `start.backend`, `start.kind_tag`, and `start.ident` own renderer policy cleanly."""
+    from rtb.install import images
+    from rtb.render import start
+
+    monkeypatch.delenv(start.WORKERS_ENV, raising=False)
+    monkeypatch.delenv("RTB_RENDERER", raising=False)
+    monkeypatch.delenv("RTB_FILAMENT_IMAGE", raising=False)
+    monkeypatch.delenv("RTB_FILAMENT_API", raising=False)
+    monkeypatch.delenv("RTB_FILAMENT_SW", raising=False)
+
+    assert start.backend("gpu:0") == "filament"
+    assert start.backend("cpu") == "classic"
+    assert start.kind_tag(on_gpu=True) == f"filament:{images.render_patch_key()}"
+    assert start.kind_tag(on_gpu=False) == ""
+
+    assert start.worker_count("gpu:0") is None
+    assert start.worker_count("cpu") == 1
+
+    id_default = start.ident()
+    monkeypatch.setenv(start.WORKERS_ENV, "3")
+    assert start.worker_count("gpu:0") == 3
+    assert start.worker_count("cpu") == 1
+
+    # Switching backend or Filament API isolates container identity so classic and Filament never share a daemon
+    monkeypatch.setenv("RTB_RENDERER", "classic")
+    assert start.backend("gpu:0") == "classic"
+    assert start.kind_tag(on_gpu=True) == "classic"
+    assert start.worker_count("gpu:0") == 1
+    assert start.ident() != id_default
+
+    monkeypatch.delenv("RTB_RENDERER", raising=False)
+    monkeypatch.setenv("RTB_FILAMENT_API", "opengl")
+    assert start.ident() != id_default
+    monkeypatch.delenv("RTB_FILAMENT_API", raising=False)
+    for bad in ("0", "-2", "many"):
+        monkeypatch.setenv(start.WORKERS_ENV, bad)
+        with pytest.raises(ValueError, match=start.WORKERS_ENV):
+            start.worker_count("gpu:0")
+
+
+@pytest.mark.contract
+def test_router_door_shards_worlds_via_scm_rights_isolates_crashes_and_reaps_idle(stand_in_gl, tmp_path, monkeypatch):
+    """`RouterDoor` routes distinct worlds via `SCM_RIGHTS` FD handoff with zero sibling socket files on disk,
+    keeps same-world cameras on one worker using live loaded affinity, sums GPU draw pressure across workers,
+    isolates worker crashes without dropping siblings, and reaps idle secondary workers."""
+    import socket
+    from contextlib import closing
+
+    from rtb.render import pool, serve
+
+    workers: dict[int, tuple[Renderer, serve.Door]] = {}
+    spawned: list[int] = []
+
+    class InProcessWorker:
+        def __init__(self, slot_id: int, child_sock: socket.socket):
+            self.slot_id = slot_id
+            self.rc: int | None = None
+            self.r = Renderer("gpu:0", tmp_path, say=lambda _: None)
+            self.door = serve.Door(self.r, tmp_path / f"unused-{slot_id}.sock", say=lambda _: None,
+                                   control_sock=child_sock)
+            workers[slot_id] = (self.r, self.door)
+            spawned.append(slot_id)
+
+        def poll(self) -> int | None:
+            return self.rc
+
+        def terminate(self) -> None:
+            if self.rc is None:
+                self.rc = 0
+                self.door.close()
+                self.r.close()
+
+        kill = terminate
+
+        def wait(self, timeout: float | None = None) -> int:
+            self.terminate()
+            return 0
+
+    main_sock = tmp_path / "gpu0.sock"
+    gpu_tel: list[dict[str, float] | None] = [{"free_mb": 20_000.0, "used_mb": 4_000.0, "util": 20.0}]
+    with closing(pool.RouterDoor(
+        main_sock, "gpu:0", lambda _: None, max_workers=2, worker_idle_s=0.15,
+        spawn_worker=InProcessWorker, gpu_probe=lambda: gpu_tel[0],
+    )) as router:
+        assert spawned == [0], "worker 0 must pre-start before listening"
+        assert router.status()["workers"] == 1 and router.status()["max_workers"] == 2
+        assert router.frame_share() is None, "idle router must not report GPU utilization without active cameras"
+
+        # Two cameras on world "one" share worker 0; world "two" spawns and routes to worker 1 via SCM_RIGHTS
+        with closing(link.Remote(main_sock, _scene("one"), part(WINDOW), None)) as cam_a1, \
+             closing(link.Remote(main_sock, _scene("one"), part(WINDOW), None)) as cam_a2, \
+             closing(link.Remote(main_sock, _scene("two"), part(WINDOW), None)) as cam_b:
+            assert spawned == [0, 1]
+            # Zero sibling .wN.sock files created on disk
+            assert [p.name for p in tmp_path.glob("*.sock")] == ["gpu0.sock"]
+
+            for _ in range(5):
+                _, (img_a1,) = cam_a1.draw(dict(POSES, frame_timing=[0.12, 0.10]))
+                _, (img_b,) = cam_b.draw(dict(POSES, frame_timing=[0.35, 0.30]))
+            assert img_a1.shape == (120, 160, 3) and img_b.shape == (120, 160, 3)
+
+            router.poll()
+            st = router.status()
+            assert st["workers"] == 2
+            assert sum(s["parts"] for s in st["scenes"]) == 3
+            assert len(workers[0][0].status()["scenes"]) == 1
+            assert workers[0][0].status()["scenes"][0]["parts"] == 2
+            assert workers[1][0].status()["scenes"][0]["parts"] == 1
+            # Parallel workers report max(latency, per_worker_draw, gpu_util) — NOT summed CPU draw across workers
+            assert router.frame_share() == pytest.approx(0.35)
+            # Whole-GPU saturation via live GPU utilization propagates immediately through frame_share()
+            gpu_tel[0] = {"free_mb": 20_000.0, "used_mb": 4_000.0, "util": 68.0}
+            router.poll()
+            assert router.frame_share() == pytest.approx(0.68)
+            gpu_tel[0] = {"free_mb": 20_000.0, "used_mb": 4_000.0, "util": 20.0}
+
+            # Simulate worker 1 dying while world "one" on worker 0 stays unaffected
+            router.slots[1].proc.terminate()
+            router.poll()
+            assert 1 not in router.slots
+            _, (still_ok,) = cam_a2.draw(POSES)
+            assert still_ok.shape == (120, 160, 3)
+
+        # World "two" respawns worker 1 cleanly after crash, then status() alone never reaps worker 1,
+        # while poll() reaps idle secondary worker 1 once worker_idle_s elapses.
+        with closing(link.Remote(main_sock, _scene("two"), part(WINDOW), None)) as cam_b2:
+            assert 1 in router.slots
+            cam_b2.draw(POSES)
+        time.sleep(0.20)
+        assert router.status()["workers"] == 2, "read-only status() must never reap idle workers"
+        assert 1 in router.slots
+        deadline = time.monotonic() + 3.0
+        while 1 in router.slots and time.monotonic() < deadline:
+            time.sleep(0.05)
+            router.poll()
+        assert 1 not in router.slots and 0 in router.slots
+
+        # Verify basename normalization matches wire "visuals/house-abc" with Filament status key "house-abc"
+        assert pool._world_key("join", {"scene": {"visual": "visuals/house-abc"}, "part": {}}) == "layout:house-abc"
+        assert pool._loaded_keys_from({"scenes": [{"key": "house-abc"}]}) == {"layout:house-abc"}
+        assert pool._loaded_keys_from({"scenes": [{"key": "visuals/house-abc, 4 samples"}]}) == {"layout:house-abc"}
+
+        # After idle eviction clears world "one" from worker 0, live affinity forgets it cleanly
+        from rtb.render import renderer as renderer_mod
+
+        monkeypatch.setattr(renderer_mod, "UNUSED_S", 0.0)
+        workers[0][0].free_unused()
+        router.poll()
+        assert router.slots[0].loaded == set()
+    assert not main_sock.exists()
+
+
+@pytest.mark.contract
+def test_router_door_memory_gated_spawning_and_hot_world_spill(stand_in_gl, tmp_path):
+    """Dynamic `max_workers=None` spawns workers only while live GPU/unified memory has headroom (accounting for
+    pending worker allocations), stays at 1 worker when telemetry is tight or unavailable, and spills a saturated
+    hot world onto a fresh worker when memory allows."""
+    import socket
+    from contextlib import closing
+
+    from rtb.render import pool, serve
+
+    def make_factory(spawned: list[int]):
+        class InProcessWorker:
+            def __init__(self, slot_id: int, child_sock: socket.socket):
+                self.rc: int | None = None
+                self.r = Renderer("gpu:0", tmp_path, say=lambda _: None)
+                self.door = serve.Door(self.r, tmp_path / f"mem-{slot_id}.sock", say=lambda _: None,
+                                       control_sock=child_sock)
+                spawned.append(slot_id)
+
+            def poll(self) -> int | None:
+                return self.rc
+
+            def terminate(self) -> None:
+                if self.rc is None:
+                    self.rc = 0
+                    self.door.close()
+                    self.r.close()
+
+            kill = terminate
+
+            def wait(self, timeout: float | None = None) -> int:
+                self.terminate()
+                return 0
+
+        return InProcessWorker
+
+    # 1. Tight memory (< min_free + WORKER_HEADROOM_MB) or missing telemetry -> stays safely at 1 worker
+    for tel in (None, {"free_mb": 5000.0, "used_mb": 3000.0, "util": 10.0}):
+        spawned: list[int] = []
+        sock = tmp_path / ("none.sock" if tel is None else "tight.sock")
+        with closing(pool.RouterDoor(
+            sock, "gpu:0", lambda _: None, max_workers=None,
+            spawn_worker=make_factory(spawned), gpu_probe=lambda t=tel: t, min_free_mb=lambda: 4000.0,
+        )) as router:
+            assert router.status()["max_workers"] is None
+            with closing(link.Remote(sock, _scene("one"), part(WINDOW), None)), \
+                 closing(link.Remote(sock, _scene("two"), part(WINDOW), None)):
+                assert spawned == [0]
+
+    # 2. Room for 2 extra workers (8500 MB free -> 2 pending 2000 MB reserves block a 4th in the same burst),
+    #    then abundant memory allows spilling a saturated hot world ("one") onto a fresh worker.
+    for extra in ("three", "four"):
+        (tmp_path / extra).mkdir()
+        (tmp_path / extra / "done").write_text("")
+    spawned = []
+    gpu_tel = [{"free_mb": 8500.0, "used_mb": 4000.0, "util": 15.0}]
+    sock = tmp_path / "dynamic.sock"
+    with closing(pool.RouterDoor(
+        sock, "gpu:0", lambda _: None, max_workers=None,
+        spawn_worker=make_factory(spawned), gpu_probe=lambda: gpu_tel[0], min_free_mb=lambda: 4000.0,
+    )) as router:
+        with closing(link.Remote(sock, _scene("one"), part(WINDOW), None)) as cam_one_a, \
+             closing(link.Remote(sock, _scene("two"), part(WINDOW), None)), \
+             closing(link.Remote(sock, _scene("three"), part(WINDOW), None)):
+            # 8500 >= 4000 + 2000 spawns worker 1 for "two"; pending worker 1 leaves 6500 -> Wait:
+            # 8500 - 2000 = 6500 >= 6000 spawns worker 2 for "three"; then 8500 - 4000 = 4500 < 6000 stops!
+            assert spawned == [0, 1, 2]
+            with closing(link.Remote(sock, _scene("four"), part(WINDOW), None)):
+                assert spawned == [0, 1, 2], "pending worker headroom must block overshoot during burst"
+
+            # Now saturate worker 0 on "one" and give ample memory -> next "one" client spills to worker 3!
+            gpu_tel[0] = {"free_mb": 40_000.0, "used_mb": 10_000.0, "util": 30.0}
+            for _ in range(5):
+                cam_one_a.draw(dict(POSES, frame_timing=[0.55, 0.55]))
+            router.poll()
+            assert router.slots[0].draw_share == pytest.approx(0.55)
+            with closing(link.Remote(sock, _scene("one"), part(WINDOW), None)) as cam_one_b:
+                assert spawned == [0, 1, 2, 3], "saturated hot world must spill to a new worker when memory allows"
+                _, (img,) = cam_one_b.draw(POSES)
+                assert img.shape == (120, 160, 3)
+
+
+@pytest.mark.contract
+def test_layout_pool_routes_gpu_filament_gl_scene_and_degrades_on_runtime_error(tmp_path, monkeypatch):
+    """`LayoutPool` serves regular GPU Filament views (`bottom_up=False`) and falls back to classic GL for
+    `ortho`, `shots`, CPU, `RTB_RENDERER=classic`, or a runtime Filament failure; `CameraAsk.gl_scene` mirrors that."""
+    from types import SimpleNamespace
+
+    from rtb.hosts.realtime.asks import CameraAsk
+    from rtb.render import filament, serve
+
+    fake_svc = SimpleNamespace(stats=lambda: {"world_entries": []}, evict_unused=lambda *a, **k: None)
+    pool_gpu = serve.LayoutPool(SimpleNamespace(device="gpu:0"), fake_svc, filament_image="render:deadbeef")
+    pool_cpu = serve.LayoutPool(SimpleNamespace(device="cpu"), fake_svc)
+
+    monkeypatch.delenv("RTB_RENDERER", raising=False)
+    monkeypatch.setattr(filament, "is_available", lambda: True)
+    assert pool_gpu.can_serve(part())
+    assert pool_gpu.can_serve(part([{"width": 160, "height": 120, "fovy": 60.0, "depth": True}]))
+    assert not pool_gpu.can_serve(part(ortho=True))
+    assert not pool_gpu.can_serve(part(shots=True))
+    assert not pool_cpu.can_serve(part())
+
+    cam = CameraAsk("turtlebot3", "house", ("front 640 x 480",), 10.0, samples=4)
+    cam_shots = CameraAsk("turtlebot3", "house", ("front 640 x 480",), 10.0, samples=4, shots=True)
+    assert cam.gl_scene(on_gpu=True) is None
+    assert cam.gl_scene(on_gpu=False) == "house@4"
+    assert cam_shots.gl_scene(on_gpu=True) == "house@4"
+
+    monkeypatch.setenv("RTB_RENDERER", "classic")
+    assert not pool_gpu.can_serve(part())
+    assert cam.gl_scene(on_gpu=True) == "house@4"
+
+
+@pytest.mark.contract
+def test_filament_layout_init_releases_refcount_on_warmup_failure_and_stats_avoids_gpu_thread(monkeypatch, tmp_path):
+    """A failing `FilamentLayoutSession` warmup must release its world refcount, and `_FilamentService.stats()`
+    reads its lock-guarded snapshot without ever dispatching onto the GPU thread."""
+    from collections import OrderedDict
+    import threading
+    import weakref
+    from types import SimpleNamespace
+    import mujoco
+
+    from rtb.render import filament
+
+    overlay = mujoco.MjModel.from_xml_string("<mujoco/>")
+    data = mujoco.MjData(overlay)
+    parked = filament._make_parked_data(overlay)
+    entry = SimpleNamespace(meta={}, refcount=0, last_used=0.0)
+    calls = []
+
+    class BoomSvc:
+        def get_shared_world(self, path):
+            entry.refcount += 1
+            return entry
+
+        def call(self, fn):
+            calls.append(fn.__name__)
+            if fn.__name__ == "_warmup":
+                raise RuntimeError("vulkan boom")
+            return fn()
+
+        _active = None
+
+        def _evict_idle(self):
+            pass
+
+    monkeypatch.setattr(
+        filament, "_build_overlay_from_drawn",
+        lambda *a, **kw: (overlay, data, {"dyn_mocap": [], "movers": {}, "parked_data": parked, "stats": {}}),
+    )
+    with pytest.raises(RuntimeError, match="vulkan boom"):
+        filament.FilamentLayoutSession(
+            tmp_path, part={"views": [{"width": 64, "height": 48, "fovy": 60.0}]}, svc=BoomSvc(),
+        )
+    assert entry.refcount == 0, "failed warmup must decrement shared world refcount"
+    assert "_drop" in calls
+
+    # _FilamentService.stats() must never call self.call()
+    svc = object.__new__(filament._FilamentService)
+    svc._worlds = OrderedDict()
+    svc._models = OrderedDict()
+    svc._meta_lock = threading.Lock()
+    svc._world_inflight = weakref.WeakValueDictionary()
+    svc._stats_snap = {"cached_worlds": 0, "cached_models": 0, "worlds": {}, "world_entries": [], "total_world_tex_mb": 0.0}
+    svc.readback_retries = 2
+    svc.call = lambda fn: pytest.fail("stats() must not dispatch onto the GPU thread")
+    st = svc.stats()
+    assert st["cached_worlds"] == 0 and st["readback_retries"] == 2

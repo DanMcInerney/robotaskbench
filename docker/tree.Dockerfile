@@ -41,6 +41,26 @@ COPY --from=world-files / /
 ARG RTB_TREE=
 ENV RTB_TREE=${RTB_TREE}
 
+# --------------------------------------------------------------------------------------------------------- render
+# The accelerated GPU Filament renderer: identical RTB tree layer over `rtb-render-base` (the ~6 MB patched
+# Filament extension layered over `rtb-world-base`, docker/render.Dockerfile).
+FROM scratch AS render-files
+COPY rtb /rtb/rtb
+COPY cases /rtb/cases
+COPY worlds /rtb/worlds
+COPY suites /rtb/suites
+COPY third_party /rtb/third_party
+COPY tests/fixtures /rtb/tests/fixtures
+COPY tests/baselines /rtb/tests/baselines
+COPY firmware /rtb/firmware
+COPY docker/world.Dockerfile docker/qemu.Dockerfile /rtb/docker/
+COPY docker/pupper/launch/launch.json /rtb/docker/pupper/launch/launch.json
+
+FROM ${BASE} AS render
+COPY --from=render-files / /
+ARG RTB_TREE=
+ENV RTB_TREE=${RTB_TREE}
+
 # ---------------------------------------------------------------------------------------------------------- agent
 # The solver's box (rtb/box/): what every container of it starts with, and nothing else of RTB's. No case, world,
 # referee or reference, and none of RTB's code but the task channel's command (rtb/box/rtb_task.py), which a trial

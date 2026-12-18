@@ -49,6 +49,7 @@ AT_ITS_BUSIEST = 0.95
 # until the keeper sees it
 GONE_LOOK_S = 0.2
 FRAME_FRESH_S = 2.0  # renderer reports once a second and may disappear without a last report
+BOOT_CPU_FLOOR = 1.0  # minimum boot-burst CPU reserve (fast boots can finish between 1 Hz cgroup samples)
 
 
 @dataclass(frozen=True)
@@ -239,15 +240,23 @@ class Keeper:
                 if stop():
                     return False
                 booting = [t for t in self.trials.values() if isinstance(t.state, Booting) and t is not trial]
-                # Context setup on the same renderer can consume several frame periods.
-                busy = trial.ask.device and trial.ask.use.draw_s and any(t.ask.device == trial.ask.device for t in booting)
+                priced = self.kinds.priced(trial.ask) if trial.ask.device else trial.ask
+                cam_booting = [t for t in booting if t.ask.device == trial.ask.device] if trial.ask.device else []
+                # Classic OpenGL and unmeasured cameras boot one at a time on a device; calibrated non-GL
+                # (sharded Filament) cameras boot concurrently as far as `_bursts_fit`, `frame_wait`
+                # (including in-flight boots), and `FRAME_FRESH_S` allow.
+                parallel_ok = (bool(trial.ask.device) and not trial.ask.gl_scene and priced.draw_measured
+                               and all(not t.ask.gl_scene and self.kinds.priced(t.ask).draw_measured
+                                       for t in cam_booting))
+                busy = bool(trial.ask.device and trial.ask.use.draw_s and cam_booting and not parallel_ok)
                 # Admission is a forecast. Recheck live pins after cancellations and restarts.
                 if trial.ask.device:
                     up = [t for t in self.trials.values() if isinstance(t.state, Up)
                           and t is not trial and t.ask.device == trial.ask.device]
                     live = [self._priced(t) for t in up]
+                    pending_draw = sum(room.frame_need(self.kinds.priced(t.ask)) for t in cam_booting)
                     busy = busy or room.scene_wait(trial.ask, live) is not None
-                    busy = busy or room.frame_wait(self.kinds.priced(trial.ask), live) is not None
+                    busy = busy or room.frame_wait(priced, live, pending_draw=pending_draw) is not None
                     # Back-to-back reservations can predate the last boot. Give a reporting renderer
                     # one window to observe that new stream before starting yet another.
                     if len(up) > 1 and any(h.frame_share for h in live):
@@ -269,7 +278,7 @@ class Keeper:
             return False
         up = [t.ask for t in self.trials.values() if isinstance(t.state, (Up, Ended))]
         spare = len(sets.rest) - room.rest_cpus(up)
-        return sum(t.ask.use.boot_cpus for t in booting) <= spare + 1e-9
+        return sum(max(BOOT_CPU_FLOOR, t.ask.use.boot_cpus) for t in booting) <= spare + 1e-9
 
     def booting(self, ident: str) -> bool:
         """Whether the trial `ident` has room and is not up yet: its world runs on the rest of the machine until
@@ -313,7 +322,8 @@ class Keeper:
                     box_cpus=box, box_memory_gb=trial.used.box_memory_gb)
             return self.kinds.add(trial.ask.kind, used, device=trial.ask.device, draw_s=draw_s,
                                   what=what, parallel=trial.parallel, trial=ident,
-                                  admitted_limit=trial.ask.camera_limit)
+                                  admitted_limit=trial.ask.camera_limit, solver=trial.ask.solver,
+                                  boxes=len(trial.ask.boxes))
 
     def gone(self, ident: str) -> None:
         """The trial's things are removed: its room is free."""

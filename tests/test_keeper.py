@@ -1576,3 +1576,188 @@ def test_scene_forecast_and_admission_wait_without_reserving_the_device(machine)
     assert holds(None)["count"] == 0  # a stream of later arrivals cannot starve the switch
     assert said(house, {"say": "remove"})["removed"]
     lived(office)
+
+
+@pytest.mark.contract
+def test_solver_scoped_box_budgets_isolate_heavy_light_and_unmeasured_solvers(tmp_path):
+    """Empirical `box_cpus`/`box_memory_gb` are stored per solver (`box/<solver>`) so a heavy offline solver
+    never reduces concurrency for a cloud-API solver, and a lightweight solver never under-reserves an unmeasured
+    new solver. `box/` entries never leak into `Keeper.status()['kinds']`."""
+    from rtb.keeper import kinds as kinds_file
+    from rtb.keeper import room, target
+    from rtb.keeper.keeper import Keeper
+    from rtb.keeper.room import Ask, Share, Use
+
+    cores = tuple(placing.Core((i,), 0, False) for i in range(16))
+    host = room.Machine(cores, others_cpus=0.0, memory_gb=64.0, free_gb=60.0, disk_free_gb=500.0, target=0.7)
+    kinds = kinds_file.Kinds(tmp_path)
+    keeper = Keeper(kinds)
+    keeper.look(host)
+
+    share = Share(cpus=1.0, memory_gb=2.0)
+
+    def run_trial(ident: str, kind: str, solver: str | None, box_cpu: float, box_mem: float) -> None:
+        ask = Ask(kind, Use(0.25, 0.25, 0.5, trials=1), boxes=(share,), solver=solver)
+        assert keeper.admit(ident, ask)
+        keeper.boot(ident)
+        keeper.up(ident)
+        for _ in range(5):
+            keeper.measured(ident, world_cpus=0.25, robot_cpus=0.25, memory_gb=0.5, taken_gb=0.5 + box_mem,
+                            box_cpus=box_cpu, box_memory_gb=box_mem)
+        assert keeper.ended(ident, target.What.COUNTED) is None
+        keeper.gone(ident)
+
+    # Heavy offline solver runs kind A (1.0 CPU, 1.8 GB); light cloud solver runs kind B (0.08 CPU, 0.35 GB)
+    run_trial("t-heavy", "kind-a", "offline-heavy", box_cpu=0.95, box_mem=1.80)
+    run_trial("t-cloud", "kind-b", "cloud-llm", box_cpu=0.08, box_mem=0.35)
+
+    # Reload from disk and verify isolation on kind A
+    reloaded = kinds_file.Kinds(tmp_path)
+    kind_a = reloaded.use("kind-a")
+    assert kind_a is not None
+
+    # Cloud solver on kind A uses box/cloud-llm (0.20 floor, 0.35 GB), NOT offline-heavy's 0.95 CPU / 1.80 GB
+    cloud_on_a = reloaded.priced(Ask("kind-a", kind_a, boxes=(share,), solver="cloud-llm"))
+    heavy_on_a = reloaded.priced(Ask("kind-a", kind_a, boxes=(share,), solver="offline-heavy"))
+    fresh_on_a = reloaded.priced(Ask("kind-a", kind_a, boxes=(share,), solver="brand-new-solver"))
+    assert room.box_cpus(cloud_on_a) == pytest.approx(room.BOX_CPU_FLOOR)
+    assert room.box_memory(cloud_on_a) == pytest.approx(0.35)
+    assert room.box_cpus(heavy_on_a) == pytest.approx(0.95)
+    assert room.box_memory(heavy_on_a) == pytest.approx(1.80)
+    # Unmeasured solver safely falls back to full promised Share (1.0 CPU, 2.0 GB)
+    assert room.box_cpus(fresh_on_a) == pytest.approx(1.0)
+    assert room.box_memory(fresh_on_a) == pytest.approx(2.0)
+    assert room.holds(cloud_on_a, [], host) > room.holds(heavy_on_a, [], host)
+
+    # Cloud solver ALSO gets its measured box budget immediately on an unmeasured cold world (trials=0)
+    cloud_cold = reloaded.priced(Ask("kind-unseen", Use(0.5, 0.25, 1.0, trials=0), boxes=(share,), solver="cloud-llm"))
+    assert room.box_cpus(cloud_cold) == pytest.approx(room.BOX_CPU_FLOOR)
+    assert room.box_memory(cloud_cold) == pytest.approx(0.35)
+
+    # Per-box scaling: a 1-box measurement (0.30 CPU, 0.50 GB) scales by len(ask.boxes) on a 3-box ask
+    run_trial("t-scale", "kind-b", "scaled-agent", box_cpu=0.30, box_mem=0.50)
+    reloaded = kinds_file.Kinds(tmp_path)
+    three_box = reloaded.priced(Ask("kind-b", kind_a, boxes=(share, share, share), solver="scaled-agent"))
+    assert room.box_cpus(three_box) == pytest.approx(0.90)
+    assert room.box_memory(three_box) == pytest.approx(1.50)
+
+    # Solver.box_key() hashes image/command/env/share so same-named solvers with different commands never collide
+    from rtb.box.solver import Solver, box_key
+
+    s_idle = Solver(name="my-agent", command=["python3", "idle.py"])
+    s_heavy = Solver(name="my-agent", command=["python3", "heavy.py"])
+    s_env = Solver(name="my-agent", command=["python3", "heavy.py"], env={"MODEL": "opus"})
+    assert len({s_idle.box_key(), s_heavy.box_key(), s_env.box_key()}) == 3
+    assert box_key([s_heavy, s_idle]) == box_key([s_idle, s_heavy])
+    assert box_key([]) is None
+
+    # `box/` keys never leak into `Keeper.status()["kinds"]`
+    assert not any(k.startswith("box/") for k in keeper.status()["kinds"])
+
+
+@pytest.mark.contract
+def test_calibrated_non_gl_cameras_scale_by_host_resources_and_sharded_gpu(tmp_path):
+    """Calibrated non-GL (sharded Filament) cameras use `MEASURED_FRAME_MARGIN` in `frame_wait`, scale concurrent
+    boots by spare `sets.rest` CPU cores (`BOOT_CPU_FLOOR`, no hardcoded boot cap) and `pending_draw`, and allow
+    distinct calibrated worlds to exceed single-thread `MEASURED_DRAW_SHARE` statically while keeping same-kind,
+    classic `gl_scene`, unmeasured, and post-`camera_late` bounds strict."""
+    from rtb.keeper import kinds as kinds_file
+    from rtb.keeper import room, target
+    from rtb.keeper.keeper import BOOT_CPU_FLOOR, Keeper
+    from rtb.keeper.room import Ask, Held, Use
+
+    # Spark-shaped machine: 10 fast cores + 8 slow cores -> len(sets.rest) == 8 when worlds fit on fast cores
+    host_spark = room.Machine(CORES, others_cpus=0.0, memory_gb=120.0, free_gb=100.0, disk_free_gb=500.0, target=0.75)
+    # Small homogeneous host: 4 rank-0 cores -> len(sets.rest) == BOOT_CORES (2)
+    small_cores = tuple(placing.Core((i,), 0, False) for i in range(4))
+    host_small = room.Machine(small_cores, others_cpus=0.0, memory_gb=32.0, free_gb=28.0, disk_free_gb=200.0,
+                              target=0.75)
+
+    kinds = kinds_file.Kinds(tmp_path)
+    # Calibrate kind "fil" cleanly at 0.04 s/s with boot_cpus=0.0 (fast boot missed 1 Hz poller -> hits BOOT_CPU_FLOOR)
+    kinds.add("fil", Use(0.15, 0.05, 0.8, boot_cpus=0.0), device="gpu:0", draw_s=0.04, what=target.What.COUNTED)
+    kinds.add("late", Use(0.15, 0.05, 0.8, boot_cpus=0.0), device="gpu:0", draw_s=0.04, what=target.What.CAMERA_LATE)
+    for idx in range(20):
+        kinds.add(f"world-{idx}", Use(0.15, 0.05, 0.8), device="gpu:0", draw_s=0.05, what=target.What.COUNTED)
+    keeper = Keeper(kinds)
+    keeper.look(host_spark)
+
+    ask_fil = kinds.priced(Ask("fil", kinds.use("fil"), device="gpu:0"))
+    ask_uncal = kinds.priced(Ask("uncal", Use(0.15, 0.05, 0.8, draw_s=0.04), device="gpu:0"))
+    ask_late = kinds.priced(Ask("late", kinds.use("late"), device="gpu:0"))
+    ask_gl = kinds.priced(Ask("fil", kinds.use("fil"), device="gpu:0", gl_scene="house@4"))
+    assert ask_fil.draw_measured and not ask_uncal.draw_measured and not ask_late.draw_measured
+
+    # Sharded GPU static drawing: 20 distinct calibrated non-GL worlds (sum 1.00 > 0.75) fit statically;
+    # 20 copies of the same kind (1.00 > 0.75) or classic gl_scene cross-kind sum still block!
+    distinct = [kinds.priced(Ask(f"world-{idx}", kinds.use(f"world-{idx}"), device="gpu:0")) for idx in range(20)]
+    assert room.drawing(distinct[-1], distinct) is None
+    assert room.drawing(distinct[0], [distinct[0]] * 16) is not None  # 16 * 0.05 = 0.80 > 0.75 same kind
+    gl_distinct = [Ask(f"world-{idx}", Use(0.15, 0.05, 0.8, draw_s=0.05), device="gpu:0",
+                       gl_scene=f"w{idx}@4", draw_measured=True) for idx in range(16)]
+    assert room.drawing(gl_distinct[-1], gl_distinct) is not None  # classic GL serializes across kinds
+
+    def try_boot(k: Keeper, ident: str) -> bool:
+        """Check whether `k.boot(ident)` enters `Booting` immediately without waiting."""
+        seen = 0
+
+        def stop() -> bool:
+            nonlocal seen
+            seen += 1
+            return seen > 1
+
+        return k.boot(ident, stop=stop)
+
+    # Live frame_share = 0.55: calibrated camera fits (0.55 + 0.05 = 0.60 <= 0.75);
+    # unmeasured and post-late cameras STILL wait (0.55 + 0.30 = 0.85 > 0.75)!
+    busy_held = [Held(ask_fil, frame_share=0.55)]
+    assert room.frame_wait(ask_fil, busy_held) is None
+    assert room.frame_wait(ask_uncal, busy_held) is not None
+    assert room.frame_wait(ask_late, busy_held) is not None
+    assert room.frame_wait(ask_fil, [Held(ask_fil, frame_share=0.72)]) is not None
+
+    # Spark host (8 slow rest cores, BOOT_CPU_FLOOR=1.0): 8 calibrated trials boot concurrently, 9th waits!
+    cap_spark = int(8 // BOOT_CPU_FLOOR)
+    for i in range(cap_spark + 1):
+        assert keeper.admit(f"f{i}", ask_fil)
+    for i in range(cap_spark):
+        assert try_boot(keeper, f"f{i}")
+    assert not try_boot(keeper, f"f{cap_spark}")
+    for i in range(cap_spark + 1):
+        keeper.gone(f"f{i}")
+
+    # Small host (2 rest cores): only 2 calibrated trials boot concurrently, 3rd waits — adapts to host CPUs!
+    small_keeper = Keeper(kinds)
+    small_keeper.look(host_small)
+    cap_small = int(room.BOOT_CORES // BOOT_CPU_FLOOR)
+    for i in range(cap_small + 1):
+        assert small_keeper.admit(f"s{i}", ask_fil)
+    for i in range(cap_small):
+        assert try_boot(small_keeper, f"s{i}")
+    assert not try_boot(small_keeper, f"s{cap_small}")
+
+    # Unmeasured and classic gl_scene cameras STILL serialize 1-at-a-time on the device
+    assert keeper.admit("u0", ask_uncal) and keeper.admit("f_after_u", ask_fil)
+    assert try_boot(keeper, "u0")
+    assert not try_boot(keeper, "f_after_u"), "calibrated trial must not boot in parallel with an unmeasured camera"
+    keeper.gone("u0")
+    keeper.gone("f_after_u")
+
+    assert keeper.admit("gl0", ask_gl) and keeper.admit("f_after_gl", ask_fil)
+    assert try_boot(keeper, "gl0")
+    assert not try_boot(keeper, "f_after_gl"), "calibrated trial must not boot in parallel with a classic gl_scene camera"
+    keeper.gone("gl0")
+    keeper.gone("f_after_gl")
+
+    # Live frame_share + pending_draw smoothly shrinks boot wave size near MEASURED_DRAW_SHARE
+    now = [100.0]
+    keeper.clock = lambda: now[0]
+    assert keeper.admit("live", ask_fil) and try_boot(keeper, "live")
+    keeper.up("live")
+    now[0] += 3.0  # past FRAME_FRESH_S
+    keeper.frames("gpu:0", 0.65)
+    keeper.frames("gpu:0", 0.65)
+    assert keeper.admit("b1", ask_fil) and keeper.admit("b2", ask_fil) and keeper.admit("b3", ask_fil)
+    assert try_boot(keeper, "b1")
+    assert try_boot(keeper, "b2")
+    assert not try_boot(keeper, "b3")

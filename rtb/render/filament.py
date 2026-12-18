@@ -1064,6 +1064,7 @@ class _SharedWorldEntry:
     resources: Any  # mjrf.ModelResources
     meta: dict[str, Any]
     refcount: int = 0
+    last_used: float = field(default_factory=time.monotonic)
 
     def release_gpu(self) -> None:
         self.resources = None
@@ -1076,6 +1077,7 @@ class _SharedModelEntry:
     model: mujoco.MjModel
     resources: Any  # mjrf.ModelResources
     refcount: int = 0
+    last_used: float = field(default_factory=time.monotonic)
 
     def release_gpu(self) -> None:
         self.resources = None
@@ -1140,6 +1142,15 @@ _SESSION_NEXT: dict[_SessionPhase, frozenset[_SessionPhase]] = {
 _CLEAR_RGB = [0.08, 0.10, 0.14]
 
 
+class _KeyLock:
+    """Weakly-referenceable per-key lock so concurrent cold builds of the same world serialize off the GPU thread."""
+
+    __slots__ = ("lock", "__weakref__")
+
+    def __init__(self) -> None:
+        self.lock = threading.Lock()
+
+
 class _FilamentService:
     """Process-wide single-thread Google Filament GPU worker with cached GPU `ModelResources` and ONE active `Scene`.
 
@@ -1162,6 +1173,15 @@ class _FilamentService:
         self._targets: OrderedDict[tuple[int, int, int], Any] = OrderedDict()
         self.readback_retries = 0
         self._active: _ActiveScene | None = None
+        self._meta_lock = threading.Lock()
+        self._world_inflight: weakref.WeakValueDictionary[tuple[str, int], _KeyLock] = weakref.WeakValueDictionary()
+        self._stats_snap: dict[str, Any] = {
+            "cached_worlds": 0,
+            "cached_models": 0,
+            "worlds": {},
+            "world_entries": [],
+            "total_world_tex_mb": 0.0,
+        }
 
         self._ready = threading.Event()
         self._thread = threading.Thread(target=self._run, name="rtb-filament-gpu", daemon=True)
@@ -1237,6 +1257,28 @@ class _FilamentService:
                     self._clear_active_scene()
                 entry = self._models.pop(k)
                 entry.release_gpu()
+        self._refresh_stats()
+
+    def _refresh_stats(self) -> None:
+        """Publish an immutable cache snapshot for lock-free reads off the GPU thread."""
+        snap = {
+            "cached_worlds": len(self._worlds),
+            "cached_models": len(self._models),
+            "worlds": {Path(k[0]).name: dict(v.meta) for k, v in self._worlds.items()},
+            "world_entries": [
+                {
+                    "key": Path(k[0]).name,
+                    "parts": v.refcount,
+                    "state": "Loaded" if v.refcount > 0 else "Unused",
+                    "textures": v.meta.get("textures", 0),
+                    "texture_mb": v.meta.get("texture_mb", 0.0),
+                }
+                for k, v in self._worlds.items()
+            ],
+            "total_world_tex_mb": round(sum(v.meta.get("texture_mb", 0.0) for v in self._worlds.values()), 1),
+        }
+        with self._meta_lock:
+            self._stats_snap = snap
 
     def _run(self) -> None:
         try:
@@ -1286,6 +1328,7 @@ class _FilamentService:
         for entry in list(self._models.values()):
             entry.release_gpu()
         self._models.clear()
+        self._refresh_stats()
         if isinstance(self._state, _ServiceRunning):
             self._to(_ServiceClosed())
         del ctx
@@ -1301,22 +1344,57 @@ class _FilamentService:
         return fut.result(timeout=timeout)
 
     def get_shared_world(self, visual_dir: Path, *, max_albedo_px: int | None = None) -> _SharedWorldEntry:
-        """Load or retrieve ONE shared GPU `ModelResources` for `visual_dir` (must run on worker thread)."""
-        import mujoco.mjrf as mjrf
+        """Load or retrieve ONE shared GPU `ModelResources` for `visual_dir`.
 
+        Safe to call from any thread: PNG decode and MjSpec compilation run on the caller's thread so
+        active cameras on the Filament GPU thread never stall behind a cold world join.
+        """
         vdir = Path(visual_dir).resolve()
         key = (str(vdir), int(max_albedo_px or 0))
-        entry = self._worlds.get(key)
-        if entry is not None:
-            self._worlds.move_to_end(key)
-            entry.refcount += 1
+
+        def _lookup() -> _SharedWorldEntry | None:
+            entry = self._worlds.get(key)
+            if entry is not None:
+                self._worlds.move_to_end(key)
+                entry.refcount += 1
+                entry.last_used = time.monotonic()
+                self._refresh_stats()
             return entry
-        self._evict_idle(max_worlds=max(0, self.MAX_CACHED_WORLDS - 1), max_models=2)
-        model, data, meta = _build_filament_world_model(vdir, max_albedo_px=max_albedo_px)
-        resources = mjrf.ModelResources(self._ctx, model)
-        entry = _SharedWorldEntry(key=key, model=model, data=data, resources=resources, meta=meta, refcount=1)
-        self._worlds[key] = entry
-        return entry
+
+        entry = self.call(_lookup)
+        if entry is not None:
+            return entry
+
+        with self._meta_lock:
+            kl = self._world_inflight.get(key)
+            if kl is None:
+                kl = _KeyLock()
+                self._world_inflight[key] = kl
+
+        with kl.lock:
+            entry = self.call(_lookup)
+            if entry is not None:
+                return entry
+            model, data, meta = _build_filament_world_model(vdir, max_albedo_px=max_albedo_px)
+
+            def _upload() -> _SharedWorldEntry:
+                existing = self._worlds.get(key)
+                if existing is not None:
+                    self._worlds.move_to_end(key)
+                    existing.refcount += 1
+                    existing.last_used = time.monotonic()
+                    self._refresh_stats()
+                    return existing
+                import mujoco.mjrf as mjrf
+
+                self._evict_idle(max_worlds=max(0, self.MAX_CACHED_WORLDS - 1), max_models=2)
+                resources = mjrf.ModelResources(self._ctx, model)
+                created = _SharedWorldEntry(key=key, model=model, data=data, resources=resources, meta=meta, refcount=1)
+                self._worlds[key] = created
+                self._refresh_stats()
+                return created
+
+            return self.call(_upload)
 
     def get_shared_model(self, model: mujoco.MjModel, mkey: str) -> _SharedModelEntry:
         """Load or retrieve ONE shared GPU `ModelResources` for identical `Place` models (worker thread)."""
@@ -1326,6 +1404,8 @@ class _FilamentService:
         if entry is not None:
             self._models.move_to_end(mkey)
             entry.refcount += 1
+            entry.last_used = time.monotonic()
+            self._refresh_stats()
             return entry
         self._evict_idle(max_worlds=2, max_models=max(0, self.MAX_CACHED_MODELS - 1))
         # Temporarily convert sRGB robot/object materials & untextured geoms to linear RGB for Filament PBR
@@ -1369,6 +1449,7 @@ class _FilamentService:
                 model.geom_rgba[:] = saved_geom_rgba
         entry = _SharedModelEntry(key=mkey, model=model, resources=resources, refcount=1)
         self._models[mkey] = entry
+        self._refresh_stats()
         return entry
 
     def get_target(self, width: int, height: int, fmt: int, *, fresh: bool = False) -> Any:
@@ -1508,17 +1589,36 @@ class _FilamentService:
 
         return finish
 
-    def stats(self) -> dict[str, Any]:
-        def _snap():
-            return {
-                "readback_retries": self.readback_retries,
-                "cached_worlds": len(self._worlds),
-                "cached_models": len(self._models),
-                "worlds": {Path(k[0]).name: v.meta for k, v in self._worlds.items()},
-                "total_world_tex_mb": round(sum(v.meta["texture_mb"] for v in self._worlds.values()), 1),
-            }
+    def evict_unused(self, min_age_s: float = 180.0) -> None:
+        """Drop idle cached GPU worlds/models untouched for `min_age_s` when no active sessions hold them."""
+        def _sweep() -> None:
+            now = time.monotonic()
+            for k in list(self._worlds.keys()):
+                e = self._worlds[k]
+                if e.refcount <= 0 and (now - e.last_used) >= min_age_s:
+                    if self._active is not None and self._active.tag[:2] == ("world", k):
+                        self._clear_active_scene()
+                    self._worlds.pop(k).release_gpu()
+            for k in list(self._models.keys()):
+                e = self._models[k]
+                if e.refcount <= 0 and (now - e.last_used) >= min_age_s:
+                    if self._active is not None and self._active.tag[:2] == ("model", k):
+                        self._clear_active_scene()
+                    self._models.pop(k).release_gpu()
+            self._refresh_stats()
 
-        return self.call(_snap)
+        if isinstance(self._state, _ServiceRunning):
+            self.call(_sweep)
+
+    def stats(self) -> dict[str, Any]:
+        with self._meta_lock:
+            snap = dict(self._stats_snap)
+        return {
+            **snap,
+            "readback_retries": self.readback_retries,
+            "worlds": dict(snap["worlds"]),
+            "world_entries": [dict(e) for e in snap["world_entries"]],
+        }
 
 
 def _shutdown_service() -> None:
@@ -1592,34 +1692,31 @@ def _pose_to_mjrf_camera(
 
 
 # ------------------------------------------------------------------ Dynamic trial overlay builder
-def _build_trial_overlay(
-    plant: Any,
+def _make_parked_data(model: mujoco.MjModel) -> mujoco.MjData:
+    """Return a frozen `MjData` with every mocap body parked at `PARK_Z` for race-free overlay hiding."""
+    data = mujoco.MjData(model)
+    if model.nmocap > 0:
+        data.mocap_pos[:, 0] = 0.0
+        data.mocap_pos[:, 1] = 0.0
+        data.mocap_pos[:, 2] = PARK_Z
+    mujoco.mj_kinematics(model, data)
+    return data
+
+
+def _build_overlay_from_drawn(
+    drawn: dict[str, Any] | None,
+    arrays: dict[str, np.ndarray],
+    mover_specs_dicts: list[dict[str, Any]],
     *,
-    hide_geoms: set[int] | None = None,
-    use_people_models: bool = True,
+    people_dir: Path | None = None,
 ) -> tuple[mujoco.MjModel, mujoco.MjData, dict[str, Any]]:
-    """Build a tiny dynamic `MjModel` containing ONLY the trial's robots, loose objects, sculpted PBR cars,
-    and Rocketbox pedestrians — mounted on top of the shared static world with ~0 VRAM overhead!"""
-    from ..mujoco.geoms import export_geometry, npz_bytes
+    """Build a tiny dynamic `MjModel` for robots, loose objects, sculpted PBR cars, and Rocketbox pedestrians
+    from exported `drawn` geometry + mesh arrays (shared by in-process `FilamentWorldSession` and wire-driven
+    `FilamentLayoutSession`)."""
     from . import part as render_part
-
-    m = plant.model
-    # Dynamic bodies: all robots + loose objects + stations (exclude worldbody=0 and mover/* bodies which we build nicer)
-    mover_body_ids = set(getattr(getattr(plant, "mover_bodies", None), "body_ids", {}).values())
-    dyn_bodies: list[int] = []
-    for bid in range(1, m.nbody):
-        if bid in mover_body_ids:
-            continue
-        bname = mujoco.mj_id2name(m, mujoco.mjtObj.mjOBJ_BODY, bid) or ""
-        if bname.startswith("mover/"):
-            continue
-        dyn_bodies.append(bid)
-
-    drawn, meshes = export_geometry(m, dyn_bodies, leave_out=set(hide_geoms or ())) if dyn_bodies else (None, {})
 
     spec = mujoco.MjSpec()
     spec.modelname = "trial_overlay"
-    arrays = meshes if drawn else {}
 
     robot_body_count = drawn["bodies"] if drawn else 0
     bodies = [spec.worldbody.add_body(name=f"dyn{i}", mocap=True, pos=[0, 0, PARK_Z]) for i in range(robot_body_count)]
@@ -1677,25 +1774,16 @@ def _build_trial_overlay(
             else:
                 bodies[g["body"]].add_geom(type=mujoco.mjtGeom(g["type"]), size=g["size"], **kw)
 
-    # Movers: sculpted PBR cars + Rocketbox textured people (if cached) or clean stand-ins!
-    movers_list = list(getattr(plant, "movers", None) or [])
-    mover_specs_dicts = [
-        {"name": mv.name, "kind": mv.kind, "radius": mv.radius, "colour": mv.spec.colour, "character": mv.spec.character}
-        for mv in movers_list
-    ]
-
-    people_dir: Path | None = None
     pinfo = None
     lib = None
     picks: dict[str, str] = {}
     poses_by_name: dict[str, list] = {}
-    if use_people_models and any(mv["kind"] in ("person", "pet") for mv in mover_specs_dicts):
+    resolved_people: Path | None = None
+    if people_dir is not None and any(mv["kind"] in ("person", "pet") for mv in mover_specs_dicts):
         try:
-            from ..blender.visual import people_visual_dir
-
-            pdir = people_visual_dir()
+            pdir = Path(people_dir)
             if (pdir / "done").exists():
-                people_dir = pdir
+                resolved_people = pdir
                 pinfo = json.loads((pdir / "model.json").read_text(encoding="utf-8"))
                 lib = render_part._people_library()
                 picks = render_part.choose(mover_specs_dicts, lib["characters"])
@@ -1709,7 +1797,7 @@ def _build_trial_overlay(
                     for mk, mesh in render_model.meshes(pdir, lambda g: pgroups[g] in wanted, with_group=True):
                         poses_by_name.setdefault(pgroups[mk[0]], []).append((mk[1], mesh))
         except Exception:
-            people_dir = None
+            resolved_people = None
             picks = {}
 
     car_shared_meshes: dict[str, str] = {}
@@ -1739,7 +1827,7 @@ def _build_trial_overlay(
                 shared_mats=car_shared_mats,
             )
             entry["bodies"].append(b.name)
-        elif mv["name"] in picks and people_dir is not None and pinfo is not None and lib is not None:
+        elif mv["name"] in picks and resolved_people is not None and pinfo is not None and lib is not None:
             c = lib["characters"][picks[mv["name"]]]
             entry["walker"] = render_part.Walker(c)
             for pose in c["poses"] + [c["idle"]]:
@@ -1751,7 +1839,7 @@ def _build_trial_overlay(
                         if pm.get("image"):
                             if pm["image"] not in ptex_cache:
                                 ptex_cache[pm["image"]] = _add_pbr_texture(
-                                    spec, f"pt{len(ptex_cache)}", people_dir / "tex" / pm["image"], max_px=512, srgb=True
+                                    spec, f"pt{len(ptex_cache)}", resolved_people / "tex" / pm["image"], max_px=512, srgb=True
                                 )
                             mat.textures[mujoco.mjtTextureRole.mjTEXROLE_RGB] = ptex_cache[pm["image"]]
                             mat.rgba = [1.0, 1.0, 1.0, 1.0]
@@ -1769,7 +1857,9 @@ def _build_trial_overlay(
         mover_entries[mv["name"]] = entry
 
     ov_model = spec.compile()
-    ov_data = mujoco.MjData(ov_model)
+    render_model.trim()
+    ov_data = _make_parked_data(ov_model)
+    parked_data = _make_parked_data(ov_model)
     plant_gid_to_ov_gid: dict[int, int] = {}
     for pgid, oname in plant_gid_to_ov_name.items():
         ogid = mujoco.mj_name2id(ov_model, mujoco.mjtObj.mjOBJ_GEOM, oname)
@@ -1780,13 +1870,57 @@ def _build_trial_overlay(
         e["mocap"] = [int(ov_model.body_mocapid[ov_model.body(bn).id]) for bn in e["bodies"]]
         e["shown"] = None
 
-    mujoco.mj_kinematics(ov_model, ov_data)
     return ov_model, ov_data, {
-        "dyn_body_ids": dyn_bodies,
         "dyn_mocap": dyn_mocap,
         "movers": mover_entries,
         "plant_to_ov_gid": plant_gid_to_ov_gid,
+        "parked_data": parked_data,
+        "stats": {"geoms": int(ov_model.ngeom), "meshes": int(ov_model.nmesh)},
     }
+
+
+def _build_trial_overlay(
+    plant: Any,
+    *,
+    hide_geoms: set[int] | None = None,
+    use_people_models: bool = True,
+) -> tuple[mujoco.MjModel, mujoco.MjData, dict[str, Any]]:
+    """Build a tiny dynamic `MjModel` containing ONLY the trial's robots, loose objects, sculpted PBR cars,
+    and Rocketbox pedestrians — mounted on top of the shared static world with ~0 VRAM overhead!"""
+    from ..mujoco.geoms import export_geometry
+
+    m = plant.model
+    # Dynamic bodies: all robots + loose objects + stations (exclude worldbody=0 and mover/* bodies which we build nicer)
+    mover_body_ids = set(getattr(getattr(plant, "mover_bodies", None), "body_ids", {}).values())
+    dyn_bodies: list[int] = []
+    for bid in range(1, m.nbody):
+        if bid in mover_body_ids:
+            continue
+        bname = mujoco.mj_id2name(m, mujoco.mjtObj.mjOBJ_BODY, bid) or ""
+        if bname.startswith("mover/"):
+            continue
+        dyn_bodies.append(bid)
+
+    drawn, meshes = export_geometry(m, dyn_bodies, leave_out=set(hide_geoms or ())) if dyn_bodies else (None, {})
+    movers_list = list(getattr(plant, "movers", None) or [])
+    mover_specs_dicts = [
+        {"name": mv.name, "kind": mv.kind, "radius": mv.radius, "colour": mv.spec.colour, "character": mv.spec.character}
+        for mv in movers_list
+    ]
+    people_dir: Path | None = None
+    if use_people_models and any(mv["kind"] in ("person", "pet") for mv in mover_specs_dicts):
+        try:
+            from ..blender.visual import people_visual_dir
+
+            people_dir = people_visual_dir()
+        except Exception:
+            people_dir = None
+
+    ov_model, ov_data, meta = _build_overlay_from_drawn(
+        drawn, meshes if drawn else {}, mover_specs_dicts, people_dir=people_dir
+    )
+    meta["dyn_body_ids"] = dyn_bodies
+    return ov_model, ov_data, meta
 
 
 # ------------------------------------------------------------------ Sessions (World Overlay & Direct Model)
@@ -1806,27 +1940,32 @@ class FilamentWorldSession:
         hidden_objects: Sequence[str] = (),
         hide_geoms: set[int] | None = None,
         msaa: int = 4,
+        overlay: tuple[mujoco.MjModel, mujoco.MjData, dict[str, Any]] | None = None,
+        svc: _FilamentService | None = None,
     ) -> None:
         self.plant = plant
         self.visual_dir = Path(visual_dir).resolve()
         self.hidden_objects = tuple(hidden_objects)
-        self.msaa = int(msaa)
-        self._svc = service()
+        self.msaa = max(1, int(msaa))
+        self._svc = svc if svc is not None else service()
         self._phase: _SessionPhase = _SessionPhase.OPEN
         self._sid: int = next(_SESSION_IDS)
         self._ov_lock = threading.Lock()
 
-        ov_model, ov_data, ov_meta = _build_trial_overlay(plant, hide_geoms=hide_geoms)
+        ov_model, ov_data, ov_meta = (
+            overlay if overlay is not None else _build_trial_overlay(plant, hide_geoms=hide_geoms)
+        )
         self._ov_model = ov_model
         self._ov_data = ov_data
-        self._dyn_body_ids: list[int] = ov_meta["dyn_body_ids"]
+        self._parked_data = ov_meta.get("parked_data") or _make_parked_data(ov_model)
+        self._dyn_body_ids: list[int] = ov_meta.get("dyn_body_ids", [])
         self._dyn_mocap: list[int] = ov_meta["dyn_mocap"]
         self._movers: dict[str, dict[str, Any]] = ov_meta["movers"]
         self._plant_to_ov_gid: dict[int, int] = ov_meta.get("plant_to_ov_gid", {})
 
         self._ov_res = None
         self._park_overlay_data()
-        self._world_entry = self._svc.call(lambda: self._svc.get_shared_world(self.visual_dir))
+        self._world_entry = self._svc.get_shared_world(self.visual_dir)
         hide_map = self._world_entry.meta.get("hideable_geom_ids", {})
         self._my_hidden_gids = {gid for name in self.hidden_objects for gid in hide_map.get(name, ())}
 
@@ -1904,9 +2043,7 @@ class FilamentWorldSession:
         if prev is not None and prev is not self and not prev._closed:
             prev_rend = active.overlay_map.get(prev._sid)
             if prev_rend is not None:
-                prev._park_overlay_data()
-                with prev._ov_lock:
-                    prev_rend.update(prev._ov_data)
+                prev_rend.update(prev._parked_data)
         elif prev is None and prev_ref is not None:
             # Prune any orphaned overlays from sessions garbage-collected without explicit close()
             for old_sid in list(active.overlay_map):
@@ -1981,8 +2118,9 @@ class FilamentWorldSession:
         *,
         hide_geoms: set[int] | None = None,
         sync: bool = True,
+        depth_indices: Sequence[int] = (),
     ) -> list[np.ndarray]:
-        """Render multiple views (e.g. 5 fisheye cubemap faces) in ONE GPU submit + ONE readback!"""
+        """Render multiple views (and optional calibrated metric depths) in ONE GPU submit + readback."""
         if self._phase is _SessionPhase.CLOSED:
             raise refused("FilamentWorldSession", "render_rgb_atlas", self._phase)
         if not views:
@@ -1992,10 +2130,13 @@ class FilamentWorldSession:
 
         def _draw():
             _entry, scn = self._prepare_world_draw(hide_geoms)
-            return self._svc.render_views(scn, [
+            cameras = [
                 (w, h, _pose_to_mjrf_camera(pos, rot, width=w, height=h, fovy_deg=fovy))
                 for w, h, (pos, rot, fovy) in views
-            ])
+            ]
+            if depth_indices:
+                return self._svc.render_rgbd(scn, cameras, [cameras[i] for i in depth_indices])
+            return self._svc.render_views(scn, cameras)
 
         return self._svc.call(_draw)
 
@@ -2014,15 +2155,14 @@ class FilamentWorldSession:
                 ov_rend = active.overlay_map.pop(sid, None)
                 if ov_rend is not None:
                     try:
-                        self._park_overlay_data()
-                        with self._ov_lock:
-                            ov_rend.update(self._ov_data)
+                        ov_rend.update(self._parked_data)
                     except Exception:
                         pass
                     del ov_rend
             entry = getattr(self, "_world_entry", None)
             if entry is not None:
                 entry.refcount = max(0, entry.refcount - 1)
+                entry.last_used = time.monotonic()
             self._ov_res = None
             self._svc._evict_idle()
 
@@ -2030,6 +2170,140 @@ class FilamentWorldSession:
             self._svc.call(_drop)
         except Exception:
             pass
+
+
+class FilamentLayoutSession(FilamentWorldSession):
+    """Wire-driven shared-VRAM Filament PBR session for `rtb-render` layout cameras (`op == "join"`).
+
+    Accepts the exact wire contract `(scene, part, npz)` used by `rtb/render/serve.py` and renders
+    multi-view RGB + metric depth in one Filament GPU pass without classic OpenGL context switching.
+    """
+
+    def __init__(
+        self,
+        visual_dir: Path,
+        *,
+        people_dir: Path | None = None,
+        part: dict[str, Any],
+        npz: bytes | None = None,
+        msaa: int = 4,
+        svc: _FilamentService | None = None,
+    ) -> None:
+        views = list(part["views"])
+        arrays: dict[str, np.ndarray] = {}
+        if npz:
+            with np.load(io.BytesIO(npz)) as z:
+                arrays = {k: z[k] for k in z.files}
+        overlay = _build_overlay_from_drawn(
+            part.get("drawn"),
+            arrays,
+            list(part.get("movers") or ()),
+            people_dir=people_dir if part.get("people") else None,
+        )
+        super().__init__(
+            None,
+            visual_dir,
+            hidden_objects=tuple(part.get("hidden") or ()),
+            msaa=msaa,
+            overlay=overlay,
+            svc=svc,
+        )
+        try:
+            self.stats: dict[str, Any] = overlay[2]["stats"]
+            self._views = views
+            self._depth_indices = tuple(i for i, v in enumerate(self._views) if v.get("depth"))
+            self.world_stats = {
+                "textures": self._world_entry.meta.get("textures", 0),
+                "texture_mb": self._world_entry.meta.get("texture_mb", 0.0),
+                "geoms": self._world_entry.meta.get("geoms", 0),
+            }
+
+            # Prime overlay GPU resources, Vulkan pipelines, and exact-size render targets during join()
+            # (inside warm_ms, before the real-time clock starts) so frame t=0.0 never stalls on first-draw compile.
+            def _warmup() -> None:
+                entry, scn = self._prepare_world_draw(None)
+                entry.last_used = time.monotonic()
+                if not self._views:
+                    return
+                pos = np.array([0.0, 0.0, 1.5], dtype=float)
+                rot = np.eye(3, dtype=float)
+                cameras = [
+                    (
+                        int(v["width"]),
+                        int(v["height"]),
+                        _pose_to_mjrf_camera(
+                            pos, rot, width=int(v["width"]), height=int(v["height"]), fovy_deg=float(v["fovy"])
+                        ),
+                    )
+                    for v in self._views
+                ]
+                if self._depth_indices:
+                    self._svc.render_rgbd(scn, cameras, [cameras[i] for i in self._depth_indices])
+                else:
+                    self._svc.render_views(scn, cameras)
+
+            self._svc.call(_warmup)
+        except BaseException:
+            self.close()
+            raise
+
+    def draw(self, poses: dict[str, Any]) -> tuple[float, list[np.ndarray]]:
+        """Pose dynamic bodies/movers and render all views (+ depth) on the Filament GPU thread."""
+        if self._phase is _SessionPhase.CLOSED:
+            raise refused("FilamentLayoutSession", "draw", self._phase)
+        cams = poses["cams"]
+        movers = poses.get("movers")
+        robot = poses.get("robot")
+        t_now = poses.get("t")
+
+        def _draw() -> tuple[float, list[np.ndarray]]:
+            t0 = time.perf_counter()
+            d_ov = self._ov_data
+            q = np.empty(4, dtype=np.float64)
+            with self._ov_lock:
+                for mid, v in zip(self._dyn_mocap, robot or ()):
+                    d_ov.mocap_pos[mid] = v[:3]
+                    mujoco.mju_mat2Quat(q, np.asarray(v[3:12], dtype=np.float64))
+                    d_ov.mocap_quat[mid] = q
+                for name, (x, y, yaw) in (movers or {}).items():
+                    e = self._movers.get(name)
+                    if e is None:
+                        continue
+                    walker = e.get("walker")
+                    idx = walker.update(x, y, yaw, t_now) if walker else 0
+                    for pose_i, mid in enumerate(e["mocap"]):
+                        if pose_i == idx:
+                            d_ov.mocap_pos[mid] = [x, y, 0.0]
+                            a = yaw + (math.pi / 2.0 if walker else 0.0)
+                            d_ov.mocap_quat[mid] = [math.cos(a * 0.5), 0.0, 0.0, math.sin(a * 0.5)]
+                        else:
+                            d_ov.mocap_pos[mid] = [0.0, 0.0, PARK_Z]
+                    e["shown"] = idx
+                mujoco.mj_kinematics(self._ov_model, d_ov)
+
+            entry, scn = self._prepare_world_draw(None)
+            entry.last_used = time.monotonic()
+            cameras = [
+                (
+                    int(v["width"]),
+                    int(v["height"]),
+                    _pose_to_mjrf_camera(
+                        np.asarray(cam[:3], dtype=float),
+                        np.asarray(cam[3:12], dtype=float).reshape(3, 3),
+                        width=int(v["width"]),
+                        height=int(v["height"]),
+                        fovy_deg=float(v["fovy"]),
+                    ),
+                )
+                for v, cam in zip(self._views, cams, strict=True)
+            ]
+            if self._depth_indices:
+                planes = self._svc.render_rgbd(scn, cameras, [cameras[i] for i in self._depth_indices])
+            else:
+                planes = self._svc.render_views(scn, cameras)
+            return 1e3 * (time.perf_counter() - t0), planes
+
+        return self._svc.call(_draw)
 
 
 def _build_people_overlay_for_model(
@@ -2131,11 +2405,12 @@ class FilamentModelSession:
         hide_geoms: set[int] | None = None,
         msaa: int = 4,
         scene_key: str | None = None,
+        svc: _FilamentService | None = None,
     ) -> None:
         self.model = model
         self.plant = plant
         self.msaa = int(msaa)
-        self._svc = service()
+        self._svc = svc if svc is not None else service()
         self._phase: _SessionPhase = _SessionPhase.OPEN
         self._sid: int = next(_SESSION_IDS)
         self._data_copy = mujoco.MjData(model)
@@ -2143,6 +2418,7 @@ class FilamentModelSession:
         hide_set = set(hide_geoms or ())
         self._ppl_model: mujoco.MjModel | None = None
         self._ppl_data: mujoco.MjData | None = None
+        self._ppl_parked_data: mujoco.MjData | None = None
         self._ppl_entries: dict[str, dict[str, Any]] = {}
         self._ppl_res: Any = None
         self._ppl_lock = threading.Lock()
@@ -2151,6 +2427,7 @@ class FilamentModelSession:
             built = _build_people_overlay_for_model(plant)
             if built is not None:
                 self._ppl_model, self._ppl_data, self._ppl_entries, ppl_hide = built
+                self._ppl_parked_data = _make_parked_data(self._ppl_model)
                 hide_set |= ppl_hide
         self.hide_geoms = frozenset(hide_set)
 
@@ -2215,9 +2492,8 @@ class FilamentModelSession:
         prev_ppl = prev_ref() if isinstance(prev_ref, weakref.ReferenceType) else prev_ref
         if prev_ppl is not None and prev_ppl is not self and not prev_ppl._closed:
             prev_rend = active.overlay_map.get(prev_ppl._sid)
-            if prev_rend is not None and hasattr(prev_ppl, "_park_people_data") and prev_ppl._ppl_data is not None:
-                prev_ppl._park_people_data()
-                prev_rend.update(prev_ppl._ppl_data)
+            if prev_rend is not None and prev_ppl._ppl_parked_data is not None:
+                prev_rend.update(prev_ppl._ppl_parked_data)
         if self._ppl_model is not None and self._ppl_res is None:
             self._ppl_res = mjrf.ModelResources(self._svc._ctx, self._ppl_model)
         active.overlay_session = weakref.ref(self) if self._ppl_res is not None else None
@@ -2339,15 +2615,15 @@ class FilamentModelSession:
                 ppl_rend = active.overlay_map.pop(sid, None)
                 if ppl_rend is not None:
                     try:
-                        self._park_people_data()
-                        with self._ppl_lock:
-                            ppl_rend.update(self._ppl_data)
+                        if self._ppl_parked_data is not None:
+                            ppl_rend.update(self._ppl_parked_data)
                     except Exception:
                         pass
                     del ppl_rend
             entry = getattr(self, "_model_entry", None)
             if entry is not None:
                 entry.refcount = max(0, entry.refcount - 1)
+                entry.last_used = time.monotonic()
             self._ppl_res = None
             self._svc._evict_idle()
 

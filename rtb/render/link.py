@@ -43,6 +43,7 @@ class Remote:
             self.pipe.close()
             raise RuntimeError(f"the renderer at {path} took no camera: {answer.get('refused', answer)}")
         self.said = answer["joined"]
+        self.bottom_up = bool(self.said.get("bottom_up", True))
         self.layout = list(wire.pixel_layout(part["views"]))
 
     def draw(self, poses: dict) -> tuple[float, list[np.ndarray]]:
@@ -52,7 +53,7 @@ class Remote:
         answer, pixels = self.pipe.receive(DRAW_S)
         if "drawn" not in answer:
             raise RuntimeError(f"the renderer drew no picture: {answer.get('failed', answer)}")
-        return float(answer["drawn"]["ms"]), wire.unpack_pixels(self.layout, pixels, bottom_up=True)
+        return float(answer["drawn"]["ms"]), wire.unpack_pixels(self.layout, pixels, bottom_up=self.bottom_up)
 
     def close(self) -> None:
         self.pipe.close()

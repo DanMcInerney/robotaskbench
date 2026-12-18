@@ -350,7 +350,7 @@ def _play(case_path: str | Path, case, robot: str, seed: int, solver: Solver, ou
                 trial = stack.enter_context(T.Trial(case_path, seed, out_dir, robot=robot, way_out=way_out,
                                                     share=share, images=box.image_of(solver), logins=solver.logins,
                                                     mounts=solver.mount, camera=camera,
-                                                    limit_s=limit_s, time_scale=time_scale))
+                                                    limit_s=limit_s, time_scale=time_scale, solver=solver.box_key()))
                 record["camera"] = bool(trial.cameras)
                 record["link"] = asdict(trial.link) if trial.link else None
                 container = trial.box()  # made in the robot's boot, on the real-time host
@@ -567,13 +567,14 @@ def _play_match(case_path: Path, case, views: dict, seed: int, players: dict, ou
                     tasks[side] = first_task(view, share, first.way_out)
                     solver_folder(out_dir, side).mkdir(parents=True, exist_ok=True)
                     (solver_folder(out_dir, side) / "prompt.txt").write_text(tasks[side], encoding="utf-8")
+                match_solver = box.box_key(solvers.values())
                 trial = stack.enter_context(T.Trial(
                     case_path, seed, out_dir,
                     players={side: T.SOLVER if side in solvers else players[side] for side in views},
                     images={side: box.image_of(solver) for side, solver in solvers.items()},
                     logins={side: solver.logins for side, solver in solvers.items()},
                     mounts={side: solver.mount for side, solver in solvers.items() if solver.mount},
-                    camera=camera, limit_s=limit_s, time_scale=time_scale,
+                    camera=camera, limit_s=limit_s, time_scale=time_scale, solver=match_solver,
                     **({"share": share, "way_out": first.way_out} if first is not None else {})))
                 if case.match is not None:
                     record["link"] = asdict(trial.link) if trial.link else None

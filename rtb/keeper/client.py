@@ -92,12 +92,15 @@ class Ask:
     devices: tuple[str, ...] = ()
     cores: float = 0.0  # the CPUs its robots' computers have: the largest of their boards' (rtb/keeper/room.py)
     gl_scene: str | None = None
+    solver: str | None = None
+    world: str | None = None
 
     def said(self) -> dict:
         """As the wire carries it."""
         use = {name: value for name, value in asdict(self.use).items() if name != "trials"}
         return {"kind": self.kind, "use": use, "boxes": [asdict(box) for box in self.boxes],
-                "devices": list(self.devices), "gl_scene": self.gl_scene, "cores": self.cores, "limits": asdict(limits())}
+                "devices": list(self.devices), "gl_scene": self.gl_scene, "cores": self.cores, "limits": asdict(limits()),
+                **({"solver": self.solver} if self.solver else {})}
 
 
 def limits() -> Limits:

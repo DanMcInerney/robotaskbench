@@ -46,6 +46,7 @@ For the host adapter (rtb/hosts/machine.py, A1's): `arch` is this module's one f
 from __future__ import annotations
 
 import contextlib
+import functools
 import hashlib
 import json
 import os
@@ -64,7 +65,7 @@ from ..core.provenance import current_tree, stamp
 from ..core.world import REPO
 
 TAG = os.environ.get("RTB_SEAL_TAG", "")  # a suffix on the tree's images' names, as it was on the images'
-SEAL = ("world", "agent", "proxy")  # what every sealed episode runs
+SEAL = ("world", "render", "agent", "proxy")  # what every sealed episode runs
 
 
 def _computers() -> tuple[dict[str, robots.Computer], dict[str, Path]]:
@@ -86,7 +87,7 @@ def _computers() -> tuple[dict[str, robots.Computer], dict[str, Path]]:
 # The robots' own computers and their manifests, and those whose bases take programs from the world's base, built first
 COMPUTERS, MANIFESTS = _computers()
 ROBOTS = tuple(COMPUTERS)
-FROM_WORLD = frozenset(name for name, c in COMPUTERS.items() if c.base.from_world)
+FROM_WORLD = frozenset({"render", *(name for name, c in COMPUTERS.items() if c.base.from_world)})
 DOCKER = REPO / "docker"
 TREE_DOCKERFILE = DOCKER / "tree.Dockerfile"
 PUBLISHED = Path(__file__).with_name("published.json")  # what a registry and an artifact folder hold, by digest
@@ -98,6 +99,7 @@ PUBLISHED = Path(__file__).with_name("published.json")  # what a registry and an
 INPUTS: dict[str, tuple[str, ...]] = {
     "world": ("docker/ros2/jazzy.sh", "docker/ros2/jazzy-pins.txt", "docker/ros2/fastdds-world.xml", "docker/microduck",
               "pyproject.toml", "uv.lock", "hosts", "firmware", "assets/cache"),
+    "render": ("validate/filament/mujoco.patch", "validate/filament/filament.patch"),
     "agent": ("docker/ros2/fastdds-agent.xml", "docker/ros2/profile.sh"),
     "proxy": (),
     **{name: c.base.inputs for name, c in COMPUTERS.items()},
@@ -154,6 +156,16 @@ def filament_image() -> str:
     if value and not re.fullmatch("sha256:[0-9a-f]{64}", value):
         raise ValueError("RTB_FILAMENT_IMAGE requires a full local sha256 image ID")
     return value
+
+
+@functools.cache
+def render_patch_key() -> str:
+    """Stable fingerprint of the Filament renderer patches alone (independent of `world` / `uv.lock` bumps)."""
+    h = hashlib.sha256()
+    for path in INPUTS["render"]:
+        for f in _files(path):
+            h.update(f.relative_to(REPO).as_posix().encode() + b"\0" + f.read_bytes().replace(b"\r\n", b"\n") + b"\0")
+    return h.hexdigest()[:8]
 
 
 def tree() -> str:
@@ -366,7 +378,7 @@ def _layer(name: str, on: str) -> None:
             dockerfile = Path(tmp) / f"{name}.tree.Dockerfile"
             dockerfile.write_text(robot_layer(name), encoding="utf-8")
         _docker("build", "-q", "-f", str(dockerfile), "--target", name, "--build-arg", f"BASE={on}",
-                *(["--build-arg", f"RTB_TREE={stamp()['tree_fingerprint'] or ''}"] if name == "world" else []),
+                *(["--build-arg", f"RTB_TREE={stamp()['tree_fingerprint'] or ''}"] if name in ("world", "render") else []),
                 "--label", f"{CHECKOUT}={REPO}", "--label", f"{ON}={on}", "-t", ref(name), str(REPO))
 
 

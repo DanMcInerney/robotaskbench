@@ -19,9 +19,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from ...install import images
 from ...keeper import kinds
 from ...keeper.client import Ask
+from ...render import start as render_start
 from .. import gpus
 from . import Realtime
 
@@ -45,11 +45,14 @@ class CameraAsk:
     views: tuple[str, ...]
     hz: float
     samples: int = 4
+    shots: bool = False
 
-    def gl_scene(self) -> str | None:
+    def gl_scene(self, *, on_gpu: bool = True) -> str | None:
         from ...core.world import WorldMap, uses_place
 
         if uses_place(WorldMap.load(self.world)):
+            return None
+        if on_gpu and not self.shots and render_start.backend("gpu:0") == "filament":
             return None
         return f"{self.world}@{self.samples}"
 
@@ -91,7 +94,9 @@ class CameraAsk:
         height = primary.height if fixed else cfg.get("height", primary.height)
         views = [f"{primary.name} {width} x {height}" + (" + depth" if cfg.get("depth") else "")]
         views.extend(f"{c.name} {c.width} x {c.height}" for c in further)
-        return cls(drawn_as(view.robot.name, case.look), view.world, tuple(views), float(hz), int(cfg.get("samples", 4)))
+        shots = any(bool((r.options or {}).get("launcher")) for r in case.robots)
+        return cls(drawn_as(view.robot.name, case.look), view.world, tuple(views), float(hz),
+                   int(cfg.get("samples", 4)), shots=shots)
 
     def said(self, on_gpu: bool) -> str:
         """As a kind names it: what is drawn, how often, and by what sort of device's renderer (rtb/render/; until 1
@@ -133,7 +138,8 @@ def board_of(robot: Realtime | None, name: str = "") -> kinds.Board:
 
 
 def ask_of(robot: Realtime | None, name: str, *, world: str | None = None, robots: int = 1, renderers: int = 0,
-           cameras: CameraAsk | None = None, boxes: tuple = (), device: str | None = None) -> Ask:
+           cameras: CameraAsk | None = None, boxes: tuple = (), device: str | None = None,
+           solver: str | None = None) -> Ask:
     """What a trial of `robot` (its declaration, or None for a robot with no container of its own; `name`, its
     board's) asks: `robots` of it against one world (a match's: 2) in `world`; `renderers` drawing `cameras`, on any
     device the setting allows (rtb/hosts/gpus.py's `candidates`) or on `device`, where its first boot drew; and a
@@ -143,13 +149,14 @@ def ask_of(robot: Realtime | None, name: str, *, world: str | None = None, robot
     on_gpu = bool(devices) and devices != (gpus.CPU,)
     drawn = None if not renderers else cameras.said(on_gpu) if cameras is not None else (
         f"{renderers} drawn by {'a GPU' if on_gpu else 'the CPU'}'s renderer")
-    if on_gpu and (image := images.filament_image()):
-        drawn = f"{drawn} [{image}]"
+    if on_gpu and (tag := render_start.kind_tag(on_gpu)):
+        drawn = f"{drawn} [{tag}]"
     board = board_of(robot, name)
     use = kinds.unmeasured(board, robots, bool(renderers))
     login_gb = DISK_CAP / 2**30 if robot is not None and robot.login else 0.0
     return Ask(kinds.key(name, robots, world, drawn), use, tuple(share.counted(login_gb) for share in boxes), devices,
-               cores=board.cpus, gl_scene=cameras.gl_scene() if devices and cameras else None)
+               cores=board.cpus, gl_scene=cameras.gl_scene(on_gpu=on_gpu) if devices and cameras else None,
+               solver=solver if boxes else None, world=world)
 
 
 def _devices(device: str | None) -> tuple[str, ...]:
@@ -159,7 +166,7 @@ def _devices(device: str | None) -> tuple[str, ...]:
 
 
 def ask_roster(case, *, boxes: dict, cameras: tuple[str, ...], option: dict | None = None,
-               device: str | None = None) -> Ask:
+               device: str | None = None, solver: str | None = None) -> Ask:
     """Count every computer, but only the requested cameras and solver boxes."""
     from ...kits.wire import realtime
 
@@ -170,22 +177,23 @@ def ask_roster(case, *, boxes: dict, cameras: tuple[str, ...], option: dict | No
                    for s, share in boxes.items())
     drawn = []
     scenes = set()
+    on_gpu = bool(devices) and devices != (gpus.CPU,)
     for view in case.sides():
         if view.robot.entity in cameras:
             spec = CameraAsk.of(view, option)
-            if spec and (scene := spec.gl_scene()):
+            if spec and (scene := spec.gl_scene(on_gpu=on_gpu)):
                 scenes.add(scene)
-            drawn.append(spec.said(devices != (gpus.CPU,)) if spec else view.robot.name)
-    if drawn and devices != (gpus.CPU,) and (image := images.filament_image()):
-        drawn.append(f"[{image}]")
+            drawn.append(spec.said(on_gpu) if spec else view.robot.name)
+    if drawn and on_gpu and (tag := render_start.kind_tag(on_gpu)):
+        drawn.append(f"[{tag}]")
     name = "roster " + "+".join(r.name for r in case.robots)
     return Ask(kinds.key(name, len(boards), case.world, ", ".join(drawn)),
                kinds.unmeasured_boards(boards, bool(cameras)), shares, devices, cores=max(b.cpus for b in boards),
-               gl_scene=",".join(sorted(scenes)) or None)
+               gl_scene=",".join(sorted(scenes)) or None, solver=solver if shares else None, world=case.world)
 
 
 def ask_for(case, robot: str, *, sealed: bool, share=None, camera: dict | bool | None = None,
-            device: str | None = None) -> Ask:
+            device: str | None = None, solver: str | None = None) -> Ask:
     """What a trial of `case` (a `Case`) with `robot` asks (the module's text): sealed, with a box of `share`
     (rtb/box/share.py's `Share`, by default its defaults) for each of its sides, or not; its cameras where the solver
     is given them, or as `camera` says in the case's place (False: off; a dict: the robot's camera option, a
@@ -201,11 +209,11 @@ def ask_for(case, robot: str, *, sealed: bool, share=None, camera: dict | bool |
     if played.roster is not None or played.scripted:
         return ask_roster(played, boxes={v.robot.entity: share or Share() for v in views if sealed},
                           cameras=tuple(v.robot.entity for v in views if camera is not False and has_camera(v, sealed)),
-                          option=camera if isinstance(camera, dict) else None, device=device)
+                          option=camera if isinstance(camera, dict) else None, device=device, solver=solver)
     declared = realtime(robot)
     renderers = 0 if camera is False else sum(has_camera(view, sealed) for view in views)
     return ask_of(declared, declared.image if declared is not None else robot, world=views[0].world,
                   robots=len(views), renderers=renderers,
                   cameras=CameraAsk.of(played, camera if isinstance(camera, dict) and camera else None)
                   if renderers else None,
-                  boxes=((share or Share()),) * len(views) if sealed else (), device=device)
+                  boxes=((share or Share()),) * len(views) if sealed else (), device=device, solver=solver)
