@@ -448,37 +448,38 @@ def test_standard_balance_invariants_and_seed_randomization():
 
     assert "version" not in info and info["name"] == "standard"
     assert [task["id"].split("-")[:2] for task in info["tasks"]] == [
-        ["task", f"{i:02d}"] for i in range(1, 37)
+        ["task", f"{i:02d}"] for i in range(1, 41)
     ]
     suite = Path("suites/standard")
     digest = hashlib.sha256()
     for f in sorted(p for p in suite.rglob("*") if p.suffix in {".yaml", ".xml"}):
         digest.update(f.relative_to(suite).as_posix().encode() + b"\0" + hashlib.sha256(f.read_bytes()).digest())
     assert info["suite_sha256"] == digest.hexdigest()
-    assert info["total_tasks"] == 36
+    assert info["total_tasks"] == 40
     assert len(info["robots"]) == 13
     assert "dexi3" in info["robots"] and "crazyflie" not in info["robots"]
     assert "pupper" not in info["robots"], "Heavy Pupper kit should not be in canonical lean RTB"
-    assert len(info["worlds"]) == 12
-    assert {"outdoor_trail", "parking_lot", "dining_desk"}.issubset(set(info["worlds"]))
+    assert len(info["worlds"]) == 16
+    assert {"outdoor_trail", "parking_lot", "dining_desk", "turntable_studio", "overhead_monorail", "maritime_deck"}.issubset(set(info["worlds"]))
     assert info["domains"] == {
         "aerial": 6,
         "dexterity": 6,
+        "dynamic_manipulation": 4,
         "legged": 6,
         "mobile_manip": 6,
         "perception_and_teams": 6,
         "vehicles": 6,
     }
-    assert info["tiers"] == {"1": 6, "2": 8, "3": 8, "4": 8, "5": 6}
+    assert info["tiers"] == {"1": 6, "2": 9, "3": 9, "4": 9, "5": 7}
     assert set(info["sensor_tiers"].keys()) == {"S0", "S1", "S2", "S3", "S4", "S5", "S6"}
-    assert info["chain_lengths"] == {"1": 20, "2": 6, "3": 4, "4": 6}
+    assert info["chain_lengths"] == {"1": 23, "2": 7, "3": 4, "4": 6}
     chains_info = suite_info("standard-chains")
     assert chains_info["total_tasks"] == 12
     assert chains_info["chain_lengths"] == {"1": 3, "2": 3, "3": 3, "4": 3}
 
-    # Zero N/A across all 72 canonical trials (36 tasks x 2 seeds)
+    # Zero N/A across all 80 canonical trials (40 tasks x 2 seeds)
     chk = check_bench(resolve_suite_bench("standard"))
-    assert len(chk.trials) == 72
+    assert len(chk.trials) == 80
     assert all(not t.na for t in chk.trials)
 
     # Every single canonical task uses physics: calibrated, >=4 milestones, and legged tasks enforce falls_fail

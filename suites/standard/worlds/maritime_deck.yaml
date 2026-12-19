@@ -1,0 +1,448 @@
+name: maritime_deck
+spots:
+  pier_bay:
+  - 2.4
+  - 2.2
+  - 0.0
+  pier_door:
+  - 2.4
+  - 0.0
+  - 0.0
+  pier_bench_front:
+  - 2.0
+  - 0.94
+  - 0.0
+  deck_port:
+  - 1.935
+  - 1.98
+  - 0.965
+  deck_starboard:
+  - 2.065
+  - 1.98
+  - 0.965
+  port_tray_center:
+  - 1.72
+  - 1.78
+  - 0.858
+  starboard_tray_center:
+  - 2.28
+  - 1.78
+  - 0.85
+regions:
+  pier_bay:
+    min:
+    - 0.0
+    - 0.0
+    max:
+    - 4.8
+    - 4.4
+  arena:
+    min:
+    - 0.0
+    - 0.0
+    max:
+    - 4.8
+    - 4.4
+  pier_bench:
+    min:
+    - 1.17
+    - 1.5
+    - 0.82
+    max:
+    - 2.83
+    - 2.46
+    - 1.3
+  vessel_zone:
+    min:
+    - 1.84
+    - 1.85
+    - 0.86
+    max:
+    - 2.16
+    - 2.11
+    - 1.24
+  port_tray:
+    min:
+    - 1.65
+    - 1.71
+    - 0.84
+    max:
+    - 1.79
+    - 1.85
+    - 1.15
+  starboard_tray:
+    min:
+    - 2.21
+    - 1.71
+    - 0.84
+    max:
+    - 2.35
+    - 1.85
+    - 1.15
+edges:
+- - pier_bay
+  - pier_door
+place:
+  name: maritime_deck
+  size:
+  - 4.8
+  - 4.4
+  floor: true
+  floor_material: anti_slip_concrete
+  outdoor: false
+  lighting_preset: daylight_room
+  floor_color:
+  - 0.56
+  - 0.6
+  - 0.64
+  - 1.0
+  rooms:
+  - name: pier_bay
+    vertices:
+    - - 0.0
+      - 0.0
+    - - 4.8
+      - 0.0
+    - - 4.8
+      - 4.4
+    - - 0.0
+      - 4.4
+    height_m: 3.0
+    wall_thickness_m: 0.12
+    floor_z: 0.0
+    openings:
+    - edge_index: 0
+      offset_m: null
+      width_m: 1.4
+      height_m: 2.25
+      kind: doorway
+      name: pier_door
+    - edge_index: 2
+      offset_m: 2.4
+      width_m: 2.0
+      height_m: 2.25
+      kind: window
+      sill_m: 1.0
+      panes: 4
+      name: harbor_window
+    wall_color:
+    - 0.82
+    - 0.86
+    - 0.9
+    - 1.0
+    wall_material: painted_plaster
+    baseboard: true
+    floor_color:
+    - 0.52
+    - 0.56
+    - 0.6
+    - 1.0
+  surfaces:
+  - name: pier_bench
+    pos:
+    - 2.0
+    - 1.98
+    - 0.85
+    size:
+    - 1.66
+    - 0.96
+    - 0.06
+    legs: true
+    material: brushed_steel
+    leg_material: dark_steel
+    color:
+    - 0.72
+    - 0.76
+    - 0.8
+    - 1.0
+    tray_pos: null
+  props:
+  - name: vessel_deck
+    kind: wave_deck
+    pos:
+    - 2.0
+    - 1.98
+    - 0.85
+    yaw: 0.0
+    size:
+    - 0.28
+    - 0.22
+    - 0.115
+    color:
+    - 0.18
+    - 0.24
+    - 0.3
+    - 1.0
+    material: rubber
+    params:
+      heave_amp_m: 0.044
+      pitch_amp_rad: 0.16
+      roll_amp_rad: 0.18
+      heave_freq_hz: 0.28
+      pitch_freq_hz: 0.22
+      roll_freq_hz: 0.17
+      coaming_height_m: 0.01
+      speed_jitter_frac: 0.1
+      ramp_s: 1.8
+      heave_kp: 280.0
+      heave_kd: 32.0
+      heave_f_max: 55.0
+      rot_kp: 10.0
+      rot_kd: 0.65
+      rot_tau_max: 5.0
+  - name: starboard_tray_pad
+    kind: box
+    pos:
+    - 2.28
+    - 1.78
+    - 0.85
+    size:
+    - 0.14
+    - 0.14
+    - 0.0025
+    corner_radius_m: 0.012
+    color:
+    - 0.18
+    - 0.44
+    - 0.74
+    - 1.0
+    material: teal_mat
+    visual_only: true
+  - name: starboard_trim_n
+    kind: box
+    pos:
+    - 2.28
+    - 1.845
+    - 0.852
+    size:
+    - 0.14
+    - 0.008
+    - 0.003
+    color:
+    - 0.94
+    - 0.76
+    - 0.18
+    - 1.0
+    material: painted_metal
+    visual_only: true
+  - name: starboard_trim_s
+    kind: box
+    pos:
+    - 2.28
+    - 1.715
+    - 0.852
+    size:
+    - 0.14
+    - 0.008
+    - 0.003
+    color:
+    - 0.94
+    - 0.76
+    - 0.18
+    - 1.0
+    material: painted_metal
+    visual_only: true
+  - name: pbr_barrel
+    kind: mesh
+    mesh_package: Barrel_01
+    pos:
+    - 4.15
+    - 3.55
+    - 0.0
+    size:
+    - 0.56
+    - 0.56
+    - 0.88
+    yaw: 0.4
+    visual_only: true
+  - name: pbr_crate
+    kind: mesh
+    mesh_package: plastic_crate_01
+    pos:
+    - 0.75
+    - 3.5
+    - 0.0
+    size:
+    - 0.52
+    - 0.38
+    - 0.3
+    yaw: 0.15
+    visual_only: true
+  - name: pbr_utility_box
+    kind: mesh
+    mesh_package: utility_box_01
+    pos:
+    - 3.95
+    - 2.45
+    - 0.0
+    size:
+    - 0.45
+    - 0.36
+    - 0.54
+    yaw: -1.5708
+    visual_only: true
+  - name: pbr_extinguisher
+    kind: mesh
+    mesh_package: korean_fire_extinguisher_01
+    pos:
+    - 4.42
+    - 0.65
+    - 0.0
+    height_m: 0.56
+    size:
+    - 0.2
+    - 0.2
+    - 0.56
+    yaw: 0.0
+    visual_only: true
+  - name: pbr_clock
+    kind: mesh
+    mesh_package: wall_clock
+    pos:
+    - 0.14
+    - 2.1
+    - 2.05
+    size:
+    - 0.06
+    - 0.34
+    - 0.34
+    yaw: 1.5708
+    visual_only: true
+  spots:
+    deck_port:
+    - 1.935
+    - 1.98
+    - 0.965
+    deck_starboard:
+    - 2.065
+    - 1.98
+    - 0.965
+    port_tray_center:
+    - 1.72
+    - 1.78
+    - 0.858
+    starboard_tray_center:
+    - 2.28
+    - 1.78
+    - 0.85
+  regions:
+    arena:
+      min:
+      - 0.0
+      - 0.0
+      max:
+      - 4.8
+      - 4.4
+    vessel_zone:
+      min:
+      - 1.84
+      - 1.85
+      - 0.86
+      max:
+      - 2.16
+      - 2.11
+      - 1.24
+    port_tray:
+      min:
+      - 1.65
+      - 1.71
+      - 0.84
+      max:
+      - 1.79
+      - 1.85
+      - 1.15
+    starboard_tray:
+      min:
+      - 2.21
+      - 1.71
+      - 0.84
+      max:
+      - 2.35
+      - 1.85
+      - 1.15
+  stations:
+    bimanual_mount:
+      say: the offshore maritime transfer station
+      robots:
+      - aloha
+      mount:
+      - 2.0
+      - 1.92
+      yaw: 0.0
+      surface: 0.85
+      tray:
+      - 1.65
+      - 1.71
+      - 1.79
+      - 1.85
+    panda_mount:
+      say: the offshore maritime transfer station
+      robots:
+      - franka_panda
+      mount:
+      - 2.0
+      - 1.54
+      yaw: 90.0
+      surface: 0.85
+      tray:
+      - 1.65
+      - 1.71
+      - 1.79
+      - 1.85
+    bench_arm:
+      say: the offshore maritime transfer station
+      robots:
+      - b601
+      mount:
+      - 2.0
+      - 1.66
+      yaw: 90.0
+      surface: 0.85
+      tray:
+      - 1.65
+      - 1.71
+      - 1.79
+      - 1.85
+stations:
+  bimanual_mount:
+    say: the offshore maritime transfer station
+    robots:
+    - aloha
+    mount:
+    - 2.0
+    - 1.92
+    yaw: 0.0
+    surface: 0.85
+    tray:
+    - 1.65
+    - 1.71
+    - 1.79
+    - 1.85
+  panda_mount:
+    say: the offshore maritime transfer station
+    robots:
+    - franka_panda
+    mount:
+    - 2.0
+    - 1.54
+    yaw: 90.0
+    surface: 0.85
+    tray:
+    - 1.65
+    - 1.71
+    - 1.79
+    - 1.85
+  bench_arm:
+    say: the offshore maritime transfer station
+    robots:
+    - b601
+    mount:
+    - 2.0
+    - 1.66
+    yaw: 90.0
+    surface: 0.85
+    tray:
+    - 1.65
+    - 1.71
+    - 1.79
+    - 1.85

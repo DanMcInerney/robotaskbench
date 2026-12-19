@@ -1,0 +1,187 @@
+id: task-40-wave-deck-3d-transfer
+engine: mujoco
+physics: calibrated
+world: suites/standard/worlds/maritime_deck.yaml
+robot:
+  name: aloha
+  spawn: bimanual_mount
+  yaw: 0.0
+  options:
+    camera:
+      depth: true
+objects:
+- name: beacon_canister
+  shape: cylinder
+  size:
+  - 0.032
+  - 0.056
+  colour:
+  - 0.88
+  - 0.18
+  - 0.16
+  material: plastic_matte
+  mass: 0.095
+  at:
+  - deck_port
+  - deck_starboard
+  jitter:
+  - 0.008
+  - 0.01
+  - 0.0
+- name: sample_canister
+  shape: cylinder
+  size:
+  - 0.032
+  - 0.056
+  colour:
+  - 0.16
+  - 0.48
+  - 0.86
+  material: plastic_matte
+  mass: 0.095
+  at:
+  - deck_starboard
+  - deck_port
+  jitter:
+  - 0.008
+  - 0.01
+  - 0.0
+realism:
+  profile: field
+tasks:
+- say: 'Step 1/2 (ALOHA offshore transfer station, oblique RGB-D + dual wrist cameras
+    + wrist F/T under irregular 3-DOF heave, pitch, and roll sea-state motion): Track
+    the 3D motion and tilt of the rocking maritime deck, lift the red emergency beacon
+    canister cleanly off the moving deck, and set it upright at rest in the static
+    blue port tray on the front-left without ever tipping the blue marine sample canister.'
+  category: place
+  needs_sight: true
+  limit_s: 280.0
+  hold_s: 2.0
+  success:
+    held_for:
+      seconds: 2.0
+      check:
+        all:
+        - always:
+            upright:
+              entity: sample_canister
+              max_deg: 35.0
+        - &beacon_in
+          inside:
+            entity: beacon_canister
+            region: port_tray
+        - &beacon_up
+          upright:
+            entity: beacon_canister
+            max_deg: 25.0
+        - &beacon_rest
+          at_rest:
+            entity: beacon_canister
+        - &beacon_free
+          not:
+            contact:
+              a: robot
+              b: beacon_canister
+  milestones:
+  - name: contact_beacon
+    weight: 0.15
+    latch: true
+    check:
+      contact:
+        a: robot
+        b: beacon_canister
+  - name: lift_beacon_off_wave_deck
+    weight: 0.35
+    latch: true
+    check:
+      held:
+        by: robot
+        entity: beacon_canister
+  - name: beacon_in_port_tray
+    weight: 0.2
+    check: *beacon_in
+  - name: beacon_settled_sample_safe
+    weight: 0.3
+    check:
+      all:
+      - always:
+          upright:
+            entity: sample_canister
+            max_deg: 35.0
+      - *beacon_in
+      - *beacon_up
+      - *beacon_rest
+      - *beacon_free
+- say: 'Step 2/2: Now transfer the blue marine sample canister off the heaving, pitching,
+    and rolling vessel deck and set it upright at rest on the static teal starboard
+    dock pad on the front-right, while keeping the red beacon canister seated upright
+    in the port tray.'
+  category: place
+  needs_sight: true
+  limit_s: 280.0
+  hold_s: 2.0
+  success:
+    held_for:
+      seconds: 2.0
+      check:
+        all:
+        - *beacon_in
+        - *beacon_up
+        - *beacon_rest
+        - *beacon_free
+        - &sample_in
+          inside:
+            entity: sample_canister
+            region: starboard_tray
+        - &sample_up
+          upright:
+            entity: sample_canister
+            max_deg: 25.0
+        - &sample_rest
+          at_rest:
+            entity: sample_canister
+        - &sample_free
+          not:
+            contact:
+              a: robot
+              b: sample_canister
+  milestones:
+  - name: contact_sample
+    weight: 0.15
+    latch: true
+    check:
+      contact:
+        a: robot
+        b: sample_canister
+  - name: lift_sample_off_wave_deck
+    weight: 0.35
+    latch: true
+    check:
+      held:
+        by: robot
+        entity: sample_canister
+  - name: sample_in_starboard_tray
+    weight: 0.2
+    check: *sample_in
+  - name: both_canisters_docked_upright
+    weight: 0.3
+    check:
+      all:
+      - *beacon_in
+      - *beacon_up
+      - *beacon_rest
+      - *beacon_free
+      - *sample_in
+      - *sample_up
+      - *sample_rest
+      - *sample_free
+seeds:
+  dev:
+  - 0
+  - 1
+  - 2
+  test:
+  - 10
+  - 11
+  - 12

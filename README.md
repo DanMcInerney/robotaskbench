@@ -6,7 +6,7 @@
 
 *Real robot software (ROS 2 · MAVLink · PX4 · LeRobot) · Live physics clock · Private anti-cheat grading · Laptop to cluster*
 
-**13 real robots** · **12 realistic 3D worlds** · **36 multi-step missions** · **72 trials (80 agents)** · **7 sensor tiers**
+**13 real robots** · **16 realistic 3D worlds** · **40 multi-step missions** · **80 trials (88 agents)** · **7 sensor tiers**
 
 [Real2Sim](#1-real2sim-phone-photos-to-a-graded-benchmark-trial) · [Parallel Speed](#2-blazing-parallel-speed-from-a-laptop-to-one-gpu) · [Custom Trials, Chains & Teams](#3-beyond-static-datasets-custom-scenes-chains-duels-and-teams) · [Why Real-Time Matters](#4-why-real-robots-need-a-live-clock) · [Robots & Worlds](#whats-in-the-standard-suite) · [Quickstart](#quickstart)
 
@@ -151,25 +151,26 @@ A [fleeing car in Mission 28](suites/standard/cases/task-28-city-evasive-pursuit
 
 ## What's in the Standard Suite
 
-The `standard` benchmark spans **36 missions** across **13 real robots**, **12 realistic 3D worlds**, and **7 real-world sensor tiers** (`2 seeds` per mission = **72 trials**; Missions 33–36 run 2 independent solver containers as a team = **80 agent runs**).
+The `standard` benchmark spans **40 missions** across **13 real robots**, **16 realistic 3D worlds**, and **7 real-world sensor tiers** (`2 seeds` per mission = **80 trials**; Missions 33–36 run 2 independent solver containers as a team = **88 agent runs**).
 
 ### 13 Real Robots (Native Control Protocols)
 
 | Category | Robots (`standard` suite) | Native Control Interface | Missions |
 | --- | --- | --- | ---: |
-| **Tabletop & Bimanual Arms** | `so101` (2), `b601` (2), `aloha` (1), `franka_panda` (1) | LeRobot USB/ZMQ hosts, ROS 2 Jazzy | 6 |
+| **Tabletop & Bimanual Arms** | `so101` (3), `b601` (3), `aloha` (2), `franka_panda` (2) | LeRobot USB/ZMQ hosts, ROS 2 Jazzy | 10 |
 | **Mobile Manipulators** | `lekiwi` (4), `stretch3` (2) | LeRobot ZMQ host, ROS 2 Jazzy | 6 |
 | **Humanoid & Legged** | `unitree_g1` (3), `unitree_go2` (5), `microduck` (2) | ROS 2 Jazzy, Pollen Microduck host | 10 |
 | **Wheeled Delivery** | `turtlebot3` (4), `delivery_rover` (5) | ROS 2 Jazzy (+ OpenCR firmware) | 9 |
 | **Flying Drones** | `dexi3` (4), `scout_drone` (5) | Native PX4 v1.16.1 + MAVLink v2, ArduPilot MAVLink v2 | 9 |
 
-<sub>Counts reflect robot appearances across all 36 missions (including the 4 two-robot team missions). Custom trials also support `pupper`, `crazyflie`, and importing any MuJoCo Menagerie or URDF/MJCF robot via `rtb robots import`.</sub>
+<sub>Counts reflect robot appearances across all 40 missions (including the 4 two-robot team missions). Custom trials also support `pupper`, `crazyflie`, and importing any MuJoCo Menagerie or URDF/MJCF robot via `rtb robots import`.</sub>
 
-### 12 Realistic 3D Worlds
+### 16 Realistic 3D Worlds
 
 ![Simulation views of homes, streets, a warehouse, a kitchen, a workshop, a hospital, a construction site, a dining table, a parking lot and a forest trail](docs/media/worlds-gallery.png)
 
 - **Manipulation & tabletop:** `dining_desk`, `kitchen_counter`, `workshop_bench`
+- **Moving-target dynamic workcells:** `turntable_studio`, `conveyor_bench`, `overhead_monorail`, `maritime_deck`
 - **Indoor navigation & service:** `house`, `office`, `hospital_ward`, `depot`
 - **Outdoor & dynamic traffic:** `parking_lot`, `street`, `city`, `construction_yard`, `outdoor_trail`
 

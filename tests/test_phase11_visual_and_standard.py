@@ -431,18 +431,19 @@ def test_standard_workshop_articulated_physics_and_partial_credit():
 def test_standard_suite_registry_check_audit_export_and_mcp(tmp_path: Path):
     suites = list_suites()
     names = {s["name"] for s in suites}
-    assert {"standard", "standard-mini", "dexterity"} <= names
+    assert {"standard", "standard-mini", "standard-dynamic", "dexterity", "dynamic_grasp"} <= names
     assert all("version" not in item for item in suites)
     assert suite_info() == suite_info("standard")
 
     info = suite_info("standard")
-    assert info["total_tasks"] == 36
+    assert info["total_tasks"] == 40
     assert len(info["robots"]) == 13
-    assert len(info["worlds"]) == 12
-    assert info["tiers"] == {"1": 6, "2": 8, "3": 8, "4": 8, "5": 6}
+    assert len(info["worlds"]) == 16
+    assert info["tiers"] == {"1": 6, "2": 9, "3": 9, "4": 9, "5": 7}
     assert info["domains"] == {
         "aerial": 6,
         "dexterity": 6,
+        "dynamic_manipulation": 4,
         "legged": 6,
         "mobile_manip": 6,
         "perception_and_teams": 6,
@@ -455,15 +456,15 @@ def test_standard_suite_registry_check_audit_export_and_mcp(tmp_path: Path):
     assert bench_full is not None and bench_mini is not None
 
     chk_full = check_bench(bench_full)
-    assert len(chk_full.trials) == 72  # 36 tasks x 2 seeds
+    assert len(chk_full.trials) == 80  # 40 tasks x 2 seeds
     # Every single canonical RTB trial (including station arms) must have zero N/A
     for t in chk_full.trials:
         assert not t.na, f"RTB task {t.id} should have zero N/A, got {t.na}"
 
-    # Audit standard-mini (12 stratified tasks: 2 per domain across all 7 sensor tiers S0-S6)
+    # Audit standard-mini (14 stratified tasks: 2 per domain across all 7 domains & S0-S6 sensor tiers)
     aud = audit_suite("standard-mini", check_cameras=True)
     assert aud["all_passed"] is True, f"Audit failures: {[r for r in aud['results'] if not r['ok']]}"
-    assert aud["total"] == 12 and aud["passed"] == 12
+    assert aud["total"] == 14 and aud["passed"] == 14
 
     # Portable .rtb bundle export of standard-mini
     out_rtb = tmp_path / "standard_mini.rtb"
@@ -484,7 +485,7 @@ def test_standard_suite_registry_check_audit_export_and_mcp(tmp_path: Path):
     })
     assert resp is not None and not resp["result"]["isError"]
     payload = json.loads(resp["result"]["content"][0]["text"])
-    assert payload["total_tasks"] == 36
+    assert payload["total_tasks"] == 40
 
 
 # ------------------------------------------------------------------

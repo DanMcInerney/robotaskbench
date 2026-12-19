@@ -36,3 +36,9 @@ trials:
 - case: ./cases/task-36-team-trail-rescue.yaml
   seeds:
   - 0
+- case: ./cases/task-37-turntable-mug-intercept.yaml
+  seeds:
+  - 0
+- case: ./cases/task-39-pendulum-3d-pluck.yaml
+  seeds:
+  - 0

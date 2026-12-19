@@ -1,7 +1,7 @@
 {
   "name": "standard",
-  "suite_sha256": "859052203b25192b2d0cc748029c602b7583e3ac945331746a1ec8594f048659",
-  "total_tasks": 36,
+  "suite_sha256": "bce8ce285fd1d31298ea809577ad74568aee123a9d36dd813e66ec35dad3058b",
+  "total_tasks": 40,
   "robots": [
     "aloha",
     "b601",
@@ -20,27 +20,32 @@
   "worlds": [
     "city",
     "construction_yard",
+    "conveyor_bench",
     "depot",
     "dining_desk",
     "hospital_ward",
     "house",
     "kitchen_counter",
+    "maritime_deck",
     "office",
     "outdoor_trail",
+    "overhead_monorail",
     "parking_lot",
     "street",
+    "turntable_studio",
     "workshop_bench"
   ],
   "tiers": {
     "1": 6,
-    "2": 8,
-    "3": 8,
-    "4": 8,
-    "5": 6
+    "2": 9,
+    "3": 9,
+    "4": 9,
+    "5": 7
   },
   "domains": {
     "aerial": 6,
     "dexterity": 6,
+    "dynamic_manipulation": 4,
     "legged": 6,
     "mobile_manip": 6,
     "perception_and_teams": 6,
@@ -49,36 +54,42 @@
   "sensor_tiers": {
     "S0": 3,
     "S1": 5,
-    "S2": 3,
+    "S2": 4,
     "S3": 8,
     "S4": 3,
-    "S5": 7,
+    "S5": 10,
     "S6": 7
   },
   "subsets": {
     "standard": {
       "file": "standard.yaml",
-      "tasks": 36,
+      "tasks": 40,
       "seeds_per_task": 2,
-      "description": "Full 36-task canonical RTB leaderboard suite (6 domains x 6 tasks, 13 embodiments, 12 PBR worlds, S0-S6 sensor ladder, 1-to-4 step interactive chains, 100% physics: calibrated, 2 seeds/task = 72 trials)"
+      "description": "Full 40-task canonical RTB leaderboard suite (7 domains: 6x6 + 4 dynamic manipulation across all 4 stationary arms, 13 embodiments, 16 PBR worlds, S0-S6 sensor ladder, 1-to-4 step interactive chains, 100% physics: calibrated, 2 seeds/task = 80 trials)"
     },
     "standard-mini": {
       "file": "standard-mini.yaml",
-      "tasks": 12,
+      "tasks": 14,
       "seeds_per_task": 1,
-      "description": "Fast 12-task stratified subset (2 per domain across all 7 sensor tiers S0-S6, 9 robots, 9 worlds)"
+      "description": "Fast 14-task stratified subset (2 per domain across all 7 domains and S0-S6 sensor tiers, 10 robots, 11 worlds)"
     },
     "standard-smoke": {
       "file": "standard-smoke.yaml",
-      "tasks": 6,
+      "tasks": 7,
       "seeds_per_task": 1,
-      "description": "Ultra-fast 6-task CI/dev smoke subset (1 per domain)"
+      "description": "Ultra-fast 7-task CI/dev smoke subset (1 per domain including true-3D swinging pendulum pluck)"
     },
     "standard-dexterity": {
       "file": "standard-dexterity.yaml",
       "tasks": 6,
       "seeds_per_task": 1,
       "description": "6 stationary fine-motor manipulation tasks (SO-101, B601, Franka Panda, ALOHA)"
+    },
+    "standard-dynamic": {
+      "file": "standard-dynamic.yaml",
+      "tasks": 4,
+      "seeds_per_task": 1,
+      "description": "4 progressive moving-object stationary-arm tasks (SO-101 turntable, B601 shuttle, Franka 3D pendulum, ALOHA 3D wave deck)"
     },
     "standard-mobile-manip": {
       "file": "standard-mobile-manip.yaml",
@@ -774,11 +785,83 @@
       "realism": "harsh",
       "brief": "True wilderness SAR: randomized stranded beacon across 4 clearings; drone finds from air THEN Go2 crosses bridge & hills upright to reach it",
       "chain_length": 1
+    },
+    {
+      "id": "task-37-turntable-mug-intercept",
+      "file": "cases/task-37-turntable-mug-intercept.yaml",
+      "tier": 2,
+      "domain": "dynamic_manipulation",
+      "sensor_tier": "S2",
+      "sensor_summary": "Single 480x640 RGB wrist cam + STS3215 servo load",
+      "world": "turntable_studio",
+      "robots": [
+        "so101"
+      ],
+      "multi_robot": false,
+      "physics": "calibrated",
+      "milestones": 5,
+      "realism": "lab",
+      "brief": "Intercept blue ceramic mug on spinning lazy Susan turntable (ignoring red distractor block) and place upright in static tray",
+      "chain_length": 1
+    },
+    {
+      "id": "task-38-conveyor-shuttle-sort",
+      "file": "cases/task-38-conveyor-shuttle-sort.yaml",
+      "tier": 3,
+      "domain": "dynamic_manipulation",
+      "sensor_tier": "S5",
+      "sensor_summary": "D405 RGB-D (640x480 color + calibrated metric depth) + Damiao torque",
+      "world": "conveyor_bench",
+      "robots": [
+        "b601"
+      ],
+      "multi_robot": false,
+      "physics": "calibrated",
+      "milestones": 5,
+      "realism": "lab",
+      "brief": "Sort red and yellow electronics modules off reciprocating linear shuttle conveyor into QA tray without tipping fragile glass vial",
+      "chain_length": 1
+    },
+    {
+      "id": "task-39-pendulum-3d-pluck",
+      "file": "cases/task-39-pendulum-3d-pluck.yaml",
+      "tier": 4,
+      "domain": "dynamic_manipulation",
+      "sensor_tier": "S5",
+      "sensor_summary": "Third-person RGB-D + Wrist RGB + 50 Hz 6-axis Wrist Force/Torque",
+      "world": "overhead_monorail",
+      "robots": [
+        "franka_panda"
+      ],
+      "multi_robot": false,
+      "physics": "calibrated",
+      "milestones": 5,
+      "realism": "field",
+      "brief": "True 3D intercept: pluck red alloy canister mid-air from 2-DOF overhead monorail swinging pendulum cradle and seat upright in inspection tray",
+      "chain_length": 1
+    },
+    {
+      "id": "task-40-wave-deck-3d-transfer",
+      "file": "cases/task-40-wave-deck-3d-transfer.yaml",
+      "tier": 5,
+      "domain": "dynamic_manipulation",
+      "sensor_tier": "S5",
+      "sensor_summary": "3-camera Oblique RGB-D + Dual-Wrist RGB + Wrist Force/Torque",
+      "world": "maritime_deck",
+      "robots": [
+        "aloha"
+      ],
+      "multi_robot": false,
+      "physics": "calibrated",
+      "milestones": 8,
+      "realism": "field",
+      "brief": "True 3D offshore transfer (2-step): unload red beacon & blue sample canisters upright off irregular 3-DOF heave-pitch-roll maritime wave deck into port & starboard shore trays",
+      "chain_length": 2
     }
   ],
   "chain_lengths": {
-    "1": 20,
-    "2": 6,
+    "1": 23,
+    "2": 7,
     "3": 4,
     "4": 6
   }

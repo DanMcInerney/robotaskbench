@@ -1,0 +1,14 @@
+name: standard-dynamic
+trials:
+- case: ./cases/task-37-turntable-mug-intercept.yaml
+  seeds:
+  - 0
+- case: ./cases/task-38-conveyor-shuttle-sort.yaml
+  seeds:
+  - 0
+- case: ./cases/task-39-pendulum-3d-pluck.yaml
+  seeds:
+  - 0
+- case: ./cases/task-40-wave-deck-3d-transfer.yaml
+  seeds:
+  - 0

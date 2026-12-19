@@ -1,0 +1,135 @@
+id: task-37-turntable-mug-intercept
+engine: mujoco
+physics: calibrated
+world: suites/standard/worlds/turntable_studio.yaml
+say: You are controlling a 5-DOF SO-101 tabletop arm with a wrist RGB camera at a
+  rotary prep bench. Track and intercept the blue ceramic mug riding on the spinning
+  lazy Susan turntable (ignoring the red wooden block), lift it cleanly off the moving
+  platter, and set it upright at rest inside the static blue sorting tray on your
+  left.
+category:
+- place
+needs_sight: true
+limit_s: 320.0
+hold_s: 2.0
+robot:
+  name: so101
+  spawn: arm_mount
+  yaw: 1.5708
+objects:
+- name: blue_mug
+  shape: cylinder
+  size:
+  - 0.032
+  - 0.048
+  colour:
+  - 0.16
+  - 0.46
+  - 0.86
+  material: ceramic_glossy
+  mass: 0.1
+  at:
+  - platter_mug
+  - platter_block
+  - platter_east
+  - platter_west
+  jitter:
+  - 0.005
+  - 0.005
+  - 20.0
+- name: red_block
+  shape: box
+  size:
+  - 0.026
+  - 0.026
+  - 0.026
+  colour:
+  - 0.85
+  - 0.22
+  - 0.18
+  material: wood
+  mass: 0.055
+  at:
+  - platter_block
+  - platter_mug
+  - platter_west
+  - platter_east
+  jitter:
+  - 0.005
+  - 0.005
+  - 25.0
+realism:
+  profile: lab
+success:
+  held_for:
+    seconds: 2.0
+    check:
+      all:
+      - inside:
+          entity: blue_mug
+          region: drop_tray
+      - upright:
+          entity: blue_mug
+          max_deg: 25.0
+      - at_rest:
+          entity: blue_mug
+      - not:
+          contact:
+            a: robot
+            b: blue_mug
+milestones:
+- name: contact_mug
+  weight: 0.15
+  latch: true
+  check:
+    contact:
+      a: robot
+      b: blue_mug
+- name: lift_mug_off_turntable
+  weight: 0.3
+  latch: true
+  check:
+    held:
+      by: robot
+      entity: blue_mug
+- name: mug_in_drop_tray
+  weight: 0.2
+  check:
+    inside:
+      entity: blue_mug
+      region: drop_tray
+- name: mug_upright_in_tray
+  weight: 0.15
+  check:
+    all:
+    - inside:
+        entity: blue_mug
+        region: drop_tray
+    - upright:
+        entity: blue_mug
+        max_deg: 25.0
+- name: release_mug_at_rest
+  weight: 0.2
+  check:
+    all:
+    - inside:
+        entity: blue_mug
+        region: drop_tray
+    - upright:
+        entity: blue_mug
+        max_deg: 25.0
+    - at_rest:
+        entity: blue_mug
+    - not:
+        contact:
+          a: robot
+          b: blue_mug
+seeds:
+  dev:
+  - 0
+  - 1
+  - 2
+  test:
+  - 10
+  - 11
+  - 12

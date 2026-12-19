@@ -233,17 +233,17 @@ def test_gym_pixel_env_with_aloha_and_unitree_g1():
 
 def test_standard_full_13_robot_suite_audit():
     info = suite_info("standard")
-    assert info["total_tasks"] == 36
+    assert info["total_tasks"] == 40
     assert len(info["robots"]) == 13
     assert {"aloha", "franka_panda", "stretch3", "unitree_g1", "unitree_go2", "scout_drone"}.issubset(set(info["robots"]))
     pf = prefetch_suite("standard")
     assert set(pf["menagerie_models"]) == {
         "aloha", "franka_emika_panda", "hello_robot_stretch_3", "unitree_g1", "unitree_go2", "skydio_x2",
     }
-    # Full 36-task physics/inaction soundness audit (GPU cameras verified in standard-mini & balance test suite)
+    # Full 40-task physics/inaction soundness audit (GPU cameras verified in standard-mini & balance test suite)
     aud = audit_suite("standard", check_cameras=False)
     assert aud["all_passed"] is True, f"RTB audit failures: {[r for r in aud['results'] if not r['ok']]}"
-    assert aud["passed"] == 36
+    assert aud["passed"] == 40
 
 
 @pytest.mark.parametrize("task", ["23-yard-storm-patrol", "24-trail-go2-gps-patrol"])

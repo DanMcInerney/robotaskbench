@@ -1,0 +1,181 @@
+id: task-38-conveyor-shuttle-sort
+engine: mujoco
+physics: calibrated
+world: suites/standard/worlds/conveyor_bench.yaml
+say: You are operating a 6-DOF B601 arm with a wrist RealSense D405 RGB-D camera at
+  an industrial electronics QA bench. Intercept both the red sensor module and the
+  yellow relay module riding on the reciprocating linear shuttle conveyor and place
+  them cleanly at rest inside the static blue QA tray on your left, without ever tipping
+  the fragile glass calibration vial riding between them.
+category:
+- place
+needs_sight: true
+limit_s: 360.0
+hold_s: 2.0
+robot:
+  name: b601
+  spawn: bench_arm
+  yaw: 1.5708
+  options:
+    camera:
+      depth: true
+objects:
+- name: red_module
+  shape: box
+  size:
+  - 0.028
+  - 0.028
+  - 0.028
+  colour:
+  - 0.88
+  - 0.2
+  - 0.18
+  material: plastic_matte
+  mass: 0.065
+  at:
+  - shuttle_left
+  - shuttle_right
+  jitter:
+  - 0.005
+  - 0.008
+  - 20.0
+- name: yellow_module
+  shape: box
+  size:
+  - 0.028
+  - 0.028
+  - 0.028
+  colour:
+  - 0.94
+  - 0.78
+  - 0.14
+  material: plastic_matte
+  mass: 0.065
+  at:
+  - shuttle_right
+  - shuttle_left
+  jitter:
+  - 0.005
+  - 0.008
+  - 20.0
+- name: fragile_vial
+  shape: cylinder
+  size:
+  - 0.022
+  - 0.052
+  colour:
+  - 0.78
+  - 0.9
+  - 0.98
+  material: ceramic_glossy
+  mass: 0.075
+  at: shuttle_mid
+  jitter:
+  - 0.004
+  - 0.006
+  - 0.0
+realism:
+  profile: lab
+success:
+  held_for:
+    seconds: 2.0
+    check:
+      all:
+      - always:
+          upright:
+            entity: fragile_vial
+            max_deg: 30.0
+      - inside:
+          entity: red_module
+          region: qa_tray
+      - inside:
+          entity: yellow_module
+          region: qa_tray
+      - at_rest:
+          entity: red_module
+      - at_rest:
+          entity: yellow_module
+      - not:
+          contact:
+            a: robot
+            b: red_module
+      - not:
+          contact:
+            a: robot
+            b: yellow_module
+milestones:
+- name: grasp_red_module
+  weight: 0.15
+  latch: true
+  check:
+    held:
+      by: robot
+      entity: red_module
+- name: seat_red_in_tray
+  weight: 0.25
+  check:
+    all:
+    - inside:
+        entity: red_module
+        region: qa_tray
+    - at_rest:
+        entity: red_module
+    - not:
+        contact:
+          a: robot
+          b: red_module
+- name: grasp_yellow_module
+  weight: 0.15
+  latch: true
+  check:
+    held:
+      by: robot
+      entity: yellow_module
+- name: seat_yellow_in_tray
+  weight: 0.25
+  check:
+    all:
+    - inside:
+        entity: yellow_module
+        region: qa_tray
+    - at_rest:
+        entity: yellow_module
+    - not:
+        contact:
+          a: robot
+          b: yellow_module
+- name: qa_sort_complete_vial_safe
+  weight: 0.2
+  check:
+    all:
+    - always:
+        upright:
+          entity: fragile_vial
+          max_deg: 30.0
+    - inside:
+        entity: red_module
+        region: qa_tray
+    - inside:
+        entity: yellow_module
+        region: qa_tray
+    - at_rest:
+        entity: red_module
+    - at_rest:
+        entity: yellow_module
+    - not:
+        contact:
+          a: robot
+          b: red_module
+    - not:
+        contact:
+          a: robot
+          b: yellow_module
+seeds:
+  dev:
+  - 0
+  - 1
+  - 2
+  test:
+  - 10
+  - 11
+  - 12

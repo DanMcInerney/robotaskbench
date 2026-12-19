@@ -18,3 +18,6 @@ trials:
 - case: ./cases/task-31-house-inspect-qa.yaml
   seeds:
   - 0
+- case: ./cases/task-39-pendulum-3d-pluck.yaml
+  seeds:
+  - 0
