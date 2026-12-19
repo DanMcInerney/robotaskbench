@@ -172,7 +172,7 @@ def _outline(o: ObjectSpec, at) -> np.ndarray:
     24 points of a round thing's edge."""
     x, y, _, yaw = at
     across, along, _ = o.extent()
-    if o.shape in ("box", "knife", "cutlery", "fork", "spoon", "dinner_knife", "mesh"):
+    if o.shape in ("box", "knife", "cutlery", "fork", "spoon", "dinner_knife", "agv_shuttle", "mesh"):
         points = 0.5 * np.array([[across, along], [-across, along], [-across, -along], [across, -along]])
     else:
         turns = np.linspace(0.0, math.tau, 24, endpoint=False)

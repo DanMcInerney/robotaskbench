@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 from typing import Any
 
-from .schema import PlaceDefinition, PolygonRoom, WallOpening
+from .schema import ARTICULATED_KINDS, PlaceDefinition, PolygonRoom, WallOpening
 
 
 def _polygon_centroid(verts: list[tuple[float, float]]) -> tuple[float, float]:
@@ -190,7 +190,7 @@ def derive_nav_graph(place: PlaceDefinition) -> dict[str, Any]:
     for prop in place.props:
         if prop.visual_only:
             continue
-        if prop.kind in ("drawer_cabinet", "lidded_bin", "hinged_door", "push_button", "lever_switch"):
+        if prop.kind in ARTICULATED_KINDS:
             px, py, _ = prop.pos
             fx = px + math.cos(prop.yaw) * (prop.size[0] * 0.5 + 0.55)
             fy = py + math.sin(prop.yaw) * (prop.size[0] * 0.5 + 0.55)

@@ -1,0 +1,414 @@
+name: conveyor_bench
+spots:
+  qa_room:
+  - 2.5
+  - 2.2
+  - 0.0
+  qa_door:
+  - 2.5
+  - 0.0
+  - 0.0
+  esd_bench_front:
+  - 2.2
+  - 0.96
+  - 0.0
+  shuttle_left:
+  - 2.175
+  - 2.04
+  - 0.878
+  shuttle_mid:
+  - 2.24
+  - 2.04
+  - 0.878
+  shuttle_right:
+  - 2.305
+  - 2.04
+  - 0.878
+  qa_tray_center:
+  - 1.92
+  - 1.84
+  - 0.858
+regions:
+  qa_room:
+    min:
+    - 0.0
+    - 0.0
+    max:
+    - 5.0
+    - 4.4
+  arena:
+    min:
+    - 0.0
+    - 0.0
+    max:
+    - 5.0
+    - 4.4
+  esd_bench:
+    min:
+    - 1.4
+    - 1.56
+    - 0.82
+    max:
+    - 3.0
+    - 2.5
+    - 1.2
+  qa_tray:
+    min:
+    - 1.84
+    - 1.77
+    - 0.84
+    max:
+    - 2.0
+    - 1.91
+    - 1.15
+  shuttle_zone:
+    min:
+    - 1.94
+    - 1.96
+    - 0.84
+    max:
+    - 2.54
+    - 2.12
+    - 1.15
+edges:
+- - qa_room
+  - qa_door
+place:
+  name: conveyor_bench
+  size:
+  - 5.0
+  - 4.4
+  floor: true
+  floor_material: concrete_worn
+  outdoor: false
+  lighting_preset: workshop_industrial
+  floor_color:
+  - 0.56
+  - 0.58
+  - 0.6
+  - 1.0
+  rooms:
+  - name: qa_room
+    vertices:
+    - - 0.0
+      - 0.0
+    - - 5.0
+      - 0.0
+    - - 5.0
+      - 4.4
+    - - 0.0
+      - 4.4
+    height_m: 2.9
+    wall_thickness_m: 0.12
+    floor_z: 0.0
+    openings:
+    - edge_index: 0
+      offset_m: null
+      width_m: 1.3
+      height_m: 2.2
+      kind: doorway
+      name: qa_door
+    wall_color:
+    - 0.78
+    - 0.8
+    - 0.82
+    - 1.0
+    wall_material: painted_plaster
+    baseboard: true
+    floor_color:
+    - 0.5
+    - 0.52
+    - 0.54
+    - 1.0
+  surfaces:
+  - name: esd_bench
+    pos:
+    - 2.2
+    - 2.04
+    - 0.85
+    size:
+    - 1.6
+    - 0.94
+    - 0.06
+    legs: true
+    material: oak_wood
+    leg_material: dark_steel
+    color:
+    - 0.88
+    - 0.84
+    - 0.78
+    - 1.0
+    tray_pos: null
+  props:
+  - name: qa_shuttle
+    kind: shuttle_track
+    pos:
+    - 2.24
+    - 2.04
+    - 0.85
+    yaw: 0.0
+    size:
+    - 0.56
+    - 0.14
+    - 0.028
+    color:
+    - 0.18
+    - 0.22
+    - 0.26
+    - 1.0
+    material: esd_mat
+    params:
+      travel_m: 0.28
+      carriage_len_m: 0.22
+      carriage_width_m: 0.13
+      speed_mps: 0.075
+      speed_jitter_frac: 0.15
+      randomize_dir: true
+      ramp_s: 0.9
+      kp: 160.0
+      kd: 24.0
+      f_max: 28.0
+  - name: bench_back_pegboard
+    kind: box
+    pos:
+    - 2.2
+    - 2.48
+    - 1.05
+    size:
+    - 1.56
+    - 0.03
+    - 0.62
+    color:
+    - 0.76
+    - 0.8
+    - 0.84
+    - 1.0
+    material: brushed_steel
+    visual_only: true
+  - name: bench_led_taskbar
+    kind: box
+    pos:
+    - 2.2
+    - 2.42
+    - 1.68
+    size:
+    - 1.44
+    - 0.08
+    - 0.025
+    color:
+    - 0.96
+    - 0.98
+    - 1.0
+    - 1.0
+    material: led_panel
+    emission: 0.65
+    visual_only: true
+  - name: pbr_toolbox
+    kind: mesh
+    mesh_package: metal_toolbox
+    pos:
+    - 2.84
+    - 2.32
+    - 0.85
+    size:
+    - 0.34
+    - 0.22
+    - 0.24
+    yaw: -0.35
+    visual_only: true
+  - name: pbr_desk_lamp
+    kind: mesh
+    mesh_package: desk_lamp_arm_01
+    pos:
+    - 1.48
+    - 2.34
+    - 0.85
+    size:
+    - 0.22
+    - 0.45
+    - 0.68
+    yaw: -0.7
+    visual_only: true
+  - name: pbr_tool_chest
+    kind: mesh
+    mesh_package: metal_tool_chest
+    pos:
+    - 0.65
+    - 3.65
+    - 0.0
+    size:
+    - 0.72
+    - 0.44
+    - 0.78
+    yaw: 0.0
+    visual_only: true
+  - name: pbr_rack
+    kind: mesh
+    mesh_package: worn_metal_rack
+    pos:
+    - 4.3
+    - 3.55
+    - 0.0
+    size:
+    - 0.92
+    - 0.58
+    - 1.85
+    yaw: 3.1416
+    visual_only: true
+  - name: pbr_ceiling_light
+    kind: mesh
+    mesh_package: mounted_fluorescent_lights
+    pos:
+    - 2.2
+    - 2.04
+    - 2.75
+    size:
+    - 0.95
+    - 0.62
+    - 0.05
+    yaw: 0.0
+    visual_only: true
+  - name: pbr_clock
+    kind: mesh
+    mesh_package: wall_clock
+    pos:
+    - 2.2
+    - 4.3
+    - 2.15
+    size:
+    - 0.34
+    - 0.05
+    - 0.34
+    yaw: 3.1416
+    visual_only: true
+  spots:
+    shuttle_left:
+    - 2.175
+    - 2.04
+    - 0.878
+    shuttle_mid:
+    - 2.24
+    - 2.04
+    - 0.878
+    shuttle_right:
+    - 2.305
+    - 2.04
+    - 0.878
+    qa_tray_center:
+    - 1.92
+    - 1.84
+    - 0.858
+  regions:
+    arena:
+      min:
+      - 0.0
+      - 0.0
+      max:
+      - 5.0
+      - 4.4
+    qa_tray:
+      min:
+      - 1.84
+      - 1.77
+      - 0.84
+      max:
+      - 2.0
+      - 1.91
+      - 1.15
+    shuttle_zone:
+      min:
+      - 1.94
+      - 1.96
+      - 0.84
+      max:
+      - 2.54
+      - 2.12
+      - 1.15
+  stations:
+    bench_arm:
+      say: the industrial QA shuttle bench
+      robots:
+      - b601
+      - so101
+      mount:
+      - 2.2
+      - 1.7
+      yaw: 90.0
+      surface: 0.85
+      tray:
+      - 1.84
+      - 1.77
+      - 2.0
+      - 1.91
+    panda_mount:
+      say: the industrial QA shuttle bench
+      robots:
+      - franka_panda
+      mount:
+      - 2.2
+      - 1.58
+      yaw: 90.0
+      surface: 0.85
+      tray:
+      - 1.84
+      - 1.77
+      - 2.0
+      - 1.91
+    bimanual_mount:
+      say: the industrial QA shuttle bench
+      robots:
+      - aloha
+      mount:
+      - 2.2
+      - 2.02
+      yaw: 0.0
+      surface: 0.85
+      tray:
+      - 1.84
+      - 1.77
+      - 2.0
+      - 1.91
+stations:
+  bench_arm:
+    say: the industrial QA shuttle bench
+    robots:
+    - b601
+    - so101
+    mount:
+    - 2.2
+    - 1.7
+    yaw: 90.0
+    surface: 0.85
+    tray:
+    - 1.84
+    - 1.77
+    - 2.0
+    - 1.91
+  panda_mount:
+    say: the industrial QA shuttle bench
+    robots:
+    - franka_panda
+    mount:
+    - 2.2
+    - 1.58
+    yaw: 90.0
+    surface: 0.85
+    tray:
+    - 1.84
+    - 1.77
+    - 2.0
+    - 1.91
+  bimanual_mount:
+    say: the industrial QA shuttle bench
+    robots:
+    - aloha
+    mount:
+    - 2.2
+    - 2.02
+    yaw: 0.0
+    surface: 0.85
+    tray:
+    - 1.84
+    - 1.77
+    - 2.0
+    - 1.91

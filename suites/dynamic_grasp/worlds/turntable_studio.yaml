@@ -1,0 +1,394 @@
+name: turntable_studio
+spots:
+  studio_room:
+  - 2.5
+  - 2.2
+  - 0.0
+  studio_door:
+  - 2.5
+  - 0.0
+  - 0.0
+  prep_bench_front:
+  - 2.2
+  - 0.96
+  - 0.0
+  platter_mug:
+  - 2.24
+  - 1.97
+  - 0.876
+  platter_block:
+  - 2.24
+  - 2.11
+  - 0.876
+  platter_east:
+  - 2.31
+  - 2.04
+  - 0.876
+  platter_west:
+  - 2.17
+  - 2.04
+  - 0.876
+  tray_center:
+  - 1.98
+  - 1.88
+  - 0.858
+regions:
+  studio_room:
+    min:
+    - 0.0
+    - 0.0
+    max:
+    - 5.0
+    - 4.4
+  arena:
+    min:
+    - 0.0
+    - 0.0
+    max:
+    - 5.0
+    - 4.4
+  prep_bench:
+    min:
+    - 1.4
+    - 1.56
+    - 0.82
+    max:
+    - 3.0
+    - 2.48
+    - 1.2
+  drop_tray:
+    min:
+    - 1.9
+    - 1.8
+    - 0.84
+    max:
+    - 2.06
+    - 1.96
+    - 1.15
+  turntable_zone:
+    min:
+    - 2.12
+    - 1.92
+    - 0.84
+    max:
+    - 2.36
+    - 2.16
+    - 1.15
+edges:
+- - studio_room
+  - studio_door
+place:
+  name: turntable_studio
+  size:
+  - 5.0
+  - 4.4
+  floor: true
+  floor_material: herringbone_oak
+  outdoor: false
+  lighting_preset: dining_warm
+  floor_color:
+  - 0.68
+  - 0.56
+  - 0.44
+  - 1.0
+  rooms:
+  - name: studio_room
+    vertices:
+    - - 0.0
+      - 0.0
+    - - 5.0
+      - 0.0
+    - - 5.0
+      - 4.4
+    - - 0.0
+      - 4.4
+    height_m: 2.8
+    wall_thickness_m: 0.12
+    floor_z: 0.0
+    openings:
+    - edge_index: 0
+      offset_m: null
+      width_m: 1.2
+      height_m: 2.15
+      kind: doorway
+      trim: true
+      name: studio_door
+    - edge_index: 2
+      offset_m: 2.5
+      width_m: 1.6
+      height_m: 2.2
+      kind: window
+      sill_m: 1.05
+      panes: 3
+      name: back_window
+    wall_color:
+    - 0.9
+    - 0.88
+    - 0.84
+    - 1.0
+    wall_material: white_plaster
+    baseboard: true
+    floor_color:
+    - 0.68
+    - 0.56
+    - 0.44
+    - 1.0
+  surfaces:
+  - name: prep_bench
+    pos:
+    - 2.2
+    - 2.02
+    - 0.85
+    size:
+    - 1.6
+    - 0.92
+    - 0.06
+    legs: true
+    material: oak_wood
+    leg_material: dark_steel
+    color:
+    - 0.84
+    - 0.72
+    - 0.56
+    - 1.0
+    tray_pos: null
+  props:
+  - name: lazy_susan
+    kind: turntable
+    pos:
+    - 2.24
+    - 2.04
+    - 0.85
+    yaw: 0.0
+    size:
+    - 0.22
+    - 0.22
+    - 0.026
+    color:
+    - 0.76
+    - 0.62
+    - 0.44
+    - 1.0
+    material: oak_wood
+    params:
+      omega_rad_s: 0.42
+      speed_jitter_frac: 0.15
+      randomize_dir: true
+      ramp_s: 0.8
+      damping: 0.06
+      kv: 0.45
+      tau_max: 2.0
+  - name: pbr_kettle
+    kind: mesh
+    mesh_package: vintage_electric_kettle
+    pos:
+    - 2.82
+    - 2.28
+    - 0.85
+    size:
+    - 0.22
+    - 0.18
+    - 0.22
+    yaw: -2.1
+    visual_only: true
+  - name: pbr_bowl
+    kind: mesh
+    mesh_package: wooden_bowl_01
+    pos:
+    - 1.58
+    - 2.26
+    - 0.85
+    size:
+    - 0.22
+    - 0.22
+    - 0.075
+    yaw: 0.0
+    visual_only: true
+  - name: pbr_lamp
+    kind: mesh
+    mesh_package: desk_lamp_arm_01
+    pos:
+    - 1.5
+    - 2.34
+    - 0.85
+    size:
+    - 0.22
+    - 0.42
+    - 0.64
+    yaw: -0.65
+    visual_only: true
+  - name: pbr_plant
+    kind: mesh
+    mesh_package: potted_plant_01
+    pos:
+    - 4.25
+    - 3.65
+    - 0.0
+    height_m: 0.92
+    size:
+    - 0.45
+    - 0.45
+    - 0.92
+    yaw: 0.3
+    visual_only: true
+  - name: pbr_chair
+    kind: mesh
+    mesh_package: dining_chair_02
+    pos:
+    - 3.85
+    - 1.5
+    - 0.0
+    size:
+    - 0.44
+    - 0.54
+    - 0.94
+    yaw: 2.3
+    visual_only: true
+  - name: pbr_clock
+    kind: mesh
+    mesh_package: wall_clock
+    pos:
+    - 0.14
+    - 2.2
+    - 1.95
+    size:
+    - 0.06
+    - 0.34
+    - 0.34
+    yaw: 1.5708
+    visual_only: true
+  spots:
+    platter_mug:
+    - 2.24
+    - 1.97
+    - 0.876
+    platter_block:
+    - 2.24
+    - 2.11
+    - 0.876
+    platter_east:
+    - 2.31
+    - 2.04
+    - 0.876
+    platter_west:
+    - 2.17
+    - 2.04
+    - 0.876
+    tray_center:
+    - 1.98
+    - 1.88
+    - 0.858
+  regions:
+    arena:
+      min:
+      - 0.0
+      - 0.0
+      max:
+      - 5.0
+      - 4.4
+    drop_tray:
+      min:
+      - 1.9
+      - 1.8
+      - 0.84
+      max:
+      - 2.06
+      - 1.96
+      - 1.15
+    turntable_zone:
+      min:
+      - 2.12
+      - 1.92
+      - 0.84
+      max:
+      - 2.36
+      - 2.16
+      - 1.15
+  stations:
+    arm_mount:
+      say: the turntable prep bench
+      robots:
+      - so101
+      - b601
+      mount:
+      - 2.2
+      - 1.72
+      yaw: 90.0
+      surface: 0.85
+      tray:
+      - 1.9
+      - 1.8
+      - 2.06
+      - 1.96
+    panda_mount:
+      say: the turntable prep bench
+      robots:
+      - franka_panda
+      mount:
+      - 2.2
+      - 1.58
+      yaw: 90.0
+      surface: 0.85
+      tray:
+      - 1.9
+      - 1.8
+      - 2.06
+      - 1.96
+    bimanual_mount:
+      say: the turntable prep bench
+      robots:
+      - aloha
+      mount:
+      - 2.2
+      - 1.96
+      yaw: 0.0
+      surface: 0.85
+      tray:
+      - 1.9
+      - 1.8
+      - 2.06
+      - 1.96
+stations:
+  arm_mount:
+    say: the turntable prep bench
+    robots:
+    - so101
+    - b601
+    mount:
+    - 2.2
+    - 1.72
+    yaw: 90.0
+    surface: 0.85
+    tray:
+    - 1.9
+    - 1.8
+    - 2.06
+    - 1.96
+  panda_mount:
+    say: the turntable prep bench
+    robots:
+    - franka_panda
+    mount:
+    - 2.2
+    - 1.58
+    yaw: 90.0
+    surface: 0.85
+    tray:
+    - 1.9
+    - 1.8
+    - 2.06
+    - 1.96
+  bimanual_mount:
+    say: the turntable prep bench
+    robots:
+    - aloha
+    mount:
+    - 2.2
+    - 1.96
+    yaw: 0.0
+    surface: 0.85
+    tray:
+    - 1.9
+    - 1.8
+    - 2.06
+    - 1.96

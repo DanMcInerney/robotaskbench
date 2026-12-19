@@ -1,0 +1,199 @@
+id: dg-03-agv-transfer-aloha
+engine: mujoco
+physics: calibrated
+world: suites/dynamic_grasp/worlds/agv_workcell.yaml
+robot:
+  name: aloha
+  spawn: bimanual_mount
+  yaw: 0.0
+  options:
+    camera:
+      depth: true
+objects:
+- name: micro_agv
+  shape: agv_shuttle
+  size:
+  - 0.088
+  - 0.052
+  - 0.028
+  colour:
+  - 0.16
+  - 0.42
+  - 0.72
+  mass: 0.2
+  at:
+  - agv_nw
+  - agv_ne
+  - agv_sw
+  - agv_se
+  yaw: 20.0
+  jitter:
+  - 0.004
+  - 0.004
+  - 35.0
+  motion:
+    kind: wander_bay
+    speed_mps: 0.08
+    turn_rate_rad_s: 2.0
+    bounds:
+    - 1.79
+    - 1.855
+    - 2.21
+    - 2.165
+    avoid_points:
+    - - 2.0
+      - 2.01
+      - 0.03
+    speed_jitter_frac: 0.15
+    ramp_s: 0.8
+- name: priority_parcel
+  shape: box
+  size:
+  - 0.028
+  - 0.028
+  - 0.028
+  colour:
+  - 0.88
+  - 0.2
+  - 0.16
+  material: cardboard
+  mass: 0.045
+  at:
+  - agv_nw
+  - agv_ne
+  - agv_sw
+  - agv_se
+  with_spot_of: micro_agv
+  on_top_of: micro_agv
+realism:
+  profile: field
+tasks:
+- say: 'Step 1/2 (ALOHA bimanual workcell, oblique RGB-D + dual wrist cameras + F/T):
+    Track the autonomous blue micro-AGV weaving around the central yellow bollard inside
+    the curbed bay. Pluck the red priority parcel cleanly off the moving micro-AGV flatbed
+    and set it at rest inside the static blue outbound tray on the front-left, keeping
+    the micro-AGV upright.'
+  category: place
+  needs_sight: true
+  limit_s: 260.0
+  hold_s: 2.0
+  success:
+    held_for:
+      seconds: 2.0
+      check:
+        all:
+        - always:
+            upright:
+              entity: micro_agv
+              max_deg: 40.0
+        - &parcel_seated
+          inside:
+            entity: priority_parcel
+            region: outbound_tray
+        - &parcel_rest
+          at_rest:
+            entity: priority_parcel
+        - &parcel_free
+          not:
+            contact:
+              a: robot
+              b: priority_parcel
+  milestones:
+  - name: contact_parcel
+    weight: 0.15
+    latch: true
+    check:
+      contact:
+        a: robot
+        b: priority_parcel
+  - name: lift_parcel_off_agv
+    weight: 0.35
+    latch: true
+    check:
+      held:
+        by: robot
+        entity: priority_parcel
+  - name: parcel_in_outbound_tray
+    weight: 0.2
+    check: *parcel_seated
+  - name: parcel_settled_agv_upright
+    weight: 0.3
+    check:
+      all:
+      - always:
+          upright:
+            entity: micro_agv
+            max_deg: 40.0
+      - *parcel_seated
+      - *parcel_rest
+      - *parcel_free
+- say: 'Step 2/2: Now intercept the cruising blue micro-AGV itself, lift it cleanly
+    out of the active bay, and dock it upright at rest on the green charging bay pad
+    on the front-right while keeping the red priority parcel seated in the left outbound
+    tray.'
+  category: place
+  needs_sight: true
+  limit_s: 260.0
+  hold_s: 2.0
+  success:
+    held_for:
+      seconds: 2.0
+      check:
+        all:
+        - *parcel_seated
+        - *parcel_rest
+        - *parcel_free
+        - &agv_docked
+          inside:
+            entity: micro_agv
+            region: charging_bay
+        - &agv_upright
+          upright:
+            entity: micro_agv
+            max_deg: 25.0
+        - &agv_rest
+          at_rest:
+            entity: micro_agv
+        - &agv_free
+          not:
+            contact:
+              a: robot
+              b: micro_agv
+  milestones:
+  - name: contact_agv
+    weight: 0.15
+    latch: true
+    check:
+      contact:
+        a: robot
+        b: micro_agv
+  - name: lift_agv_off_bay
+    weight: 0.35
+    latch: true
+    check:
+      held:
+        by: robot
+        entity: micro_agv
+  - name: agv_in_charging_bay
+    weight: 0.2
+    check: *agv_docked
+  - name: agv_docked_upright_at_rest
+    weight: 0.3
+    check:
+      all:
+      - *parcel_seated
+      - *parcel_rest
+      - *parcel_free
+      - *agv_docked
+      - *agv_upright
+      - *agv_rest
+      - *agv_free
+seeds:
+  dev:
+  - 0
+  - 1
+  - 2
+  test:
+  - 10
+  - 11
+  - 12

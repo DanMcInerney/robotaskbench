@@ -1,0 +1,114 @@
+id: dg-04-pendulum-pluck-franka
+engine: mujoco
+physics: calibrated
+world: suites/dynamic_grasp/worlds/overhead_monorail.yaml
+say: You are operating a 7-DOF Franka Panda arm with third-person RGB-D, wrist RGB,
+  and wrist force/torque sensing under field noise and control delay. Track the red
+  alloy canister swinging through 3D space inside the overhead monorail pendulum cradle
+  (whose elevation, horizontal position, and tilt all vary continuously), pluck it
+  cleanly in mid-air, and set it upright at rest inside the static blue inspection
+  tray on your left.
+category:
+- place
+needs_sight: true
+limit_s: 360.0
+hold_s: 2.0
+robot:
+  name: franka_panda
+  spawn: panda_mount
+  yaw: 1.5708
+  options:
+    camera:
+      depth: true
+objects:
+- name: alloy_canister
+  shape: cylinder
+  size:
+  - 0.036
+  - 0.062
+  colour:
+  - 0.86
+  - 0.18
+  - 0.16
+  material: metal_brushed
+  mass: 0.11
+  at: cradle_center
+  jitter:
+  - 0.005
+  - 0.005
+  - 0.0
+realism:
+  profile: field
+success:
+  held_for:
+    seconds: 2.0
+    check:
+      all:
+      - inside:
+          entity: alloy_canister
+          region: inspection_tray
+      - upright:
+          entity: alloy_canister
+          max_deg: 25.0
+      - at_rest:
+          entity: alloy_canister
+      - not:
+          contact:
+            a: robot
+            b: alloy_canister
+milestones:
+- name: contact_swinging_canister
+  weight: 0.15
+  latch: true
+  check:
+    contact:
+      a: robot
+      b: alloy_canister
+- name: pluck_canister_midair
+  weight: 0.35
+  latch: true
+  check:
+    held:
+      by: robot
+      entity: alloy_canister
+- name: canister_in_inspection_tray
+  weight: 0.2
+  check:
+    inside:
+      entity: alloy_canister
+      region: inspection_tray
+- name: canister_upright_in_tray
+  weight: 0.1
+  check:
+    all:
+    - inside:
+        entity: alloy_canister
+        region: inspection_tray
+    - upright:
+        entity: alloy_canister
+        max_deg: 25.0
+- name: canister_settled_at_rest
+  weight: 0.2
+  check:
+    all:
+    - inside:
+        entity: alloy_canister
+        region: inspection_tray
+    - upright:
+        entity: alloy_canister
+        max_deg: 25.0
+    - at_rest:
+        entity: alloy_canister
+    - not:
+        contact:
+          a: robot
+          b: alloy_canister
+seeds:
+  dev:
+  - 0
+  - 1
+  - 2
+  test:
+  - 10
+  - 11
+  - 12

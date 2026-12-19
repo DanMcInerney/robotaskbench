@@ -1,0 +1,8 @@
+name: dynamic_grasp-3d
+trials:
+- case: ./cases/dg-04-pendulum-pluck-franka.yaml
+  seeds:
+  - 0
+- case: ./cases/dg-05-wave-deck-transfer-aloha.yaml
+  seeds:
+  - 0

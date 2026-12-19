@@ -121,6 +121,25 @@ class SurfaceSpec(BaseModel):
     metallic: float | None = None
 
 
+ARTICULATED_KINDS: tuple[str, ...] = (
+    "drawer_cabinet",
+    "lidded_bin",
+    "hinged_door",
+    "push_button",
+    "lever_switch",
+    "turntable",
+    "shuttle_track",
+    "pendulum_cradle",
+    "wave_deck",
+)
+DRIVEN_ARTICULATED_KINDS: tuple[str, ...] = (
+    "turntable",
+    "shuttle_track",
+    "pendulum_cradle",
+    "wave_deck",
+)
+
+
 class PropSpec(BaseModel):
     """Static obstacle, tabletop prop, visual-only clutter, Poly Haven / glTF 3D asset, curved cable/tube, or articulated fixture."""
 
@@ -136,6 +155,10 @@ class PropSpec(BaseModel):
         "hinged_door",
         "push_button",
         "lever_switch",
+        "turntable",
+        "shuttle_track",
+        "pendulum_cradle",
+        "wave_deck",
         "mesh",
         "asset",
         "tube",

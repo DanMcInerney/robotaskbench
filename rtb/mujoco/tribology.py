@@ -334,7 +334,12 @@ def apply_tribology(
             spec_o = present_objs.get(obj_name)
             if spec_o is None:
                 continue
-            mat = _object_geom_material(spec_o, gname)
+            if spec_o.shape == "agv_shuttle" and gname.endswith("/skid"):
+                continue  # preserve intentional low-friction rolling skid on tabletop micro-AGV
+            if spec_o.shape == "agv_shuttle" and spec_o.material is None:
+                mat = "rubber_grip"
+            else:
+                mat = _object_geom_material(spec_o, gname)
             nm = _ensure_geom_name(g, bname, counter, existing_names)
             if is_calibrated and spec_o.friction is None:
                 ms = MATERIALS[mat]
@@ -348,16 +353,22 @@ def apply_tribology(
             )
             continue
 
-        # 3. Articulated handles/doors/drawers (`articulated/<name>/...`)
+        # 3. Articulated handles/doors/drawers & moving fixture support decks (`articulated/<name>/...`)
         if bname.startswith("articulated/") or gname.startswith("articulated/"):
             parts = (gname or bname).split("/")
             aname = parts[1] if len(parts) > 1 else ""
-            mat = place_mats.get(f"prop:{aname}", "metal_brushed" if "handle" in gname or "lever" in gname else "wood")
+            if gname.endswith(("/platter_mat", "/belt_deck", "/cradle_pad", "/deck_mat")):
+                mat = "rubber_grip"
+            else:
+                mat = place_mats.get(f"prop:{aname}", "metal_brushed" if "handle" in gname or "lever" in gname else "wood")
             nm = _ensure_geom_name(g, bname, counter, existing_names)
             if is_calibrated:
                 ms = MATERIALS[mat]
                 g.friction = [ms.default_mu, ms.torsion, ms.roll]
-            articulated.append(_GeomInfo(g, nm, bname, "articulated", mat))
+            info = _GeomInfo(g, nm, bname, "articulated", mat)
+            articulated.append(info)
+            if gname.endswith(("/platter_mat", "/belt_deck", "/cradle_pad", "/deck_mat")):
+                work_surfaces.append(info)
             continue
 
         # 4. Movable Place props (`prop/<name>`)

@@ -216,6 +216,7 @@ class MujocoPlant(Plant):
         self._keyframes = None
         self._physics_ring = None
         self._realism = None
+        self._driven = None
         self.surface_friction = None
 
     @property
@@ -536,6 +537,10 @@ class MujocoPlant(Plant):
 
             self._realism = RealismEngine(case.realism, case, seed)
             self._realism.publish(float(self.data.time), self.adapters)
+        from .driven import DrivenDynamics
+
+        driven = DrivenDynamics(self.model, case, world, seed, self.object_bodies)
+        self._driven = driven if driven.active else None
         if self._keyframes is not None:
             self._keyframes.close()
             self._keyframes = None
@@ -674,6 +679,8 @@ class MujocoPlant(Plant):
                 eye.tick()
             if self.surface_friction is not None:
                 self.surface_friction.sync(m, d)
+            if self._driven is not None:
+                self._driven.before_step(m, d, self.contacts)
             if self._realism is not None:
                 self._realism.before_step(m, d, self.adapters, self.object_bodies)
             try:
@@ -688,6 +695,8 @@ class MujocoPlant(Plant):
                     pellets.release()
                     pellets.fly(float(d.time), h)
             finally:
+                if self._driven is not None:
+                    self._driven.after_step(d)
                 if self._realism is not None:
                     self._realism.after_step(d, m)
             self._step_idx += 1

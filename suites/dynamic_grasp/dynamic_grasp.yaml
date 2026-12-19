@@ -1,0 +1,17 @@
+name: dynamic_grasp
+trials:
+- case: ./cases/dg-01-turntable-pick-so101.yaml
+  seeds:
+  - 0
+- case: ./cases/dg-02-conveyor-sort-b601.yaml
+  seeds:
+  - 0
+- case: ./cases/dg-03-agv-transfer-aloha.yaml
+  seeds:
+  - 0
+- case: ./cases/dg-04-pendulum-pluck-franka.yaml
+  seeds:
+  - 0
+- case: ./cases/dg-05-wave-deck-transfer-aloha.yaml
+  seeds:
+  - 0

@@ -192,6 +192,34 @@ KNIFE_BLADE = (0.03, 0.002)  # the blade's width and thickness (m), its length t
 KNIFE_STAND = (0.06, 0.005)  # the block's side (m, square), and how far its top stands above the blade's tip
 
 
+class ObjectMotion(BaseModel):
+    """Self-propelled ground-contact motion for a loose free-body object (e.g. autonomous tabletop micro-AGV).
+
+    Propulsion and steering forces are applied ONLY while the body is upright and resting on a supporting surface
+    (`touching_static`); lifting the object cleanly cuts drive force to zero.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+    kind: Literal["wander_bay"] = "wander_bay"
+    speed_mps: float = Field(default=0.08, gt=0.0, le=1.0)
+    turn_rate_rad_s: float = Field(default=1.8, gt=0.0, le=10.0)
+    bounds: tuple[float, float, float, float] | None = None  # [xmin, ymin, xmax, ymax] soft steering bay
+    avoid_points: list[tuple[float, float, float]] = Field(default_factory=list)  # [(x, y, radius_m), ...]
+    speed_jitter_frac: float = Field(default=0.15, ge=0.0, le=0.5)
+    ramp_s: float = Field(default=0.6, ge=0.0, le=10.0)
+
+    @model_validator(mode="after")
+    def _valid_bounds(self):
+        if self.bounds is not None:
+            x0, y0, x1, y1 = self.bounds
+            if not (x0 < x1 and y0 < y1):
+                raise ValueError(f"object motion bounds must satisfy xmin < xmax and ymin < ymax, got {self.bounds!r}")
+        for pt in self.avoid_points:
+            if pt[2] <= 0.0:
+                raise ValueError(f"object motion avoid_points radius must be > 0, got {pt!r}")
+        return self
+
+
 class ObjectSpec(BaseModel):
     """A loose object: a free body the engine moves when something pushes or grips it, and the camera draws.
 
@@ -226,7 +254,7 @@ class ObjectSpec(BaseModel):
     chance: float = Field(1.0, gt=0, le=1)
     shape: Literal[
         "box", "sphere", "cylinder", "cup", "knife", "cutlery",
-        "fork", "spoon", "dinner_knife", "plate", "bowl", "christmas_tree", "mesh", "asset",
+        "fork", "spoon", "dinner_knife", "plate", "bowl", "christmas_tree", "agv_shuttle", "mesh", "asset",
     ] = "box"
     size: tuple[float, ...] = (0.2, 0.2, 0.2)
     mesh_package: str | None = None  # for shape="mesh": imported object package dir or .obj/.stl/.glb path
@@ -249,6 +277,7 @@ class ObjectSpec(BaseModel):
     # set going when released: (vx, vy) m/s along the world's axes, or several, of which the seed picks one
     velocity: tuple[float, float] | list[tuple[float, float]] | None = None
     waits_for_robot_m: float = Field(0.0, ge=0)  # released when the robot first comes this close; 0: at the start
+    motion: ObjectMotion | None = None  # optional continuous ground-contact propulsion (e.g. autonomous micro-AGV)
 
     @model_validator(mode="before")
     @classmethod
@@ -268,6 +297,7 @@ class ObjectSpec(BaseModel):
             "plate": (0.24, 0.018),
             "bowl": (0.15, 0.065),
             "christmas_tree": (1.15, 2.30),
+            "agv_shuttle": (0.090, 0.056, 0.030),
             "mesh": (0.08, 0.08, 0.08),
             "asset": (0.10, 0.10, 0.10),
         }
@@ -297,8 +327,11 @@ class ObjectSpec(BaseModel):
     @model_serializer(mode="wrap")
     def _omit_unset_material(self, handler):
         data = handler(self)
-        if isinstance(data, dict) and self.material is None:
-            data.pop("material", None)
+        if isinstance(data, dict):
+            if self.material is None:
+                data.pop("material", None)
+            if self.motion is None:
+                data.pop("motion", None)
         return data
 
     @model_validator(mode="after")
@@ -339,6 +372,7 @@ class ObjectSpec(BaseModel):
             "plate": (2,),
             "bowl": (2,),
             "christmas_tree": (2,),
+            "agv_shuttle": (3,),
             "mesh": (1, 3),
             "asset": (1, 3),
         }[self.shape]

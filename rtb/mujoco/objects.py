@@ -125,6 +125,9 @@ def add_objects(spec: mujoco.MjSpec, case: Case, world: WorldMap, seed: int) -> 
         if o.shape == "christmas_tree":
             _christmas_tree(spec, b, o, (sx, sz))
             continue
+        if o.shape == "agv_shuttle":
+            _agv_shuttle(spec, b, o, (sx, sy, sz))
+            continue
         if o.shape == "mesh":
             _mesh_object(spec, b, o, (sx, sy, sz))
             continue
@@ -335,6 +338,106 @@ def _christmas_tree(spec: mujoco.MjSpec, b, o: ObjectSpec, ext_dh: tuple[float, 
     for part, mat_name in mats.items():
         V, N, F = meshes[part]
         add_procedural_mesh(spec, b, name=f"object/{o.name}/vis_{part}", V=V, N=N, F=F, material=mat_name)
+
+
+def _agv_shuttle(spec: mujoco.MjSpec, b, o: ObjectSpec, ext: tuple[float, float, float]) -> None:
+    """Compact autonomous tabletop micro-AGV flatbed carrier aligned along local +x.
+
+    Uses a low-friction recessed lower wheel-skid pad for smooth rolling across workcells and a full-width
+    upper graspable body + flat rubberized cargo top deck at `+H/2` (so loose parcels sit cleanly on top
+    via `on_top_of` and parallel grippers get firm side grip).
+    """
+    L, W, H = ext
+    skid_h = min(0.006, H * 0.22)
+    body_h = max(0.008, H - skid_h)
+    rough, metal = _object_pbr_params(o.name, "box", o.material)
+    m_shell = _add_obj_material(spec, f"objmat/{o.name}/shell", [*o.colour, 1.0], roughness=rough, metallic=max(0.18, metal))
+    m_deck = _add_obj_material(spec, f"objmat/{o.name}/deck", [0.16, 0.18, 0.21, 1.0], roughness=0.80, metallic=0.05)
+    m_wheel = _add_obj_material(spec, f"objmat/{o.name}/wheel", [0.10, 0.10, 0.12, 1.0], roughness=0.85, metallic=0.04)
+    m_hub = _add_obj_material(spec, f"objmat/{o.name}/hub", [0.80, 0.83, 0.88, 1.0], roughness=0.18, metallic=0.90)
+    m_head = _add_obj_material(spec, f"objmat/{o.name}/headlight", [0.96, 0.98, 1.0, 1.0], roughness=0.10, metallic=0.0, emission=1.4)
+    m_beacon = _add_obj_material(spec, f"objmat/{o.name}/beacon", [1.0, 0.68, 0.10, 1.0], roughness=0.14, metallic=0.0, emission=1.2)
+
+    # Low-friction lower rolling skid (inset slightly in Y so jaws pinch the upper grip chassis)
+    g_skid = b.add_geom(
+        name=f"object/{o.name}/skid",
+        type=mujoco.mjtGeom.mjGEOM_BOX,
+        size=[L * 0.44, max(0.008, W * 0.40), skid_h * 0.5],
+        pos=[0.0, 0.0, -H * 0.5 + skid_h * 0.5],
+        mass=o.mass * 0.45,
+        material=m_wheel,
+        condim=3,
+        friction=[0.035, 0.001, 0.0002],
+        priority=2,
+    )
+    _ = g_skid
+    # Upper graspable chassis & flat cargo deck (top surface exactly at +H/2)
+    g_body = b.add_geom(
+        name=f"object/{o.name}/body",
+        type=mujoco.mjtGeom.mjGEOM_BOX,
+        size=[L * 0.50, W * 0.50, body_h * 0.5],
+        pos=[0.0, 0.0, -H * 0.5 + skid_h + body_h * 0.5],
+        mass=o.mass * 0.55,
+        material=m_shell,
+        condim=6,
+    )
+    _apply_friction(g_body, o, rolling=False)
+    # Visual non-slip cargo deck mat on top + 4 wheels + headlights & amber beacon
+    b.add_geom(
+        name=f"object/{o.name}/deck_vis",
+        type=mujoco.mjtGeom.mjGEOM_BOX,
+        size=[L * 0.40, W * 0.42, 0.0005],
+        pos=[0.0, 0.0, H * 0.5 + 0.0003],
+        material=m_deck,
+        contype=0,
+        conaffinity=0,
+        mass=0.0,
+    )
+    wr = min(0.0085, H * 0.30)
+    wt = 0.004
+    q_y = [math.sqrt(0.5), math.sqrt(0.5), 0.0, 0.0]  # cylinder axis along local Y
+    for wx in (-L * 0.30, L * 0.30):
+        for wy in (-W * 0.47, W * 0.47):
+            b.add_geom(
+                type=mujoco.mjtGeom.mjGEOM_CYLINDER,
+                size=[wr, wt, 0.0],
+                pos=[wx, wy, -H * 0.5 + wr],
+                quat=q_y,
+                material=m_wheel,
+                contype=0,
+                conaffinity=0,
+                mass=0.0,
+            )
+            b.add_geom(
+                type=mujoco.mjtGeom.mjGEOM_CYLINDER,
+                size=[wr * 0.48, wt + 0.0006, 0.0],
+                pos=[wx, wy, -H * 0.5 + wr],
+                quat=q_y,
+                material=m_hub,
+                contype=0,
+                conaffinity=0,
+                mass=0.0,
+            )
+    b.add_geom(
+        name=f"object/{o.name}/headlight_vis",
+        type=mujoco.mjtGeom.mjGEOM_BOX,
+        size=[0.0012, W * 0.34, body_h * 0.18],
+        pos=[L * 0.50 + 0.0006, 0.0, -H * 0.5 + skid_h + body_h * 0.55],
+        material=m_head,
+        contype=0,
+        conaffinity=0,
+        mass=0.0,
+    )
+    b.add_geom(
+        name=f"object/{o.name}/beacon_vis",
+        type=mujoco.mjtGeom.mjGEOM_BOX,
+        size=[0.004, W * 0.32, 0.002],
+        pos=[-L * 0.44, 0.0, H * 0.5 + 0.001],
+        material=m_beacon,
+        contype=0,
+        conaffinity=0,
+        mass=0.0,
+    )
 
 
 def _cup(spec: mujoco.MjSpec, b, o: ObjectSpec, ext_dh: tuple[float, float]) -> None:

@@ -132,6 +132,7 @@ FILE_MARKERS = {
     "test_tribology_and_motors.py": "mujoco",  # Pairwise material tribology, spatial floor friction, STS3215/fleet motor limits & battery sag
     "test_sim2real_hardening.py": "mujoco",  # Comprehensive sim2real physics, LAN wire protocols, optics, scaling, coop teams & anti-cheat regressions
     "test_dexterity_suite.py": "mujoco",  # dexterity physics:calibrated fine-manipulation suite (audit, tribology, STS3215 solvability)
+    "test_dynamic_grasp_suite.py": "mujoco",  # dynamic_grasp moving-object stationary-arm suite (2D & 3D driven fixtures, AGV, solvability)
     "test_chains.py": "fast",  # fair chains drawn: `rtb tasks --draw`, a bench file's `chains:`
     "test_placement.py": "fast",  # where loose objects start: no two on one spot or in one another, else a refusal
     "test_estimate.py": "fast",  # a limit from the map where no run is recorded, against every baseline; the fake plant

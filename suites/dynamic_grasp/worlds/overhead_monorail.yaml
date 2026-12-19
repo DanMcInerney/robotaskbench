@@ -1,0 +1,389 @@
+name: overhead_monorail
+spots:
+  gantry_room:
+  - 2.5
+  - 2.2
+  - 0.0
+  gantry_door:
+  - 2.5
+  - 0.0
+  - 0.0
+  gantry_bench_front:
+  - 2.2
+  - 0.94
+  - 0.0
+  cradle_center:
+  - 2.26
+  - 2.08
+  - 1.09
+  inspection_center:
+  - 1.9
+  - 1.88
+  - 0.858
+regions:
+  gantry_room:
+    min:
+    - 0.0
+    - 0.0
+    max:
+    - 5.0
+    - 4.4
+  arena:
+    min:
+    - 0.0
+    - 0.0
+    max:
+    - 5.0
+    - 4.4
+  gantry_bench:
+    min:
+    - 1.4
+    - 1.46
+    - 0.82
+    max:
+    - 3.0
+    - 2.5
+    - 1.6
+  inspection_tray:
+    min:
+    - 1.81
+    - 1.79
+    - 0.84
+    max:
+    - 1.99
+    - 1.97
+    - 1.15
+  swing_zone:
+    min:
+    - 2.06
+    - 1.92
+    - 1.02
+    max:
+    - 2.46
+    - 2.24
+    - 1.24
+edges:
+- - gantry_room
+  - gantry_door
+place:
+  name: overhead_monorail
+  size:
+  - 5.0
+  - 4.4
+  floor: true
+  floor_material: concrete_worn
+  outdoor: false
+  lighting_preset: workshop_industrial
+  floor_color:
+  - 0.54
+  - 0.56
+  - 0.58
+  - 1.0
+  rooms:
+  - name: gantry_room
+    vertices:
+    - - 0.0
+      - 0.0
+    - - 5.0
+      - 0.0
+    - - 5.0
+      - 4.4
+    - - 0.0
+      - 4.4
+    height_m: 3.0
+    wall_thickness_m: 0.12
+    floor_z: 0.0
+    openings:
+    - edge_index: 0
+      offset_m: null
+      width_m: 1.4
+      height_m: 2.25
+      kind: doorway
+      name: gantry_door
+    wall_color:
+    - 0.74
+    - 0.77
+    - 0.8
+    - 1.0
+    wall_material: painted_plaster
+    baseboard: true
+    floor_color:
+    - 0.5
+    - 0.52
+    - 0.54
+    - 1.0
+  surfaces:
+  - name: gantry_bench
+    pos:
+    - 2.2
+    - 1.98
+    - 0.85
+    size:
+    - 1.6
+    - 1.04
+    - 0.06
+    legs: true
+    material: brushed_steel
+    leg_material: dark_steel
+    color:
+    - 0.72
+    - 0.75
+    - 0.78
+    - 1.0
+    tray_pos: null
+  props:
+  - name: monorail_pendulum
+    kind: pendulum_cradle
+    pos:
+    - 2.26
+    - 2.08
+    - 0.85
+    yaw: 0.0
+    size:
+    - 0.82
+    - 0.24
+    - 0.88
+    color:
+    - 0.2
+    - 0.22
+    - 0.26
+    - 1.0
+    material: rubber
+    params:
+      rod_len_m: 0.64
+      cradle_size_m: 0.08
+      back_offset_y: 0.24
+      rail_height_m: 0.011
+      amp_x_rad: 0.23
+      amp_y_rad: 0.17
+      freq_x_hz: 0.24
+      freq_y_hz: 0.16
+      speed_jitter_frac: 0.12
+      randomize_dir: true
+      randomize_phase: true
+      ramp_s: 1.8
+      kp: 24.0
+      kd: 3.6
+      tau_max: 8.5
+  - name: drop_zone_mat
+    kind: box
+    pos:
+    - 2.26
+    - 2.08
+    - 0.85
+    size:
+    - 0.36
+    - 0.28
+    - 0.002
+    corner_radius_m: 0.014
+    color:
+    - 0.2
+    - 0.24
+    - 0.28
+    - 1.0
+    material: rubber
+    visual_only: true
+  - name: floor_safety_strip
+    kind: box
+    pos:
+    - 2.2
+    - 1.38
+    - 0.0
+    size:
+    - 2.0
+    - 0.05
+    - 0.004
+    color:
+    - 0.95
+    - 0.78
+    - 0.12
+    - 1.0
+    material: safety_yellow
+    visual_only: true
+  - name: pbr_drill_press
+    kind: mesh
+    mesh_package: drill_press_01
+    pos:
+    - 4.2
+    - 3.4
+    - 0.0
+    size:
+    - 0.56
+    - 0.62
+    - 1.55
+    yaw: 2.7
+    visual_only: true
+  - name: pbr_tool_chest
+    kind: mesh
+    mesh_package: metal_tool_chest
+    pos:
+    - 0.68
+    - 3.6
+    - 0.0
+    size:
+    - 0.72
+    - 0.44
+    - 0.78
+    yaw: 0.0
+    visual_only: true
+  - name: pbr_power_box
+    kind: mesh
+    mesh_package: power_box_01
+    pos:
+    - 3.9
+    - 2.4
+    - 0.0
+    size:
+    - 0.46
+    - 0.4
+    - 0.5
+    yaw: -1.5708
+    visual_only: true
+  - name: pbr_extinguisher
+    kind: mesh
+    mesh_package: korean_fire_extinguisher_01
+    pos:
+    - 4.55
+    - 0.6
+    - 0.0
+    height_m: 0.56
+    size:
+    - 0.2
+    - 0.2
+    - 0.56
+    yaw: 0.0
+    visual_only: true
+  - name: pbr_ceiling_light
+    kind: mesh
+    mesh_package: mounted_fluorescent_lights
+    pos:
+    - 2.2
+    - 2.02
+    - 2.85
+    size:
+    - 0.95
+    - 0.62
+    - 0.05
+    yaw: 0.0
+    visual_only: true
+  spots:
+    cradle_center:
+    - 2.26
+    - 2.08
+    - 1.09
+    inspection_center:
+    - 1.9
+    - 1.88
+    - 0.858
+  regions:
+    arena:
+      min:
+      - 0.0
+      - 0.0
+      max:
+      - 5.0
+      - 4.4
+    inspection_tray:
+      min:
+      - 1.81
+      - 1.79
+      - 0.84
+      max:
+      - 1.99
+      - 1.97
+      - 1.15
+    swing_zone:
+      min:
+      - 2.06
+      - 1.92
+      - 1.02
+      max:
+      - 2.46
+      - 2.24
+      - 1.24
+  stations:
+    panda_mount:
+      say: the overhead monorail bench
+      robots:
+      - franka_panda
+      mount:
+      - 2.2
+      - 1.62
+      yaw: 90.0
+      surface: 0.85
+      tray:
+      - 1.81
+      - 1.79
+      - 1.99
+      - 1.97
+    bench_arm:
+      say: the overhead monorail bench
+      robots:
+      - b601
+      mount:
+      - 2.2
+      - 1.74
+      yaw: 90.0
+      surface: 0.85
+      tray:
+      - 1.81
+      - 1.79
+      - 1.99
+      - 1.97
+    bimanual_mount:
+      say: the overhead monorail bench
+      robots:
+      - aloha
+      mount:
+      - 2.2
+      - 2.04
+      yaw: 0.0
+      surface: 0.85
+      tray:
+      - 1.81
+      - 1.79
+      - 1.99
+      - 1.97
+stations:
+  panda_mount:
+    say: the overhead monorail bench
+    robots:
+    - franka_panda
+    mount:
+    - 2.2
+    - 1.62
+    yaw: 90.0
+    surface: 0.85
+    tray:
+    - 1.81
+    - 1.79
+    - 1.99
+    - 1.97
+  bench_arm:
+    say: the overhead monorail bench
+    robots:
+    - b601
+    mount:
+    - 2.2
+    - 1.74
+    yaw: 90.0
+    surface: 0.85
+    tray:
+    - 1.81
+    - 1.79
+    - 1.99
+    - 1.97
+  bimanual_mount:
+    say: the overhead monorail bench
+    robots:
+    - aloha
+    mount:
+    - 2.2
+    - 2.04
+    yaw: 0.0
+    surface: 0.85
+    tray:
+    - 1.81
+    - 1.79
+    - 1.99
+    - 1.97

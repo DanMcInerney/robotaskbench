@@ -1,0 +1,506 @@
+name: agv_workcell
+spots:
+  cell_room:
+  - 2.4
+  - 2.2
+  - 0.0
+  cell_door:
+  - 2.4
+  - 0.0
+  - 0.0
+  workcell_table_front:
+  - 2.0
+  - 0.94
+  - 0.0
+  agv_nw:
+  - 1.88
+  - 2.09
+  - 0.85
+  agv_ne:
+  - 2.12
+  - 2.09
+  - 0.85
+  agv_sw:
+  - 1.88
+  - 1.93
+  - 0.85
+  agv_se:
+  - 2.12
+  - 1.93
+  - 0.85
+  outbound_center:
+  - 1.72
+  - 1.72
+  - 0.858
+  charging_center:
+  - 2.28
+  - 1.72
+  - 0.85
+regions:
+  cell_room:
+    min:
+    - 0.0
+    - 0.0
+    max:
+    - 4.8
+    - 4.4
+  arena:
+    min:
+    - 0.0
+    - 0.0
+    max:
+    - 4.8
+    - 4.4
+  workcell_table:
+    min:
+    - 1.18
+    - 1.5
+    - 0.82
+    max:
+    - 2.82
+    - 2.46
+    - 1.22
+  agv_bay:
+    min:
+    - 1.78
+    - 1.85
+    - 0.84
+    max:
+    - 2.22
+    - 2.17
+    - 1.15
+  outbound_tray:
+    min:
+    - 1.65
+    - 1.66
+    - 0.84
+    max:
+    - 1.79
+    - 1.78
+    - 1.15
+  charging_bay:
+    min:
+    - 2.2
+    - 1.65
+    - 0.84
+    max:
+    - 2.36
+    - 1.79
+    - 1.15
+edges:
+- - cell_room
+  - cell_door
+place:
+  name: agv_workcell
+  size:
+  - 4.8
+  - 4.4
+  floor: true
+  floor_material: floor_tile_light
+  outdoor: false
+  lighting_preset: studio_clean
+  floor_color:
+  - 0.78
+  - 0.8
+  - 0.82
+  - 1.0
+  rooms:
+  - name: cell_room
+    vertices:
+    - - 0.0
+      - 0.0
+    - - 4.8
+      - 0.0
+    - - 4.8
+      - 4.4
+    - - 0.0
+      - 4.4
+    height_m: 2.9
+    wall_thickness_m: 0.12
+    floor_z: 0.0
+    openings:
+    - edge_index: 0
+      offset_m: null
+      width_m: 1.3
+      height_m: 2.2
+      kind: doorway
+      name: cell_door
+    wall_color:
+    - 0.88
+    - 0.9
+    - 0.92
+    - 1.0
+    wall_material: white_plaster
+    baseboard: true
+    floor_color:
+    - 0.76
+    - 0.78
+    - 0.8
+    - 1.0
+  surfaces:
+  - name: workcell_table
+    pos:
+    - 2.0
+    - 1.98
+    - 0.85
+    size:
+    - 1.64
+    - 0.96
+    - 0.06
+    legs: true
+    material: laminate_wood
+    leg_material: dark_steel
+    color:
+    - 0.88
+    - 0.87
+    - 0.84
+    - 1.0
+    tray_pos: null
+  props:
+  - name: agv_floor_mat
+    kind: box
+    pos:
+    - 2.0
+    - 2.01
+    - 0.85
+    size:
+    - 0.44
+    - 0.32
+    - 0.002
+    corner_radius_m: 0.012
+    color:
+    - 0.2
+    - 0.24
+    - 0.28
+    - 1.0
+    material: esd_mat
+    visual_only: true
+  - name: bay_curb_n
+    kind: box
+    pos:
+    - 2.0
+    - 2.176
+    - 0.85
+    size:
+    - 0.464
+    - 0.012
+    - 0.022
+    color:
+    - 0.28
+    - 0.32
+    - 0.36
+    - 1.0
+    material: brushed_steel
+  - name: bay_curb_s
+    kind: box
+    pos:
+    - 2.0
+    - 1.844
+    - 0.85
+    size:
+    - 0.464
+    - 0.012
+    - 0.022
+    color:
+    - 0.28
+    - 0.32
+    - 0.36
+    - 1.0
+    material: brushed_steel
+  - name: bay_curb_w
+    kind: box
+    pos:
+    - 1.774
+    - 2.01
+    - 0.85
+    size:
+    - 0.012
+    - 0.32
+    - 0.022
+    color:
+    - 0.28
+    - 0.32
+    - 0.36
+    - 1.0
+    material: brushed_steel
+  - name: bay_curb_e
+    kind: box
+    pos:
+    - 2.226
+    - 2.01
+    - 0.85
+    size:
+    - 0.012
+    - 0.32
+    - 0.022
+    color:
+    - 0.28
+    - 0.32
+    - 0.36
+    - 1.0
+    material: brushed_steel
+  - name: bay_bollard
+    kind: cylinder
+    pos:
+    - 2.0
+    - 2.01
+    - 0.85
+    size:
+    - 0.044
+    - 0.044
+    - 0.032
+    color:
+    - 0.94
+    - 0.72
+    - 0.14
+    - 1.0
+    material: painted_metal
+  - name: charging_bay_pad
+    kind: box
+    pos:
+    - 2.28
+    - 1.72
+    - 0.85
+    size:
+    - 0.16
+    - 0.14
+    - 0.0025
+    corner_radius_m: 0.012
+    color:
+    - 0.16
+    - 0.68
+    - 0.36
+    - 1.0
+    material: teal_mat
+    visual_only: true
+  - name: charging_bay_bar
+    kind: box
+    pos:
+    - 2.28
+    - 1.78
+    - 0.852
+    size:
+    - 0.12
+    - 0.01
+    - 0.004
+    color:
+    - 0.22
+    - 0.96
+    - 0.48
+    - 1.0
+    material: led_panel
+    emission: 0.8
+    visual_only: true
+  - name: pbr_shelves
+    kind: mesh
+    mesh_package: steel_frame_shelves_01
+    pos:
+    - 4.25
+    - 3.4
+    - 0.0
+    size:
+    - 0.92
+    - 0.52
+    - 1.85
+    yaw: 3.1416
+    visual_only: true
+  - name: pbr_crate_1
+    kind: mesh
+    mesh_package: plastic_crate_01
+    pos:
+    - 0.72
+    - 3.55
+    - 0.0
+    size:
+    - 0.52
+    - 0.38
+    - 0.3
+    yaw: 0.2
+    visual_only: true
+  - name: pbr_crate_2
+    kind: mesh
+    mesh_package: plastic_crate_02
+    pos:
+    - 0.72
+    - 3.1
+    - 0.0
+    size:
+    - 0.52
+    - 0.38
+    - 0.3
+    yaw: -0.1
+    visual_only: true
+  - name: pbr_ceiling_light
+    kind: mesh
+    mesh_package: mounted_fluorescent_lights
+    pos:
+    - 2.0
+    - 1.98
+    - 2.75
+    size:
+    - 0.95
+    - 0.62
+    - 0.05
+    yaw: 0.0
+    visual_only: true
+  - name: pbr_clock
+    kind: mesh
+    mesh_package: wall_clock
+    pos:
+    - 2.0
+    - 4.3
+    - 2.15
+    size:
+    - 0.34
+    - 0.05
+    - 0.34
+    yaw: 3.1416
+    visual_only: true
+  spots:
+    agv_nw:
+    - 1.88
+    - 2.09
+    - 0.85
+    agv_ne:
+    - 2.12
+    - 2.09
+    - 0.85
+    agv_sw:
+    - 1.88
+    - 1.93
+    - 0.85
+    agv_se:
+    - 2.12
+    - 1.93
+    - 0.85
+    outbound_center:
+    - 1.72
+    - 1.72
+    - 0.858
+    charging_center:
+    - 2.28
+    - 1.72
+    - 0.85
+  regions:
+    arena:
+      min:
+      - 0.0
+      - 0.0
+      max:
+      - 4.8
+      - 4.4
+    agv_bay:
+      min:
+      - 1.78
+      - 1.85
+      - 0.84
+      max:
+      - 2.22
+      - 2.17
+      - 1.15
+    outbound_tray:
+      min:
+      - 1.65
+      - 1.66
+      - 0.84
+      max:
+      - 1.79
+      - 1.78
+      - 1.15
+    charging_bay:
+      min:
+      - 2.2
+      - 1.65
+      - 0.84
+      max:
+      - 2.36
+      - 1.79
+      - 1.15
+  stations:
+    bimanual_mount:
+      say: the automated AGV fulfillment workcell
+      robots:
+      - aloha
+      mount:
+      - 2.0
+      - 1.94
+      yaw: 0.0
+      surface: 0.85
+      tray:
+      - 1.65
+      - 1.66
+      - 1.79
+      - 1.78
+    panda_mount:
+      say: the automated AGV fulfillment workcell
+      robots:
+      - franka_panda
+      mount:
+      - 2.0
+      - 1.56
+      yaw: 90.0
+      surface: 0.85
+      tray:
+      - 1.65
+      - 1.66
+      - 1.79
+      - 1.78
+    bench_arm:
+      say: the automated AGV fulfillment workcell
+      robots:
+      - b601
+      - so101
+      mount:
+      - 2.0
+      - 1.66
+      yaw: 90.0
+      surface: 0.85
+      tray:
+      - 1.65
+      - 1.66
+      - 1.79
+      - 1.78
+stations:
+  bimanual_mount:
+    say: the automated AGV fulfillment workcell
+    robots:
+    - aloha
+    mount:
+    - 2.0
+    - 1.94
+    yaw: 0.0
+    surface: 0.85
+    tray:
+    - 1.65
+    - 1.66
+    - 1.79
+    - 1.78
+  panda_mount:
+    say: the automated AGV fulfillment workcell
+    robots:
+    - franka_panda
+    mount:
+    - 2.0
+    - 1.56
+    yaw: 90.0
+    surface: 0.85
+    tray:
+    - 1.65
+    - 1.66
+    - 1.79
+    - 1.78
+  bench_arm:
+    say: the automated AGV fulfillment workcell
+    robots:
+    - b601
+    - so101
+    mount:
+    - 2.0
+    - 1.66
+    yaw: 90.0
+    surface: 0.85
+    tray:
+    - 1.65
+    - 1.66
+    - 1.79
+    - 1.78

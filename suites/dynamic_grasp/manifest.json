@@ -1,0 +1,136 @@
+{
+  "name": "dynamic_grasp",
+  "suite_sha256": "0bb2fd3c9c886d3d76165f56e6e6fa47c7073d471be6ee46589a49d087d9a7fd",
+  "total_tasks": 5,
+  "robots": [
+    "aloha",
+    "b601",
+    "franka_panda",
+    "so101"
+  ],
+  "worlds": [
+    "agv_workcell",
+    "conveyor_bench",
+    "maritime_deck",
+    "overhead_monorail",
+    "turntable_studio"
+  ],
+  "tiers": {
+    "1": 1,
+    "2": 1,
+    "3": 1,
+    "4": 1,
+    "5": 1
+  },
+  "domains": {
+    "dynamic_manipulation": 5
+  },
+  "subsets": {
+    "dynamic_grasp": {
+      "file": "dynamic_grasp.yaml",
+      "tasks": 5,
+      "description": "5-task progressive moving-object benchmark for stationary arms (SO-101, B601, Franka Panda, ALOHA): lazy Susan turntable, conveyor shuttle, autonomous micro-AGV, 3D overhead swinging pendulum, and 3D maritime wave deck"
+    },
+    "dynamic_grasp-3d": {
+      "file": "dynamic_grasp-3d.yaml",
+      "tasks": 2,
+      "description": "2 hard true-3D moving-object manipulation tasks: 2-DOF overhead monorail swinging pendulum (Franka Panda) and 3-DOF irregular heave-pitch-roll maritime wave deck (ALOHA)"
+    }
+  },
+  "tasks": [
+    {
+      "id": "dg-01-turntable-pick-so101",
+      "file": "cases/dg-01-turntable-pick-so101.yaml",
+      "tier": 1,
+      "domain": "dynamic_manipulation",
+      "sensor_tier": "S2",
+      "sensor_summary": "Single 480x640 RGB wrist cam + STS3215 servo load",
+      "world": "turntable_studio",
+      "robots": [
+        "so101"
+      ],
+      "multi_robot": false,
+      "physics": "calibrated",
+      "milestones": 5,
+      "realism": "lab",
+      "brief": "Intercept blue ceramic mug on spinning lazy Susan turntable (ignoring red distractor block) and place upright in static tray",
+      "chain_length": 1
+    },
+    {
+      "id": "dg-02-conveyor-sort-b601",
+      "file": "cases/dg-02-conveyor-sort-b601.yaml",
+      "tier": 2,
+      "domain": "dynamic_manipulation",
+      "sensor_tier": "S5",
+      "sensor_summary": "D405 RGB-D (640x480 color + calibrated metric depth) + Damiao torque",
+      "world": "conveyor_bench",
+      "robots": [
+        "b601"
+      ],
+      "multi_robot": false,
+      "physics": "calibrated",
+      "milestones": 5,
+      "realism": "lab",
+      "brief": "Sort red and yellow electronics modules off reciprocating linear shuttle conveyor into QA tray without tipping fragile glass vial",
+      "chain_length": 1
+    },
+    {
+      "id": "dg-03-agv-transfer-aloha",
+      "file": "cases/dg-03-agv-transfer-aloha.yaml",
+      "tier": 3,
+      "domain": "dynamic_manipulation",
+      "sensor_tier": "S5",
+      "sensor_summary": "3-camera Oblique RGB-D + Dual-Wrist RGB + Wrist Force/Torque",
+      "world": "agv_workcell",
+      "robots": [
+        "aloha"
+      ],
+      "multi_robot": false,
+      "physics": "calibrated",
+      "milestones": 8,
+      "realism": "field",
+      "brief": "2-step workcell chain: pluck priority parcel off non-periodic cruising micro-AGV into outbound tray, then capture and dock micro-AGV in charging bay",
+      "chain_length": 2
+    },
+    {
+      "id": "dg-04-pendulum-pluck-franka",
+      "file": "cases/dg-04-pendulum-pluck-franka.yaml",
+      "tier": 4,
+      "domain": "dynamic_manipulation",
+      "sensor_tier": "S5",
+      "sensor_summary": "Third-person RGB-D + Wrist RGB + 50 Hz 6-axis Wrist Force/Torque",
+      "world": "overhead_monorail",
+      "robots": [
+        "franka_panda"
+      ],
+      "multi_robot": false,
+      "physics": "calibrated",
+      "milestones": 5,
+      "realism": "field",
+      "brief": "True 3D intercept: pluck red alloy canister mid-air from 2-DOF overhead monorail swinging pendulum cradle and seat upright in inspection tray",
+      "chain_length": 1
+    },
+    {
+      "id": "dg-05-wave-deck-transfer-aloha",
+      "file": "cases/dg-05-wave-deck-transfer-aloha.yaml",
+      "tier": 5,
+      "domain": "dynamic_manipulation",
+      "sensor_tier": "S5",
+      "sensor_summary": "3-camera Oblique RGB-D + Dual-Wrist RGB + Wrist Force/Torque",
+      "world": "maritime_deck",
+      "robots": [
+        "aloha"
+      ],
+      "multi_robot": false,
+      "physics": "calibrated",
+      "milestones": 8,
+      "realism": "field",
+      "brief": "True 3D offshore transfer (2-step): unload red beacon & blue sample canisters upright off irregular 3-DOF heave-pitch-roll maritime wave deck into port & starboard shore trays",
+      "chain_length": 2
+    }
+  ],
+  "chain_lengths": {
+    "1": 3,
+    "2": 2
+  }
+}

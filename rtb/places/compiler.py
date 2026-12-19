@@ -27,6 +27,7 @@ from ..core.world import WorldMap
 from ..objects.articulated import add_articulated_object
 from .pbr_materials import PlaceMaterialBank, configure_place_lighting_and_filament, is_outdoor_place
 from .schema import (
+    ARTICULATED_KINDS,
     LightSpec,
     PlaceDefinition,
     PolygonRoom,
@@ -325,14 +326,12 @@ def _add_prop(spec: mujoco.MjSpec, prop: PropSpec, rng: np.random.Generator, ran
     dx = float(rng.uniform(-rand_xy, rand_xy)) if rand_xy > 0 else 0.0
     dy = float(rng.uniform(-rand_xy, rand_xy)) if rand_xy > 0 else 0.0
     dyaw = float(rng.uniform(-rand_yaw, rand_yaw)) if rand_yaw > 0 else 0.0
-    if not include_visuals and bool(prop.visual_only) and prop.kind not in (
-        "drawer_cabinet", "lidded_bin", "hinged_door", "push_button", "lever_switch"
-    ):
+    if not include_visuals and bool(prop.visual_only) and prop.kind not in ARTICULATED_KINDS:
         return
     explicit_size = ("size" in prop.model_fields_set) and (tuple(float(v) for v in prop.size) != (0.4, 0.4, 0.4))
     p = prop.model_copy(update={"pos": (prop.pos[0] + dx, prop.pos[1] + dy, prop.pos[2]), "yaw": prop.yaw + dyaw})
 
-    if p.kind in ("drawer_cabinet", "lidded_bin", "hinged_door", "push_button", "lever_switch"):
+    if p.kind in ARTICULATED_KINDS:
         add_articulated_object(spec, p, bank=bank)
         return
 
