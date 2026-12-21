@@ -8,7 +8,7 @@
 
 **13 real robots** · **16 realistic 3D worlds** · **40 multi-step missions** · **80 trials (88 agents)** · **7 sensor tiers**
 
-[Real2Sim](#1-real2sim-phone-photos-to-a-graded-benchmark-trial) · [Parallel Speed](#2-blazing-parallel-speed-from-a-laptop-to-one-gpu) · [Custom Trials, Chains & Teams](#3-beyond-static-datasets-custom-scenes-chains-duels-and-teams) · [Why Real-Time Matters](#4-why-real-robots-need-a-live-clock) · [Robots & Worlds](#whats-in-the-standard-suite) · [Quickstart](#quickstart)
+[Real2Sim](#1-real2sim-phone-photos-to-a-graded-benchmark-trial) · [Parallel Speed](#2-blazing-parallel-speed-from-a-gaming-laptop-to-one-gpu) · [Custom Trials, Chains & Teams](#3-beyond-static-datasets-custom-scenes-chains-duels-and-teams) · [Why Real-Time Matters](#4-why-real-robots-need-a-live-clock) · [Robots & Worlds](#whats-in-the-standard-suite) · [Quickstart](#quickstart)
 
 </div>
 
@@ -22,7 +22,7 @@
 <table>
 <tr>
 <td width="25%" align="center" valign="top"><b>📸 Real2Sim from Photos</b><br/><sub>Turn 5 phone photos of your real robot &amp; table into a graded MuJoCo trial.</sub></td>
-<td width="25%" align="center" valign="top"><b>⚡ 10×–20× Parallel Speed</b><br/><sub>82 min of driving in 6.22 s on CPU; 20+ live GPU-camera trials on one box.</sub></td>
+<td width="25%" align="center" valign="top"><b>⚡ Runs Fast on a Gaming Laptop</b><br/><sub>82 min of driving in 8.4 s on 8 CPU cores; 6–8 live GPU trials on a 12 GB laptop GPU.</sub></td>
 <td width="25%" align="center" valign="top"><b>🔗 Chains, Duels &amp; Teams</b><br/><sub>Mid-flight task chains, drone dogfights, and radio-linked multi-robot teams.</sub></td>
 <td width="25%" align="center" valign="top"><b>🎯 1.06° Real-Arm Fidelity</b><br/><sub>Validated against 20 real SO-101 arm recordings; zero shortcuts, partial credit.</sub></td>
 </tr>
@@ -70,19 +70,21 @@ We calibrated scale from a 19.4 cm fork and dropped a B601 arm onto the table. W
 
 ---
 
-## 2. Blazing Parallel Speed: From a Laptop to One GPU
+## 2. Blazing Parallel Speed: From a Gaming Laptop to One GPU
 
-Running robotics evals shouldn't require a rented GPU cluster—or an overnight wait. RTB scales automatically to whatever hardware you have, from a regular home laptop to a multi-machine fleet:
+Running robotics evals shouldn't require a rented GPU cluster—or an overnight wait. RTB scales automatically to whatever hardware you own, from a good gaming laptop to a multi-machine fleet:
 
-- **Fast local iteration on any laptop (no Docker, no GPU needed):** **82 minutes of simulated driving in 6.22 seconds.** Sweeping 192 controller speeds across a two-stage course ran **10.2× faster** across 16 CPU workers with **100% bit-identical motion traces, scores, and outcomes**. Use `rtb sweep --tune` on any laptop or desktop to find the highest verified concurrency automatically.
+- **Real-time GPU-camera trials on a gaming laptop or single workstation:** Traditional 3D simulators reload the entire world for every container and run out of VRAM after 2–3 trials. RTB shares world assets through a world-sharded **Google Filament PBR** renderer (`RTB_RENDERER=filament`, `RTB_RENDER_WORKERS=auto`) paired with an adaptive host keeper:
+  - **Lightweight enough for a good GPU laptop:** Measured live telemetry shows **~1.1 GB RAM per trial** (`0.83 GB` world + `0.25 GB` agent) and only **14% GPU / 18 W** across 5–8 simultaneous camera-enabled trials—letting an 8–16 core, 12 GB GPU, 32 GB RAM gaming laptop run **6–8 live trials in parallel** and cut a 7.2-hour 72-trial live run down to **~1.2 hours** (estimated).
+  - **Measured live on one desktop workstation:** On a single DGX Spark, RTB ran up to **21 simultaneous containerized trials** and finished a **72-trial (80-agent) live benchmark run in 53 minutes** (`8.1×` faster than sequential, `17%` mean GPU util, `RTF = 1.000`)—and scales linearly across machines with `--on`. [Camera probe & qualification](docs/workflows.md#shared-camera-test)
+
+![Real-time 72-trial benchmark scaling from sequential (7.2 hrs) to a gaming/GPU laptop (~1.2 hrs estimated) and one DGX Spark (53 min measured live) with per-trial RAM and GPU power telemetry](docs/media/gpu-scaling.svg)
+
+- **Zero-Docker CPU sweeps on any laptop:** **82 minutes of simulated driving in 8.42 seconds on 8 cores** (`6.22 s` on 16 cores, **10.2×** speedup). Sweeping 192 controller speeds across a two-stage course produced **100% bit-identical motion traces, scores, and outcomes** across every worker count. Run `rtb sweep --tune` on any laptop to automatically find your highest verified concurrency.
 
 ![Elapsed time for the same 192 trials with one, four, eight and sixteen CPU workers](docs/media/sweep.svg)
 
-<sub>Median of three runs on one 20-core NVIDIA DGX Spark (headless controller sweep without cameras, Docker, or model inference). [Reproduce the timing](docs/workflows.md#measure-parallel-speed)</sub>
-
-- **Full real-time benchmark with GPU cameras on one machine:** Traditional 3D simulators load a fresh copy of the entire 3D world for every container and run out of VRAM after 2–3 trials. RTB shares world assets through a world-sharded **Google Filament PBR** renderer (`RTB_RENDERER=filament`, `RTB_RENDER_WORKERS=auto`) paired with an adaptive host keeper:
-  - Runs **20+ simultaneous containerized real-time trials with live GPU RGB/RGB-D cameras** on a single desktop GPU.
-  - Completes the entire **72-trial (80-agent) live official benchmark in ~53 minutes on a single DGX Spark** (real-time factor `1.000`, `16.8%` mean GPU utilization)—and scales linearly across machines with `--on`. [Camera probe & qualification](docs/workflows.md#shared-camera-test)
+<sub>Median of three runs on one 20-core NVIDIA DGX Spark (headless controller sweep without cameras, Docker, or model inference; 4–8 worker rows mirror typical laptop CPU core counts). [Reproduce the timing](docs/workflows.md#measure-parallel-speed)</sub>
 
 ---
 

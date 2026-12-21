@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 416" width="960" height="416" role="img" aria-labelledby="title desc">
+  <title id="title">Real-time GPU benchmark scaling from a gaming laptop to one workstation</title>
+  <desc id="desc">Sequential execution of a 72-trial (80-agent) live benchmark run totals 7.2 hours. Using measured per-trial RAM (~1.1 GB) and GPU load (14% and 18 W at 5-8 live trials), a 12 GB GPU gaming laptop finishes in an estimated ~1.2 hours (~6x), while one DGX Spark completed all 72 live trials in 53 minutes (8.1x) at 17% mean GPU utilization and RTF 1.000.</desc>
+  <rect width="960" height="416" rx="14" fill="#0e1b2b"/>
+  <g font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif">
+    <!-- Header -->
+    <text x="32" y="42" font-size="22" font-weight="700" fill="#f4f8ff">72-trial live benchmark (real-time physics + GPU cameras)</text>
+    <text x="928" y="42" text-anchor="end" font-size="14" font-weight="600" fill="#5ce4c6">Shared Google Filament PBR · RTF 1.000</text>
+    <path stroke="#344459" stroke-width="1.5" d="M32 60H928"/>
+
+    <!-- Column headers -->
+    <text x="32" y="88" font-size="13" font-weight="600" letter-spacing="0.04em" fill="#93a6bb">HARDWARE</text>
+    <text x="330" y="88" font-size="13" font-weight="600" letter-spacing="0.04em" fill="#93a6bb">WALL TIME FOR 72 LIVE TRIALS (80 AGENTS)</text>
+    <text x="928" y="88" text-anchor="end" font-size="13" font-weight="600" letter-spacing="0.04em" fill="#93a6bb">SPEEDUP</text>
+
+    <!-- Row 1: Sequential (430 min = 410 px) -->
+    <text x="32" y="126" font-size="18" font-weight="600" fill="#f4f8ff">1 trial at a time</text>
+    <text x="32" y="146" font-size="13" fill="#93a6bb">Sum of 72 live episodes (430 min)</text>
+    <rect x="330" y="112" width="410" height="28" rx="5" fill="#6e8299"/>
+    <text x="754" y="132" font-size="18" font-weight="700" fill="#f4f8ff">7.2 hrs</text>
+    <text x="928" y="132" text-anchor="end" font-size="18" font-weight="600" fill="#93a6bb">1.0×</text>
+
+    <!-- Row 2: Gaming / GPU laptop (~72 min -> 69 px) -->
+    <text x="32" y="186" font-size="18" font-weight="600" fill="#f4f8ff">Gaming / GPU laptop</text>
+    <text x="32" y="206" font-size="13" fill="#90b8f4">8–16 cores · 12 GB GPU · 32 GB RAM (6–8 parallel)</text>
+    <rect x="330" y="172" width="69" height="28" rx="5" fill="#90b8f4"/>
+    <text x="413" y="192" font-size="18" font-weight="700" fill="#f4f8ff">~1.2 hrs</text>
+    <text x="488" y="192" font-size="13" fill="#93a6bb">(estimated)</text>
+    <text x="928" y="192" text-anchor="end" font-size="18" font-weight="700" fill="#90b8f4">~6×</text>
+
+    <!-- Row 3: 1x DGX Spark (53 min -> 51 px) -->
+    <text x="32" y="246" font-size="18" font-weight="600" fill="#f4f8ff">1× DGX Spark</text>
+    <text x="32" y="266" font-size="13" fill="#5ce4c6">20 cores · up to 21 live trials · 17% mean GPU</text>
+    <rect x="330" y="232" width="51" height="28" rx="5" fill="#5ce4c6"/>
+    <text x="395" y="252" font-size="18" font-weight="700" fill="#f4f8ff">53 min</text>
+    <text x="458" y="252" font-size="13" fill="#5ce4c6">(measured live)</text>
+    <text x="928" y="252" text-anchor="end" font-size="18" font-weight="700" fill="#5ce4c6">8.1×</text>
+
+    <!-- Divider -->
+    <path stroke="#344459" stroke-width="1.5" d="M32 290H928"/>
+
+    <!-- Bottom 4 measured telemetry cards -->
+    <g transform="translate(32 306)">
+      <rect width="212" height="76" rx="8" fill="#15263a" stroke="#263a52" stroke-width="1"/>
+      <text x="14" y="29" font-size="20" font-weight="700" fill="#5ce4c6">~1.1 GB</text>
+      <text x="14" y="49" font-size="13" font-weight="600" fill="#f4f8ff">RAM per live trial</text>
+      <text x="14" y="66" font-size="11.5" fill="#93a6bb">0.83 GB world + 0.25 GB agent</text>
+    </g>
+    <g transform="translate(260 306)">
+      <rect width="212" height="76" rx="8" fill="#15263a" stroke="#263a52" stroke-width="1"/>
+      <text x="14" y="29" font-size="20" font-weight="700" fill="#90b8f4">14% GPU · 18 W</text>
+      <text x="14" y="49" font-size="13" font-weight="600" fill="#f4f8ff">At 5–8 live GPU trials</text>
+      <text x="14" y="66" font-size="11.5" fill="#93a6bb">Well within laptop GPU power</text>
+    </g>
+    <g transform="translate(488 306)">
+      <rect width="212" height="76" rx="8" fill="#15263a" stroke="#263a52" stroke-width="1"/>
+      <text x="14" y="29" font-size="20" font-weight="700" fill="#5ce4c6">17% GPU · 20 W</text>
+      <text x="14" y="49" font-size="13" font-weight="600" fill="#f4f8ff">At 15–21 live GPU trials</text>
+      <text x="14" y="66" font-size="11.5" fill="#93a6bb">World-sharded Filament PBR</text>
+    </g>
+    <g transform="translate(716 306)">
+      <rect width="212" height="76" rx="8" fill="#15263a" stroke="#263a52" stroke-width="1"/>
+      <text x="14" y="29" font-size="20" font-weight="700" fill="#90b8f4">8.4 s (8 cores)</text>
+      <text x="14" y="49" font-size="13" font-weight="600" fill="#f4f8ff">192 CPU sweeps</text>
+      <text x="14" y="66" font-size="11.5" fill="#93a6bb">No Docker or GPU required</text>
+    </g>
+
+    <!-- Footnote -->
+    <text x="32" y="402" font-size="11.5" fill="#7c93ad">Measured on 1× DGX Spark (36-mission / 72-trial live Claude Code run, RTB_RENDERER=filament). Laptop wall time estimated from measured RAM and 5–8 trial GPU load.</text>
+  </g>
+</svg>
