@@ -1,6 +1,6 @@
 # Running and building trials
 
-Start with the [local replay](../README.md#core-workflows). For live trials, [check your host](#host-requirements) and [install the stack](../README.md#install-full-container-stack). To develop a new task, start with the [dinner example](#build-a-dinner-trial). Run these commands from a Git clone unless an example specifies a different directory. The source ZIP lacks the Git metadata RTB uses to identify the source tree for container images.
+Start with the [local replay](../README.md#run-it). For live trials, [check your host](#host-requirements) and [install the stack](../README.md#install-full-container-stack). To develop a new task, start with the [dinner example](#build-a-dinner-trial). Run these commands from a Git clone unless an example specifies a different directory. The source ZIP lacks the Git metadata RTB uses to identify the source tree for container images.
 
 ## Host requirements
 
@@ -98,9 +98,13 @@ uv run rtb objects list
 
 ## Real2Sim from photos
 
-The [B601 demo](../README.md#real2sim) used [five photos of one setup](media/dinner). We estimated the mat size at 32 × 42.5 cm, placed the arm and utensils by hand in the simulation, and used a script to set the table. The replay and wrist view show that simulated run.
+The [B601 demo](../README.md#real2sim-test-on-your-own-setup) used [five photos of one setup](media/dinner). We estimated the mat size at 32 × 42.5 cm, placed the arm and utensils by hand in the simulation, and used a script to set the table. The replay and wrist view show that simulated run.
 
-To build a similar trial, open the checkout with your coding agent, attach the photos and use the [tabletop skill](../skills/rtb-task-from-photo/SKILL.md) with the [example prompt](../README.md#real2sim). Check the proposed scale, mount and starting positions against the photos. The [media skill](../skills/rtb-create-from-media/SKILL.md) covers larger scenes such as the museum below.
+To build a similar trial, open the checkout with your coding agent, attach the photos and use the [tabletop skill](../skills/rtb-task-from-photo/SKILL.md). For example:
+
+> Use `rtb-task-from-photo` with the photos in `docs/media/dinner/`. Recreate the B601 DM arm and crossed utensils. Show me the layout and scale estimates first. Have the arm put the fork on the left, the knife on the right and the spoon outside the knife. Require all three to stay still for 1.5 seconds. Record the replay and wrist view side by side.
+
+Check the proposed scale, mount and starting positions against the photos. The [media skill](../skills/rtb-create-from-media/SKILL.md) covers larger scenes such as the museum below.
 
 The two runnable examples below each start from a single photo without a robot. They use reviewed layouts, simulation time and scripted controllers with simulator state.
 
@@ -234,7 +238,7 @@ These are single runs on one machine. Measure your own workload and [qualify the
 
 ## Replay, export and compare
 
-First run the [pursuit demo](../README.md#replay-a-city-chase). Inspect its recorded state with `uv run rtb autopsy runs/pursuit` or open the [side-by-side replay](../README.md#core-workflows). Try [Gymnasium or a policy server](authoring.md#4-zero-docker-rl-vla-world-models-stress--real-hardware) for training.
+First run the [pursuit demo](../README.md#run-it). Inspect its recorded state with `uv run rtb autopsy runs/pursuit` or compare two runs side by side with `uv run rtb studio`. Try [Gymnasium or a policy server](authoring.md#4-zero-docker-rl-vla-world-models-stress--real-hardware) for training.
 
 ```bash
 uv run rtb autopsy runs/pursuit --filmstrip filmstrip.png

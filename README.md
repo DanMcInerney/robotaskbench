@@ -1,225 +1,252 @@
-<div align="center">
-
 # RoboTaskBench
 
-### The real-time robotics benchmark where the world never pauses while your AI thinks.
+**A testbed and benchmark for AI that operates robots.** Your AI gets the real robot's controls and sensors, and the world keeps moving while it thinks.
 
-*Real robot software (ROS 2 · MAVLink · PX4 · LeRobot) · Live physics clock · Private anti-cheat grading · Laptop to cluster*
+[Why it exists](#why-it-exists) · [The benchmark](#the-v1-benchmark) · [Speed](#fast-enough-to-learn-from) · [Chains](#chains-one-job-after-another) · [Real2Sim](#real2sim-test-on-your-own-setup) · [Customize](#customizable) · [Teams](#multi-robot-teams) · [Run it](#run-it)
 
-**13 real robots** · **16 realistic 3D worlds** · **40 multi-step missions** · **80 trials (88 agents)** · **7 sensor tiers**
+<a href="docs/media/pursuit.mp4"><img src="docs/media/pursuit.webp" width="100%" alt="A drone follows a red car through city traffic. The drone's own camera view is inset."></a>
 
-[Real2Sim](#1-real2sim-phone-photos-to-a-graded-benchmark-trial) · [Parallel Speed](#2-blazing-parallel-speed-from-a-gaming-laptop-to-one-gpu) · [Custom Trials, Chains & Teams](#3-beyond-static-datasets-custom-scenes-chains-duels-and-teams) · [Why Real-Time Matters](#4-why-real-robots-need-a-live-clock) · [Robots & Worlds](#whats-in-the-standard-suite) · [Quickstart](#quickstart)
+<sub>[Mission 28](suites/standard/cases/task-28-city-evasive-pursuit.yaml): a drone follows a red car that is trying to get away. The car can cover 18.6 metres during a three-second pause to think. Scripted demo, 3× speed. [Watch the video](docs/media/pursuit.mp4)</sub>
 
-</div>
+## Why it exists
 
----
+Robot benchmarks usually [freeze the world while the model thinks](https://arxiv.org/abs/2611.26969), and many control the robot through a Python function. A model can do well there and still fail on hardware, where time passes and the interface is harder to use. RoboTaskBench keeps both.
 
-> **Why RoboTaskBench?**
-> Most robotics simulations **freeze time** while your AI thinks and talk to the world through fake Python shortcuts—so a model that scores 99% in sim fails immediately on physical hardware.
->
-> **RoboTaskBench runs on a live wall clock over the robot's actual network protocols** (ROS 2, MAVLink/PX4, LeRobot) inside isolated containers. Cars keep speeding away, people keep walking down hallways, grasps slip, and time spent thinking costs real seconds—while you can turn **your own real-world setup** into a reproducible benchmark trial in minutes.
+| On a real robot | In RoboTaskBench |
+| --- | --- |
+| Time passes while you think | Physics runs on a wall clock. Cars drive off, people walk past and grasps slip. |
+| You use the robot's own interface | ROS 2, MAVLink or LeRobot, depending on the robot. The TurtleBot3 runs its stock OpenCR firmware and the DEXI 3 drone flies on PX4. |
+| Sensors are limited | Seven sensor setups, from lidar with no camera to GPS that drops out under trees. |
+| Nobody hands you the answer | The AI can't see the simulator's state, the grading or its next task. |
+| A fall ends the job | Falling, or running into a person or pet, scores zero for the whole trial. |
+
+## The v1 benchmark
+
+40 missions with 13 robots in 16 worlds. Each mission runs from two different starting setups, which makes 80 trials. In the code, v1 is the `standard` suite.
 
 <table>
+<tr><th align="left">Kind of mission</th><th align="left">What it tests</th><th align="left">Robots</th><th align="left">Worlds</th><th>Missions</th></tr>
 <tr>
-<td width="25%" align="center" valign="top"><b>📸 Real2Sim from Photos</b><br/><sub>Turn 5 phone photos of your real robot &amp; table into a graded MuJoCo trial.</sub></td>
-<td width="25%" align="center" valign="top"><b>⚡ Runs Fast on a Gaming Laptop</b><br/><sub>82 min of driving in 8.4 s on 8 CPU cores; 6–8 live GPU trials on a 12 GB laptop GPU.</sub></td>
-<td width="25%" align="center" valign="top"><b>🔗 Chains, Duels &amp; Teams</b><br/><sub>Mid-flight task chains, drone dogfights, and radio-linked multi-robot teams.</sub></td>
-<td width="25%" align="center" valign="top"><b>🎯 1.06° Real-Arm Fidelity</b><br/><sub>Validated against 20 real SO-101 arm recordings; zero shortcuts, partial credit.</sub></td>
+<td width="200"><img src="docs/media/suite/arms.jpg" width="200" alt="Simulator view: working at a bench"><br><b>Working&nbsp;at&nbsp;a&nbsp;bench</b></td>
+<td>Set a table, stock a drawer, press buttons in order, clean up with two arms</td>
+<td>SO-101, B601, Franka Panda, ALOHA</td>
+<td>Dining desk, kitchen, workshop</td>
+<td align="center">6</td>
+</tr>
+<tr>
+<td width="200"><img src="docs/media/suite/moving.jpg" width="200" alt="Simulator view: catching moving things"><br><b>Catching&nbsp;moving&nbsp;things</b></td>
+<td>Take a mug off a turntable, sort parts on a conveyor, unload a rocking ship's deck</td>
+<td>SO-101, B601, Franka Panda, ALOHA</td>
+<td>Turntable, conveyor, overhead rail, ship's deck</td>
+<td align="center">4</td>
+</tr>
+<tr>
+<td width="200"><img src="docs/media/suite/carry.jpg" width="200" alt="Simulator view: fetching and carrying"><br><b>Fetching&nbsp;and&nbsp;carrying</b></td>
+<td>Bring a cup to the kitchen, deliver medicine, tidy an office around coworkers</td>
+<td>LeKiwi, Stretch 3, Unitree G1</td>
+<td>House, office, hospital, warehouse</td>
+<td align="center">6</td>
+</tr>
+<tr>
+<td width="200"><img src="docs/media/suite/drive.jpg" width="200" alt="Simulator view: driving"><br><b>Driving</b></td>
+<td>Park between two cars, deliver through city traffic, find a room with no camera</td>
+<td>TurtleBot3, delivery rover</td>
+<td>Office, hospital, warehouse, parking lot, street, city</td>
+<td align="center">6</td>
+</tr>
+<tr>
+<td width="200"><img src="docs/media/suite/walk.jpg" width="200" alt="Simulator view: walking"><br><b>Walking</b></td>
+<td>Climb a ramp in gusty wind, cross a footbridge, walk beside a resident</td>
+<td>Unitree Go2, Microduck</td>
+<td>House, hospital, construction yard, trail</td>
+<td align="center">6</td>
+</tr>
+<tr>
+<td width="200"><img src="docs/media/suite/fly.jpg" width="200" alt="Simulator view: flying"><br><b>Flying</b></td>
+<td>Chase a car, search a trail for a beacon, land indoors with the camera off</td>
+<td>DEXI 3, Skydio X2</td>
+<td>House, warehouse, street, city, construction yard, trail</td>
+<td align="center">6</td>
+</tr>
+<tr>
+<td width="200"><img src="docs/media/suite/team.jpg" width="200" alt="Simulator view: searching and teamwork"><br><b>Searching&nbsp;and&nbsp;teamwork</b></td>
+<td>A drone finds the cup and radios a second robot to fetch it</td>
+<td>Seven of the robots above, alone or in pairs</td>
+<td>House, warehouse, parking lot, city, trail</td>
+<td align="center">6</td>
 </tr>
 </table>
 
----
+<details>
+<summary><b>All 40 missions</b></summary>
 
-## 1. Real2Sim: Phone Photos to a Graded Benchmark Trial
+| # | Mission | Robot | World | Steps |
+| ---: | --- | --- | --- | ---: |
+| [1](suites/standard/cases/task-01-desk-thin-knife-align.yaml) | Pick up a thin knife and line it up beside the placemat | SO-101 | dining desk | 1 |
+| [2](suites/standard/cases/task-02-kitchen-drawer-rack.yaml) | Open a drawer, put the cutlery away and rack a mug, using a poor webcam | SO-101 | kitchen | 1 |
+| [3](suites/standard/cases/task-03-desk-cutlery-setting.yaml) | Untangle a fork, knife and spoon and set the table | B601 | dining desk | 3 |
+| [4](suites/standard/cases/task-04-workshop-qa-precision.yaml) | Flip a switch, move a part and press a button, in that order | B601 | workshop | 1 |
+| [5](suites/standard/cases/task-05-workshop-ft-kitting.yaml) | Open a drawer and sort parts without tipping a glass vial | Franka Panda | workshop | 2 |
+| [6](suites/standard/cases/task-06-kitchen-bimanual-cleanup.yaml) | Clean up after a meal with two arms | ALOHA | kitchen | 1 |
+| [7](suites/standard/cases/task-07-home-cup-delivery.yaml) | Find a red cup and take it to the kitchen | LeKiwi | house | 1 |
+| [8](suites/standard/cases/task-08-office-desk-tidy.yaml) | Tidy an office while people walk around | LeKiwi | office | 1 |
+| [9](suites/standard/cases/task-09-house-two-item-tidy.yaml) | Put away a cup and a carton, then park | Stretch 3 | house | 2 |
+| [10](suites/standard/cases/task-10-hospital-pharmacy-loop.yaml) | Collect medicine and deliver it to a patient's room | Stretch 3 | hospital | 4 |
+| [11](suites/standard/cases/task-11-office-adaptive-mission.yaml) | Deliver a cup, choosing another room if the first is busy | Unitree G1 | office | 1 |
+| [12](suites/standard/cases/task-12-depot-humanoid-kitting.yaml) | Carry a box and push a crate across a slippery floor | Unitree G1 | warehouse | 1 |
+| [13](suites/standard/cases/task-13-office-blind-lidar-mail.yaml) | Deliver mail using lidar and no camera | TurtleBot3 | office | 1 |
+| [14](suites/standard/cases/task-14-lot-ackermann-parking.yaml) | Drive through cones and park between two cars | Delivery rover | parking lot | 1 |
+| [15](suites/standard/cases/task-15-street-crosswalk-courier.yaml) | Deliver a parcel past pedestrians and traffic | Delivery rover | street | 1 |
+| [16](suites/standard/cases/task-16-hospital-rush-rounds.yaml) | Visit four stops in a busy corridor | TurtleBot3 | hospital | 4 |
+| [17](suites/standard/cases/task-17-depot-dusty-bay-sweep.yaml) | Sweep a dusty loading bay | TurtleBot3 | warehouse | 3 |
+| [18](suites/standard/cases/task-18-city-gps-courier-chain.yaml) | Make three downtown deliveries with unreliable GPS | Delivery rover | city | 3 |
+| [19](suites/standard/cases/task-19-yard-fisheye-ramp.yaml) | Climb a ramp using a fisheye camera | Unitree Go2 | construction yard | 1 |
+| [20](suites/standard/cases/task-20-home-eldercare-escort.yaml) | Walk beside a resident, then park | Microduck | house | 2 |
+| [21](suites/standard/cases/task-21-trail-fisheye-forage.yaml) | Cross a footbridge and find a beacon | Unitree Go2 | trail | 1 |
+| [22](suites/standard/cases/task-22-hospital-ward-companion.yaml) | Visit two patients' rooms without getting in the way | Microduck | hospital | 2 |
+| [23](suites/standard/cases/task-23-yard-storm-patrol.yaml) | Patrol gravel and ramps in gusty wind | Unitree Go2 | construction yard | 4 |
+| [24](suites/standard/cases/task-24-trail-go2-gps-patrol.yaml) | Patrol a trail where GPS drops out under the trees | Unitree Go2 | trail | 4 |
+| [25](suites/standard/cases/task-25-depot-dexi-aisle-recon.yaml) | Find a box in the aisles and fly back | DEXI 3 | warehouse | 1 |
+| [26](suites/standard/cases/task-26-house-dexi-flow-dock.yaml) | Fly through a doorway and land with the camera off | DEXI 3 | house | 2 |
+| [27](suites/standard/cases/task-27-street-dexi-wind-chain.yaml) | Find a parcel, follow a walker, check a shopfront and land | DEXI 3 | street | 4 |
+| [28](suites/standard/cases/task-28-city-evasive-pursuit.yaml) | Follow a red car that is trying to get away | Skydio X2 | city | 1 |
+| [29](suites/standard/cases/task-29-yard-storm-survey.yaml) | Survey a building site in a storm without GPS | Skydio X2 | construction yard | 4 |
+| [30](suites/standard/cases/task-30-trail-wilderness-sar.yaml) | Find a distress beacon and fly back | Skydio X2 | trail | 2 |
+| [31](suites/standard/cases/task-31-house-inspect-qa.yaml) | Find out which room the dog is in | LeKiwi | house | 1 |
+| [32](suites/standard/cases/task-32-lot-dynamic-chain.yaml) | Drive to three parking spots, told one at a time | Delivery rover | parking lot | 3 |
+| [33](suites/standard/cases/task-33-team-dexi-home-retrieve.yaml) | A drone finds a cup and a second robot fetches it | DEXI 3 + LeKiwi | house | 1 |
+| [34](suites/standard/cases/task-34-team-depot-relay.yaml) | A humanoid moves a crate, then a second robot sweeps | Unitree G1 + TurtleBot3 | warehouse | 1 |
+| [35](suites/standard/cases/task-35-team-city-intercept.yaml) | A drone tracks a car so a rover can catch up with it | Skydio X2 + Delivery rover | city | 1 |
+| [36](suites/standard/cases/task-36-team-trail-rescue.yaml) | A drone finds a beacon and guides a robot dog to it | Skydio X2 + Unitree Go2 | trail | 1 |
+| [37](suites/standard/cases/task-37-turntable-mug-intercept.yaml) | Take a mug off a spinning turntable | SO-101 | turntable | 1 |
+| [38](suites/standard/cases/task-38-conveyor-shuttle-sort.yaml) | Sort parts from a moving conveyor | B601 | conveyor | 1 |
+| [39](suites/standard/cases/task-39-pendulum-3d-pluck.yaml) | Catch a canister swinging overhead | Franka Panda | overhead rail | 1 |
+| [40](suites/standard/cases/task-40-wave-deck-3d-transfer.yaml) | Move canisters off a rocking ship's deck | ALOHA | ship's deck | 2 |
 
-**Test your AI on *your* real table before it breaks real hardware.**
-Start with five phone photos showing how your physical robot arm is mounted and where objects sit. RTB reconstructs the physical layout, camera view, and grading rules into a runnable MuJoCo trial—complete with side-by-side 3D replay and onboard wrist camera.
+</details>
 
-**Step 1 — The real setup** *(5 phone photos of a physical B601 DM arm and crossed cutlery on a mat)*:
+### Scoring
 
-<p align="center">
-<a href="docs/media/dinner/table.jpg"><img src="docs/media/dinner/table.jpg" width="18.5%" alt="Across the table, the B601 faces three crossed utensils on a blue mat."></a>
-<a href="docs/media/dinner/overhead.jpg"><img src="docs/media/dinner/overhead.jpg" width="18.5%" alt="Overhead view of the fork, spoon and knife under the gripper."></a>
-<a href="docs/media/dinner/side.jpg"><img src="docs/media/dinner/side.jpg" width="18.5%" alt="Side view of the wrist camera, gripper and tabletop."></a>
-<a href="docs/media/dinner/clamp.jpg"><img src="docs/media/dinner/clamp.jpg" width="18.5%" alt="A blue clamp fixes the arm to the edge of the table."></a>
-<a href="docs/media/dinner/reach.jpg"><img src="docs/media/dinner/reach.jpg" width="18.5%" alt="View from behind the arm showing its reach across the mat."></a>
+Finishing a task earns 95 points, plus up to 5 for speed. An unfinished task can earn up to 90 for the parts that were done. Doing nothing earns 0. In a chain, every step counts equally. The full rules are in [scoring](docs/architecture.md#scoring).
+
+## Fast enough to learn from
+
+An AI that improves itself has to try something, see what went wrong and try again. The number of tries it gets depends on how long each one takes. RoboTaskBench has a fast mode for practice and a real-time mode for the test.
+
+### Practice: 82 minutes of driving in 6 seconds
+
+We ran 192 versions of a driving controller on one 20-core desktop. Running 16 at once was 10 times faster than one at a time, and every result was identical.
+
+<img src="docs/media/sweep.svg" width="100%" alt="Seconds to finish 192 driving trials: 63.5 with one worker, 16.1 with four, 8.4 with eight and 6.2 with sixteen">
+
+<sub>Median of three runs on an NVIDIA DGX Spark. A simple cart with no cameras. Camera tasks take longer. [Raw timings](docs/examples/sweep/timings.jsonl) · [Run it yourself](docs/workflows.md#measure-parallel-speed)</sub>
+
+### Test: 6.2 hours of robot time in 1 hour
+
+Real time can't be sped up, so RoboTaskBench runs trials side by side. A 72-trial run with an AI agent took 61 minutes on four of these desktops, with up to 12 trials going at once and every one on a real-time clock.
+
+### When a trial fails, rewind it
+
+Find out what went wrong, go back to just before the mistake and try a fix from there.
+
+```bash
+uv run rtb sweep h1-go --robot turtlebot3 --count 1000 --tune    # practice on 1,000 seeds
+uv run rtb autopsy runs/attempt                                  # see why a trial failed
+uv run rtb fork runs/attempt@39 --solver auto --out runs/retry   # try again from second 39
+```
+
+## Chains: one job after another
+
+In a chain, the AI gets one instruction at a time and the world never resets in between. The robot starts each step wherever it finished the last one. If it misses a step, it can still earn points for the rest.
+
+<a href="docs/media/courier.mp4"><img src="docs/media/courier.webp" width="100%" alt="A small delivery rover drives to three stops in a city with moving cars. A map draws its route, and each new stop appears only after the last one is done."></a>
+
+<sub>[Mission 18](suites/standard/cases/task-18-city-gps-courier-chain.yaml): an AI agent drives a delivery rover to three stops through city traffic. It learns each stop only after finishing the one before. While it's stopped in the road, a car bumps into it. Run in real time, shown at 2–6× speed with pauses cut. [Watch the video](docs/media/courier.mp4)</sub>
+
+17 of the 40 missions are chains of two to four steps.
+
+## Real2Sim: test on your own setup
+
+Take a few photos of your robot and workspace. A coding agent uses them to build a simulated copy, with a task and grading you can edit. Here are three of the [five photos](docs/media/dinner) we used for one desk.
+
+<p>
+<img src="docs/media/dinner/table.jpg" width="32%" alt="Photo of a B601 arm facing crossed cutlery on a blue mat">
+<img src="docs/media/dinner/overhead.jpg" width="32%" alt="Photo from above of the fork, spoon and knife under the gripper">
+<img src="docs/media/dinner/side.jpg" width="32%" alt="Photo from the side showing the wrist camera and gripper">
 </p>
 
-**Step 2 — The runnable RTB trial** *(watch the simulated arm move the knife twice—first to free the trapped spoon, then back into place beside it)*:
+<a href="docs/media/dinner.mp4"><img src="docs/media/dinner.webp" width="100%" alt="The simulated copy of the desk. The arm separates the fork, spoon and knife. A second view shows the wrist camera."></a>
 
-<a href="docs/media/dinner.mp4"><img src="docs/media/dinner.webp" width="100%" alt="A B601 arm separates a fork, spoon and knife. The replay and recorded wrist camera run side by side as each utensil settles into place."></a>
+<sub>The simulated copy, with the wrist camera on the right. Scripted controller, 3× speed. [Watch the video](docs/media/dinner.mp4)</sub>
 
-[**Watch the full replay** · 18 s · MP4](docs/media/dinner.mp4) · Live 3D view (left) + simulated wrist camera (right) · Scripted controller with simulator state · 3× playback
+With a compatible robot, you can run the same task on the hardware using `--real`. `rtb fidelity` then scores how closely the two runs match. [How to do it](docs/workflows.md#compare-a-single-robot-with-hardware)
 
-**Step 3 — Recreate your own desk with a coding agent.**
-RTB ships with [seven agent skills](skills) that guide Claude Code or Codex through measuring photos, checking scale, verifying physics, and diagnosing failed grasps. Open this repo and run the [tabletop photo skill](skills/rtb-task-from-photo/SKILL.md) on [these photos](docs/media/dinner) or your own:
+**How close is the simulation?** We sent the simulated SO-101 arm the commands from 20 recordings of a real one. The [median joint error was 1.06°](docs/physical-validation.md). This checks how the arm moves. It doesn't cover gripping.
 
-> Use `rtb-task-from-photo` with the photos in `docs/media/dinner/`. Recreate the B601 DM arm and crossed utensils. Show me the layout and scale estimates first. Have the arm put the fork on the left, the knife on the right and the spoon outside the knife. Require all three to stay still for 1.5 seconds. Record the replay and wrist view side by side.
+## Customizable
 
-<details>
-<summary><b>No robot in the photo?</b> Build a table-setting trial from a single image.</summary>
+The 40 missions are a starting point. You can mix any robot, world and task that fit together, or add your own. The repo includes seven skills for coding agents such as Claude Code and Codex, so you can ask for what you want in plain words.
 
-<br/>
-<a href="docs/media/place-setting.mp4"><img src="docs/media/place-setting.webp" width="100%" alt="Left, a photograph of a place setting. Right, a simulated B601 arm rearranges the fork, spoon and knife around a saucer."></a>
+| You want to | Skill |
+| --- | --- |
+| Turn a photo, video or description into a world and a task | [`rtb-create-from-media`](skills/rtb-create-from-media/SKILL.md) |
+| Copy a tabletop from an overhead photo | [`rtb-task-from-photo`](skills/rtb-task-from-photo/SKILL.md) |
+| Build a new place, with rooms, ramps, stairs or roads | [`rtb-new-place`](skills/rtb-new-place/SKILL.md) |
+| Add your own robot from a URDF or MJCF file | [`rtb-add-robot`](skills/rtb-add-robot/SKILL.md) |
+| Have several robots race, compete or work as a team | [`rtb-new-arena`](skills/rtb-new-arena/SKILL.md) |
+| Find out why a trial failed | [`rtb-debug-failure`](skills/rtb-debug-failure/SKILL.md) |
+| See how much weight, wind or slipping your controller can take | [`rtb-stress-test`](skills/rtb-stress-test/SKILL.md) |
 
-We calibrated scale from a 19.4 cm fork and dropped a B601 arm onto the table. Watch it lift the spoon from above the saucer and align all three utensils. [**13 s · MP4**](docs/media/place-setting.mp4) · [Edit the layout](docs/examples/setting.yaml) · [Run it](docs/workflows.md#build-a-dinner-trial)
+For example, open the repo in your coding agent and ask:
 
-<sub>Photo by <a href="https://commons.wikimedia.org/wiki/File:BLW_Place_setting.jpg">Maria Vorontsova</a>. Scripted controller with simulator state. <a href="NOTICE">Credits and licence</a></sub>
+> Use rtb-create-from-media with the photos in my_lab/. Build a three-step task where the arm opens the drawer, puts the red block inside and closes it.
 
-</details>
+When it works, `rtb export` packs the task into one file that anyone with RoboTaskBench can run.
 
----
+## Multi-robot teams
 
-## 2. Blazing Parallel Speed: From a Gaming Laptop to One GPU
+Put several robots in one world and [give each its own AI](docs/authoring.md#one-solver-per-robot). Each AI gets only its own robot's cameras and sensors, so they have to work together by radio. A message is lost if the robots are too far apart or a wall is in the way.
 
-Running robotics evals shouldn't require a rented GPU cluster—or an overnight wait. RTB scales automatically to whatever hardware you own, from a good gaming laptop to a multi-machine fleet:
+<a href="docs/media/rescue.mp4"><img src="docs/media/rescue.webp" width="100%" alt="A drone searches a park and finds an orange beacon, then guides a robot dog over a bridge to reach it. Their radio messages and both cameras are shown."></a>
 
-- **Real-time GPU-camera trials on a gaming laptop or single workstation:** Traditional 3D simulators reload the entire world for every container and run out of VRAM after 2–3 trials. RTB shares world assets through a world-sharded **Google Filament PBR** renderer (`RTB_RENDERER=filament`, `RTB_RENDER_WORKERS=auto`) paired with an adaptive host keeper:
-  - **Lightweight enough for a good GPU laptop:** Measured live telemetry shows **~1.1 GB RAM per trial** (`0.83 GB` world + `0.25 GB` agent) and only **14% GPU / 18 W** across 5–8 simultaneous camera-enabled trials—letting an 8–16 core, 12 GB GPU, 32 GB RAM gaming laptop run **6–8 live trials in parallel** and cut a 7.2-hour 72-trial live run down to **~1.2 hours** (estimated).
-  - **Measured live on one desktop workstation:** On a single DGX Spark, RTB ran up to **21 simultaneous containerized trials** and finished a **72-trial (80-agent) live benchmark run in 53 minutes** (`8.1×` faster than sequential, `17%` mean GPU util, `RTF = 1.000`)—and scales linearly across machines with `--on`. [Camera probe & qualification](docs/workflows.md#shared-camera-test)
+<sub>[Mission 36](suites/standard/cases/task-36-team-trail-rescue.yaml): one AI agent flies the drone and another walks the robot dog. The drone finds the orange beacon, then guides the dog over the bridge to it. These are their own radio messages, some shortened. Run in real time, shown at 2–6× speed with pauses cut. [Watch the video](docs/media/rescue.mp4)</sub>
 
-![Real-time 72-trial benchmark scaling from sequential (7.2 hrs) to a gaming/GPU laptop (~1.2 hrs estimated) and one DGX Spark (53 min measured live) with per-trial RAM and GPU power telemetry](docs/media/gpu-scaling.svg)
+Four of the 40 missions are for teams of two. To build your own, the [`rtb-new-arena`](skills/rtb-new-arena/SKILL.md) skill has templates for relays, races, tag, capture the flag and more.
 
-- **Zero-Docker CPU sweeps on any laptop:** **82 minutes of simulated driving in 8.42 seconds on 8 cores** (`6.22 s` on 16 cores, **10.2×** speedup). Sweeping 192 controller speeds across a two-stage course produced **100% bit-identical motion traces, scores, and outcomes** across every worker count. Run `rtb sweep --tune` on any laptop to automatically find your highest verified concurrency.
+## Which benchmark should you use?
 
-![Elapsed time for the same 192 trials with one, four, eight and sixteen CPU workers](docs/media/sweep.svg)
+| If you want to know | Use |
+| --- | --- |
+| Whether an AI can operate a robot in a moving world, through the robot's own interface, with arms, wheels, legs or rotors | **RoboTaskBench** |
+| Whether skills carry over between tabletop tasks | [LIBERO](https://github.com/Lifelong-Robot-Learning/LIBERO), 130 tasks |
+| How a policy handles a wide range of household activities | [BEHAVIOR-1K](https://behavior.stanford.edu/), 1,000 activities |
+| How a policy handles everyday kitchen work | [RoboCasa365](https://arxiv.org/abs/2603.04356), 365 tasks |
+| How to train a policy with as many simulated frames as possible | [ManiSkill3](https://arxiv.org/abs/2410.00425), over 30,000 frames per second |
+| How much inference delay hurts a manipulation policy | [RoboDyna](https://arxiv.org/abs/2611.26969), 30 tasks |
 
-<sub>Median of three runs on one 20-core NVIDIA DGX Spark (headless controller sweep without cameras, Docker, or model inference; 4–8 worker rows mirror typical laptop CPU core counts). [Reproduce the timing](docs/workflows.md#measure-parallel-speed)</sub>
+## Run it
 
----
-
-## 3. Beyond Static Datasets: Custom Scenes, Chains, Duels and Teams
-
-Most robotics benchmarks lock you into fixed single-step tabletop tasks. RTB is an **open testbed** built around real robots and worlds—mix any robot, environment, sensor rig, or multi-agent rule without touching simulator code.
-
-### A. Turn Any Space into a Stress Test
-
-**How narrow can an aisle get before your navigation stack fails?**
-We turned one photo of a museum lobby into a two-leg round trip for a TurtleBot3 (65 s to reach the glass door, 65 s to return). Slide the queue barriers 10 cm closer, keep the controller and clock fixed, and watch exactly where it breaks—or pack the whole trial into a single `.rtb` file to share with your team.
-
-<a href="docs/media/museum.mp4"><img src="docs/media/museum.webp" width="100%" alt="Left, a photo of a museum lobby. Right, the reconstructed ramp, doorway and queue, followed by a TurtleBot3 driving down the aisle and back."></a>
-
-[**Watch the round trip** · 14 s · MP4](docs/media/museum.mp4) · [Run it](docs/workflows.md#drive-through-the-museum) · [Edit the room](docs/examples/lobby/world.yaml) · [Edit the goals](docs/examples/lobby/case.yaml) · [Skill: build from any photo/video](skills/rtb-create-from-media/SKILL.md)
-
-<sub>Photo by <a href="https://commons.wikimedia.org/wiki/File:Museum_Lobby_and_Entrance_Hallway_Interior_View.jpg">PAULIX04</a>. Scripted controller with simulator state. <a href="NOTICE">Credits and licence</a></sub>
-
-### B. Multi-Task Chains (Memory + Error Recovery Under a Live Clock)
-
-**Instructions arrive mid-flight—and the world never resets between steps.**
-First, a native PX4 `DEXI 3` drone must fly blind (camera off, optical flow + rangefinder only) through a 1.1 m doorway. Only once it clears the doorway and stabilizes does RTB reveal where to land. Leave the drone drifting at the end of step 1 and you spend step 2 fighting your own momentum.
-
-<a href="docs/media/doorway.mp4"><img src="docs/media/doorway.webp" width="100%" alt="A simulated DEXI 3 flies through a doorway. Its second instruction arrives in flight, and it lands on the orange mat beside the dining table."></a>
-
-[**Watch the flight** · 11 s · MP4](docs/media/doorway.mp4) · [Mission 26](suites/standard/cases/task-26-house-dexi-flow-dock.yaml) · Real-time trial at 3× playback · [Also see 4-step hospital rounds (Mission 16)](suites/standard/cases/task-16-hospital-rush-rounds.yaml)
-
-### C. Head-to-Head Duels & Radio-Linked Robot Teams
-
-**Two live AIs sharing one physical world—adversarial or cooperative.**
-- **Head-to-head physics duels:** Two drones climb, dodge, and trade shots over the same street while the simulator arbitrates every trajectory and hit in real time (first balloon hit wins).
-- **Cooperative multi-robot teams:** In [Mission 33](suites/standard/cases/task-33-team-dexi-home-retrieve.yaml), two independent AI agents run in separate containers—a PX4 scout drone locates a red cup on its camera and radios coordinates to a LeKiwi mobile arm over a **14 m line-of-sight radio blocked by walls**, while the arm retrieves the cup and the drone returns to base.
-
-<a href="docs/media/balloon-tag.mp4"><img src="docs/media/balloon-tag.webp" width="100%" alt="Two simulated Crazyflies trade shots above a street. The last yellow trail reaches the orange marker on the right."></a>
-
-[**Watch balloon tag** · 12 s · MP4 · 0.6× playback](docs/media/balloon-tag.mp4) · [Run the duel](docs/workflows.md#play-balloon-tag) · [Browse versus matches](cases/versus.yaml) · [Try all 4 team missions](suites/standard/standard-teams.yaml)
-
----
-
-## 4. Why Real Robots Need a Live Clock
-
-A [fleeing car in Mission 28](suites/standard/cases/task-28-city-evasive-pursuit.yaml) travels **18.6 metres** during a 3-second LLM pause. Real robotics is a closed loop: **sense → reason → act → recover**, all while physics keeps moving.
-
-<a href="docs/media/pursuit.mp4"><img src="docs/media/pursuit.webp" width="100%" alt="The drone pursues the red sedan through traffic. The replay shows an overhead view next to the recorded front camera and grading checks."></a>
-
-[**Watch the city pursuit** · 12 s · MP4 · 3× playback](docs/media/pursuit.mp4) · Overhead replay (left) + onboard camera & live grading checks (right)
-
-### Honest Grading — Inaction Earns Zero, Earned Progress Counts
-
-<table>
-<tr>
-<td width="50%"><a href="docs/media/drawer.mp4"><img src="docs/media/drawer.webp" width="100%" alt="A yellow SO-101 arm reaches across the kitchen counter. The brown drawer stays shut."></a></td>
-<td width="50%"><a href="docs/media/bakery.mp4"><img src="docs/media/bakery.webp" width="100%" alt="Two LeKiwi robots drive apart. The one on the right approaches the bakery door."></a></td>
-</tr>
-<tr>
-<td valign="top"><b>Reaching isn't opening (0 pts).</b> The SO-101 extends across the counter, but earns zero until the drawer opens at least 8 cm.<br/><a href="docs/media/drawer.mp4">Kitchen attempt · 9 s</a> · <a href="suites/standard/cases/task-02-kitchen-drawer-rack.yaml">Grading rules</a></td>
-<td valign="top"><b>Only your robot's work counts.</b> The lead LeKiwi earns credit for reaching the bakery; a scripted teammate cannot carry the score.<br/><a href="docs/media/bakery.mp4">Street trial · 7 s</a> · <a href="docs/authoring.md#one-solver-per-robot">Team rules</a></td>
-</tr>
-</table>
-
-- **Score out of 100:** `0` for doing nothing · up to **`90`** for verifiable partial milestones · **`95` + up to `5` speed bonus** for a verified finish · **`0` for the whole chain** on a safety disqualification (while keeping diagnostic evidence) · **unjudged (void)** if the host falls behind real time. [Scoring spec](docs/architecture.md#scoring)
-- **Validated against physical hardware:** Replaying recorded open-loop commands from [20 real SO-101 arm episodes](validate/extract/so101/README.md) at 30 Hz produced a median joint error of **1.06° RMS** across all five joints. [Validation data & limits](docs/physical-validation.md#independent-checks-and-missing-data)
-- **One task file, every workflow:** RTB also supports fast step-locked controller sweeps, Gymnasium (`RTBEnv`), VLA policy servers, and counterfactual world-model stress tests—always kept strictly separate from real-time rankings. [Choose a workflow](docs/authoring.md)
-
----
-
-## What's in the Standard Suite
-
-The `standard` benchmark spans **40 missions** across **13 real robots**, **16 realistic 3D worlds**, and **7 real-world sensor tiers** (`2 seeds` per mission = **80 trials**; Missions 33–36 run 2 independent solver containers as a team = **88 agent runs**).
-
-### 13 Real Robots (Native Control Protocols)
-
-| Category | Robots (`standard` suite) | Native Control Interface | Missions |
-| --- | --- | --- | ---: |
-| **Tabletop & Bimanual Arms** | `so101` (3), `b601` (3), `aloha` (2), `franka_panda` (2) | LeRobot USB/ZMQ hosts, ROS 2 Jazzy | 10 |
-| **Mobile Manipulators** | `lekiwi` (4), `stretch3` (2) | LeRobot ZMQ host, ROS 2 Jazzy | 6 |
-| **Humanoid & Legged** | `unitree_g1` (3), `unitree_go2` (5), `microduck` (2) | ROS 2 Jazzy, Pollen Microduck host | 10 |
-| **Wheeled Delivery** | `turtlebot3` (4), `delivery_rover` (5) | ROS 2 Jazzy (+ OpenCR firmware) | 9 |
-| **Flying Drones** | `dexi3` (4), `scout_drone` (5) | Native PX4 v1.16.1 + MAVLink v2, ArduPilot MAVLink v2 | 9 |
-
-<sub>Counts reflect robot appearances across all 40 missions (including the 4 two-robot team missions). Custom trials also support `pupper`, `crazyflie`, and importing any MuJoCo Menagerie or URDF/MJCF robot via `rtb robots import`.</sub>
-
-### 16 Realistic 3D Worlds
-
-![Simulation views of homes, streets, a warehouse, a kitchen, a workshop, a hospital, a construction site, a dining table, a parking lot and a forest trail](docs/media/worlds-gallery.png)
-
-- **Manipulation & tabletop:** `dining_desk`, `kitchen_counter`, `workshop_bench`
-- **Moving-target dynamic workcells:** `turntable_studio`, `conveyor_bench`, `overhead_monorail`, `maritime_deck`
-- **Indoor navigation & service:** `house`, `office`, `hospital_ward`, `depot`
-- **Outdoor & dynamic traffic:** `parking_lot`, `street`, `city`, `construction_yard`, `outdoor_trail`
-
-### 7 Real-World Sensor Tiers (`S0`–`S6`)
-
-Real robots rarely get clean studio RGB. Missions progress from blind 2D LiDAR (`S0`) and grainy monochrome cameras to 222° fisheye lenses, multi-camera RGB-D with grip force, and outdoor GPS that drops out under tree cover:
-
-![Seven sensor configurations, from laser-only navigation and noisy grayscale to wrist depth and GPS that drops out under trees](docs/media/sensor-ladder-real.png)
-
-<details>
-<summary><b>Scoring details &amp; reproducing the 1.06° SO-101 hardware check</b></summary>
-
-<br/>
-
-**Cutlery grader sanity check (step-locked, out of real-time rankings):**
-
-| What the arm did | Score / 100 | Verdict |
-| --- | ---: | --- |
-| Stayed still | 0 | Failed |
-| Swapped the fork and spoon | 70 | Failed |
-| Set all three correctly in 49.5 of 65 s | 96.19 | Passed |
-
-**SO-101 hardware motion validation:** Starting from the first measured joint pose, the simulated arm received recorded open-loop commands from 20 real trajectories at 30 Hz with no pose corrections. Grasping under load and contact forces require separate checks ([measurements &amp; limitations](docs/physical-validation.md#independent-checks-and-missing-data)). Reproduce locally with `uv run rtb dev validate --kit so101`.
-
-</details>
-
----
-
-## Quickstart
-
-### 1. Run Your First 3D Replay in 60 Seconds (No Docker, No Blender)
-
-Requires [uv](https://docs.astral.sh/uv/getting-started/installation/) and Python 3.12:
+You need [uv](https://docs.astral.sh/uv/getting-started/installation/) and Python 3.12. This runs the car chase with a scripted controller and saves a 3D replay you can open in a browser. It doesn't need Docker or a model account.
 
 ```bash
 git clone https://github.com/DanMcInerney/robotaskbench.git
 cd robotaskbench
-
-# Run the downtown drone pursuit demo and open an interactive 3D replay in your browser
 uv run rtb run suites/standard/cases/task-28-city-evasive-pursuit.yaml \
   --clock step_locked --record-cameras front,third_person --out runs/pursuit
 uv run rtb studio runs/pursuit --html runs/pursuit.html
 ```
 
-<sub>Note: this step-locked demo uses a built-in reference controller to verify your local setup. For textured scenes and real-time evaluation of your own AI agent, install the full container stack below.</sub>
+### Install full container stack
 
-### 2. Create & Share a Custom Trial
+To test an AI in real time, you need Linux, Docker and preferably a GPU. The [host requirements](docs/workflows.md#host-requirements) list the drivers, memory and disk space, and the libraries Blender needs. On ARM64, they also show how to build Blender.
+
+```bash
+uv run rtb setup
+uv run rtb doctor --timing
+uv run rtb run standard-smoke --solver claude-code --login claude-code   # 7 missions; uses your Claude plan
+```
+
+### Create and share a trial
 
 ```bash
 uv run rtb create "Use a B601 DM arm to set the placemat with silverware for dinner" -o runs/dinner
@@ -228,44 +255,30 @@ uv run rtb see runs/dinner/case.yaml --view sheet -o runs/dinner.png
 uv run rtb export runs/dinner/bench.yaml -o runs/dinner.rtb
 ```
 
-### 3. Run Real-Time Evaluations (Docker + GPU)
-
-For real-time container-isolated trials with native robot software (Linux x86-64 or ARM64, Docker 26+ with buildx, cgroup v2, GPU — [host requirements](docs/workflows.md#host-requirements)):
+<details>
+<summary><b>More commands: your own solver, replays, suites and several machines</b></summary>
 
 ```bash
-uv run rtb setup
-uv run rtb doctor --timing
-
-# Evaluate a coding agent directly (Claude Code or Codex)
-MODEL=haiku EFFORT=xhigh uv run rtb run standard-smoke --solver claude-code --login claude-code
-
-# Or build and evaluate your own solver container
+# Build and test your own solver container
 docker build -t my-solver rtb/examples/turtlebot3
 uv run rtb run rtb/examples/turtlebot3/bench.yaml --solver my-solver
-```
 
-<details>
-<summary><b>More workflows: rewind/fork debugging, suite audit &amp; multi-machine scaling</b></summary>
-
-```bash
-# Rewind a failed run to second 5, fork with a new solver, and compare side-by-side in 3D
+# Rewind a run to second 5, try again from there and compare the two in 3D
 uv run rtb autopsy runs/pursuit --filmstrip runs/filmstrip.png
 uv run rtb fork runs/pursuit@5.0 --solver auto --out runs/second
 uv run rtb studio runs/pursuit --compare runs/second --html runs/compare.html
 
-# Inspect & audit the standard suite
+# Look over the standard suite before running it
 uv run rtb suite info standard
 uv run rtb check standard --require-runnable --json
 uv run rtb suite prefetch standard
 uv run rtb suite audit standard-mini
 
-# Scale real-time runs across multiple Linux hosts over SSH
+# Spread a real-time run over several Linux machines
 uv run rtb run standard --solver my-solver --on here --on node-2:rtb --on node-3:rtb
 ```
 
 </details>
-
----
 
 ## Settings
 
@@ -329,8 +342,6 @@ Both `--solver codex` and `--solver claude-code` accept `MODEL` and `EFFORT` fro
 A solver's box receives `ROBOT_HOST`, `RTB_TASKS`, `HTTPS_PROXY`, `HTTP_PROXY`, `NO_PROXY`, and any opt-in `--secret` variables.
 
 </details>
-
----
 
 ## More
 
