@@ -1,5 +1,5 @@
-"""The house's drive of a robot that takes velocities on a ROS 2 topic, from its manifest's `drive` (rtb/robots/; the
-design's §8.4): one relay on the robot's computer for every such robot, and what its kit sends it.
+"""The house's drive of a robot that takes velocities on a ROS 2 topic, from its manifest's `drive` (rtb/robots/):
+one relay on the robot's computer for every such robot, and what its kit sends it.
 
 **The relay** (`RELAY`, as the robot's unit: `unit`) is RTB's own ROS 2 node on the robot's computer, which RTB starts
 where it drives the robot itself (a `reference_units` unit, `relay: true`, which `kits.wire.relayed` sets: an unsealed

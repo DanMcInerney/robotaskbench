@@ -1,4 +1,4 @@
-"""Heterogeneous multi-rate MuJoCo stepping & deterministic `<option>` reconciliation (Phase 3.2).
+"""Heterogeneous multi-rate MuJoCo stepping & deterministic `<option>` reconciliation.
 
 When an N-robot roster mixes kits with different native control timesteps (for example, a 1 ms Crazyflie alongside a
 5 ms LeKiwi and a 5 ms SO-101, or a 2 ms TurtleBot3 with a 5 ms LeKiwi), this module:

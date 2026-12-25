@@ -1,4 +1,4 @@
-"""Phase 4 End-to-End Acceptance Suite:
+"""End-to-End Acceptance Suite:
 1. One smoke-test vehicle per L1 bridge reaches Qualification Ladder Rung 4 live in MuJoCo:
    - `ros2` (`rtb-bridge-ros2`): mobile manipulator
    - `lerobot` (`rtb-bridge-lerobot`): 6-DOF arm

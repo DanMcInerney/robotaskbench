@@ -5,7 +5,7 @@ trained on it, the jaw RTB adds to it, and the IMU board at ID 200 on the servo 
 blob's sha256 (`model_dir`), as the TurtleBot3's is. **The training commit**: v8 was trained at `3750776`; between it
 and `bae39f5`, `src/mjlab_microduck/robot/` and `src/mjlab_microduck/actuator/` are identical and the tasks differ
 only in `__init__.py`'s training hook and `distill.py`, with the same `uv.lock` pins of mjlab 1.3.0, MuJoCo 3.10.0 and
-BAM `62bd8ce` (measured: `git diff --stat 3750776 bae39f5`, the builder of D2, 4 November), so the pin stays
+BAM `62bd8ce` (measured: `git diff --stat 3750776 bae39f5`), so the pin stays
 `bae39f5`. The maker's files stay as pinned; RTB edits the spec it loads:
 - **What training did to it** (mjlab 1.3.0 and microduck_rl's `MICRODUCK_ALLCOLLISIONS_BACKLASH_ROBOT_CFG`, read):
   - the XL330 housings' collision geoms named `<body>_<k>_servo_collision` (`name_servo_collision_geoms`), then
@@ -40,7 +40,7 @@ has its +y up, +x to the head's right and +z back (read: `head_imu.rs`'s `MOUNT`
 head +x forward, +y left, +z up, found on a beta), so RTB adds a site at the same place with those axes, a quarter turn
 about the old site's z, and MuJoCo's gyro and accelerometer on it. The head frame is the `tof` site's axes, the frame
 the maker names "x forward, y left, z up" (assumed: nothing states which part of the head it levels), and that the chip
-sits where the BMI088's site is is assumed: the face board's layout was not read (a research question).
+sits where the BMI088's site is is assumed: the face board's layout was not read.
 """
 
 from __future__ import annotations

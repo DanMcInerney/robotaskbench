@@ -1,4 +1,4 @@
-"""Composable robot trait schema (`RobotTraits`) for universal robot onboarding (Phase 4.1).
+"""Composable robot trait schema (`RobotTraits`) for universal robot onboarding.
 
 Replaces closed robot enums with composable physical & interface traits (`locomotion`, `manipulators`, `sensors`,
 `mounts`, `radios`). Every existing RTB robot (7 built-in kits) and every newly imported L0/L1/L2 robot exposes the

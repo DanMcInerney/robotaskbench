@@ -44,7 +44,7 @@ for the left wheel's servo, -1 for the right's, whose horn faces the other way (
 with ID 2's reverse Drive Mode equal goals drive the robot straight.
 
 **Each model's figures** are a `Motor`, in `MOTORS` by its register file (rtb/kits/xseries.py's classes), so that
-another XL430-family servo adds its own beside the XL430-W250-T's (PR T4b's repair, L5).
+another XL430-family servo adds its own beside the XL430-W250-T's.
 
 Only velocity mode is modelled: a servo with its torque on in another Operating Mode ends the run by name.
 """

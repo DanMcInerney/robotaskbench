@@ -6,7 +6,7 @@ else its trial keeps: a file in its `/work`, a request its proxy logged, a comma
 login it refreshed and printed afterwards. So once its trial is over, before its record is written, the record and
 every file of the trial's folder are scrubbed of its words (`words`) at once (`record`, `folder`), each replaced by
 SECRET_MARK. A file this process cannot rewrite (in a folder a container made) is named, for the record to say so.
-Until 2 December 2026 only the transcript and the solver's stderr were scrubbed (the review's A-H).
+Until 2 December 2026 only the transcript and the solver's stderr were scrubbed.
 """
 
 from __future__ import annotations

@@ -37,7 +37,7 @@ def test_every_folder_with_a_manifest_is_a_robot_and_every_file_its_computer_tak
 
 def test_what_a_package_says_of_itself_in_its_code_is_what_its_folder_and_manifest_say():
     """A robot is added by copying the nearest package, and a copy that kept one of the other robot's literals would
-    run on that robot's facts with no error (C4 and C8 of the review of 2 December 2026). So each package's code is
+    run on that robot's facts with no error. So each package's code is
     held to its folder and manifest: its sheet's id is its name; its devices module is its own; it declares a stack
     on the real-time host exactly where its manifest has a computer, and on that computer's image; and every place
     under /opt/rtb/ that one of its programs starts from is a file its computer places there, or, in a folder none of

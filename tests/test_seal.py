@@ -868,7 +868,7 @@ def example(name: str) -> str:
 @pytest.mark.stack(lane="seal", robots=("turtlebot3",))
 def test_rtb_run_judges_a_ros_2_node_driving_the_turtlebot3_and_fails_the_job_when_the_robot_stops_short(
         images, tmp_path, monkeypatch, capsys):
-    """C2's job (the plan's "done when", here on a DGX Spark for want of a hosted runner): the TurtleBot3's example
+    """A CI job, run here on a DGX Spark for want of a hosted runner: the TurtleBot3's example
     solver (rtb/examples/turtlebot3, a ROS 2 node, built as its bench file says) through w01 by `rtb run` of that file,
     as a CI job runs it, the robot's camera drawn on the CPU and the solver's box given no GPU: exit 0 and a JUnit
     report of one passing case. Told to stop half a metre out of the hall, the robot fails, and so does the job: exit

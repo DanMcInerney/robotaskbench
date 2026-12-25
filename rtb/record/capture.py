@@ -1,4 +1,4 @@
-"""Synchronized physics capture: 1 Hz `mjState` keyframes & failure-triggered physics ring dump (Phase 6.1).
+"""Synchronized physics capture: 1 Hz `mjState` keyframes & failure-triggered physics ring dump.
 
 - `KeyframeTape` writes full MuJoCo physics state checkpoints (`mj_getState(..., mjSTATE_FULLPHYSICS)`) at 1 Hz
   to `world/keyframes.mjstate` so `rtb fork <trial>@<t>` can restore exact physics state at any second `t`.

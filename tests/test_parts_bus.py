@@ -1,4 +1,4 @@
-"""Tests for Phase 4.4: L2 declarative hardware parts-as-data (`STS3215`, `XL330`/`XL430`,
+"""Tests for L2 declarative hardware parts-as-data (`STS3215`, `XL330`/`XL430`,
 `Damiao`/`SocketCAN` MIT-mode CAN codec, `BNO08x`, `VL53L8CX`, `LDS03`)."""
 
 from __future__ import annotations

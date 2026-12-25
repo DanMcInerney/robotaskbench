@@ -7,7 +7,7 @@ standard library and those modules:
 - **The exchange's mirror** (firmware/opencr/bsp/exchange.h): the header, GO, DONE and their segments as `Record`s;
   tests/test_turtlebot3_firmware.py checks them against the C header (tests/c_header.py).
 - **`burger()`**: the Burger's wheels on their bus, as ROBOTIS's setup leaves them. The one copy: the board owns its
-  bus (T2's bench and tests import it from here).
+  bus (the bench and the tests import it from here).
 - **`Board`**: the firmware in the loop on its bus. Each tick it packs the world's readings and what reached the
   board's USB device in the tick (`rx`: OUT transfers and cdc-acm's class requests, each stamped at its last byte)
   into GO(TICK, n) and runs the firmware to DONE(TICK, n), whose USB IN transfer it returns; on the way, every WAIT (at
@@ -90,7 +90,7 @@ EXCHANGE = Record("rtb_exchange", [("header", "rtb_header", 1), ("go", "rtb_go",
 GO_AT, DONE_AT = EXCHANGE.offset["go"], EXCHANGE.offset["done"]
 _READINGS = struct.Struct("<3f3ffI")  # GO's specific_force .. reserved: 32 bytes at offset 16
 # DONE's fields a turn reads, two runs of contiguous words, so that a turn decodes only them and not the whole record
-# with its 2,048 bytes (PR T4b's repair, M3: the review's speed levers)
+# with its 2,048 bytes
 _DONE_HEAD = struct.Struct("<3IQ")  # kind, tick, status, now_ns
 _DONE_PINS = struct.Struct("<4I")  # leds, buzzer_edges, buzzer_level, dxl_power
 _DONE_HEAD_AT, _DONE_PINS_AT = DONE_AT + DONE.offset["kind"], DONE_AT + DONE.offset["leds"]
@@ -113,7 +113,7 @@ WHEELS = {1: {"BAUD_RATE": 3, "OPERATING_MODE": 1}, 2: {"BAUD_RATE": 3, "OPERATI
 
 
 def burger(wheels: list[XL430W250] | None = None) -> DynamixelBus:
-    """The Burger's wheels as ROBOTIS's setup leaves them (§3.4, `WHEELS`): IDs 1 (left) and 2 (right) at 1 Mbps (Baud Rate 3;
+    """The Burger's wheels as ROBOTIS's setup leaves them (`WHEELS`): IDs 1 (left) and 2 (right) at 1 Mbps (Baud Rate 3;
     the factory value is 1, 57,600) in velocity mode (Operating Mode 1), ID 2 in reverse Drive Mode, the factory
     values otherwise; powered. The board's copy, the only one: or `wheels`, the same two made over the tables' register files
     (rtb/robots/turtlebot3/devices.py), which the physics keeps up to date from its side."""
@@ -302,7 +302,7 @@ class Board:
 
     def _resume(self) -> None:
         """A WAIT, at the write's last byte: its bytes to the bus at τ, when they began, which can be in the tick
-        before this one (a write that crosses a tick boundary; the design's §1.4), and the statuses back as the
+        before this one (a write that crosses a tick boundary), and the statuses back as the
         RESUME. A WAIT before its write's last byte is the port's fault, and loud."""
         self._log(self._done_fields())
         _, tick, _, now_ns, _, _, _, power = self._done

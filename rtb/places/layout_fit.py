@@ -1,4 +1,4 @@
-"""Relational layout solver (`rtb scene fit`, Phase 5.4).
+"""Relational layout solver (`rtb scene fit`).
 
 Resolves declarative relational constraints (`on`, `beside`, `facing`, `clear_of`, `in_reach_of`) into
 collision-free 3D poses on surfaces or floors, ensuring zero initial interpenetration and arm reachability.

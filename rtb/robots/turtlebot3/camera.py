@@ -15,7 +15,7 @@ them (rtb/kits/ros_camera_feed.py, the stated deviation), named `camera` as came
 topics' stamps are on. It runs from the boot as the
 robot's login user, where an owner starts the launch by hand.
 
-**The rate.** The real camera gives about 30 frames a second (assumed: the note's §3; `REAL_HZ`). RTB draws the case's,
+**The rate.** The real camera gives about 30 frames a second (assumed: `REAL_HZ`). RTB draws the case's,
 5 a second, as for every robot but the Microduck, or under the case's look calibrated the real camera's 30 (rtb/mujoco/camera.py's
 `served_hz`), and the node publishes each picture once, when it finds it: it looks at the ring `LOOKS_HZ` times a
 second, so a picture waits under 2 ms for it.
@@ -33,7 +33,7 @@ WIDTH, HEIGHT = 640, 480  # camera.launch.py's defaults
 FOVY_DEG = 48.8  # the Camera Module v2's vertical field, the whole sensor's (its 1640 x 1232 mode)
 # The lens, in the base's frame: where ROBOTIS's Gazebo model of a Burger with the camera has its camera_link, 0.076 m
 # ahead of the wheels' axis and 0.093 m above base_link, which is 0.010 m above the model's base, looking level ahead
-# (assumed: ROBOTIS documents no dimension of the mount; the note's §4). A site, so the module and its bracket weigh
+# (assumed: ROBOTIS documents no dimension of the mount). A site, so the module and its bracket weigh
 # nothing here and no recorded run moves
 POS = (0.076, 0.0, 0.103)
 NAMESPACE, FRAME_ID = "/camera", "camera"  # camera_ros's node's name and its default frame_id

@@ -1,4 +1,4 @@
-"""Time-travel replay (`rtb fork <trial>@<t>`, Phase 6.2).
+"""Time-travel replay (`rtb fork <trial>@<t>`).
 
 Replay recorded commands and task transitions up to a MuJoCo checkpoint, verify the
 physics state, then continue with another solver. A single task controlled over a native wire

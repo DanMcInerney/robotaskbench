@@ -1,7 +1,7 @@
 """The Pupper v3: the maker's own stack, unmodified at the pin, in a robot's container of its own on the
 real clock (rtb/hosts/realtime/), on the kit's boards, motors and hub
 (rtb/robots/pupper/board.py). A solver comes in by `ssh` and the Foxglove bridge (rtb/robots/pupper/wire.py) as an owner
-on the same Wi-Fi does (§8.2, §8.3).
+on the same Wi-Fi does.
 
 - **The kit** is the host's base (`RealtimeKit`, rtb/hosts/realtime/kit.py): it meets the robot's launcher, powers it on and boots it on
   the wall clock, then advances the host before each physics step. Before each substep the body's boards and motors act

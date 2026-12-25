@@ -1,4 +1,4 @@
-"""MuJoCo geometry line-of-sight raycaster for `RadioMedium` (Phase 3.3).
+"""MuJoCo geometry line-of-sight raycaster for `RadioMedium`.
 
 Uses `mujoco.mj_ray` to determine whether an opaque static wall or structure blocks radio propagation between two
 robots' antenna heights, ignoring both robots' own bodies and transparent glass panes.

@@ -425,7 +425,7 @@ def test_late_answers_before_the_first_step_void_a_death_at_the_episodes_0_that_
     verdict = gate.judge(r, robot, READY_NS)
     if failure is None:
         assert verdict["void"] is None and [(s["failure"], s["t_s"]) for s in verdict["scored"]] == [("died", 0.0)]
-    else:  # and the death itself void, the world late before it (P4's rule)
+    else:  # and the death itself void, the world late before it
         assert verdict["void"]["failure"] == failure and verdict["void"]["t_s"] == 0.0, verdict
         assert why in verdict["void"]["why"] and verdict["scored"] == [], verdict
 

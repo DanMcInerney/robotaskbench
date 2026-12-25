@@ -1,4 +1,4 @@
-"""Tests for Phase 4.1: composable RobotTraits schema & direct MjModel kinematic/reach/settling probing."""
+"""Tests for composable RobotTraits schema & direct MjModel kinematic/reach/settling probing."""
 
 from __future__ import annotations
 

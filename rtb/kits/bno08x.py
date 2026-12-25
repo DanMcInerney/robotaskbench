@@ -15,7 +15,7 @@ text below still names both.
 - `messages` are one transaction's messages to this address. The model reads three attributes of each: `read` (a
   bool), `length` (bytes) and `data` (a write's bytes).
 - It returns one `bytes` per read message, each exactly its length, so `[]` for a write.
-- It never NACKs: the hub always acknowledges its own address, booting or not (assumed; research question 21).
+- It never NACKs: the hub always acknowledges its own address, booting or not (assumed).
 - A zero-length write is the address phase alone: acknowledged, and nothing is written.
 - SHTP has no repeated start (the datasheet's §1.2.2 and the SHTP reference manual 1000-3535 §3.2: each transfer ends
   with a STOP), so a transaction of more than one message raises `NotImplementedError` by name. Neither driver sends
@@ -33,14 +33,14 @@ each reset, the Pupper's 200 ms.
 - `F9` on channel 2 is a **Product ID Request**, answered with one `F8` (`PRODUCT_ID`).
 - `FD` on channel 2 is a **Set Feature**. The feature runs at the interval asked for (bytes 5 to 8, µs), on the reset's
   grid (below), and `FC` (Get Feature Response) echoes the request's fields. An interval of 0 turns the feature off.
-- Anything else on a known channel is kept in `ignored`, by name, and not answered (the design's §4.2).
+- Anything else on a known channel is kept in `ignored`, by name, and not answered.
 - A malformed write raises `ValueError` by name: shorter than a header, a header whose length is not the write's, a
   channel above 5, or a Set Feature that is not 17 bytes.
-- Any write but a reset during the boot raises `NotImplementedError`: what a booting hub does with one is unknown
-  (research question 21), and neither driver sends one.
+- Any write but a reset during the boot raises `NotImplementedError`: what a booting hub does with one is unknown,
+  and neither driver sends one.
 
 **Reads.** A read of n bytes always starts with a 4-byte header for the packet being delivered. The header carries the
-cargo still to send plus 4, with bit 15 (continuation) set once any cargo has gone (assumed; research question 2). The
+cargo still to send plus 4, with bit 15 (continuation) set once any cargo has gone (assumed). The
 read then carries up to n - 4 bytes of cargo, and delivery advances by what it carried. Past the packet's end it is
 zeros (stated: the SHTP manual's §2.3.1).
 - So a read of 4 or fewer bytes moves nothing on. Adafruit's driver reads a header, the header again, then the whole
@@ -50,27 +50,26 @@ zeros (stated: the SHTP manual's §2.3.1).
 - **With nothing to send**, a read is the null header and zeros, which both drivers read as "no data". That is the
   BNO086's way, a zero-length packet (stated: the datasheet's §1.2.2; the SHTP manual's §2.3.1). A polled BNO085
   instead holds the bus, stretching the clock until it has data (stated: the datasheet's §1.2.2). The stretch is not
-  modelled (X2a's call, 4 November). Both drivers end a drain only on a null header, so a stretch that lasted until the
+  modelled. Both drivers end a drain only on a null header, so a stretch that lasted until the
   next report would never let `quaternion` or `sample()` return, and both robots work (inferred): a real hub must end
-  it, and how is research question 2. The null header is the known difference, in a read's time alone. Modelling a
+  it, and how is not known. The null header is the known difference, in a read's time alone. Modelling a
   stretch would be `I2cLink`'s, which fixes a transfer's end before the model runs.
 
 **The reports**:
-- **Phase.** Reports fall due on a grid counted from the last reset (the origin assumed; research question 20). A
+- **Phase.** Reports fall due on a grid counted from the last reset (the origin assumed). A
   feature set at time t with interval T first reports at `reset + ((t - reset) // T + 1) * T`, and every T after that.
   The grid is measured from the Pupper's bags, whose two Set Features 2.0 ms apart report in the same samples; CEVA's
   manuals are silent.
-- **One report a packet**, on channel 3: `FB` with a 4-byte base delta of 0 (100 µs units; the 0 assumed, research
-  question 20), then the report: its ID, sequence, status (accuracy 3, assumed, research question 20; delay 0) and
-  data. Reports due at one instant queue rotation vector, game rotation vector, gyroscope, accelerometer (assumed;
-  research question 20).
+- **One report a packet**, on channel 3: `FB` with a 4-byte base delta of 0 (100 µs units; the 0 assumed),
+  then the report: its ID, sequence, status (accuracy 3, assumed; delay 0) and
+  data. Reports due at one instant queue rotation vector, game rotation vector, gyroscope, accelerometer (assumed).
   - SH-2 allows several input reports behind one `FB` in a packet (stated: the SH-2 manual's §7). The model keeps one
-    a packet, as the design inferred: the Pupper's driver reads only the first report after each `FB`, Adafruit's
+    a packet, as inferred: the Pupper's driver reads only the first report after each `FB`, Adafruit's
     keeps one of each kind a packet, and both work on real robots at these rates (inferred).
 - **When.** `advance(t_ns)` queues every report due by `t_ns`, sampled from `sense` at its due time. Each transaction does it
   first. A hub that keeps the wall's time (the Pupper's, in the devices process) also does it when the next is due
   (`next_ns`), so a report is sampled when it falls due and not when a host happens to read.
-- **The queue** holds 16 input packets (`MAX_INPUT_PACKETS`, assumed; research question 17). Past that the oldest are
+- **The queue** holds 16 input packets (`MAX_INPUT_PACKETS`, assumed). Past that the oldest are
   lost, queued ones before new ones, and are never sampled. Each lost report still spends its feature's sequence
   number, so the host sees the gap (stated: the SH-2 manual's §6.5.1). `dropped` counts them. A sleeping host's
   buffer overwrites the oldest (stated: the SH-2 manual's §5.4.3); for an awake host that doesn't read, no source
@@ -90,11 +89,11 @@ nothing reads now.
 
 **From the physics**. `sense(t_ns)` gives a `Truth` at the IMU's site, whose
 frame is the chip's. Each kit's site carries the mount: the Pupper's `q_off` (ToddlerBot's was `zero_rot`).
-- The rotation vector's frame is the world's, taken as x east, y north and z up (assumed; research question 22). RTB
+- The rotation vector's frame is the world's, taken as x east, y north and z up (assumed). RTB
   puts magnetic north along the world's +Y (assumed), so the rotation vector is the site's world orientation.
 - The game rotation vector has no heading reference (stated: the datasheet's §2.2.2). Its heading is zeroed at the
-  Set Feature that turns it on, by the orientation's twist about z then (assumed: no source says where; research
-  question 22). Its drift counts from there.
+  Set Feature that turns it on, by the orientation's twist about z then (assumed: no source says where).
+  Its drift counts from there.
 - Quaternions go out with real ≥ 0 (assumed).
 
 **The hub's errors** (RTB's convention for IMUs, as in the TurtleBot3's and the Crazyflie's) are drawn from `noise`, the
@@ -105,7 +104,7 @@ instance's seeded stream. With `noise` None, a bench's hub measures exactly. CEV
 - 0.5°/min of heading drift for the geomagnetic rotation vector, not the rotation vector.
 
 It gives no noise density and no bias stability; it defers to the raw part, Bosch's BMF055 (gyroscope noise
-0.014°/s/√Hz, accelerometer 150 µg/√Hz, neither with a bias stability; research question 9). So each figure below is
+0.014°/s/√Hz, accelerometer 150 µg/√Hz, neither with a bias stability). So each figure below is
 assumed within them:
 - **Gyroscope**: an offset per axis, which is what the hub's dynamic calibration leaves; a slow walk of it; white noise
   each report.
@@ -113,7 +112,7 @@ assumed within them:
   RMS rotation of the stated 2.0° static error.
 - **Game rotation vector**: the same on its two tilt axes, at the stated 1.5°, plus a heading drift at a rate per
   instance. The datasheet states no drift for it; the 0.5°/min used is the geomagnetic rotation vector's figure
-  (assumed; research question 22).
+  (assumed).
 - **Accelerometer**: an offset and white noise.
 - **Clipping**: the gyroscope clips at its ±2000°/s and the accelerometer at its ±8 g (stated: the datasheet's §6.6).
 - **Draw order**: the instance's errors are drawn when it is made, then each sampled report's in the reports' order.
@@ -123,14 +122,14 @@ assumed within them:
 - the fusion's latency (3.7 ms at 200 Hz, stated); the design samples each report at its due time;
 - error that grows with motion (the dynamic accuracies);
 - the hub's freedom to run a rate between 0.9 and 2.1 times the one asked (stated: the datasheet's §6.9);
-- clock stretching (above, X2a's call);
+- clock stretching (above);
 - the wake and gyro-integrated channels, batching, change sensitivity, commands (tare, calibration, DCD), FRS;
-- more than one Product ID record: CEVA's sh2 host expects four, one a subsystem (read: its sh2.c, through the web
-  research);
+- more than one Product ID record: CEVA's sh2 host expects four, one a subsystem (read: its sh2.c, on the
+  web);
 - every sensor but these four.
 
 **Model assumptions**
-1. The model's side of §3.5 is the message (`read`, `length`, `data`) and `transaction`. The model imports
+1. The model's side of a link (rtb/hosts/links.py) is the message (`read`, `length`, `data`) and `transaction`. The model imports
    nothing from the links.
 2. What no source settles and no caller exercises raises instead of guessing, as rtb/kits/dynamixel.py does:
    - a Set Feature for a report not in `REPORTS`;
@@ -138,11 +137,11 @@ assumed within them:
    - an interval shorter than the datasheet's fastest rate (`Report.min_interval_us`);
    - a write other than a reset while the hub boots.
 
-   The design's "logged and ignored" covers the rest.
+   The rest is logged and ignored.
 3. The errors live here, so each robot's hub has the same ones: the Pupper's design points here for them.
 4. The accelerometer is modelled though neither driver enables it, since the hub has it and a solver's own code may.
-5. The advertisement's layout and values are assumed (`advertisement`): no source gives a captured one (research
-   question 2).
+5. The advertisement's layout and values are assumed (`advertisement`): no source gives a captured
+   one.
 6. The Product ID response's reset cause is 1 (power-on reset) after power-on and 2 (internal system reset) after the
    host's reset. The codes are SH-2's (stated: its manual's §6.3.2: 0 not applicable, 1 power-on, 2 internal system,
    3 watchdog, 4 external, 5 other); which one a host's reset gives is assumed.
@@ -193,14 +192,14 @@ RESET_COMPLETE = b"\x01"
 # reset for the host's (assumed)
 POWER_ON, HOST_RESET = 1, 2
 # The unsolicited Initialize response after a reset: F1, its sequence, command 0x84 (initialize, unsolicited), command
-# and response sequences, status 0 (success), subsystem 1, the rest zero (assumed: what probe P3's model answered)
+# and response sequences, status 0 (success), subsystem 1, the rest zero (assumed)
 INITIALIZE_RESPONSE = bytes([COMMAND_RESPONSE, 0, 0x84, 0, 0, 0, 1]) + bytes(9)
-# The Product ID response: software version 3.2.13, part number 10003608, build 469 (assumed: what P3's model answered;
-# research question 2 asks for a real BNO085's; the web research found only an unverified 3.2.13, part 10004148)
+# The Product ID response: software version 3.2.13, part number 10003608, build 469 (assumed:
+# no real BNO085's was read, and the web has only an unverified 3.2.13, part 10004148)
 SW_VERSION, PART_NUMBER, BUILD = (3, 2, 13), 10003608, 469
 PRODUCT_ID = struct.Struct("<BBBBIIHH")  # ID, reset cause, major, minor, part number, build, patch, reserved
-MAX_INPUT_PACKETS = 16  # input packets the hub holds for a host that does not read (assumed; research question 17)
-STATUS = 3  # each report's status byte: accuracy 3 (high; assumed, research question 20), delay's top bits 0
+MAX_INPUT_PACKETS = 16  # input packets the hub holds for a host that does not read (assumed)
+STATUS = 3  # each report's status byte: accuracy 3 (high; assumed), delay's top bits 0
 BOOT_NS = 94_000_000  # reset to the advertisement: 90 ms initialisation, 4 ms configuration (stated: datasheet §6.5.3)
 
 
@@ -225,11 +224,11 @@ DEG = math.pi / 180.0
 # The hub's errors. Each is assumed within CEVA's stated accuracies (BNO08X datasheet v1.17, figure 6-14: rotation vector
 # 2.0° static and 3.5° dynamic; game rotation vector 1.5° and 2.5° off heading; geomagnetic rotation vector 0.5°/min of
 # heading drift; accelerometer 0.35 m/s² and gyroscope 3.1°/s dynamic, the table's columns read through garbled text,
-# inferred). Its noise and bias are the raw BMF055's, which states no bias stability (research question 9).
+# inferred). Its noise and bias are the raw BMF055's, which states no bias stability.
 ROTATION_ERROR = 2.0 * DEG  # rad, the rotation vector's static error (stated), taken as its RMS
 GAME_TILT_ERROR = 1.5 * DEG  # rad, the game rotation vector's static error off heading (stated), as its RMS
 # rad/s, sd of the game rotation vector's heading drift rate per instance (assumed: none is stated for it; this is the
-# geomagnetic rotation vector's 0.5°/min; research question 22)
+# geomagnetic rotation vector's 0.5°/min)
 GAME_HEADING_DRIFT = 0.5 * DEG / 60.0
 ERROR_TAU_S = 10.0  # how slowly the fusion's error wanders (assumed)
 GYRO_NOISE = 0.1 * DEG  # rad/s, white, each report (assumed)
@@ -258,10 +257,10 @@ def _tlv(tag: int, value: bytes) -> bytes:
 
 def advertisement() -> bytes:
     """The SHTP advertisement the hub sends on channel 0 after each reset: about 276 bytes on a real hub (read: a
-    third-party readme, through the web research). Its layout and values are assumed, since no source gives captured
-    bytes (research question 2). The tags follow the SHTP manual's list (1000-3535 §5.2-5.3): 1 GUID, 2-5 the maximum
+    third-party readme, on the web). Its layout and values are assumed, since no source gives captured
+    bytes. The tags follow the SHTP manual's list (1000-3535 §5.2-5.3): 1 GUID, 2-5 the maximum
     cargo-plus-header and transfer, write then read, 6 a normal channel, 8 an application's name, 9 a channel's name.
-    The last, 0x81, lists the reports' lengths (assumed). The maximum lengths are the spike's. Neither driver reads any
+    The last, 0x81, lists the reports' lengths (assumed). The maximum lengths are assumed too. Neither driver reads any
     of it."""
     u16, u32 = struct.Struct("<H").pack, struct.Struct("<I").pack
 
@@ -446,7 +445,7 @@ class Bno08x:
                                       f"{report.min_interval_us} µs: which rate a real hub runs is not modelled")
         if interval_us:
             if rid == GAME_ROTATION_VECTOR and rid not in self.features:
-                # its heading reference: the orientation's when it is turned on (assumed; research question 22)
+                # its heading reference: the orientation's when it is turned on (assumed)
                 self.game_ref_ns, self.game_heading = t_ns, _heading(self.sense(t_ns).orientation)
             interval = interval_us * 1000  # its first report: the reset's grid's first point after now
             self.features[rid] = [interval, self.reset_ns + ((t_ns - self.reset_ns) // interval + 1) * interval]
@@ -477,7 +476,7 @@ class Bno08x:
 
     # ------------------------------------------------------------------------------------------- the hub's own time
     def _reset(self, t_ns: int, cause: int) -> None:
-        self.reset_ns = t_ns  # the reports' grid starts here (assumed; research question 20)
+        self.reset_ns = t_ns  # the reports' grid starts here (assumed)
         self.reset_cause = cause
         self._to(Hub.BOOTING)
         self.sent_seq = [0] * len(CHANNELS)

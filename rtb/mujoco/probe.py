@@ -1,4 +1,4 @@
-"""Automatic `MjModel` kinematic, footprint, reach-envelope, and settling prober (Phase 4.1).
+"""Automatic `MjModel` kinematic, footprint, reach-envelope, and settling prober.
 
 Replaces manual 120-run sweeps with direct <50 ms inspection of ANY compiled MuJoCo robot spec/model:
 - Footprint radius, total mass, height & half-height

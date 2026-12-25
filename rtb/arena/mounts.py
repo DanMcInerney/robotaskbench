@@ -1,4 +1,4 @@
-"""Declarative mount-point attachment system for robot kits & arena equipment (Phase 3.4).
+"""Declarative mount-point attachment system for robot kits & arena equipment.
 
 Every robot kit exposes named standard mount sites (`top_deck`, `front_bumper`, `mast`, `wrist`, `payload_bay`) in its
 root/link frame so game equipment (`flag`, `beacon`, `bumper`, `balloon`, `needle`, `cargo_hook`, `sensor_pod`) attaches

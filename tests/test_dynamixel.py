@@ -6,7 +6,7 @@ what crosses to the programs on its bus:
   re-encode to the same bytes;
 - **the bus's time:** a SYNC READ's statuses arrive stamped at their last bytes, the first after its servo's Return
   Delay, the second back to back; a FAST SYNC READ's waits only for its first device's delay;
-- **the instructions the Microduck's `robotd` adds** (PR X1): FAST SYNC READ as one status never stuffed, cut short at a
+- **the instructions the Microduck's `robotd` adds**: FAST SYNC READ as one status never stuffed, cut short at a
   silent device; REBOOT's status, then power-up and 500 ms deaf;
 - **the X series' rules:** the XL330's supply shutting it down until a REBOOT, the wheels' physics taking the turns off
   at each of the servo's turn resets;
@@ -110,7 +110,7 @@ def test_stuffing_is_counted_in_the_length_and_undone_both_ways_and_a_bad_crc_ra
 
 
 def test_a_sync_reads_statuses_arrive_at_their_last_bytes_the_second_back_to_back():
-    """§3.3's figures: at 1 Mbaud the 16-byte instruction takes 160 µs, ID 1's status leaves after its Return Delay
+    """The bus's figures: at 1 Mbaud the 16-byte instruction takes 160 µs, ID 1's status leaves after its Return Delay
     (250, 500 µs) and takes 150 µs, ID 2's follows at once: 810 and 960 µs after the TX began. A status a fault
     withholds takes no time, so ID 2's then follows the instruction by its own Return Delay. An instruction split over
     two feeds ends at its last byte, in the second."""
@@ -144,9 +144,9 @@ def test_a_sync_reads_statuses_arrive_at_their_last_bytes_the_second_back_to_bac
 
 
 def test_an_over_limit_goal_velocity_is_refused_with_error_6_and_the_old_goal_kept():
-    """Velocity Limit is the factory 265 (§3.4): a WRITE of 265 is taken; 266 and -266 get Data Limit error 6 and the
+    """Velocity Limit is the factory 265: a WRITE of 265 is taken; 266 and -266 get Data Limit error 6 and the
     goal stays. The firmware's top speed, 0.2108 m/s, makes `control_motors` send 266 in a SYNC WRITE, which gets no
-    status: the wheels keep their last goal, and the firmware is never told (the design's §11 item 12)."""
+    status: the wheels keep their last goal, and the firmware is never told."""
     bus = burger()
     left, right = bus.devices
     ok, = bus.feed(0, _write(1, 104, 265))
@@ -250,7 +250,7 @@ def test_what_the_emulator_does_not_model_is_refused_by_name():
         bus.feed(0, b"\x00" + dx.packet(1, PING))
 
 
-# ------------------------------------------------------------------- the instructions PR X1 adds, and their models
+# ------------------------------------------------------------------- the Microduck's added instructions, and their models
 def _bus(*devices) -> dx.DynamixelBus:
     """`devices` (each made at Baud Rate 3) on a bus at 1 Mbaud, powered (so their RAM is at its initial values)."""
     bus = dx.DynamixelBus(list(devices), baud=1_000_000)
@@ -482,8 +482,7 @@ def test_the_parser_reads_hand_picked_entries_of_each_form():
 def test_the_opencr_sketchs_items_are_where_turtlebot3_node_reads_them():
     """By address and size, every item of the node's table against the items the Burger's sketch registers, with the
     differences declared. It reads the vendored copies (third_party/robotis/, at the pins its README names), so it
-    checks those pins' sources, not what the images build: a new pin is checked once its copy replaces the old one
-    (the design's §9, T3 and T4a)."""
+    checks those pins' sources, not what the images build: a new pin is checked once its copy replaces the old one."""
     sketch, node, _ = _sources()
     fw = {addr: (name, size) for name, (addr, size) in firmware_items(sketch).items()}
     nd = {addr: (name, size) for name, (addr, size) in node_items(node).items()}

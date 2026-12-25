@@ -195,7 +195,7 @@ class Unit:
 
 @dataclass(frozen=True)
 class Limits:
-    """A robot's part of the gate (the design's §5, `gate.py`), calibrated from its runs at the cap. The world's lag, in any
+    """A robot's part of the gate (`gate.py`), calibrated from its runs at the cap. The world's lag, in any
     whole second from the ready line on, at the most (the physics', and the devices process's own, between two looks at its
     fds); the control loop's node and its arrivals by the world's count in each of those seconds, at the least; and for a tty,
     how long an answer may take, from its request's arrival at the world to the write of its first bytes, before the robot's
@@ -214,11 +214,11 @@ class Limits:
 
 @dataclass(frozen=True)
 class Realtime:
-    """What a kit declares (the design's §2): the robot's image, one of `images.ROBOTS`; its board's limits (`cpus`, and
+    """What a kit declares: the robot's image, one of `images.ROBOTS`; its board's limits (`cpus`, and
     `memory` as Docker writes it, which is the swap's limit too); its bus nodes; its programs in start order; the environment
     they start from, `env`, and `setup`, a shell line the launcher runs once for what it adds (a ROS workspace's); `pids`, the
     container's limit on processes and threads, since Docker's default is none and a login's fork loop is everyone's on this
-    machine; `reference_units`, what a reference run adds and a solver's never starts (the design's §2); and `login`, for a robot
+    machine; `reference_units`, what a reference run adds and a solver's never starts; and `login`, for a robot
     with one, the directory where its login's unit leaves the agent's key, `id_ed25519`, and the robot's own public key,
     `host_key.pub`, then `ready`: the seal gives the agent both, as the robot's owner has them; `limits`, its gate's;
     `time_band_s`, how far a reference run's time to success may be from its baseline's (`rtb dev baseline`), since a run on the

@@ -1,5 +1,5 @@
 """The world's Crazyradio: one ESB transaction with the drone's nRF51 per 1 ms tick, as cflib's radio driver makes them
-(design §6; cflib 0.1.34's `crtp/radiodriver.py`, the nRF51's `esb.c` at 36f2845).
+(cflib 0.1.34's `crtp/radiodriver.py`, the nRF51's `esb.c` at 36f2845).
 
 The real link is half-duplex: the drone sends a packet down only in the ACK of a packet sent up, so data flows because
 the host polls. cflib's driver never backs off against a real nRF: its relaxation counts ACKs with no data

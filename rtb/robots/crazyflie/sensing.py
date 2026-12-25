@@ -13,7 +13,7 @@ Kalman filter; nothing here imitates the firmware:
   pressure, which the firmware turns into an altitude above sea level (`Baro.read`, through `pressure_pa`).
 
 Everything RTB assumed where Bitcraze and the datasheets publish nothing is marked "RTB's" below and in the sheet.
-Removed with PR 2 (3 November 2026), when every episode went onto the firmware: the kit's imitation of the filter
+Removed on 3 November 2026, when every episode went onto the firmware: the kit's imitation of the filter
 (`Estimator`, its constants and rotation helpers) and the kit's own reading paths (`Imu.measure`, `FlowDeck.sample`,
 `Rangers.read`), which only the imitation called.
 """

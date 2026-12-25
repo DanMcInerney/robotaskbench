@@ -22,9 +22,8 @@ from .network import WayOut
 from .share import Share
 from .solver import ENDED_GRACE_S, WORK
 
-# Soft anti-cheat note instructing solvers not to search for RTB answers or benchmark source code:
-# enough because we want it to do web research into other agents frameworks, the robot software, stuff like that"):
-# what a solver with the internet is told last. Nothing enforces it; what names RTB is noted (rtb/box/note.py).
+# Soft anti-cheat note instructing solvers not to search for RTB answers or benchmark source code. It is only a note,
+# since a solver should be free to research the robot, its software and other tools on the web: what a solver with the internet is told last. Nothing enforces it; what names RTB is noted (rtb/box/note.py).
 SOFT_BLOCK = ("You may use the internet to learn about this robot and its software. Do not look up RoboTaskBench, its "
               "tasks, its maps or its code.")
 NO_INTERNET = "Your computer reaches the robot and nothing else: it has no internet."

@@ -42,7 +42,7 @@ from rtb.testing.budgets import BUSY_CLIENT
 REPO = Path(__file__).resolve().parents[1]
 H1_GO = REPO / "cases" / "h1-go.yaml"
 W01 = REPO / "tests" / "fixtures" / "w01.yaml"
-# ROBOTIS's and Raspberry Pi's figures (the note's §2 to §4), stated here and not read from the kit
+# ROBOTIS's and Raspberry Pi's figures, stated here and not read from the kit
 WIDTH, HEIGHT, FOVY_DEG = 640, 480, 48.8
 MOUNT = (0.076, 0.0, 0.103)  # in the base's frame: the Gazebo model's camera_link, base_link 0.010 m above the base
 TOPICS = {"/camera/image_raw": "sensor_msgs/msg/Image", "/camera/image_raw/compressed": "sensor_msgs/msg/CompressedImage",

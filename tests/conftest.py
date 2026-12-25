@@ -105,30 +105,30 @@ FILE_MARKERS = {
     "test_author_prove.py": "mujoco",  # rtb.author custom Python refs, fast soundness prove (<60s), and headless rtb see
     "test_multimodal_authoring.py": "mujoco",  # multimodal media inspect, robot match/workspace, cutlery/mesh objects, aligned check, b601 prove & sheet
     "test_autopsy_diff_mcp.py": "fast",  # rtb autopsy, rtb diff (bootstrap CIs + regressions), and stdio rtb mcp server
-    "test_roster.py": "fast",  # Phase 3.1: unified N-robot Roster, topologies, heterogeneous Case, run_roster, Rung 4 admission
-    "test_multirate.py": "mujoco",  # Phase 3.2: heterogeneous GCD multi-rate MuJoCo stepping & option reconciliation
-    "test_radio.py": "mujoco",  # Phase 3.3: world-shaped RadioMedium, MuJoCo wall LOS raycast, anti-collusion proxy
-    "test_arena_templates.py": "fast",  # Phase 3.4: mount-point attachments, World Tick API, custom rule, all 12 arena templates
-    "test_tournament.py": "fast",  # Phase 3.5: multi-solver Bench, OpenSkill ratings, N-way rotation, cross-play, rtb tournament CLI
+    "test_roster.py": "fast",  # unified N-robot Roster, topologies, heterogeneous Case, run_roster, Rung 4 admission
+    "test_multirate.py": "mujoco",  # heterogeneous GCD multi-rate MuJoCo stepping & option reconciliation
+    "test_radio.py": "mujoco",  # world-shaped RadioMedium, MuJoCo wall LOS raycast, anti-collusion proxy
+    "test_arena_templates.py": "fast",  # mount-point attachments, World Tick API, custom rule, all 12 arena templates
+    "test_tournament.py": "fast",  # multi-solver Bench, OpenSkill ratings, N-way rotation, cross-play, rtb tournament CLI
     "test_physics_truthfulness.py": "mujoco",  # zero-xfrc ground contact, 4-rotor flight, zero self-penetration, real grasping, fisheye
-    "test_phase3_acceptance.py": "mujoco",  # Phase 3.6: live MuJoCo 4-robot heterogeneous handoff over radio, 4-solver tournament, 8 matches unchanged
-    "test_traits_probe.py": "mujoco",  # Phase 4.1: composable RobotTraits & direct MjModel kinematic/reach/settling probing
-    "test_robot_import.py": "mujoco",  # Phase 4.2: L0 URDF/MJCF importer & universal ImportedRobot adapter across all families
-    "test_l1_bridges.py": "mujoco",  # Phase 4.3: L1 wire-compatible ROS2/LeRobot/ArduPilot/PX4 loopback bridges in MuJoCo
-    "test_parts_bus.py": "fast",  # Phase 4.4: L2 declarative parts bus (STS3215, Dynamixel, Damiao/SocketCAN MIT codec, IMU/ToF/Lidar)
+    "test_phase3_acceptance.py": "mujoco",  # live MuJoCo 4-robot heterogeneous handoff over radio, 4-solver tournament, 8 matches unchanged
+    "test_traits_probe.py": "mujoco",  # composable RobotTraits & direct MjModel kinematic/reach/settling probing
+    "test_robot_import.py": "mujoco",  # L0 URDF/MJCF importer & universal ImportedRobot adapter across all families
+    "test_l1_bridges.py": "mujoco",  # L1 wire-compatible ROS2/LeRobot/ArduPilot/PX4 loopback bridges in MuJoCo
+    "test_parts_bus.py": "fast",  # L2 declarative parts bus (STS3215, Dynamixel, Damiao/SocketCAN MIT codec, IMU/ToF/Lidar)
     "test_phase4_acceptance.py": "mujoco",
     "test_places_objects.py": "mujoco",
     "test_phase5_acceptance.py": "mujoco",
     "test_phase6_acceptance.py": "mujoco",
     "test_phase7_acceptance.py": "mujoco",
     "test_partial_scoring.py": "contract",
-    "test_phase8_moonshot.py": "mujoco",  # Phase 8: RealismEngine, parallel batch sweep, stress AUGC, Sim2Real fidelity & copilot
-    "test_phase9_dogfood.py": "mujoco",  # Phase 9: dogfood regression tests (DirectDevKit, AutoAgent, portable export, fork/diff/studio)
-    "test_phase10_ecosystem_3d_worldmodel.py": "mujoco",  # Phase 10: DirectDevKit arms, RTBEnv/VecEnv, LeRobot/VLA, 3D Studio, rtb worldmodel
-    "test_phase11_visual_and_standard.py": "mujoco",  # Phase 11: Gap #1 GPU RGB-D/DR stack + RTB suite, evasion, stations & MCP
+    "test_phase8_moonshot.py": "mujoco",  # RealismEngine, parallel batch sweep, stress AUGC, Sim2Real fidelity & copilot
+    "test_phase9_dogfood.py": "mujoco",  # dogfood regression tests (DirectDevKit, AutoAgent, portable export, fork/diff/studio)
+    "test_phase10_ecosystem_3d_worldmodel.py": "mujoco",  # DirectDevKit arms, RTBEnv/VecEnv, LeRobot/VLA, 3D Studio, rtb worldmodel
+    "test_phase11_visual_and_standard.py": "mujoco",  # GPU RGB-D/DR stack + RTB suite, evasion, stations & MCP
     "test_direct_sensors.py": "mujoco",
-    "test_phase12_flagship_robots.py": "mujoco",  # Phase 12: Flagship Menagerie robots (ALOHA, Franka Panda, Stretch 3, Unitree G1/Go2, Skydio X2)
-    "test_phase13_filament_pbr_and_traffic.py": "mujoco",  # Phase 13: Shared-VRAM Google Filament PBR, Place materials, sculpted sedans & zero-collision traffic
+    "test_phase12_flagship_robots.py": "mujoco",  # Flagship Menagerie robots (ALOHA, Franka Panda, Stretch 3, Unitree G1/Go2, Skydio X2)
+    "test_phase13_filament_pbr_and_traffic.py": "mujoco",  # Shared-VRAM Google Filament PBR, Place materials, sculpted sedans & zero-collision traffic
     "test_standard_balance_and_sensors.py": "mujoco",  # RTB 36-task balance, S0-S6 sensor ladder, shared-VRAM PlacePool & live solvability
     "test_tribology_and_motors.py": "mujoco",  # Pairwise material tribology, spatial floor friction, STS3215/fleet motor limits & battery sag
     "test_sim2real_hardening.py": "mujoco",  # Comprehensive sim2real physics, LAN wire protocols, optics, scaling, coop teams & anti-cheat regressions

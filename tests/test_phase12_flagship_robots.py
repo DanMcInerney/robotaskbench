@@ -1,4 +1,4 @@
-"""Phase 12 regression & acceptance tests: Flagship Menagerie Robots in RTB.
+"""Regression & acceptance tests: Flagship Menagerie Robots in RTB.
 
 Verifies:
 1. Bare-name trait & adapter discovery for all 6 Menagerie-backed suite robots:

@@ -1,4 +1,4 @@
-"""Phase 6 End-to-End Acceptance Suite: Capture, Stall Autopsy, Time-Travel Fork, Studio, Card & --real.
+"""End-to-End Acceptance Suite: Capture, Stall Autopsy, Time-Travel Fork, Studio, Card & --real.
 
 Behaviors covered here
 1. Contact/torque stall (jaw/arm pressed into tabletop board) diagnosed as `contact_stall` in <1s from

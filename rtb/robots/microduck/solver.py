@@ -6,7 +6,7 @@ WebRTC client a solver has in the agent image, aiortc, on the maker's protocol a
   container on the real-time host (tests/test_realtime_microduck.py). `--end-after-s`: it ends by itself that long
   after the walk, with its log written.
 
-**The session** (§9.2). A websocket to the robot's signalling server on 8443: `welcome`, `list`, `startSession` with the
+**The session**. A websocket to the robot's signalling server on 8443: `welcome`, `list`, `startSession` with the
 one producer, `sessionStarted`; the robot then offers (`peer` with `sdp`), and this answers, with its candidates in the
 answer, since aiortc does not trickle. The robot's candidates trickle in `peer` with `ice`, which name only their
 m-line, so this finds each one's `mid` in the offer. The session is CONNECTED, then LISTING from `welcome`, REQUESTED
@@ -158,7 +158,7 @@ async def script(channel, log: Log, walk: tuple[float, float, float], walk_s: fl
     control = Control(channel, log)
     await control.call("hello", {"api_version": API_VERSION})
     await control.call("system.info")
-    await control.call("media.video")  # which the robot also pushes at the channel's opening (§1.3: not on 1.24.2)
+    await control.call("media.video")  # which the robot also pushes at the channel's opening (not on 1.24.2)
     await control.call("robot.subscribe", {"hz": STATE_HZ})
     if tof:  # its frames come as notifications, each logged as it's got; its answer isn't waited for
         asyncio.ensure_future(control.call("tof.stream"))

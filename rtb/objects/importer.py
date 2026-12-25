@@ -1,4 +1,4 @@
-"""Local mesh importer (`rtb objects import`, Phase 5.3).
+"""Local mesh importer (`rtb objects import`).
 
 Imports local `.obj`, `.stl` (ASCII or binary), or `.glb` (glTF 2.0 binary) meshes with ZERO Blender and
 ZERO external downloads:

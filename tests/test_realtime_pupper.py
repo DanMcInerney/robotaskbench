@@ -30,7 +30,7 @@ from rtb.trial import trial as seal
 SPEED_BAND = (0.340, 0.365)  # m/s, around the lockstep run's 0.352 in this window, with room for the wall clock's spread
 Z_MIN, TILT_MAX = 0.13, 20.0  # standing, about 0.17; 0.145 at the least quiet; a fall is under 0.12
 BOARD_HZ = (440, 540)  # the maker's loop's 520 Hz, by the world's count: 499 at a VM load of 25 to 45, still walking
-IMU_AGE_P50_MS = 20.0  # the maker's own log's: 5 to 8 quiet or loaded. Its tail is the gate's to judge (H2), not this test's
+IMU_AGE_P50_MS = 20.0  # the maker's own log's: 5 to 8 quiet or loaded. Its tail is the gate's to judge, not this test's
 
 
 @pytest.fixture(scope="module")

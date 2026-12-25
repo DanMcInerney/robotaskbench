@@ -1,4 +1,4 @@
-"""Unified `PlaceDefinition` schema (Phase 5.1).
+"""Unified `PlaceDefinition` schema.
 
 Supports non-orthogonal polygon rooms (with wall openings), ramps, stairs, heightfields, road graphs,
 tables/workbenches, static & articulated props, lighting, aerodynamic wind, optional 3DGS background

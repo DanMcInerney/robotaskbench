@@ -188,7 +188,7 @@ def test_a_sites_samples_carry_the_datasheets_noise_over_half_the_rate_and_the_g
     force = np.array([imu.force() for _ in range(20_000)])
     assert np.allclose(gyro.mean(0), data.sensordata[:3], atol=0.0001)
     assert np.allclose(force.mean(0), data.sensordata[3:6], atol=0.001)
-    assert abs(gyro.std(0).mean() - math.radians(0.022)) < 0.02 * math.radians(0.022)  # 22 mdps (§5.2)
+    assert abs(gyro.std(0).mean() - math.radians(0.022)) < 0.02 * math.radians(0.022)  # 22 mdps
     assert abs(force.std(0).mean() - 0.00046 * 9.80665) < 0.02 * 0.00046 * 9.80665  # 0.46 mg
 
     assert np.allclose(imu.game(), (1, 0, 0, 0), atol=1e-12), "the fusion's start is its reference's heading"

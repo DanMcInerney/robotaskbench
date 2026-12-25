@@ -119,7 +119,7 @@ BOOT = (
 Frames = Callable[[int], tuple[np.ndarray, np.ndarray] | None]
 OnRanging = Callable[[int, int], None]  # (ranging's start ns, its period ns), or (-1, 0) when it is not ranging
 SPI_PATH = "/dev/spidev3.0"  # the beta's only ToF link
-SPI_DT_HZ = 8_000_000  # the beta's device tree for its node, spidev's speed after the last close (§3.5, read)
+SPI_DT_HZ = 8_000_000  # the beta's device tree for its node, spidev's speed after the last close (read)
 FRAME = "<q64h64B"  # a frame in the tables: its due ns, 64 distances in quarter mm, 64 statuses
 RANGING = "<qq"  # ranging in the tables: its start ns (-1: not ranging), its period ns
 
@@ -523,8 +523,7 @@ class RayFrames:
     maker's too: on its grid of elevation and azimuth, `[cos e cos a, cos e sin a, sin e]`, not a tangent plane's, which
     differs by 1.07 degrees at the corners (derived), and meeting anything in the scene, the robot's own body included
     ("Self-hits are reported, not filtered"), since none of its body is in the field standing or walking. How the real module's lens and mounting give that order is open. A zone's distance is the median of its hits with Gaussian noise of max(4 mm, 1.85 %), in
-    quarter millimetres; a hit within 4 m is status 5 and none 255 with distance 0 (assumed from the maker's simulation;
-    research question 8)."""
+    quarter millimetres; a hit within 4 m is status 5 and none 255 with distance 0 (assumed from the maker's simulation)."""
 
     ZONES, SUB, FIELD_DEG, RANGE_MM = 8, 3, 45.0, 4000.0
 

@@ -42,13 +42,13 @@ record. The world hands it to `transfer(t, record)`, which says when the bus is 
   address, each with `transaction(t_ns, messages) -> list[bytes] | None` (one bytes per read message; None: a NACK at
   the address byte), and its adapter's figures.
 
-`t_ns` is the transfer's end (`done_ns`): a write lands then and a read samples then (§3.4). Each link owns its wire's
+`t_ns` is the transfer's end (`done_ns`): a write lands then and a read samples then. Each link owns its wire's
 timing and its lock (`busy_until`: a transfer that starts while another is on the bus starts when that one ends), and
 logs its exchange both ways, stamped (`log(t_ns, "h2d" | "d2h", bytes)`).
 
 **The tty** (`Tty`): a pty the world owns, its slave reached at the program's path through a symlink. The world keeps
 its own handle on the slave, so a program's close is never the tty's last and the master never sees a hangup. termios
-lives in the pty, which keeps what a program sets (P6), and the world reads it back from the master (`TCGETS2`). The
+lives in the pty, which keeps what a program sets, and the world reads it back from the master (`TCGETS2`). The
 **modem lines** (`ModemLines`) are the world's, by Linux's tty rules, since a pty has none: no call of the program's
 reaches the world but its bytes, so a kit takes the port's open from the first sign of it
 (rtb/robots/turtlebot3/kit.py's `AcmPort`). POSIX only: `Tty` imports termios when made, so this module imports on
@@ -72,10 +72,10 @@ from typing import Callable, Protocol
 BITS_PER_BYTE = 10  # 8N1
 PROGRAM, DEVICE = "program", "device"  # a link's two ends
 # The USB link's timing: this module owns it, and the OpenCR's port/usb_cdc.c computes the same `usb_ns` from the same
-# figures, which tests/test_turtlebot3_firmware.py holds equal (PR T4b's repair, L5)
+# figures, which tests/test_turtlebot3_firmware.py holds equal
 USB_BITS_PER_S = 12_000_000  # full speed
 USB_PACKET = 64  # a full-speed bulk endpoint's packet
-USB_PACKET_NS = 10_000  # a packet's overhead on the bus and in the host controller (assumed, the design's §3.5)
+USB_PACKET_NS = 10_000  # a packet's overhead on the bus and in the host controller (assumed)
 
 
 def wire_ns(n_bytes: int, baud: int) -> int:
@@ -85,8 +85,8 @@ def wire_ns(n_bytes: int, baud: int) -> int:
 
 
 def usb_ns(n_bytes: int) -> int:
-    """A USB full-speed bulk transfer of `n_bytes`, in ns (assumed, the design's §3.5): its bits at 12 Mbit/s plus
-    10 µs a 64-byte packet (research question 5 asks for a measurement)."""
+    """A USB full-speed bulk transfer of `n_bytes`, in ns (assumed): its bits at 12 Mbit/s plus
+    10 µs a 64-byte packet (not measured)."""
     packets = max(1, -(-n_bytes // USB_PACKET))
     return -(-n_bytes * 8 * 1_000_000_000 // USB_BITS_PER_S) + packets * USB_PACKET_NS
 
@@ -119,7 +119,7 @@ class Arrivals:
 
 @dataclass
 class ModemLines:
-    """DTR and RTS of a USB serial tty, by Linux's rules for cdc-acm and usb-serial (tty_port.c; the design's §3.5):
+    """DTR and RTS of a USB serial tty, by Linux's rules for cdc-acm and usb-serial (tty_port.c):
     both rise when the tty is opened with a baud other than 0 (`tty_port_block_til_ready`), and both fall at its last
     close when HUPCL is set (`tty_port_shutdown`). Not modelled: a modem-line ioctl (TIOCMBIS, TIOCMBIC, TIOCMSET),
     or a tcsetattr to B0, which drops DTR on cdc-acm; no call of the program's reaches the world, and no program here
@@ -315,7 +315,7 @@ class PtyLink:
 
 
 class UsbCdcLink:
-    """A USB CDC ACM port at `path` (the design's §3.5). The program's writes are OUT transfers, the device's are IN
+    """A USB CDC ACM port at `path`. The program's writes are OUT transfers, the device's are IN
     transfers (a firmware starts one at a SOF, so on a tick's boundary); each arrives at its start plus `usb_ns`, one
     transfer in flight each way at a time. The line state is the tty's: `lines` (SET_CONTROL_LINE_STATE's DTR and RTS)
     and `baud()` (SET_LINE_CODING's rate). What the device does with them is its firmware's."""
@@ -365,7 +365,7 @@ class UsbCdcLink:
         each change of DTR or RTS (`lines.events`); and SET_LINE_CODING when the tty's rate or framing differs from the
         last sent, which this tick reads after the step's turns. A tcsetattr is not reported, and a program sets its
         line with its open, at the same τ, so the change is stamped at the latest open or close of the step
-        (`lines.last_ns`), else at t1 (assumed; PR T4b's repair, L5). The first call takes the tty's
+        (`lines.last_ns`), else at t1 (assumed). The first call takes the tty's
         settings as sent already, as cdc-acm's own at the device's probe."""
         lines = self.lines.events
         for t, dtr, rts in lines[self._events:]:
@@ -406,7 +406,7 @@ def _line_coding(cflag: int, baud: int) -> bytes:
 # ---------------------------------------------------------------- the bus devices
 
 SPI_TRANSFER_NS = 10_000  # a controller's overhead per SPI transfer (assumed)
-I2C_CHUNK_NS = 10_000  # an I2C controller's overhead per hardware transaction (assumed, §3.5)
+I2C_CHUNK_NS = 10_000  # an I2C controller's overhead per hardware transaction (assumed)
 I2C_M_RD = 0x0001  # <linux/i2c.h>
 SPI_BUFSIZ, I2C_MAX, I2C_RDWR_MAX = 4096, 8192, 42  # spidev's and i2c-dev's own limits
 _SPI_HEAD, _SPI_XFER = struct.Struct("<BBHII"), struct.Struct("<IIHBBBBxx")  # a transfer's record, its header's layout (rtdev.c's)
@@ -553,11 +553,11 @@ class _BusLink:
 
 
 class SpiLink(_BusLink):
-    """A spidev node at `path`, one chip select, and the device on it (§3.5). Each of a message's transfers takes its
+    """A spidev node at `path`, one chip select, and the device on it. Each of a message's transfers takes its
     words' bits at its speed (its own, else the device's), plus its `delay_usecs`, plus `SPI_TRANSFER_NS`; the device
     answers at the message's end. `device_tree_hz` is the node's speed from the device tree, which a transfer runs at
     when neither it nor the program's settings set one (spidev's `spi->max_speed_hz`, its speed again after the last
-    close: the Microduck's ToF node's 8 MHz, PR D3a); None where it is not known, and a transfer that would run at it
+    close: the Microduck's ToF node's 8 MHz); None where it is not known, and a transfer that would run at it
     fails by name. Not modelled: a controller's clamp to its own maximum and its divider's rounding, and
     `word_delay_usecs` (a transfer with one fails by name)."""
 
@@ -615,7 +615,7 @@ class SpiLink(_BusLink):
 
 
 class I2cLink(_BusLink):
-    """An i2c-dev node at `path`: one bus, its devices by 7-bit address, and its adapter's figures (§3.5): its clock
+    """An i2c-dev node at `path`: one bus, its devices by 7-bit address, and its adapter's figures: its clock
     (`bus_hz`); the errno of a NACK (`nack_errno`: the RK3566's ENXIO, the Pi 5's EREMOTEIO); and the most bytes a
     controller moves in one hardware transaction, each taking `I2C_CHUNK_NS` (`chunk_bytes`: the RK3566's 32; None where
     no figure gives one). The errnos are Linux's numbers, which the kit gives (Windows' `errno` has no EREMOTEIO). A

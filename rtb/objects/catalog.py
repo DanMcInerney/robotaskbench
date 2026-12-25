@@ -1,4 +1,4 @@
-"""Lazy content-addressed object catalog with affordance tags (Phase 5.2).
+"""Lazy content-addressed object catalog with affordance tags.
 
 Combines built-in zero-download articulated & primitive objects with content-addressed metadata entries
 for Poly Haven (CC0) and Google Scanned Objects (CC-BY-4.0). Remote entries resolve strictly against

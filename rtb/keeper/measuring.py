@@ -16,7 +16,7 @@ container of every trial, one stall canary for the machine, and the machine's ow
   world's on the worlds' cores once its trial is up, on the rest while it boots (keeper.py's text says why), and
   any other on the rest. A trial the keeper does not hold (one a keeper before it held, whose owner has not taken
   its line up again yet) is left where it runs: the layout counts it nowhere, and until 2 December 2026 its robots
-  and boxes were moved onto a rest of one CPU (the review's B2).
+  and boxes were moved onto a rest of one CPU.
 
 `Measuring.look()` is one second's work. It reads the machine through `Probe`, which a test stands in for.
 """

@@ -6,8 +6,8 @@ and two bits cflib sets, which the radio's safelink reuses) and up to 30 bytes o
 `crtp_commander_high_level.c`, `console.c`, and cflib's `crazyflie/` modules (`param.py`, `log.py`, `toc.py`,
 `commander.py`, `high_level_commander.py`), whose bytes the client sends as they are.
 
-`Client` is the firmware's CRTP client for the world's own drivers (references, gates, the bridge and tests, design
-§4): deterministic, threadless and on the world's clock. It queues the packets a cflib call would send (`out`, which the
+`Client` is the firmware's CRTP client for the world's own drivers (references, gates, the bridge and
+tests): deterministic, threadless and on the world's clock. It queues the packets a cflib call would send (`out`, which the
 world's radio, rtb/robots/crazyflie/radio.py, sends one per tick) and reads what comes back (`receive`): the console's
 text, parameter values, log blocks' rows and the tables' sizes and CRCs. Ids come from the firmware's `toc.json`, as
 cflib takes them from a TOC it has cached by CRC (`check_toc` compares the firmware's CRCs with the file's). It waits

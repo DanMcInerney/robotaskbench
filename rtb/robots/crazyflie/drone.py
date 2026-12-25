@@ -2,7 +2,7 @@
 (rtb/robots/crazyflie/bench.py) and the kit (rtb/robots/crazyflie/kit.py). Physics is the world's: each tick the drone
 takes its truth at n and gives back its rotors' thrust for [n, n + 1), which the world applies and steps.
 
-**On the clock owner** (rtb/hosts/clock.py, the design's PR C). The drone is a tick participant, alone on its clock: its
+**On the clock owner** (rtb/hosts/clock.py). The drone is a tick participant, alone on its clock: its
 owner, the kit or the bench, makes a `ClockGroup` whose step is a tick (STEP_NS), adds the drone with `add_tick` and
 starts it; then, for each tick, it sets `truth` (the drone at n), advances the group one step (`advance(drone.n)`: tick
 n is the group's step n, from power-on) and applies `thrust`. A paced group paces each tick before it

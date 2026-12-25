@@ -40,7 +40,7 @@ agent image, the box a solver runs in, by a name that stays the same from one ed
 
 What a base cannot be made from is said in one sentence, with the command (`Missing`).
 
-For the host adapter (rtb/hosts/machine.py, A1's): `arch` is this module's one fact about the host.
+For the host adapter (rtb/hosts/machine/): `arch` is this module's one fact about the host.
 """
 
 from __future__ import annotations

@@ -19,7 +19,7 @@ CPUs or its memory, by its keeper's word, and a camera kind whose every GPU here
 not judged, where another machine could have drawn it. While it asks its keeper,
 which may take longer to answer than a lease lasts, it tells the run it is alive every RENEW_S (`_alive_while`): a
 lease is renewed only by what its machine says. Until 2 December 2026 one slow keeper lost a machine every trial it
-held (the review's A-D).
+held.
 
 **Playing one.** Each trial is played in a thread of its own, under a stop of its own (rtb/core/stopping.py), into a
 folder of its own (`<into>/<id>.try<n>`): `play` or `play_match` (rtb/trial/play.py), each side by its player, the

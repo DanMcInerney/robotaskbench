@@ -97,7 +97,7 @@ def test_the_needle_in_the_other_balloon_is_a_contact_of_those_two_entities_and_
 
 
 def test_a_needle_driven_into_a_person_disqualifies_its_robot_and_the_record_names_the_needle() -> None:
-    """The plan's A6 and E7: a person is protected from needles as from robots. Side a's LeKiwi is moved bodily, tick
+    """A person is protected from needles as from robots. Side a's LeKiwi is moved bodily, tick
     by tick, toward a person standing still, its needle's line through the person's middle, until the needle's tip is
     2 cm into the person and its body still clear of them: side a's safety record has the contact, caused by the robot,
     and it disqualifies a; side b's has nothing."""

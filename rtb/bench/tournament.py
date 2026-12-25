@@ -1,4 +1,4 @@
-"""Multi-solver tournament runner with N-way slot rotation, OpenSkill standings & Melting-Pot cross-play matrix (Phase 3.5)."""
+"""Multi-solver tournament runner with N-way slot rotation, OpenSkill standings & Melting-Pot cross-play matrix."""
 
 from __future__ import annotations
 

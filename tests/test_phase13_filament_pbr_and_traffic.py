@@ -1,4 +1,4 @@
-"""Phase 13 regression & acceptance tests: Generalizable Filament PBR, Exemplar Worlds, Scoring & Traffic.
+"""Regression & acceptance tests: Generalizable Filament PBR, Exemplar Worlds, Scoring & Traffic.
 
 Verifies:
 1. Procedural 6-part PBR sculpted sedan (`rtb.render.car_mesh`) produces valid UV-clean geometry.

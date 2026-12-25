@@ -1,4 +1,4 @@
-"""L2 declarative hardware parts-as-data bus (`rtb/robots/parts_bus.py`, Phase 4.4).
+"""L2 declarative hardware parts-as-data bus (`rtb/robots/parts_bus.py`).
 
 Allows any robot package to declare its datasheet-accurate hardware devices purely in `traits.yaml` (`parts: [...]`)
 without writing custom Python drivers:

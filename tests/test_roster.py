@@ -1,4 +1,4 @@
-"""Tests for Phase 3.1: unified N-robot Roster, topologies (`per_robot`/`per_team`/`fleet`),
+"""Tests for unified N-robot Roster, topologies (`per_robot`/`per_team`/`fleet`),
 heterogeneous `Case` rosters, `run_roster()` N-entity execution, and dynamic Rung 4 admission."""
 
 from __future__ import annotations

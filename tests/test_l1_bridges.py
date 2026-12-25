@@ -1,4 +1,4 @@
-"""Tests for Phase 4.3: L1 wire-compatible family bridges over real loopback TCP & UDP sockets
+"""Tests for L1 wire-compatible family bridges over real loopback TCP & UDP sockets
 against live MuJoCo vehicles (ROS2 mobile manipulator, LeRobot arm, ArduPilot copter + Ackermann car, PX4 VTOL)."""
 
 from __future__ import annotations

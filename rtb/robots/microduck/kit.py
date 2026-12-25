@@ -18,7 +18,7 @@ rtb/robots/microduck/devices.py's (its text has the tables); this kit is the phy
   ray-cast the whole scene from the MJCF's `tof` site, here in each frame's first physics step (`Caster`), and `robotd`'s
   head-IMU thread on `/dev/i2c-3` at the RK3566's figures (100 kHz, a NACK's ENXIO, 32 bytes a hardware transaction) to
   the LSM6DSV16X model (rtb/kits/lsm6dsv16x.py) at 0x6A (assumed: the first address `robotd` tries), whose samples this
-  kit takes at 60 Hz (`Sampler`). `/dev/i2c-0` and `-1` are there with nothing answering (§1.5);
+  kit takes at 60 Hz (`Sampler`). `/dev/i2c-0` and `-1` are there with nothing answering;
 - the system bus, which `configd` asks about the units it manages, is a socket on the volume that the devices process serves
   (`RealtimeBus`), reached by a symlink the image makes at `/run/dbus/system_bus_socket`.
 
@@ -172,11 +172,11 @@ while True:
             robotd = None
 """
 RELAY = Unit("relay", ("python3", "-I", "-c", RELAY_UNIT, RELAY_SOCKET, ROBOTD_SOCKET), "root", ends=True)
-# The gate's (rtb/hosts/realtime/gate.py), calibrated on the spike's 166 walks, judged as the gate judges them. `robotd`
+# The gate's (rtb/hosts/realtime/gate.py), calibrated on 166 walks, judged as the gate judges them. `robotd`
 # writes its bus 100 to 102 times a second when well. Of 65 walks that stood with no second over 75 ms late, the most
 # answers in a row later than 27 ms was 2; the two that fell with none had 72 and 30 writes in their worst second, and
 # of the 65 only a robot held to 0.2 CPU (59) went under 75. `wait_ms` is robotd's own 30 ms read timeout, less 2 ms for what the
-# world's clock doesn't see. The sync read's status, 2.64 ms on the wire (§2.5), is inside it.
+# world's clock doesn't see. The sync read's status, 2.64 ms on the wire, is inside it.
 LIMITS = Limits(lag_ms=75.0, loop=BUS_PORT, loop_hz=75, wait_ms=28.0, late_run=4)
 # A reference's time to success against its baseline's (`Realtime.time_band_rel`, rtb/testing/baselines.py's `time_band`), as a
 # share of the baseline's own time, since the reruns spread with the time the robot walks. Measured with 12 reruns of h1-go and h1-dock (seeds 0, 1, 2, 100, 101 and 102; 0 voids, worst lag 8.4 to 19.6 ms,

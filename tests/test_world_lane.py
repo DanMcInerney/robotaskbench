@@ -3,7 +3,7 @@ which images a test run has built, what a container is given, what a call in one
 and when. Nothing the lane makes for `rtb dev play` and `rtb dev gates` reaches rtb/testing.
 
 A robot on the real-time host runs as its stack's world with its robot's own container beside it, so the lane builds that
-robot's image too, after the world's, whichever of its tests comes first in the run (the step 2 gate's failure on 5
+robot's image too, after the world's, whichever of its tests comes first in the run (a failure on 5
 November: the Pupper's sheet contract found no `rtb-pupper` image, since only the world's was built). Its wire imports the
 kit, and with it MuJoCo, so the file is a `mujoco` one; the check is a contract, with no daemon touched. A robot whose boot
 failed there is tried once more with new containers, as the seal does, on a stand-in stack.

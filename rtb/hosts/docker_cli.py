@@ -133,8 +133,8 @@ def state(container: str) -> tuple[bool, int | None, bool] | None:
     (`OOMKilled`, which doesn't say under whose limit, and is all that's left of a kill that ended the container's first
     process: cgsample.py's text), all of one moment. A container Docker has not got runs no more, its exit code gone
     with it (None): RTB starts none it asks of here with `--rm`, so it was removed under its maker (by the machine's
-    keeper, or by hand). Until 2 December 2026 that was taken for no answer, so for a container that ran (the review's
-    K2). None when Docker says nothing definite in STEP_S, and a container is then taken to run."""
+    keeper, or by hand). Until 2 December 2026 that was taken for no answer, so for a container that ran.
+    None when Docker says nothing definite in STEP_S, and a container is then taken to run."""
     try:
         said = docker("inspect", "-f", STATE, container, check=False, stderr=True, timeout=STEP_S)
     except (OSError, subprocess.SubprocessError):

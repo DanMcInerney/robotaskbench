@@ -1,4 +1,4 @@
-"""Tests for Phase 4.2: L0 zero-code URDF/MJCF robot importer & universal ImportedRobot MuJoCo adapter
+"""Tests for L0 zero-code URDF/MJCF robot importer & universal ImportedRobot MuJoCo adapter
 across Ackermann car, quadrotor, VTOL, 6-DOF arm, mobile manipulator, marine boat, and arbitrary external URDF."""
 
 from __future__ import annotations

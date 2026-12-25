@@ -893,7 +893,7 @@ def test_the_help_lists_every_command_once_in_its_group_and_starts_with_the_ones
 @contract
 def test_rtb_baseline_all_records_every_pair_of_a_robot_and_says_each_failure_without_stopping(tmp_path, monkeypatch,
                                                                                                capsys):
-    """E5's one re-baseline is `rtb dev baseline --all --robot R` on each machine: every shipped and versus pair of the
+    """One re-baseline of everything is `rtb dev baseline --all --robot R` on each machine: every shipped and versus pair of the
     robot recorded (each run stood in for here, where its process would start), one that fails said and left, and the
     exit code 2. Every file carries the tree as the run began, though each file written makes the tree read changed;
     and a robot no pair has (a typo) is refused in a line, with nothing recorded, where it would have recorded nothing

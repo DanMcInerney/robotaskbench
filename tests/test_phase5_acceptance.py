@@ -1,4 +1,4 @@
-"""Phase 5 End-to-End Acceptance Suite (zero Blender, live MuJoCo).
+"""End-to-End Acceptance Suite (zero Blender, live MuJoCo).
 
 Behaviors covered here
 1. Photo of a desk -> fitted Place world + sorting Case + headless PNG preview + live arm proof (<10s, zero Blender).

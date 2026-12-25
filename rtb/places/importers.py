@@ -1,4 +1,4 @@
-"""Photo/Desk, OSM Street, Floorplan & Heightmap Importers (Phase 5.4).
+"""Photo/Desk, OSM Street, Floorplan & Heightmap Importers.
 
 Zero Blender and zero external network calls:
 - `import_desk_photo()`: converts either a real RGB desk photo PNG/JPG (via pure Pillow+NumPy color-blob

@@ -1,4 +1,4 @@
-"""World-shaped native radio medium for multi-robot communication (Phase 3.3).
+"""World-shaped native radio medium for multi-robot communication.
 
 Simulates realistic peer-to-peer / broadcast radio links shaped by world geometry and physics:
 - Range cutoff (`range_m`)

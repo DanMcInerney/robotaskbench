@@ -42,7 +42,7 @@ with no camera it publishes nothing.
   drawn), and `camera_node`'s /diagnostics.
 
 **What boots is the launch table's whole set**, in the table's order, as the robot's service starts it (`FULL_SET`). The boot's
-end, the episode's 0 (the design's §1): every spawner has exited 0 and a second has gone by, with the boards' frames arriving and
+end, the episode's 0: every spawner has exited 0 and a second has gone by, with the boards' frames arriving and
 the body at rest as it was set down. A spawner's exit says nothing of the buses: a controller manager that couldn't open one
 says so in its log and goes on.
 """
@@ -230,7 +230,7 @@ class Boards:
         board._pending.append((t_ns, tuple(words)))
 
     def booted(self, host) -> bool:
-        """True at the boot's end, False while it goes on (the design's §2)."""
+        """True at the boot's end, False while it goes on."""
         if not all(unit.name in host.exits for unit in self.robot.units if unit.ends):  # the spawners, each with 0
             return False
         t_ns = self.pupper._newest * pb.STEP_NS

@@ -1,4 +1,4 @@
-"""Counterfactual Physical Generalization & World-Model Stress Profiler (`rtb stress`, Phase 8.3).
+"""Counterfactual Physical Generalization & World-Model Stress Profiler (`rtb stress`).
 
 Separates open-loop trajectory memorizers from genuine closed-loop physical controllers & world models by
 automatically sweeping 4 orthogonal physical stress axes in parallel (powered by `run_fast_batch`):

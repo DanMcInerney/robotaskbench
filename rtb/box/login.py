@@ -24,8 +24,8 @@ what the solver printed and in anything else the trial keeps, as a secret's valu
 home is not its `/work`, so nothing of it is kept after the trial.
 
 **Not checked:** that a copy given back is a login of the same account as the one lent. A solver could leave another
-account's login, or a file that is no login, in the box, and this machine would take it (the review of 2 December
-2026); its owner signs in again then.
+account's login, or a file that is no login, in the box, and this machine would take it;
+its owner signs in again then.
 
 A solver whose login is not on the machine that runs it is refused there before anything starts, by name; a run's
 other machines each lend their own (rtb/bench/machine.py).

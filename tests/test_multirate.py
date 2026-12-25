@@ -1,4 +1,4 @@
-"""Tests for Phase 3.2: heterogeneous GCD multi-rate MuJoCo stepping, deterministic `<option>`
+"""Tests for heterogeneous GCD multi-rate MuJoCo stepping, deterministic `<option>`
 reconciliation, multi-station compilation, and per-entity hands."""
 
 from __future__ import annotations

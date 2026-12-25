@@ -1,4 +1,4 @@
-"""Phase 11 regression & acceptance tests: Gap #1 Pixel-Native Visual Robotics + RTB Benchmark Suite.
+"""Regression & acceptance tests: Pixel-Native Visual Robotics + RTB Benchmark Suite.
 
 Covers:
 1. GPU FastMuJoCoCamera RGB + metric Depth + spring-arm wall clearance + deterministic VisualDRConfig restore
@@ -40,7 +40,7 @@ from rtb.trial.step_locked import run_step_locked
 
 
 # ------------------------------------------------------------------
-# 1. Gap #1: GPU FastMuJoCoCamera, Depth, Wall Clearance & Visual DR
+# 1. GPU FastMuJoCoCamera, Depth, Wall Clearance & Visual DR
 # ------------------------------------------------------------------
 @pytest.mark.xdist_group("render")
 def test_fast_camera_rgbd_and_visual_dr_restore():
@@ -136,7 +136,7 @@ def test_fast_camera_noise_follows_exposures():
 
 
 # ------------------------------------------------------------------
-# 2. Gap #1: Gymnasium RTBEnv & RTBVecEnv Pixel Observations
+# 2. Gymnasium RTBEnv & RTBVecEnv Pixel Observations
 # ------------------------------------------------------------------
 @pytest.mark.xdist_group("render")
 def test_gym_env_pixel_modes_and_vec_env():
@@ -187,7 +187,7 @@ def test_gym_env_pixel_modes_and_vec_env():
 
 
 # ------------------------------------------------------------------
-# 3. Gap #1: Step-Locked Camera Recording -> LeRobot v2.1 Dataset + VLA
+# 3. Step-Locked Camera Recording -> LeRobot v2.1 Dataset + VLA
 # ------------------------------------------------------------------
 @pytest.mark.xdist_group("render")
 def test_step_locked_cameras_lerobot_dataset_and_vla(tmp_path: Path):
@@ -267,7 +267,7 @@ def test_step_locked_cameras_lerobot_dataset_and_vla(tmp_path: Path):
 
 
 # ------------------------------------------------------------------
-# 4. Gap #1: Visual Counterfactual World-Model Evaluation
+# 4. Visual Counterfactual World-Model Evaluation
 # ------------------------------------------------------------------
 @pytest.mark.xdist_group("render")
 def test_visual_worldmodel_catches_nominal_memorizer():

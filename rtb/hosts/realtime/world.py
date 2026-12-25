@@ -25,7 +25,7 @@ refusals are the report's `gap`, which the gate judges. A robot's programs don't
 the agent resets (1 to 39 ms on the Burger's cases, 99 on LeKiwi's inspect's), and a call left unread that long is one a real
 board never leaves, which turtlebot3_node, waiting 34 ms, reads out of step.
 
-**Everything from the robot's container is hostile input** (the design's §4). Nothing there can end the world or make it wait:
+**Everything from the robot's container is hostile input**. Nothing there can end the world or make it wait:
 - Shared memory is two memfds, which the physics process made and sealed so nobody can shrink them, the published replies
   sealed against writing too (mailbox.py). This process hands them to a program that opens a mailbox node and maps nothing.
 - A message is copied, then checked. A bad one gets an errno and a count (`refused`). So does a model that raises on it: a
@@ -116,7 +116,7 @@ class Timespec(ctypes.Structure):
 
 
 class Models(Protocol):
-    """The kit's side (the design's §2), a devices module's (`make`): `spi[path]`, `i2c[path]` for each exchange node, the chips'
+    """The kit's side, a devices module's (`make`): `spi[path]`, `i2c[path]` for each exchange node, the chips'
     existing models, and `serial[path]`, which makes a tty's `links.Link` from the `links.Tty` it is given. A `Mailbox` node
     has no model here: the plant answers it (mailbox.py).
 
@@ -666,7 +666,7 @@ class Host(Logs):
             return
         t_ns = time.monotonic_ns() - self.t0
         self._row.arrived[self._bus_node[c.node]] += 1
-        link.busy_until = 0  # `links`' bus lock is not used: here each caller holds its own bus time (the design's §3)
+        link.busy_until = 0  # `links`' bus lock is not used: here each caller holds its own bus time
         try:
             x = link.transfer(t_ns, bytes(self._view[:n]))
             payload = link.answer(x)

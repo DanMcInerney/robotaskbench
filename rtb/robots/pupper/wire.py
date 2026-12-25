@@ -78,7 +78,7 @@ def about(options: dict, look: str = "basic") -> str:
 
 
 class Wire(RealtimeWire):
-    """The robot's address (the module's text): H2's wire, which cuts at the network."""
+    """The robot's address (the module's text): a wire that cuts at the network."""
 
     def address(self) -> dict:
         return {"ssh": f"{self.host}:{SSH_PORT}", "Foxglove": f"{self.host}:{FOXGLOVE_PORT}"}

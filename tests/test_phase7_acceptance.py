@@ -1,4 +1,4 @@
-"""Phase 7 End-to-End Acceptance Suite: Step-Locked Zero-Docker Runner, HTTP Fleet & Cloud Schedulers,
+"""End-to-End Acceptance Suite: Step-Locked Zero-Docker Runner, HTTP Fleet & Cloud Schedulers,
 Full 15-Tool MCP Coding-Agent Suite, Auditor, CRIU Fallback & 5 Shipped Skills.
 """
 

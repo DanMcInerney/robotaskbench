@@ -1,4 +1,4 @@
-"""Articulated MuJoCo objects, affordance catalog, and local mesh importer (Phase 5.2–5.3)."""
+"""Articulated MuJoCo objects, affordance catalog, and local mesh importer."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""Native zero-Docker `clock: step_locked` runner for macOS, Windows, and Linux (Phase 7.1).
+"""Native zero-Docker `clock: step_locked` runner for macOS, Windows, and Linux.
 
 Lets developers and researchers iterate locally with Python agents, `policy://HOST:PORT` VLA/RL HTTP
 servers, and interactive IDE breakpoints with zero Docker containers:

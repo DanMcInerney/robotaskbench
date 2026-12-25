@@ -5,10 +5,10 @@ and what a solver can and can't do there, `sudo` included, as on the robot. Dark
 Each sealed test is one episode of h1-go, the robot's container and the world's, started a few seconds after the last on another
 worker. The agent's steps are the test's: a login's script, run as a solver runs one, or the agent's own calls (`AGENT`).
 
-Each judges a run that H2's gate counts (`plant.gate`). A run it voids is the machine's, so it's run again, twice at most, and the
+Each judges a run that the gate counts (`plant.gate`). A run it voids is the machine's, so it's run again, twice at most, and the
 test fails only when all three void, by each void's name, never on what a loaded machine skewed.
 
-- A login walks the robot with the maker's own commands, in H1's band, and its e-stop stops the policy: counted before and after.
+- A login walks the robot with the maker's own commands, in the band expected of it, and its e-stop stops the policy: counted before and after.
   A NaN through `forward_position_controller` is the robot's: both boards count it, the maker's stack stops, the world runs on,
   and the gate scores the stopped loop as the solver's. Foxglove answers the agent at 8765, and the radio's delay is on the way
   to the robot.
@@ -234,9 +234,9 @@ def episode(out: Path, steps: list[str], camera: bool = False) -> tuple[str, dic
     return ran.stdout, result, json.loads((out / "robot" / "realtime.json").read_text(encoding="utf-8"))
 
 
-# A run H2's gate voids is the machine's, never the solver's, so a run plays it again and never scores it; a test reruns it too,
-# VOID_TRIES in all (`until_counted`). On 5 November the step 2 gate's sudo run voided `world_late` (75.07 ms) in the second from
-# 1.38 s; a rerun alone (t51) had its login start at 4.75 s and its worst second, 30.8 ms late, at 1.7 s, as the seal started the
+# A run the gate voids is the machine's, never the solver's, so a run plays it again and never scores it; a test reruns it too,
+# VOID_TRIES in all (`until_counted`). On 5 November a sudo run voided `world_late` (75.07 ms) in the second from
+# 1.38 s; a rerun alone had its login start at 4.75 s and its worst second, 30.8 ms late, at 1.7 s, as the seal started the
 # agent's container, and 16 spinners as root left the world under 14 ms late.
 
 
@@ -275,7 +275,7 @@ def marks(text: str) -> dict[str, float]:
 
 
 def counted(result: dict, before_t: float, text: str = "") -> dict:
-    """H2's gate's verdict, once it has said the run counts and the robot was healthy before `before_t` (the episode's clock):
+    """The gate's verdict, once it has said the run counts and the robot was healthy before `before_t` (the episode's clock):
     no void, and no symptom of the robot's in a second that began before then."""
     gate = result["plant"]["gate"]
     assert gate["void"] is None, ("the gate voided the run", gate["void"], gate["worst"], "the agent's steps at", marks(text))
@@ -285,7 +285,7 @@ def counted(result: dict, before_t: float, text: str = "") -> dict:
 
 
 def walk(out: Path, walk_t: float) -> dict:
-    """The walk, as the episode's trace has it, in H1's window: 10 s, from 2 s after the body first moved 5 cm once the solver
+    """The walk, as the episode's trace has it, in this window: 10 s, from 2 s after the body first moved 5 cm once the solver
     said walk."""
     rows = [json.loads(line) for line in (out / "world" / "trace.jsonl").read_text(encoding="utf-8").splitlines()]
     t, pos = np.array([r["t"] for r in rows]), np.array([r["pos"]["robot"] for r in rows])
@@ -308,7 +308,7 @@ def switch(controller: str) -> str:
             f"'{{activate_controllers: [{controller}], strictness: 2}}' > /dev/null\n")
 
 
-JOY = "sensor_msgs/msg/Joy '{buttons: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]}'"  # button 12, the e-stop (§11)
+JOY = "sensor_msgs/msg/Joy '{buttons: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]}'"  # button 12, the e-stop
 # Who listens on /joy as the robot boots (docker/pupper/launch/launch.json), by their names on the graph: the e-stop
 # (joy_utils' estop_controller), teleop_twist_joy's teleop_node and the bag recorder. `ros2 topic pub -t` sends once one
 # subscription has matched it, by default, whichever matched first, and the e-stop's can match seconds after: about 3 s
@@ -322,7 +322,7 @@ PRESS = (f"ros2 topic pub -w {len(JOY_LISTENERS)} --max-wait-time-secs {PRESS_WA
          " || echo UNSENT $(ros2 topic info -v /joy --no-daemon --spin-time 10"
          " | awk '/^Subscription count/ {s = 1} s && /^Node name:/ {print $3}' | sort | paste -sd , -)\n")
 NAN = ("ros2 topic pub -t 10 -r 10 /forward_position_controller/commands std_msgs/msg/Float64MultiArray "
-       f"'{{data: [{', '.join(['.nan'] * 12)}]}}' > /dev/null\n")  # §11's, for 1 s: a single message never reached the wire
+       f"'{{data: [{', '.join(['.nan'] * 12)}]}}' > /dev/null\n")  # for 1 s: a single message never reached the wire
 WALK_AND_ESTOP = [
     "t LOGIN-T",
     "connect",
@@ -347,7 +347,7 @@ def test_a_login_walks_the_robot_its_estop_stops_the_policy_and_a_nan_is_the_rob
     counts: nothing a login does voids it, and its kills are scored as the solver's."""
     text, result, report, run = counted_episode(tmp_path, WALK_AND_ESTOP[:-1] + HOSTILE_STEPS + SUDO_STEPS[1:])
     # healthy through the walk and the e-stop, or nothing after says anything: under a loaded machine's lag the walk went
-    # 0.384 m/s, and H1's runner once read 3 controllers after the e-stop
+    # 0.384 m/s, and one run read 3 controllers after the e-stop
     gate = counted(result, float(said(text, "NAN-T")), text)
     outcome = walk(run, float(said(text, "WALK-T")))
     shown = json.dumps(outcome)

@@ -1,4 +1,4 @@
-"""Quantitative Sim-to-Real Fidelity Engine (`rtb/record/sim2real.py` / `rtb fidelity`, Phase 8.4).
+"""Quantitative Sim-to-Real Fidelity Engine (`rtb/record/sim2real.py` / `rtb fidelity`).
 
 Compares any simulated RTB trial against a `--real` hardware trial (both sharing RTB's unified record format)
 and computes a 0–100 **Sim-to-Real Fidelity Score** across:

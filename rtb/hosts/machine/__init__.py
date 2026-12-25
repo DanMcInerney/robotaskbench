@@ -39,7 +39,7 @@ asks nothing more: the same decision as before, made here.
 **A record's `machine`** (`block()`, which rtb/core/provenance.py's `stamp` puts in every record): the stable facts,
 so a result says which machine made it: its host name, kind, model, architecture, CPU, how many CPUs and cores in
 each class, memory, kernel, OS, virtualisation, whether it was measured from inside a container, PSI, cgroup v2, and
-Docker's version, CPUs, memory and kernel. The GPUs are rtb/hosts/gpus.py's to add (build B1). A process started
+Docker's version, CPUs, memory and kernel. The GPUs are rtb/hosts/gpus.py's to add. A process started
 by RTB takes its parent's block from `RTB_MACHINE` (`environment`), as it takes the tree from `RTB_TREE`: a test
 worker asks Docker nothing again, and a container, which sees its own name and no Docker, names the host's machine.
 

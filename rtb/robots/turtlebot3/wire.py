@@ -14,7 +14,7 @@ camera_ros's node publishes for ROBOTIS's camera.launch.py, `/camera/image_raw`,
 on the robot, and which one a reader takes is its own choice, as its owner's is: nothing is filtered or left out.
 The compressed topic is the one for this link, as ROBOTIS's setup guide says of a slow network, and `ABOUT` says so.
 Measured on the booted stack (27 November 2026, a DGX Spark, w01, 5 pictures a second, four runs, the last with the
-shared node's final state, 4f580994; the note's §7): with the compressed topic and camera_info read, 5.1 of each
+shared node's final state, 4f580994): with the compressed topic and camera_info read, 5.1 of each
 arrive a second, each JPEG some tens of kilobytes, stamped about 20 ms before it arrives. With the raw topic read as
 well, 0.9 MB a picture in about 690 RTPS fragments of 1,400 bytes at most, 1.4 to 2.4 raw pictures a second arrive of
 the 5 drawn, and the compressed topic falls to 1.9 to 2.4 with it and arrives about 0.22 s old; /odom keeps its 20 a

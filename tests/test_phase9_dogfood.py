@@ -1,4 +1,4 @@
-"""Phase 9 dogfood regression tests: DirectDevKit, AutoAgent, mass-normalized shocks, portable export, fork/diff/studio."""
+"""Dogfood regression tests: DirectDevKit, AutoAgent, mass-normalized shocks, portable export, fork/diff/studio."""
 
 from __future__ import annotations
 

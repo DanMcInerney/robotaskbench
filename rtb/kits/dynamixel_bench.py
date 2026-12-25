@@ -1,5 +1,5 @@
 """A bench of `DynamixelBus.feed` (rtb/kits/dynamixel.py), the world's half of each WAIT the OpenCR's firmware makes: the Burger's two XL430s, fed the packets Dynamixel2Arduino 0.6.2
-builds, in the firmware's traced cadence (§3.3). Per 20 ms of simulated time: 16 button-test SYNC READs of Present
+builds, in the firmware's traced cadence. Per 20 ms of simulated time: 16 button-test SYNC READs of Present
 Position, then the control step's three SYNC READs (position, velocity, current), two READs of Torque Enable and a
 SYNC WRITE of Goal Velocity: 22 feeds, about 1,100 a simulated second. The physics' `sense` of both servos, which the
 kit runs once a 1 ms step, is timed apart.
@@ -7,7 +7,7 @@ kit runs once a 1 ms step, is timed apart.
     uv run python -m rtb.kits.dynamixel_bench [--seconds 20] [--repeats 5]
 
 It prints the µs a feed of each kind, the mix's ms of feeding per simulated second, and `sense`'s µs, each the median
-of the repeats, with the platform. Nothing else runs: no firmware, exchange or tick log (§10 counts those apart).
+of the repeats, with the platform. Nothing else runs: no firmware, exchange or tick log.
 """
 
 from __future__ import annotations
@@ -23,7 +23,7 @@ from .dynamixel import BROADCAST, READ, SYNC_READ, SYNC_WRITE, packet
 from ..robots.turtlebot3.firmware import burger  # the board owns its bus's configuration
 
 PERIOD_NS = 20_000_000  # INTERVAL_MS_TO_UPDATE_CONTROL_ITEM and _CONTROL_MOTOR (turtlebot3.h:40-41)
-BUTTON_READS = 16  # a pass of run() a little under 1 ms when it is not the control step's (§3.3)
+BUTTON_READS = 16  # a pass of run() a little under 1 ms when it is not the control step's
 
 
 def _sync_read(addr: int, n: int) -> bytes:

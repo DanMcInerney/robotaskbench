@@ -1,4 +1,4 @@
-"""Phase 3 End-to-End Acceptance Proof Suite:
+"""End-to-End Acceptance Proof Suite:
 1. Live MuJoCo 4-robot heterogeneous cooperative handoff (2 Crazyflies + 1 LeKiwi + 1 bolted SO-101)
    in ONE MjSpec with GCD multi-rate stepping and world-shaped MuJoCo raycast `RadioMedium`.
 2. 4 distinct solvers competing in a 4-robot `race` and `sumo` + `koth` battle with full 4-place podiums,
@@ -124,7 +124,7 @@ class _RadioTriggeredSorter(Agent):
 
 
 def test_phase3_acceptance_1_live_mujoco_4robot_heterogeneous_handoff_over_radio(tmp_path: Path):
-    """Phase 3 Acceptance #1:
+    """Acceptance #1:
     Live MuJoCo 4-robot heterogeneous cooperative handoff:
     2 Crazyflies (1 ms firmware) + 1 LeKiwi (5 ms) + 1 SO-101 at dining_arm (5 ms) in ONE unified MjSpec,
     stepping at GCD 1 ms (dividers 1/1/5/5) and coordinating over MuJoCo raycast-shaped RadioMedium
@@ -280,7 +280,7 @@ class _ArenaBot(Agent):
 
 
 def test_phase3_acceptance_2_four_solvers_race_and_battle_podium_openskill(tmp_path: Path):
-    """Phase 3 Acceptance #2:
+    """Acceptance #2:
     4 distinct solvers compete in a 4-robot race AND 4-robot KOTH + Sumo battle via `run_tournament`,
     producing full 4-place podiums, OpenSkill standings, and Melting-Pot cross-play matrix."""
     w = WorldMap.load("house")
@@ -359,7 +359,7 @@ def test_phase3_acceptance_2_four_solvers_race_and_battle_podium_openskill(tmp_p
 
 
 def test_phase3_acceptance_3_all_8_existing_versus_matches_unchanged():
-    """Phase 3 Acceptance #3: All 8 existing shipped versus matches load cleanly and preserve their 2-side contracts."""
+    """Acceptance #3: All 8 existing shipped versus matches load cleanly and preserve their 2-side contracts."""
     versus_files = sorted((REPO / "cases" / "versus").glob("*.yaml"))
     assert len(versus_files) == 8, f"expected 8 shipped versus cases, found {[p.name for p in versus_files]}"
 

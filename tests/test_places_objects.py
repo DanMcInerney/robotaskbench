@@ -1,4 +1,4 @@
-"""Tests for Phase 5.1–5.3: unified MjSpec Place compiler, articulated objects, catalog & local mesh importer."""
+"""Tests for unified MjSpec Place compiler, articulated objects, catalog & local mesh importer."""
 
 from __future__ import annotations
 

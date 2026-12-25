@@ -1,4 +1,4 @@
-"""Tests for Phase 3.5: multi-solver `Bench` (`solvers:`), Plackett-Luce Bayesian OpenSkill ratings,
+"""Tests for multi-solver `Bench` (`solvers:`), Plackett-Luce Bayesian OpenSkill ratings,
 N-way slot rotation fairness, Melting-Pot cross-play matrix, and `rtb tournament` CLI."""
 
 from __future__ import annotations

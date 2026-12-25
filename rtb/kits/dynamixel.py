@@ -2,7 +2,7 @@
 servos RTB's robots carry, the X series' two models, are rtb/kits/xseries.py's. The TurtleBot3's OpenCR firmware (Dynamixel2Arduino 0.6.2, unmodified) talks to its
 two wheels through `DynamixelBus`; the Microduck's bus adds devices and dispatch entries, not a second codec. The faults, the log's hook and the register words are
 rtb/kits/servobus.py's, shared with LeKiwi's Feetech bus; the wire's time is rtb/hosts/links.py's. This text is the one
-place for what the instructions do as built; the design's documents point here.
+place for what the instructions do as built.
 
 **Packets** (read: the protocol 2.0 page; Dynamixel2Arduino 0.6.2's `dxl_c/protocol.c`): `FF FF FD 00 ID LEN_L LEN_H
 INST BODY CRC_L CRC_H`. BODY is an instruction's parameters, or a status's error byte and parameters (INST 0x55).
@@ -48,13 +48,13 @@ between items, and everything past the table.
   and power-up sets every RAM item to its initial value. The EEPROM is RTB's configuration of the servo, given when
   it is made, and keeps across power. A device hears at once after power-up but not for 500 ms after a REBOOT
   (assumed: no source gives a servo's boot time for either; the REBOOT's is `robotd`'s own wait, `REBOOT_NS`, and none
-  is modelled at power-up, T2's choice, so the two differ by RTB's choice alone).
+  is modelled at power-up, so the two differ by RTB's choice alone).
 - A device on a baud other than the bus's hears nothing (Baud Rate, 8: 0 9,600, 1 57,600, 2 115,200, 3 1 M, 4 2 M,
   5 3 M, 6 4 M, 7 4.5 M bit/s; the e-Manual's mapping).
 
 **The bus's time** (`DynamixelBus.feed(t_ns, data)`): `t_ns` is when the host began sending `data`, whose bytes go back
 to back at the bus's baud (`links.wire_ns`, 10 bits a byte). Each status is returned stamped at its last byte's arrival
-(the design's decision 12: Dynamixel2Arduino acts on whole packets, with millisecond timeouts).
+(Dynamixel2Arduino acts on whole packets, with millisecond timeouts).
 - A status's first byte leaves at the instruction's end plus the servo's Return Delay Time (9, 2 µs units: the
   factory 250 is 500 µs).
 - **A SYNC READ's later statuses follow the previous one back to back**, in the instruction's order,
@@ -78,8 +78,7 @@ what the registers do beyond their bytes is the models' (rtb/kits/xseries.py).
    quietly as a servo's answer.
 2. What no source settles and no caller exercises is refused instead of guessed: the instructions not listed, a broadcast
    PING or READ, the indirect area. A real servo answers them; RTB's answer would be invented.
-3. Reserved addresses answer Access error 7 with no data, read or written (the protocol page's error 7; repaired after
-   T2's review, which found the build's "reserved bytes read 0 and writes skip them" contrary to it). Where the page
+3. Reserved addresses answer Access error 7 with no data, read or written (the protocol page's error 7). Where the page
    is silent, the protocol's error definitions apply literally (assumed): all or nothing, whole items, a write's
    reserved bytes checked before its item boundaries.
 4. A withheld status takes no time on the wire (**The bus's time**, above).
@@ -535,7 +534,7 @@ class DynamixelBus(Faults):
 
 class TtyBus:
     """A bus behind a Linux program's tty (rtb/hosts/links.py's `PtyLink`, the device it serves): the Microduck's
-    `/dev/ttyS2` (PR D2), the bus a program on the robot's own computer drives directly. The program's writes go on
+    `/dev/ttyS2`, the bus a program on the robot's own computer drives directly. The program's writes go on
     the wire back to back (half duplex: a write the program makes while its earlier bytes are still going out starts
     when they end), and the statuses reach the program at their stamps (`DynamixelBus.take`). The tty's baud is the
     program's (termios); bytes sent at a baud other than the bus's are refused, since what a servo makes of them is not

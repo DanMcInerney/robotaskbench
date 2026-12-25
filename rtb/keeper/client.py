@@ -13,7 +13,7 @@
   of the line's own while nothing is said on it, HOLD_S apart), so the next keeper counts the trial from its first
   look. One that answers late is waited for on a line taken up again with it, and answers then as done what it had
   done already (wire.py). Until 2 December 2026 a trial's line was taken up again only at its owner's next word,
-  minutes later, by when the next keeper had squeezed it onto one CPU and removed it (the review's B2 and B3).
+  minutes later, by when the next keeper had squeezed it onto one CPU and removed it.
 - **`holds(...)`, `status()`** and **`disk(...)`** ask one thing each: how many more trials like one the machine
   would take now, what the keeper holds, and what a trial's containers wrote.
 - **`asking_for(word)`** names, for a block, whose every trial asked for in it is (a run's own word for one of its
@@ -27,7 +27,7 @@ tree. `docker run --name` is the lock: of the processes that find no keeper at o
 rest wait for its socket. So a keeper is a tree's: two checkouts on one machine each have theirs, and each counts
 the other's trials as other programs' load. The same tree under another cache (`RTB_CACHE`) finds the name taken
 by a keeper whose socket is in the other cache: it is refused at once, naming both (`OtherCache`), where until
-2 December 2026 it waited for a socket that never came, and every trial was void three times (the review's B1).
+2 December 2026 it waited for a socket that never came, and every trial was void three times.
 Its container has Docker's socket, the host's cgroups to read, the host's /proc as it is (Docker hides
 /proc/interrupts from a container, and the keeper must know which CPUs take a GPU's interrupts: with Docker's socket
 it could read anything already), an rtprio limit for the machine's canary and this tree's keeper's folder, and runs

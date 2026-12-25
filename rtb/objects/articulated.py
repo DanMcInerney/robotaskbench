@@ -1,4 +1,4 @@
-"""Articulated MuJoCo objects with real joints, affordances & PBR materials (Phase 5.2 / Phase 13).
+"""Articulated MuJoCo objects with real joints, affordances & PBR materials.
 
 Every articulated object compiled into an `MjSpec` follows one clean naming contract:
 - Body root: `articulated/<name>`

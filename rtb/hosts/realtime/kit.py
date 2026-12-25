@@ -249,7 +249,7 @@ class RealtimeKit(KitAdapter):
     hold, the gap and the episode, and `judged` outside the episode, are refused."""
 
     REALTIME: Realtime
-    # an unsealed run, RTB's own hosting: the kit's `reference_units` too, RTB's relay to the robot (the design's §2), which
+    # an unsealed run, RTB's own hosting: the kit's `reference_units` too, RTB's relay to the robot, which
     # only `kits.wire.relayed` sets
     KIT_OPTIONS = frozenset({"relay"})
     boot_limit_s = 120.0  # wall seconds from power-on to `booted`, under load

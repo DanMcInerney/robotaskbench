@@ -74,7 +74,7 @@ class Use:
 
 @dataclass(frozen=True)
 class Share:
-    """A box's share of the machine (the design's §5.4): what it is guaranteed, the most it may take, and what it
+    """A box's share of the machine: what it is guaranteed, the most it may take, and what it
     may write of its own."""
 
     cpus: float = 1.0

@@ -215,7 +215,7 @@ def _left_out(given, files: dict) -> list[str]:
     """What of the file's solver (`files`) a solver given in its place would leave out in silence: each of its secrets,
     logins and env that `given` (an image's name, or the fields `--secret` and `--login` give) does not name again. The
     house needs none of them, and a `Solver` is its caller's, whole. Until 2 December 2026 they were dropped: an agent
-    ran with no key and no login, and with its spend cap at its own default (the review's A-M)."""
+    ran with no key and no login, and with its spend cap at its own default."""
     if not isinstance(given, (str, dict)) or isinstance(given, str) and given.partition(":")[0] == B.HOUSE:
         return []
     again = given if isinstance(given, dict) else {}

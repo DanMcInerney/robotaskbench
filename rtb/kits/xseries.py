@@ -1,7 +1,7 @@
 """The DYNAMIXEL X series as register files: the two models RTB's robots carry, built from one control table, and
 the firmware's rules they share. Each model is a
 `Device` on rtb/kits/dynamixel.py's bus, which holds the codec, the instructions and the bus's time. This text is the
-one place for what the models do as built; the design's documents point here.
+one place for what the models do as built.
 
 **The X series** (`XSeries`): one control table (`X_SERIES`, the e-Manual's, the items every model here has) with each
 model's own items and factory values (`x_table`), and the firmware's rules every model shares:
@@ -9,7 +9,7 @@ model's own items and factory values (`x_table`), and the firmware's rules every
   6, and the old goal stays. In a SYNC WRITE the refusal is invisible: a broadcast gets
   no status.
 - **Goal PWM (100) at power-up is the servo's PWM Limit (36)** (assumed: the e-Manual lists no default and gives the
-  range ±PWM Limit; a change of Operating Mode resets it to the limit, the OpenCR note §6), and Goal Current (102),
+  range ±PWM Limit; a change of Operating Mode resets it to the limit), and Goal Current (102),
   where the model has it, its Current Limit (38) (assumed, by the same reading).
 - **The supply** (`supply`, where the physics writes Present Input Voltage, 144): outside the Min and Max Voltage
   Limits (34, 32) with the Input Voltage bit (0) in Shutdown (63), the Input Voltage Error latches in Hardware Error
@@ -29,7 +29,7 @@ model's own items and factory values (`x_table`), and the firmware's rules every
 **The models**, each the e-Manual's control table and factory values. ROBOTIS's code
 (Dynamixel2Arduino 0.6.2's `actuator.h`, DynamixelSDK 4.0.3's `dynamixel.model` and tables) confirms the model numbers
 and the layouts, which tests/test_dynamixel.py checks against both; **no code source confirms the XL330-M288's factory
-values** (PR X1 added it). They rest on the e-Manual alone, as the two notes read it, but for its ID 1, Baud Rate 1
+values**. They rest on the e-Manual alone, but for its ID 1, Baud Rate 1
 (57,600) and Return Delay 250, which `robotd`'s handling of a factory-fresh servo confirms
 (`duck-control/src/bus.rs:162-163, 272-274`), and its Shutdown, which `robotd`'s code implies holds the Input Voltage
 bit (above). Firmware Version 46 on both (assumed; FAST SYNC READ needs v46 on the X330s). v52 and v53 are both in the
@@ -47,25 +47,24 @@ field on the X330s, and nothing found settles which ships now.
   - **What the physics reads** (its properties): `torque`, `mode`, `drive_mode`, `goal_velocity`,
     `profile_acceleration`, `velocity_gains`, `pwm_limit`, `goal_pwm`, `velocity_limit` and `turn_resets`; **what it
     writes** (`sense`): present position (multi-turn in velocity mode), velocity, load, input voltage and temperature,
-    in register units. The servo's own dynamics (its profile, PI loop and motor) are the kit's (§6.2), not this
+    in register units. The servo's own dynamics (its profile, PI loop and motor) are the kit's, not this
     module's.
-  The XL330-M288's physics half is rtb/kits/xl330.py's (PR D2).
+  The XL330-M288's physics half is rtb/kits/xl330.py's.
 
 Not modelled (each a gap, not a claim): the indirect addresses and data (they raise), Shadow (Secondary) ID, Bus
 Watchdog's timeout, Hardware Error Status's other causes (overload, overheating, electrical shock, encoder), Realtime
 Tick, the Moving and Moving Status registers, Present PWM and the trajectories (they read 0), Homing Offset's effect
-(the XL330's Present PWM and Homing Offset are its physics half's, rtb/kits/xl330.py, PR D2), what changing
+(the XL330's Present PWM and Homing Offset are its physics half's, rtb/kits/xl330.py), what changing
 Operating Mode resets, and every value's range check but Goal Velocity's limit.
 
 **Servo model assumptions**
-6. Goal PWM starts at the servo's own PWM Limit and is among what the physics reads: the OpenCR note has both capping
-   velocity mode's PWM (the design's §2.1 list names only PWM Limit).
+6. Goal PWM starts at the servo's own PWM Limit and is among what the physics reads: both cap velocity mode's PWM.
 7. Bus Watchdog is the e-Manual's 1 byte, not Dynamixel2Arduino's 2: the servo's table is the e-Manual's, the firmware
    never touches the item, and tests/test_dynamixel.py declares the difference.
 8. Firmware version 46 and Model Information 0: not stated; only PING's answer carries the first, and nothing reads it.
 
 **Register behavior**
-10. One table for the series, each model its own items and values, the XL430's T2's to the item: **The X series**
+10. One table for the series, each model its own items and values, the XL430's checked to the item: **The X series**
     and **The models**, above.
 14. The input-voltage rule after `robotd`'s code, the only cause of Hardware Error Status modelled: **The supply**,
     above.

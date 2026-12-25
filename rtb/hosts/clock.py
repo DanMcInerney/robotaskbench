@@ -1,7 +1,7 @@
 """The clock owner of a robot's firmware: `ClockGroup`. A firmware is
 a **tick participant** (`TickParticipant`, added with `add_tick`; rtb/hosts/firmware.py is the world's side of one): the
 group takes it through the simulation one physics step at a time (`advance`), and the kit steps the physics after each.
-The Crazyflie's is the one in the tree, alone on its clock (rtb/robots/crazyflie/drone.py's `Drone`, the design's PR C).
+The Crazyflie's is the one in the tree, alone on its clock (rtb/robots/crazyflie/drone.py's `Drone`).
 
 A robot with a computer runs on the real-time host (rtb/hosts/realtime), on the wall's clock, and its firmware, where it
 has one (the TurtleBot3's OpenCR), is ticked by the world there.

@@ -20,7 +20,7 @@ format, with their offsets).
 `tick` stores GO's seq = n + 1 last and signals go. The firmware, blocked at its tick boundary, reads GO(n), runs to its
 next boundary, writes DONE(n) with seq = n + 1 last, signals done and blocks at once. The world spins on DONE's seq for
 up to the last tick's firmware time plus 20 %, at most 100 µs, then blocks on done. So a tick pays one wake of the
-firmware, and the world's spin burns at most about one firmware tick of CPU (§3). An emulated program's DONE is never
+firmware, and the world's spin burns at most about one firmware tick of CPU. An emulated program's DONE is never
 spun on: it is read only after the program's done wake-up (`_signalled`).
 
 **Turns**. A robot whose firmware writes to a bus it must hear
@@ -59,7 +59,7 @@ left it, as an MCU reset leaves them.
 **The tick log** (`TickLog`): what crossed the hardware line each tick, one record a tick with only the fields that
 changed, compressed as it is written (gzip, in a temporary file, so a run's length costs no memory). A robot's kit
 names the fields. One that logs GO whole, the firmware's input (the Crazyflie's), can run its firmware again on any
-platform without the physics (§5).
+platform without the physics.
 
 **Stopping.** `stop` ends a run cleanly: GO's seq = `STOP_SEQ` in place of the next GO, and go; the program exits at
 once with the layout's `exit_stopped`, inside the deadline, or the run is `crashed` or `hung` as above. A process
@@ -100,7 +100,7 @@ from . import machine, x86
 from .child import Starter
 from .fence import fence
 
-DEADLINE_S = 2.0  # wall seconds the world waits for a DONE, or for the program's exit after a status (§3)
+DEADLINE_S = 2.0  # wall seconds the world waits for a DONE, or for the program's exit after a status
 SPIN_MAX_NS = 100_000  # the world's spin is the last tick's firmware time plus 20 %, at most this
 STOP_SEQ = 0xFFFFFFFF  # GO's seq that ends a run cleanly (rtb_transport.h's RTB_TRANSPORT_STOP)
 TAIL = 4000  # characters of the program's output in an error
@@ -432,7 +432,7 @@ class Firmware:
         self.waits = 0  # WAITs answered
         self.wall_ns = 0  # wall time from each GO to its DONE seen (`tick`, or `publish` to `collect`)
         self._go_ns = 0  # when the GO `publish` sent went, which `collect` waits on
-        self.busy_wait = False  # an emulated program's done wake-up looked for without sleeping (§ "Waiting busy")
+        self.busy_wait = False  # an emulated program's done wake-up looked for without sleeping ("Waiting busy", above)
 
     def _to(self, new: Power, call: str) -> None:
         """The move to `new` that `call` makes, which raises by name out of its turn."""

@@ -1,4 +1,4 @@
-"""Automated 6-rung Robot Qualification Ladder (`rtb robots --doctor`, Phase 4.6).
+"""Automated 6-rung Robot Qualification Ladder (`rtb robots --doctor`).
 
 Climbs Rungs 0..5 on ANY imported L0/L1/L2 robot package (or built-in kit) in seconds and writes a machine-readable
 `proof.json` whose passing `ladder_rung4` gate automatically admits the robot to boxed multi-robot trials

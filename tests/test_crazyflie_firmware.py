@@ -1,4 +1,4 @@
-"""The Crazyflie's firmware in the loop, PR 1's tests, in four parts:
+"""The Crazyflie's firmware in the loop, tested in four parts:
 the program on its own (the lockstep port), the world's side (the exchange's mirror, the bench: boot, determinism,
 hover and faults), the chips, and the drone's libm.
 
@@ -13,7 +13,7 @@ are end-to-end tests at firmware level, at every level of `rtb dev test` (rtb/te
 parallel and a few seconds each. The file's engine marker is `mujoco` (tests/conftest.py): the bench steps MuJoCo, and the suite counts a skip
 there as broken.
 
-The tables: the host builds carry the drone's own (design §1, step 3). The parameters and logs (names, groups, type
+The tables: the host builds carry the drone's own. The parameters and logs (names, groups, type
 bytes with their flags, order, TOC CRCs and defaults), the deck drivers, the deck discovery backends and the event
 triggers of the static Linux and Windows programs equal those of Bitcraze's ARM build. firmware/crazyflie/build.sh
 checks this when it builds, and fails the stage otherwise; this test reads the tables the build wrote for the current
@@ -114,15 +114,15 @@ def test_the_scheduler_runs_alone_to_a_given_time_the_same_every_time(firmware_b
 #
 # The bench (rtb/robots/crazyflie/bench.py) runs the firmware of the current key (rtb dev assets --only
 # crazyflie-firmware; the world image's own on Linux) with the models and the replays the kit will use, through the
-# world's radio and RTB's CRTP client. Limits are the design's (§8); they are never loosened.
+# world's radio and RTB's CRTP client. The limits are never loosened.
 
 EXCHANGE_H = crazyflie_build.FIRMWARE / "bsp" / "exchange.h"
 TRANSPORT_H = crazyflie_build.COMMON / "rtb_transport.h"
 RECORDS = {"rtb_vl53_answer": cf.VL53_ANSWER, "rtb_go": cf.GO, "rtb_motor_channel": cf.MOTOR_CHANNEL,
            "rtb_done": cf.DONE, "rtb_persist": cf.PERSIST, "rtb_exchange": cf.EXCHANGE}
-HOVER_Z, HOLD_M, HOLD_S = 0.5, 0.05, 5.0  # design §8: a takeoff to 0.5 m holds its height within +-5 cm for 5 s
+HOVER_Z, HOLD_M, HOLD_S = 0.5, 0.05, 5.0  # a takeoff to 0.5 m holds its height within +-5 cm for 5 s
 # When the hold starts, from the takeoff command: 2026.08's z position integrator ends the 2 s takeoff
-# wound up to about 0.16 m/s and unwinds by about 0.02 m/s each second (16 seeds, PR 1's repair), so the drone settles
+# wound up to about 0.16 m/s and unwinds by about 0.02 m/s each second (16 seeds), so the drone settles
 # in some 10 s; the hold measures it after that, with the firmware's defaults untouched.
 SETTLE_S = 15.0
 # The sensors' noise: each seed one drone. One drone is the test; flying every seed is a sweep (rtb/testing/suite.py).
@@ -247,7 +247,7 @@ BOOT_PARAMS = ("deck.bcFlow2", "deck.bcMultiranger", "system.selftestPassed")
 
 
 def _booted(b, since: int = 0) -> int:
-    """Steps a bench from the power-on at tick `since` until the drone is ready to fly (design §8's boot), every
+    """Steps a bench from the power-on at tick `since` until the drone is ready to fly, every
     condition by T_boot: its first ACK on the link (RADIO_READY), the self-test passed on its console with both decks
     found (the parameters, over CRTP), its sensors calibrated (the stabilizer loop starts) and its supervisor's
     `sys.canfly` (a log block). The parameters and the block are asked for once the self-test has passed: the firmware
@@ -400,7 +400,7 @@ def test_an_assert_drops_the_drone_and_it_stays_down_while_polled(firmware_build
     """An assert in flight (system.doAssert) stops the motors and the drone falls. The firmware restarts, but the nRF51
     keeps forwarding every poll at once to the STM32 it did not see reset (nRF firmware 36f2845), and each boot's
     5-deep delivery queue fills before its CRTP task drains it: every boot asserts again at radiolink.c:171 while the
-    client polls (design §3, faults). Once the client closes its link, the next boot comes up, reports the assert it
+    client polls. Once the client closes its link, the next boot comes up, reports the assert it
     resumed from and fails its self-test on it (2026.08's cfAssertNormalStart: grounded, as on the drone). A reboot
     through the nRF51, as cflib makes one, clears that: the nRF51 resets and takes the STM32's supply with it, so the
     boot after is a power-on, the snapshot lost, ready to fly by T_boot."""
@@ -760,7 +760,7 @@ def test_no_packet_of_a_clients_ends_the_program_as_rtbs_failure(firmware_build,
         b.stop()
 
 
-# ---- The board's power and the nRF51's resets (design §3): cflib's PowerSwitch, the watchdog, the bootloader ----
+# ---- The board's power and the nRF51's resets: cflib's PowerSwitch, the watchdog, the bootloader ----
 
 
 def test_a_reboot_while_polled_ends_the_boot_loop_and_the_drone_comes_up_clean(firmware_build):
@@ -871,7 +871,7 @@ def test_a_chattering_gyro_interrupt_ends_in_the_syslink_assert_before_the_watch
     and keeps queueing the nRF51's frames (its battery state and RSSI every 10 ms) for the syslink task, which never
     takes them: the 8-deep delivery queue overflows and the UART's interrupt asserts (2026.08's uart_syslink.c:549,
     RTB's bsp/uart_syslink.c:204), well inside the IWDG's 189 ms. So on 2026.08 a fault on a line below the syslink
-    UART's priority ends in that assert, not in the watchdog (design §3). The line is quiet after it; the client, whose
+    UART's priority ends in that assert, not in the watchdog. The line is quiet after it; the client, whose
     link was closed, opens a new one into the boot-loop of the assert test, and a reboot through the nRF51 brings the
     drone back ready to fly."""
     with _bench(firmware_build, seed=6) as b:
@@ -901,7 +901,7 @@ def test_a_chattering_gyro_interrupt_ends_in_the_syslink_assert_before_the_watch
 
 # ---- The chips: every part found, the VL53L1x timing, the EEPROM and a ranger that never readies ----
 #
-# firmware/crazyflie/chips/ answers 2026.08's unmodified drivers at register level from GO's readings (design §2).
+# firmware/crazyflie/chips/ answers 2026.08's unmodified drivers at register level from GO's readings.
 # These tests run on the bench above. Each says what it observes: the console and parameters over CRTP through the
 # world's radio, the program's own lines (`Board.output()`), DONE's vl53_due mask, or the persist area the world keeps
 # between boots.
@@ -962,7 +962,7 @@ def test_the_vl53l1x_derive_their_durations_from_the_api_timing(firmware_build):
 def test_the_eeprom_keeps_what_the_firmware_wrote_through_its_ack_polls(firmware_build):
     """The EEPROM starts as its owner left it (`crazyflie.firmware.owner_eeprom`): blank but for the parameters saved in
     its storage. The first boot writes the config block, each write followed by eeprom.c's ACK poll (polls that held
-    the chip busy would fail those writes and the self-test, design §2), finds the storage intact and loads the saved
+    the chip busy would fail those writes and the self-test), finds the storage intact and loads the saved
     parameters from it. The drone is then rebooted as cflib reboots it (the nRF51's RESET_INIT and RESET to the
     firmware: the nRF51 resets, the STM32 unpowered with it, and powers it again) and linked again, and the second
     boot finds both intact. Observed on the console over CRTP, and in the persist area the world keeps between boots."""

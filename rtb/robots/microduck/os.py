@@ -5,9 +5,9 @@ board's kernel give the daemons on the robot, the world's, beside the kit. On th
 **The units**: each with its `ExecStart` argv and its `Environment`, and
 whether RTB runs it. All start at the robot's power-on, in the units' order. systemd's sandboxing and its restarts are
 not reproduced.
-Until its PR lands a unit is listed and not run (`runs` False): the voice bank needs exec (D5a: `robotd` greets through
-`aplay` once a bank exists). `mediad`'s argv has the one stated change, `--sim-camera` (§6.1;
-rtb/robots/microduck/camera.py is what it reads).
+A unit RTB does not support yet is listed and not run (`runs` False): the voice bank needs exec (`robotd` greets through
+`aplay` once a bank exists). `mediad`'s argv has the one stated change, `--sim-camera`
+(rtb/robots/microduck/camera.py is what it reads).
 
 **`mediad` starts last, with no delay of RTB's, and its producer had no name.** Its unit is `After=configd.service
 updaterd.service`, `updaterd`'s is `After=network-online.target`, and with `Type=exec` a unit counts as started once its
@@ -20,12 +20,12 @@ h1-go's reference run of 30 November `mediad` asked 48 ms before `configd` had m
 to keep the name. Nothing RTB's client does needs it: it takes the producer by its id. Whether to keep the name, and by
 what rule, is open.
 
-**The system bus** (`SystemBus`; §1.2, §8.4): what `configd` asks of systemd and logind (zbus, `Connection::system()`).
+**The system bus** (`SystemBus`): what `configd` asks of systemd and logind (zbus, `Connection::system()`).
 The class is the bus's peers and calls; the real-time host's `RealtimeBus` (rtb/robots/microduck/devices.py) gives it a
 socket and accepts the connections. The wire is jeepney's. Of the bus's own calls it speaks `Hello`, the one a session
 asks, and it owns two names: `org.freedesktop.systemd1`, whose `LoadUnit` and `Properties.Get` of `ActiveState` and
 `SubState` answer for the nine units `configd` watches (`MANAGED`) with what runs here, and `org.freedesktop.login1`,
-whose `Reboot` and `PowerOff` it refuses with `NotSupported` until D5a models them (`POWER`). NetworkManager and BlueZ
+whose `Reboot` and `PowerOff` it refuses with `NotSupported`, since neither is modelled (`POWER`). NetworkManager and BlueZ
 are absent, as on a board without them: a call to any other name gets the bus's `ServiceUnknown`, which `net.status`
 answers with (measured). A call the stand-in does not model on a name it owns ends the run by name.
 
@@ -240,8 +240,8 @@ class SystemBus:
         raise RuntimeError(f"the system bus's stand-in does not model systemd's {interface}.{member} {list(body)}")
 
     def _logind(self, peer: _BusPeer, path: str, interface: str, member: str, body: tuple) -> tuple:
-        """A reboot or a power-off is refused with an error, as logind refuses what it can't do: no reboot is modelled
-        (D5a's), and a call the stand-in can't answer drops its peer, `configd`'s connection, which a solver's
+        """A reboot or a power-off is refused with an error, as logind refuses what it can't do: no reboot is modelled,
+        and a call the stand-in can't answer drops its peer, `configd`'s connection, which a solver's
         `system.reboot` or `robot.shutdown` must not be able to do."""
         if member in POWER:
             raise _BusError("org.freedesktop.DBus.Error.NotSupported", f"{member} is not supported on this machine")

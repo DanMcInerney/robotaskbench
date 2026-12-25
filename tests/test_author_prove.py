@@ -1,5 +1,5 @@
 """End-to-end tests for `rtb.author`: ~10-line task-owned Python references, fast soundness proofs (`rtb prove` < 60 s)
-for BOTH Phase 2 acceptance benchmarks (SO-101 desk-sort AND LeKiwi `go:study, pickup:trash, place:trash>trash_bin`),
+for both acceptance benchmarks (SO-101 desk-sort AND LeKiwi `go:study, pickup:trash, place:trash>trash_bin`),
 and headless Blender-free `rtb see` PNG previews."""
 
 from __future__ import annotations
@@ -63,7 +63,7 @@ def test_prove_fake_engine_with_custom_python_reference_and_cli(tmp_path, capsys
 
 @pytest.mark.mujoco
 def test_so101_desk_sort_proven_in_under_60s_with_10_line_reference(tmp_path):
-    """Phase 2 Acceptance #1: Custom SO-101 desk-sort task with a ~7-line task-owned Python reference proven end-to-end
+    """Acceptance #1: Custom SO-101 desk-sort task with a ~7-line task-owned Python reference proven end-to-end
     in MuJoCo in well under 60 seconds."""
     ref_py = tmp_path / "desk_sort_ref.py"
     ref_py.write_text(
@@ -125,7 +125,7 @@ def test_so101_desk_sort_proven_in_under_60s_with_10_line_reference(tmp_path):
 
 @pytest.mark.mujoco
 def test_lekiwi_go_pickup_trash_place_bin_proven_in_under_60s(tmp_path):
-    """Phase 2 Acceptance #2: Custom mobile-arm task (`go:study, pickup:trash, place:trash>trash_bin`) on LeKiwi with
+    """Acceptance #2: Custom mobile-arm task (`go:study, pickup:trash, place:trash>trash_bin`) on LeKiwi with
     a ~9-line task-owned Python reference proven end-to-end in MuJoCo in well under 60 seconds."""
     ref_py = tmp_path / "trash_ref.py"
     ref_py.write_text(

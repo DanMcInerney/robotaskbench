@@ -7,7 +7,7 @@ sensors on it, as the physics' last forward left them, so a sample at a step's t
 steps, 10 ms, old). Rate and specific force get white noise at the datasheet's densities, 2.8 mdps/√Hz and 60 µg/√Hz in
 high-performance mode (stated, web: secondary sources; ST's table was not retrieved), over a bandwidth of half the
 output rate: σ ≈ 22 mdps and 0.46 mg at 120 Hz (derived). Offsets are zero (assumed: the datasheet's table was not
-retrieved; a research question). The SFLP's game rotation is the site's orientation with the heading it had when the
+retrieved). The SFLP's game rotation is the site's orientation with the heading it had when the
 fusion started taken out, so its reference has +z up and the start's heading, as a 6-axis fusion gives without a
 magnetometer (assumed: no yaw drift and no fusion lag, which ST does not publish), noiseless but for binary16's
 rounding.
@@ -15,7 +15,7 @@ rounding.
 **The accelerometer's LPF2 is not modelled: an open item.** `robotd` sets it at ODR/20, 6 Hz here (CTRL8, CTRL9), and
 AN5763 §3.6 draws it ahead of the FIFO (web; moderately sure, the figure's text was garbled), so the real chip's FIFO
 holds filtered acceleration where this one holds raw. ST gives no shape or group delay, only the 99 % settling of 21
-samples (AN5763 Table 17), and no filter is invented. Its effect, the review's estimate with a one-pole 6 Hz filter that
+samples (AN5763 Table 17), and no filter is invented. Its effect, estimated with a one-pole 6 Hz filter that
 is not ST's: a walking head's force peaks at 32.6 m/s² and deviates 6.0 RMS here, about 24.0 and 4.4 through it, and the
 noise is about 0.15 mg rather than 0.46 (derived).
 

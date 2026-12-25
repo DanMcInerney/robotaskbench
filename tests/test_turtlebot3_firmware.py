@@ -1,11 +1,11 @@
-"""The TurtleBot3 Burger's OpenCR firmware in the loop, PR T4a's tests: the
+"""The TurtleBot3 Burger's OpenCR firmware in the loop: the
 firmware alone, on its Dynamixel bus, with no physics and no robot computer.
 
 The build: every test that runs the firmware or reads its reports takes the `opencr_build` fixture, which makes the
 current key's build (rtb/robots/turtlebot3/build.py's `build`: Docker, once per key; test workers that ask at once take
 turns) when the cache does not have it. A build that cannot be made fails each of those tests with its reason, never a
 skip. The program is a Linux program: on Linux it runs here; on Windows each run is one container of the build stage's
-image (`turtlebot3.build.linux`, the design's §4.4), about a second each.
+image (`turtlebot3.build.linux`), about a second each.
 
 Tiers: the contracts (`pytest.mark.contract`) are the exchange's mirror, the vendored sources' pins, the surface and
 the type identities; the rest are end-to-end runs of the firmware, a few seconds each, parallel."""
@@ -30,7 +30,7 @@ RECORDS = {"rtb_segment": tb.SEGMENT, "rtb_header": tb.HEADER, "rtb_go": tb.GO, 
 CONTROL_PERIOD_S = 0.020  # INTERVAL_MS_TO_UPDATE_CONTROL_ITEM and _CONTROL_MOTOR (turtlebot3.cpp)
 
 # What ROBOTIS's kept objects leave to RTB (tools/surface.py), by owner: measured on the pinned sources, 3 November.
-# The design's §3.2 counted 71 before the variant's drivers were all kept; a change here is a change of what RTB
+# A change here is a change of what RTB
 # provides, for review.
 SURFACE = {
     "USB device stack and CDC interface": "CDC_Itf_Available CDC_Itf_Getch CDC_Itf_IsTxTransmitted CDC_Itf_Peek "
@@ -109,7 +109,7 @@ def test_the_exchange_mirror_is_the_header():
 @pytest.mark.contract
 def test_the_usb_links_timing_is_links_pys_on_the_board_too():
     """port/usb_cdc.c stamps an IN transfer's arrival as rtb/hosts/links.py stamps an OUT one's: `usb_ns` from the same
-    bit rate and packet overhead, which links.py owns, in the same formula (PR T4b's repair, L5)."""
+    bit rate and packet overhead, which links.py owns, in the same formula."""
     from rtb.hosts import links
 
     src = (build.FIRMWARE / "port" / "usb_cdc.c").read_text(encoding="utf-8")
@@ -124,7 +124,7 @@ def test_the_usb_links_timing_is_links_pys_on_the_board_too():
 @pytest.mark.contract
 def test_the_vendored_robotis_sources_are_the_builds_pins():
     """third_party/robotis/ (the control-table contract's copies) is pinned to the commits the OpenCR's build stage
-    fetches (docker/world.Dockerfile's ARGs), so the two cannot drift (the design's §9, T4a)."""
+    fetches (docker/world.Dockerfile's ARGs), so the two cannot drift."""
     readme = (build.REPO / "third_party" / "robotis" / "README.md").read_text(encoding="utf-8")
     stage = build.stage_text()
     args = dict(re.findall(r"^ARG (\w+)=(\S+)$", stage, re.M))
@@ -150,8 +150,7 @@ def _tree(prefix: str, root: Path) -> dict[str, Path]:
 
 @pytest.mark.contract
 def test_both_firmware_keys_are_the_ones_their_modules_wrote():
-    """firmware_build.py's key is each kit's key as its own module computed it before the shared helper (T4a's
-    repair): the Crazyflie's root by root (its own tree, then common/), the OpenCR's every file sorted together. So
+    """firmware_build.py's key is each kit's key as its own module computed it before the shared helper: the Crazyflie's root by root (its own tree, then common/), the OpenCR's every file sorted together. So
     every build in assets/cache, which every worktree shares, keeps its key (3cf488553cae5e49 and 94bd21b78b4a1019
     at the move)."""
     from rtb.robots.crazyflie import build as cf
@@ -214,14 +213,14 @@ def test_the_program_runs_alone_to_a_given_tick_the_same_every_time(opencr_build
 
 def test_the_bus_cadence_is_the_traced_one_and_a_replay_reproduces_the_run_bit_for_bit(opencr_build, tmp_path):
     """On the Burger's bus, the firmware boots (torque on, a ping to each wheel, torque on again) and its loop()
-    keeps the traced cadence (§3.3): every 20 ms one SYNC READ each of velocity (128/4) and current (126/2), two
+    keeps the traced cadence: every 20 ms one SYNC READ each of velocity (128/4) and current (126/2), two
     READs of Torque Enable and a SYNC WRITE of Goal Velocity; Present Position (132/4) read about once a pass; about
     1,100 bus transactions a second (derived; 1,050 measured on 3 November). Each WAIT comes at its write's last byte
     with τ its first byte's time, so a write that crosses a tick boundary is served in the next tick (396 of 3,480 on
-    3 November): the design's §1.4. The run's record names its binary.
+    3 November). The run's record names its binary.
 
     FirmwareReplay runs the firmware again on fw.log's own GO records, with no bus: every DONE, the WAITs' bytes
-    among them, is the log's, so its log is the run's (§5's replay, for the OpenCR)."""
+    among them, is the log's, so its log is the run's (a replay, for the OpenCR)."""
     out = _linux(["rtb.robots.turtlebot3.firmware", "run", "--seconds", "12", "--log", "{work}/fw.log"], work=tmp_path)
     report = out["report"]
     assert 0 < report["crossed"] < report["exchange"]["waits"], report

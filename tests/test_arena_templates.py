@@ -1,4 +1,4 @@
-"""Tests for Phase 3.4: mount-point attachments, privileged World Tick API (`ArenaRule`),
+"""Tests for mount-point attachments, privileged World Tick API (`ArenaRule`),
 custom Python arena rules (~20 lines), and ALL 12 built-in data-driven game templates."""
 
 from __future__ import annotations

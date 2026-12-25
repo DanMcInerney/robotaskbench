@@ -1,4 +1,4 @@
-"""Privileged World Tick API (`WorldContext` + `ArenaRule`) for multi-robot games & cooperative arenas (Phase 3.4).
+"""Privileged World Tick API (`WorldContext` + `ArenaRule`) for multi-robot games & cooperative arenas.
 
 Arena rules receive privileged read-only world state each control tick (`on_tick(ctx, state, dt)`) and maintain
 scores, full N-place podiums, events, and termination decisions. Custom games take ~20 lines of Python by subclassing

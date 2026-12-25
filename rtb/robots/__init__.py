@@ -19,7 +19,7 @@ reads every manifest, and its tree holds no docker/.
 - `name`: the robot's name, its folder's and its import name's.
 - `link: {level}`: how deep RTB's realism goes behind the product's own interface: `driver` (RTB is the hardware
   driver), `device` (RTB is the buses and chips under the maker's driver) or `firmware` (and the board under the
-  maker's firmware). The design's §8.2.
+  maker's firmware).
 - `computer`: the robot's own computer, a container on its own network: `image`, RTB's name for it (lower case, and no
   other robot's or the seal's: rtb/install/images.py); `base`, what its base is built from besides
   docker/<image>.Dockerfile (`inputs`, files or folders of RTB's tree, every one hashed into the base's name;

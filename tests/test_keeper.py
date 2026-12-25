@@ -644,7 +644,7 @@ def test_a_keeper_just_started_tells_the_trials_taken_up_again_where_they_run_af
     (rtb/keeper/__main__.py), and the owners of the trials it finds are at its door at once. Each trial taken up again
     waits for that look, then has its room; none is removed. Until 2 December 2026 the keeper answered them before
     the look, failed on a layout it did not have, and removed each trial as an owner's that had gone: three of four
-    long trials in a run were lost to a keeper's death (the review's K1)."""
+    long trials in a run were lost to a keeper's death."""
     from rtb.keeper import serve
 
     served: list[wire.Line] = []

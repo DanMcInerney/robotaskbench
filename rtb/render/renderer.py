@@ -15,7 +15,7 @@
   says it lost (gl.py's `Lost`: the context, its memory or its framebuffer gone) drops its scene too, so the trials
   played again draw in a new one.
 
-**A shared renderer is a shared fate** (the design's §16): one that dies fails every camera trial on its device at
+**A shared renderer is a shared fate**: one that dies fails every camera trial on its device at
 once, each void as the machine's and played again. The renderer's own process is rtb/render/__main__.py's, in a
 container of its own (start.py); a process with no renderer to ask draws with one of its own (link.py).
 """

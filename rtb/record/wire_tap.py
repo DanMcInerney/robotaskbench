@@ -1,4 +1,4 @@
-"""Protocol wire-tap decoders & synchronized logger (`world/wire.jsonl`, Phase 6.1).
+"""Protocol wire-tap decoders & synchronized logger (`world/wire.jsonl`).
 
 Decodes raw packet bytes or bridge frames across all 5 RTB wire families with zero external dependencies:
 - `ros2_dds` (RTPS magic header `RTPS`, submessage count, GUID prefix)

@@ -18,7 +18,7 @@ module holds the Crazyflie's exchange and what runs over it:
   end (RELEASED) starts the STM32 and is no fault. On Linux a bad memory
   access in the firmware's own code is its hard fault, which its watchdog ends (firmware/crazyflie/bsp/faults.c).
   `hung` and `crashed` raise `FirmwareFailure`: the run is invalid.
-- **`fw.log` and `fw-report.json`** (§5): every tick's hardware line, both ways, as a `TickLog` of these fields, each
+- **`fw.log` and `fw-report.json`**: every tick's hardware line, both ways, as a `TickLog` of these fields, each
   written only when it changes. Into the firmware: `g.<field>` for each of GO's fields but its seq (`g.tick`,
   `g.specific_force`, ..., `g.esb`, `g.faults`), the field's bytes as the firmware read them (hex), so the log holds
   the firmware's whole input; and `u`, the tick's uplink as the radio gave it (hex, `-` none). Out of it: `b` the
@@ -26,7 +26,7 @@ module holds the Crazyflie's exchange and what runs over it:
   `a` the ACK (hex, `-` none), `v` the VL53L1x chips due, `s` the status, `m` its message (hex) and `p` the power
   word. The report holds the log's sha16, the firmware's key, the platform it ran on, the program's hash, the boot,
   the drone's number (two drones in one world have two: `Robot.unit`) and every fault.
-- **The replays** (§5): `MotorReplay` gives a run's outputs from its fw.log alone, with no firmware: the physics it
+- **The replays**: `MotorReplay` gives a run's outputs from its fw.log alone, with no firmware: the physics it
   drives reproduces the run on the platform it ran on (MuJoCo's and NumPy's last bits differ between platforms).
   `FirmwareReplay` runs the firmware again on the log's own GO records and stops at the first tick whose outputs are not
   the log's, bit for bit, on any platform; on the recording's own, it also checks that the readings the physics
@@ -48,7 +48,7 @@ from rtb.moves import refused
 
 from .build import BUILD, LAUNCHER, RELEASE, key, program_sha16
 
-# T_boot: simulated seconds from power-on by which the drone is ready to fly (design §8): it told the nRF51 RADIO_READY,
+# T_boot: simulated seconds from power-on by which the drone is ready to fly: it told the nRF51 RADIO_READY,
 # passed its self-test with both decks found, calibrated its sensors and started the stabilizer loop, and its
 # supervisor says it can fly (`sys.canfly`; a takeoff sent before that is dropped). The kit runs this long at rest
 # before an episode's 0. Measured on the bench (tests/test_crazyflie_firmware.py's boot test), the same in all 48 boots
@@ -458,7 +458,7 @@ class FirmwareReplay(Board):
     and restarts at their ticks included. The outputs returned are the log's, so the physics is the run's whatever
     happens. `check_readings`: the readings the physics regenerates (driven by those outputs), packed with the log's
     uplink, must also give the log's GO, bit for bit. That holds on the platform the run was recorded on; across
-    platforms MuJoCo's and NumPy's last bits differ (§5), so a replay there leaves it off and compares only what the
+    platforms MuJoCo's and NumPy's last bits differ, so a replay there leaves it off and compares only what the
     firmware gives."""
 
     def __init__(self, log_path: Path, check_readings: bool = True, **kw):

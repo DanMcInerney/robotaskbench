@@ -1,4 +1,4 @@
-"""Automated adversarial benchmark auditor stage (`rtb/author/auditor.py`, Phase 7).
+"""Automated adversarial benchmark auditor stage (`rtb/author/auditor.py`).
 
 Inspects any RTB Case or benchmark package for common reward-hacking, underspecification, and fairness pitfalls
 (trivial start, unheld delivery checks, ungrounded objects, unrealistic time budgets, single-seed fragility)

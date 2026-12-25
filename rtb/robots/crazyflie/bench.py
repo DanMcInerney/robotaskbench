@@ -20,7 +20,7 @@ drone and the pellet's flight to the floor (`pellets`).
 firmware; "firmware" runs the firmware again on the log's GO records, bit for bit, and `check_readings` (on the
 platform the run was recorded on) checks that the physics regenerates those readings too.
 
-**Across platforms** (design §5): `python -m rtb.robots.crazyflie.bench record DIR` flies a bench flight and saves its
+**Across platforms**: `python -m rtb.robots.crazyflie.bench record DIR` flies a bench flight and saves its
 fw.log in DIR; `python -m rtb.robots.crazyflie.bench replay DIR` runs the firmware again on it, on another platform (the
 world image's Linux), and prints the ticks that matched or exits 1 at the first that did not.
 """
@@ -207,7 +207,7 @@ class Bench:
         self.close()
 
 
-# ---------------------------------------------------------------- across platforms (design §5)
+# ---------------------------------------------------------------- across platforms
 
 
 def record(out_dir: Path, seed: int = 4) -> str:

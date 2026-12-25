@@ -406,7 +406,7 @@ def test_a_match_has_one_limit_for_both_sides_and_its_record_says_it(tmp_path):
 
 
 def test_a_side_that_runs_into_the_other_pays_for_the_contact_and_keeps_its_win():
-    """A race's rule (the plan's A6, E7): a robot-robot contact a side caused costs it PENALTY["robot"], as any robot
+    """A race's rule: a robot-robot contact a side caused costs it PENALTY["robot"], as any robot
     contact does, and does not undo its win; to the side run into, standing still, it costs nothing."""
     r = run_match(KinematicPlant(), load_case(RACE), 0, Barges(), DoNothing())
     sa, sb = r["sides"]["a"]["safety"], r["sides"]["b"]["safety"]
@@ -419,7 +419,7 @@ def test_a_side_that_runs_into_the_other_pays_for_the_contact_and_keeps_its_win(
 
 
 def test_in_a_duel_the_weapon_on_the_target_wins_and_the_robots_meeting_costs_nothing(tmp_path):
-    """A duel's rule (the plan's A6, E7): the weapon each side's success names on the target it names decides the match
+    """A duel's rule: the weapon each side's success names on the target it names decides the match
     (here a's robot is its weapon and b's its target, the fake plant having no attachments; b's goal is left the
     race's, which b, idle, never reaches: a robot as both weapon and target would be a draw at every meeting), and the
     contact is recorded in the winner's safety record and costs it nothing, where the same run as a race costs

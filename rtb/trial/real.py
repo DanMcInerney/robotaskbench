@@ -1,4 +1,4 @@
-"""Sim-to-real LAN hardware runner (`--real ROBOT_HOST`, Phase 6.4).
+"""Sim-to-real LAN hardware runner (`--real ROBOT_HOST`).
 
 Runs the exact same RTB solver / `Episode` interface against a remote LAN robot endpoint speaking
 line-delimited JSON over TCP (`HOST:PORT`), while writing the EXACT same RTB trial record format

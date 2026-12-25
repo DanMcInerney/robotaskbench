@@ -1,5 +1,5 @@
-"""Each network RTB makes has a /28 of RTB's own range (rtb/box/subnets.py, `trial.make_network`; the plan's A2, 29
-November 2026), so a run of 40 trials has its networks where Docker's default pools held about 31 in all, and carries its
+"""Each network RTB makes has a /28 of RTB's own range (rtb/box/subnets.py, `trial.make_network`),
+so a run of 40 trials has its networks where Docker's default pools held about 31 in all, and carries its
 trial's labels, by which the machine's keeper removes it. Docker is stood in for here: the stand-in refuses a subnet
 one of its networks has, as Docker does. (A look at Docker's disk for a trial is the keeper's now:
 tests/test_keeper.py.)

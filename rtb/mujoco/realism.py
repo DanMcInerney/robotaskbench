@@ -1,4 +1,4 @@
-"""Real-world physics realism engine: actuator lag, backlash, battery sag, sensor noise/dropout & shocks (Phase 8.2).
+"""Real-world physics realism engine: actuator lag, backlash, battery sag, sensor noise/dropout & shocks.
 
 Instantiated inside `MujocoPlant` ONLY when `case.realism.physics_active` is True (zero overhead on default
 cases). The state link samples one packet per robot at 20 Hz. Cameras and onboard sensors

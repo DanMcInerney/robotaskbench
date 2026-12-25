@@ -1,4 +1,4 @@
-"""Phase 8 Moonshot Acceptance Suite:
+"""Moonshot Acceptance Suite:
 1. Live MuJoCo accurate partial scoring + weighted milestones (idle=0 < partial < success).
 2. RealismProfile engine (lab/field/harsh: control delay, battery sag, sensor noise/dropout & mid-episode shocks).
 3. GIL-free multi-core parallel batch sweep (`rtb sweep`) + Counterfactual World-Model Stress Profiler (`rtb stress`)

@@ -12,7 +12,7 @@ or was stopped, and nothing else will remove what it made. Its folder of measure
 its owner copies what it keeps after its things are removed, and then closes. A line its owner took up again
 (`"resume"`: it gave up on an answer, rtb/keeper/client.py) is the trial's from then, and the one it left removes
 nothing as it closes. A move that fails here (its log unwritten, a container not placed) is answered `refused` and
-the trial stays: until 2 December 2026 it closed the line, and so removed a live trial (the review's B3).
+the trial stays: until 2 December 2026 it closed the line, and so removed a live trial.
 **Only its owner's end of the line is its owner's going** (wire.py's `Closed`). A failure of the keeper's own that
 ends a line is answered `refused`, and its trial waits for its owner as one found with no line does (below). Until
 2 December 2026 any such failure removed the trial: a keeper just started answered the lines taken up again before

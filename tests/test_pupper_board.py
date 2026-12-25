@@ -5,7 +5,7 @@
   the refusals by name.
 - **The body** (`contract`, MuJoCo): the maker's model as the design runs it, the mount through the host's own correction,
   each motor on its own joint.
-- **The camera** (`contract`; §7): a site on the body that weighs nothing, the sheet's camera against camera_ros's own
+- **The camera** (`contract`): a site on the body that weighs nothing, the sheet's camera against camera_ros's own
   parameters and the fisheye's focal length, RTB's node in `camera_node`'s place in the boot, started with the sheet's
   camera from the file the image holds, and the link's word of it. Its pictures in
   a stack are tests/test_pupper_login.py's camera episode.
@@ -316,7 +316,7 @@ def test_the_model_here_is_the_robots_pin():
 
 @pytest.mark.contract
 def test_power_on_settles_unpowered_and_each_motor_reads_zero_there_from_its_resting_pose():
-    """§3.3. The keyframe holds every joint at 0 at z 0.28: it falls, the knees fold, and the wire reads 0 at the resting
+    """The keyframe holds every joint at 0 at z 0.28: it falls, the knees fold, and the wire reads 0 at the resting
     pose. Nothing is enabled, so 100 ms more changes the pose only as settling does."""
     p = Pupper()
     assert p.data.qpos[2] < 0.15, "it did not fall from the keyframe's 0.28 m"

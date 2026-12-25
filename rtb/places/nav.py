@@ -1,4 +1,4 @@
-"""Derived names, spots, regions, navigation graphs, and arm reachability from `PlaceDefinition` (Phase 5.1)."""
+"""Derived names, spots, regions, navigation graphs, and arm reachability from `PlaceDefinition`."""
 
 from __future__ import annotations
 

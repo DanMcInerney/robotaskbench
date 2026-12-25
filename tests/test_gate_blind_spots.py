@@ -434,7 +434,7 @@ def test_a_world_removed_under_its_trial_is_seen_to_stop_at_once_and_its_trial_i
     RTB starts no world with `--rm`, and no solver reaches Docker. Its trial sees it stop at its next look, before it
     was ready or after, and is void, so its run plays it again. Docker that does not answer is still no word that it
     stopped. Until 2 December 2026 Docker's "no such object" was taken for no answer, so for a world that ran: three
-    trials whose worlds a keeper had removed sat to their limits and were kept as not judged (the review's K2)."""
+    trials whose worlds a keeper had removed sat to their limits and were kept as not judged."""
     from rtb.core.ending import MachineUnready, Stopped
     from rtb.core.world import REPO
     from rtb.hosts import docker_cli

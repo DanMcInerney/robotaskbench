@@ -16,7 +16,7 @@ built by docker/world.Dockerfile's stage `microduck-daemons` from the maker's ta
 
 What the build checks itself (the policies' hashes, the beta board, no journalctl and no aplay, every element mediad
 makes, no plugin recording an external dependency) is not checked again here. Nothing in an episode runs the daemons
-yet (PRs D2 to D5). Skipped where Docker is not running. The world image is built from this checkout first, once per
+yet. Skipped where Docker is not running. The world image is built from this checkout first, once per
 test run (`trial.build`), and its tag is `RTB_SEAL_TAG`'s.
 """
 

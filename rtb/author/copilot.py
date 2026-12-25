@@ -1,4 +1,4 @@
-"""Agent & Human Copilot: One-Prompt Intent-to-Task Compiler (`rtb create`) & Self-Healing Fix Engine (Phase 8.4).
+"""Agent & Human Copilot: One-Prompt Intent-to-Task Compiler (`rtb create`) & Self-Healing Fix Engine.
 
 - `compile_intent(prompt, out_dir)`: turns a plain-English task description (e.g. "mobile manipulator opens
   lidded bin under lab realism with wind" or "ackermann car drives through street under field realism") into

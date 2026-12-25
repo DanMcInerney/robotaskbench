@@ -17,8 +17,7 @@ ray-casts and the head chip's samples.
 - `tof_frame`, the physics' newest ray-cast, and `tof_ranging`, the chip's word on when it ranges: the start and the period of
   the frames' grid, or -1 and 0. The chip delivers a frame to the first read after it is due and there (`SampledFrames`), and reads
   "not ready" until then; the physics casts each frame at the first step at or after its due time (`Caster`). The grid starts at a
-  write of `tofd`'s that only this process sees, which is why the chip tells the physics: a second sample, devices to plant, that
-  the design's table (§4) does not name.
+  write of `tofd`'s that only this process sees, which is why the chip tells the physics: a second sample, devices to plant.
 - `head_fifo`, the chip's word on its FIFO: when it started, how many times it has been reset or started, how many times its fusion
   has restarted; and `head_samples`, a stream of the samples the physics took on that grid (`Sampler`, `FedLSM6DSV16X`). The
   stream holds 4 s of them, drained each 10 ms; the plant counts a record it had no room for.

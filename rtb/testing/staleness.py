@@ -585,7 +585,7 @@ def _dropped(dropped: dict) -> str:
 
 
 def _proposal_text(p: dict) -> str:
-    """A proposal for a person: both readings of §2.7's "halved" (the module's text), and what stopped them."""
+    """A proposal for a person: both readings of "halved" (the module's text), and what stopped them."""
     if p["x_pass"] is None:
         return f"none ({p['why']})."
     first = (f"`x_pass` {p['x_pass']:g} ms, so `lag_ms` {p['lag_ms']:g} (half the largest passing X); "

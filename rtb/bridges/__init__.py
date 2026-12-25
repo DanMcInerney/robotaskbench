@@ -18,7 +18,7 @@ BRIDGES = {
     "px4": Px4LockstepBridge,
 }
 
-# Declarative L1 container base recipes (built only when upstream toolchain downloads are approved per §6 #2).
+# Declarative L1 container base recipes (built only when upstream toolchain downloads are allowed).
 BRIDGE_RECIPES = {
     "ros2": {
         "image": "rtb-bridge-ros2",

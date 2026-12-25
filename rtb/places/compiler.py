@@ -1,4 +1,4 @@
-"""Unified `MjSpec` Place compiler (`rtb/places/compiler.py`, Phase 5.1).
+"""Unified `MjSpec` Place compiler (`rtb/places/compiler.py`).
 
 Compiles any `PlaceDefinition` directly into a `mujoco.MjSpec` (zero Blender required!):
 - Non-orthogonal polygon rooms with punched doorway openings

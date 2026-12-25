@@ -6,7 +6,7 @@
 - ros_launch.py refuses a launch whose package is missing but not declared absent, and one whose package is declared
   absent but found, so an image cannot lose a program, or keep one it says it leaves out, unnoticed.
 
-The build checks the rest of P1's gate itself (docker/pupper/check.sh): the checkouts and packages at their pins, no
+The build checks the rest itself (docker/pupper/check.sh): the checkouts and packages at their pins, no
 deb of a package built from source, and the table's programs' libraries, plugins and imports.
 
 Skipped where Docker is not running. The image is built from this checkout first; `RTB_SEAL_TAG` names it

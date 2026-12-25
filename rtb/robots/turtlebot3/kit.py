@@ -1,4 +1,4 @@
-"""ROBOTIS TurtleBot3 Burger: a 1 kg two-wheeled ROS 2 robot, its own code in the loop, on the real-time host (rtb/hosts/realtime/). Since PR T6 it holds the
+"""ROBOTIS TurtleBot3 Burger: a 1 kg two-wheeled ROS 2 robot, its own code in the loop, on the real-time host (rtb/hosts/realtime/). It holds the
 retired Create 3's twelve pairs (Go, Cover and Dock in h1, o1, s1 and d1).
 
 **What runs, and where.** The robot computer's three ROS 2 programs, ROBOTIS's, unmodified, on the real clock in the
@@ -58,7 +58,7 @@ each and the IMU's readings from the newest truth, and the board's USB IN transf
 
 **The IMU's readings** are the physics' accelerometer and gyro at the `imu` site (the board's frame, x forward, y left,
 z up; MuJoCo's, as the newest step computed them), with white noise at the datasheet's densities over the 500 Hz a 1 kHz
-reading spans, 0.015 dps/√Hz and 230 µg/√Hz (assumed, §3.6: typicals), which the chip's filter (chips/icm20648.c)
+reading spans, 0.015 dps/√Hz and 230 µg/√Hz (assumed: typicals), which the chip's filter (chips/icm20648.c)
 narrows to its band, and each axis's offset per seed within the datasheet's tolerances (`GYRO_OFFSET`,
 `ACCEL_OFFSET`): the gyro's, which the firmware's calibration takes out, and the accelerometer's, which stays. The
 gyro's sensitivity per seed and its zero-rate output's walk from power-on (`GYRO_SENSITIVITY`, and `GYRO_WALK` in the devices process) stay too.
@@ -78,7 +78,7 @@ real-time kit's base's, as for every such camera (rtb/hosts/realtime/kit.py): th
 boot, a picture of now asked for each step of the episode, and one that doesn't reach the ring counted, which voids the
 run. A run that doesn't render makes no ring, and the unit publishes nothing.
 
-**The pack voltage** is the robot option `pack_v` (V, default 12.0: §3.6), the board's ADC and the servos' supply.
+**The pack voltage** is the robot option `pack_v` (V, default 12.0), the board's ADC and the servos' supply.
 **The faults** a bench makes (`fault`, `FAULTS`) are the kit's, one entry for the ways a fault is made.
 """
 
@@ -116,7 +116,7 @@ from .firmware import TICK_NS
 from .wire import REALTIME
 
 STEP_NS = 2 * TICK_NS  # the physics' step, 2 ms, two of the firmware's 1 ms ticks (the module's text)
-PACK_V = 12.0  # the default pack voltage (§3.6)
+PACK_V = 12.0  # the default pack voltage
 BOOT_CHECK_EVERY = 25  # steps between looks at the units' logs in the boot: 50 ms
 RUN = b"Run!"  # turtlebot3_node's log, once its loop runs
 
@@ -133,7 +133,7 @@ MODEL_FILES = {
     "assets/left_tire.stl": "578c9452ee51c2f71e5e6723b503d784e58a6ac317fa53ee308e645f204c8d6a",
     "assets/right_tire.stl": "407aaf271ba7051c6186b220e1dc36b2a6eca688fced66a3347f49747b684596",
 }
-# What RTB changes (§6.2): the base's mass to the URDF's total (1.0017 kg with the wheels' 0.0285 each), its inertia
+# What RTB changes: the base's mass to the URDF's total (1.0017 kg with the wheels' 0.0285 each), its inertia
 # scaled with it; the IMU and lidar sites where the URDF has imu_link and base_scan (base_link is 0.010 m above the
 # model's base, at the floor); the wheels driven by torque; a 2 ms step; and the caster made to roll. In the
 # menagerie the rear drags at the floor's friction of 1, so a 0.1 m/s drive made 0.074 m/s, the wheels slipping, for
@@ -155,12 +155,12 @@ WHEELS = ("wheel_left", "wheel_right")  # the joints of servos 1 and 2
 # calibration of ROBOTIS's takes out
 GYRO_OFFSET = math.radians(5.0)  # rad/s, each axis's bound
 ACCEL_OFFSET = 0.025 * 9.80665  # m/s², each axis's bound
-# The gyro's other error drawn per episode, which no calibration of ROBOTIS's takes out (T6's repair, H1): each axis's
+# The gyro's other error drawn per episode, which no calibration of ROBOTIS's takes out: each axis's
 # sensitivity, uniform within TDK's ±1.5% (TDK's ICM-20648 product sheet, 5 June 2019, "Gyro Sensitivity Error": stated;
 # uniform assumed). Its zero-rate output's walk from power-on is the devices process's
 # (rtb/robots/turtlebot3/devices.py's `GYRO_WALK`)
 GYRO_SENSITIVITY = 0.015  # each axis's bound, a fraction of the rate
-# The robot as built, not as ROBOTIS's code takes it (T6's repair, H1): turtlebot3_node and the firmware keep their
+# The robot as built, not as ROBOTIS's code takes it: turtlebot3_node and the firmware keep their
 # nominal wheels, 0.033 m in radius and 0.160 m apart (third_party/robotis/turtlebot3.cpp), and the robot's own are
 # drawn per episode, normal (RTB's assumptions: ROBOTIS publishes no tolerance for them). The tyres' effective rolling
 # radius, the distance a tyre rolls per radian of its servo's shaft: a scale the pair shares (the rubber's compression
@@ -174,9 +174,9 @@ TRACK_HALF = 0.08  # m: each wheel's distance from the centre, as the firmware t
 TYRE_R = 0.033  # m: the tyres' radius, ROBOTIS's and the model's meshes' (the robot's own: `WHEEL_ERRORS`)
 
 # The faults a bench makes (`Kit.fault`; the ways they are made, the bus's, the USB link's, the supply's and the lidar
-# head's, have this one entry since PR T6), and what each does. The bench's driver makes one more on the robot's
+# head's, have this one entry), and what each does. The bench's driver makes one more on the robot's
 # computer, `killnode` (rtb/robots/turtlebot3/realtime.py)
-SAG_V = 10.9  # the `sag` fault's pack voltage, under the firmware's 11.0 V (§8)
+SAG_V = 10.9  # the `sag` fault's pack voltage, under the firmware's 11.0 V
 FAULTS = {
     "drop2": "the bus: ID 2's next sync-read status withheld",
     "unplug2": "the bus: ID 2 off it, and so without power",
@@ -192,7 +192,7 @@ FAULTS = {
 def model_dir() -> Path:
     """ROBOTIS's Burger MJCF, its meshes and licence at the pinned commit (`cachefile.fetch_pinned`). The host fetches
     before the world image builds (tests/test_turtlebot3.py's `world` fixture, and tests/test_kits.py's contract (a),
-    which builds a dark kit's spec; PR T4b's repair, H1)."""
+    which builds a dark kit's spec)."""
     return cachefile.fetch_pinned(MODEL_CACHE, MODEL_FILES, lambda name: f"{MODEL_URL}/{name}", "the Burger model",
                                   f"robotis_mujoco_menagerie {MODEL_COMMIT[:7]}", "rtb.robots.turtlebot3.kit.model_dir()")
 
@@ -261,7 +261,7 @@ SHEET = Sheet(
     product="TurtleBot3 Burger",
     maker="ROBOTIS",
     category="open-source ROS 2 differential-drive research and teaching robot",
-    price="About $550-$700 from ROBOTIS and its resellers (RTB's reading of 2026 listings; not checked in this PR)",
+    price="About $550-$700 from ROBOTIS and its resellers (RTB's reading of 2026 listings; not checked)",
     sold="Sold assembled-kit by ROBOTIS and resellers",
     interface="ROS 2 (Jazzy here), on the robot's Raspberry Pi: turtlebot3_bringup's robot.launch.py runs "
               "turtlebot3_node, the LDS-03's driver and robot_state_publisher, and its camera.launch.py the Raspberry "
@@ -517,7 +517,7 @@ class Kit(RealtimeKit):
 
     def _drive(self) -> None:
         """Each servo's torque for the coming step, and its joint's friction as its torque state stands (xl430.py's
-        `friction`: the bearing's with the torque on, the gearbox's back-driven with it off; PR T4b's repair, ML1),
+        `friction`: the bearing's with the torque on, the gearbox's back-driven with it off),
         both the shaft's, at the joint through the tyre's radius (`shaft`)."""
         v = self.data.qvel
         for k, ((sid, phys), da, act, s) in enumerate(zip(self.laws.items(), self.dadr, self.act, self.shaft)):

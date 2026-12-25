@@ -1,7 +1,7 @@
 """The LDS-03 (Coin D4), the TurtleBot3 Burger's lidar since 2025, as its driver reads it: the packet codec and the
 device behind its tty. The driver, `coin_d4_driver` 1.0.1 (79d1833), runs
 unmodified in the robot's container and reads this device through a `PtyLink` (rtb/hosts/links.py) at `/dev/tb3_lidar`.
-Its specification is the probe's (spikes/tb3-lds03/lds03.py, measured against the driver: P5). The device is in two halves,
+Its specification was measured against the driver. The device is in two halves,
 since the head needs the physics and the tty must answer whatever the physics is doing: the head, `LDS03`, in the physics process, and the tty's side, `Port`, in the devices process.
 
 **The packet** (read: the driver's `lidar_data_processor.cpp`, `wait_package`; version 4, intensity on, 230,400 8N1):
@@ -26,8 +26,8 @@ in `base_scan`.
 t is ray-cast then, all its samples from the pose at t (batched per packet: `Raycaster`, MuJoCo's `mj_multiRay` from
 the lidar's site), and given to the `sink` with its last byte's arrival: its transmission starts once its last sample is
 measured and the line is free, takes its wire time (`links.wire_ns`), and the USB serial bridge adds `BRIDGE_NS` (assumed
-1 ms; which bridge the LDS-03 uses is research question 2). A packet is delivered whole at that time (the design's
-decision 12), by the `Port`, from the stream the sink fills, and the driver's commands go the other way on a stream of
+1 ms; which bridge the LDS-03 uses is not known). A packet is delivered whole at that time,
+by the `Port`, from the stream the sink fills, and the driver's commands go the other way on a stream of
 the `Port`'s, which the kit hands the head's `command` before each `measure`. Each distance is the ray's plus the head's range error (`SIGMA_M`), drawn from `noise` (the episode's
 seeded stream: one draw a sample, in measuring order, hit or not, so a seed's packets are the same every run; none
 for a bench, which measures exactly), then rounded to the packet's mm. Out of range (`RANGE_M`, the e-Manual's

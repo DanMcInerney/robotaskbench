@@ -1,4 +1,4 @@
-"""Phase 10 tests: Unified DirectDevKit Arm-IK/Grasps, Gymnasium/VecEnv, LeRobot v2.1 Export,
+"""Tests for Unified DirectDevKit Arm-IK/Grasps, Gymnasium/VecEnv, LeRobot v2.1 Export,
 OpenPI/LeRobot VLA Bridges, Interactive 3D Orbit Studio, Counterfactual World-Model Eval & 22-Tool MCP."""
 
 from __future__ import annotations

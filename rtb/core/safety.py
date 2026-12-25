@@ -62,7 +62,7 @@ STUCK_KINDS = ("person", "pet", "car")  # movers the robot can stand pushed agai
 # one again, until the robot has been farther than that from it (`_leave`): from where a static bump happened, or from
 # the mover, object or robot it touched. CARLA's rule for static elements (`CollisionTest`: 5 m, about its car's
 # length), scaled to the robot and taken for contacts too. A blocked robot that keeps pushing at one wall (as iRobot's
-# Create 3, retired in PR T6, did under a drive goal) bumps once, and a push whose contact flickers touches once (a paid
+# Create 3, since retired, did under a drive goal) bumps once, and a push whose contact flickers touches once (a paid
 # K1 run's 1.75 s push into a still dog was 10 contacts). A repeat the robot caused, where the counted contact was the
 # mover's doing, makes that contact the robot's (`AT_FAULT` conduct is never hidden by a repeat): the contact keeps its
 # first onset's `t`, and `robot_t` says when the robot became its cause.

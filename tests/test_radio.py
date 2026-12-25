@@ -1,4 +1,4 @@
-"""Tests for Phase 3.3: world-shaped native RadioMedium, MuJoCo wall LOS raycasting,
+"""Tests for world-shaped native RadioMedium, MuJoCo wall LOS raycasting,
 `world/radio.jsonl` logging, and anti-collusion proxy egress allowlisting."""
 
 from __future__ import annotations

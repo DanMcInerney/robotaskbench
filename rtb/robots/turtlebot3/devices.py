@@ -13,7 +13,7 @@ what needs it: the wheels' Present items and torques (rtb/kits/xl430.py), the IM
 `TICKS_A_PASS` a pass, so a process the machine held up catches up between looks at the ttys and not before them: a request
 is stamped when it is read, and a catch-up of hundreds of ticks first would stamp it late and hide that time from the gate.
 No tick is skipped, since the firmware's clock is its ticks and its heartbeat stop depends on it. The firmware's clock leads
-the host's by `FIRMWARE_LEAD_NS`: the board alone at rest for that long (9 s, assumed: B0's measured boot to the IMU's
+the host's by `FIRMWARE_LEAD_NS`: the board alone at rest for that long (9 s, assumed: the measured boot to the IMU's
 calibration's end is 8.7 s, and a Raspberry Pi takes longer to boot than the OpenCR; turtlebot3_node pings the board at its
 start and shuts down if the board does not answer) before the robot computer's power-on, run in `make`, as fast as it goes,
 before the process meets the launcher, so before any program starts. Its inputs there are the rest's: the kit writes the IMU's
@@ -62,7 +62,7 @@ FIRMWARE_LEAD_NS = 9_000_000_000  # the firmware's clock at the robot computer's
 TICKS_A_PASS = 8  # the firmware's ticks at most between two looks at the ttys (the module's text)
 VELOCITY_WRITE_BYTES = 36  # turtlebot3_node's WRITE of cmd_vel's six floats: the board answers it last, about 6 ms
 # The ICM-20648's noise: white, at the datasheet's densities over the 500 Hz a 1 kHz reading spans, 0.015 dps/√Hz and
-# 230 µg/√Hz (assumed, §3.6: typicals), which the chip's filter (chips/icm20648.c) narrows to its band
+# 230 µg/√Hz (assumed: typicals), which the chip's filter (chips/icm20648.c) narrows to its band
 GYRO_NOISE = math.radians(0.015) * math.sqrt(500.0)  # rad/s a reading
 ACCEL_NOISE = 230e-6 * 9.80665 * math.sqrt(500.0)  # m/s² a reading
 # The gyro's zero-rate output walks from power-on (RTB's assumption, 0.01 dps a root second, about 0.08 dps in a minute: a

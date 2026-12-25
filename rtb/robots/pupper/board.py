@@ -1,7 +1,7 @@
 """The Pupper v3's two control boards, its twelve motors and its IMU hub, with the body behind them: what the world answers on `/dev/spidev0.0`, `/dev/spidev0.1` and `/dev/i2c-1`. The
 maker's own code talks to it unmodified (`rt_spi.cpp`, `rt_bno055.cpp`, under the controller manager).
 
-**The frame** (read: `rt_spi.h`, `rt_spi.cpp`, §2.1). A full-duplex SPI message of 132 bytes, mode 0, 8 bits a word, 6 MHz,
+**The frame** (read: `rt_spi.h`, `rt_spi.cpp`). A full-duplex SPI message of 132 bytes, mode 0, 8 bits a word, 6 MHz,
 with every 16-bit word's two bytes swapped both ways.
 - A command is 33 little-endian words: five float arrays of `[2]` per joint kind, `q_des`, `qd_des`, `kp`, `kd` and
   `tau_ff`, each as abad, hip, knee; `flags[2]`; and the XOR of words 0 to 31.
@@ -11,14 +11,14 @@ with every 16-bit word's two bytes swapped both ways.
   4 (back left, back right), and the `can_channel` of a joint is read from `components.xacro`.
 
 **The board's firmware is a closed binary** (`SPIneV1.elf`), so each choice here is RTB's, the plainest a full-duplex SPI
-slave forwarding to CAN motors would make (assumed: §2.2, each one):
+slave forwarding to CAN motors would make (each one assumed):
 - It runs at the transfer's end. It builds the reply from the motors' state then, before the incoming command applies, and
   that command is in force from then (`Board.message`), with no CAN time.
-- A command with a bad checksum is dropped and the last good one holds (one third-party fork's code does so: §2.2); with no
-  command it holds the last until the host sends flags 0. The firmware's behaviour on silence is unconfirmed (web §1, web2 §2).
+- A command with a bad checksum is dropped and the last good one holds (one third-party fork's code does so); with no
+  command it holds the last until the host sends flags 0. The firmware's behaviour on silence is unconfirmed.
 - Reply flags are 0, and the reply's checksum is always right.
 - The reply's position and velocity are the body's exact floats, with no quantisation and no noise (`Motor.wire`). The
-  Pupper's own ranges are unknown and its firmware closed; §2.2 says what the related code's widths would change (inferred).
+  Pupper's own ranges are unknown and its firmware closed.
 - Flags bit 0 clear means no torque (the host's `disabled_torque`), which is the power-on state.
 - Anything else on the wire is refused by name, since no maker code sends it: another mode, word size, speed or length,
   more than one transfer in a message, `cs_change`, a delay, a transfer not clocked both ways, a flag other than bit 0 (the host's own torque estimate reads a "wimp"
@@ -31,24 +31,24 @@ slave forwarding to CAN motors would make (assumed: §2.2, each one):
 evaluated at every physics substep from the last command in force, in the joint's frame. Every side sign in the host is
 −1 and every offset 0, so the wire carries the negated joint: position −(θ − θ0), velocity −θ̇, and likewise the command's
 `q_des`, `qd_des` and `tau_ff`; `kp` and `kd` pass unchanged. θ0 is the joint's angle at power-on, since the encoders are
-relative (§3.3). A torque that is not a number ends the episode by name, where MuJoCo would quietly reset the robot.
+relative. A torque that is not a number ends the episode by name, where MuJoCo would quietly reset the robot.
 
-**The chip selects** (decided in P2: §2.3, the decision's reasons). The two boards share the Pi's one SPI controller, whose
+**The chip selects** are locked one by one. The two boards share the Pi's one SPI controller, whose
 real driver would serialise them. `SpiLink` holds a lock per chip select only, and nothing here adds a shared one: the
 maker's `spi_send_receive` clocks board 0 and then board 1 on one thread under `spi_mutex`, so the two never overlap
 (measured in the base set). Only the IMU's thread overlaps a board. `SpiController` is the check on that: two chip selects
 in flight at once would end the episode by name, instead of running on a timing the robot would not have.
 
 **The hub** is the shared `rtb.kits.bno08x.Bno08x`, a second instance, at `PUPPER_ADDRESS` on `PI5_I2C_1`, the Pi 5's bus
-1 (§4). The ADC at 0x48 is absent, as §1.5 decides: only the battery monitor reads it, and a read of 0x48 NACKs.
+1. The ADC at 0x48 is absent: only the battery monitor reads it, and a read of 0x48 NACKs.
 
-**The body** (`body_spec`, `Pupper`; §9): `pupper_v3_description`'s `pupper_v3_complete.xml` and its meshes at the monorepo's
+**The body** (`body_spec`, `Pupper`): `pupper_v3_description`'s `pupper_v3_complete.xml` and its meshes at the monorepo's
 pin, fetched into assets/cache on first use and each checked by its sha256 (`model_dir`), with:
-- the training model's joints: frictionloss 0.125 where the file has 0.01, with its armature and damping (§3.1);
+- the training model's joints: frictionloss 0.125 where the file has 0.01, with its armature and damping;
 - `body_imu_site` carrying the mount, the host's `q_off`, tf2's `setRPY(0, −2.35619, 0)`: the site's frame is the chip's,
   as `Bno08x`'s `Truth` asks, so `body_quat` reads `q_body ⊗ q_off` and `body_gyro` and `body_acc` read in the chip's axes
-  (§4.5, derived from the host's correction);
-- RTB's 0.5 ms substep and the file's own solver, in steps of 1 ms for the clock, as P2 measured it.
+  (derived from the host's correction);
+- RTB's 0.5 ms substep and the file's own solver, in steps of 1 ms for the clock.
 
 What the world answers at τ in [t, t + 1 ms) is the physics at t, at most 1 ms old: a board's reply is made from the motors'
 state at the step's start (`Boards.publish`, rtb/robots/pupper/realtime.py), and the hub's `sense` holds `Truth` for
@@ -58,7 +58,7 @@ first substep that starts at or after its arrival (`Board.apply`), so it never a
 `mj_step` hold the instant before the step, so `advance` runs `mj_forward` once a step for the new instant's, and leaves
 the trajectory as it was.
 
-Power-on (§3.3): the robot is set down unpowered at the file's `home` keyframe and settles for 1 s, and that resting pose is
+Power-on: the robot is set down unpowered at the file's `home` keyframe and settles for 1 s, and that resting pose is
 each motor's zero and the episode's start.
 """
 
@@ -121,7 +121,7 @@ _REPLY = struct.Struct("<12f2iI")  # spine_data_t: 15 words
 ENABLE = 1  # the flag the host sets; the board reads no other
 CHANNELS = (("front_l", "front_r"), ("back_l", "back_r"))  # each board's two legs, by components.xacro's can_channel
 JOINT_NUMBERS = (1, 2, 3)  # abad, hip, knee: leg_<leg>_<n>
-TORQUE_LIMIT_NM = 3.0  # the training's clip, the hardware interface's effort_max and the maker's software limit (§3.1)
+TORQUE_LIMIT_NM = 3.0  # the training's clip, the hardware interface's effort_max and the maker's software limit
 
 
 def swap16(data: bytes) -> bytes:
@@ -272,12 +272,12 @@ def boards(state: Callable[[str], tuple[float, float]]) -> tuple[Board, Board]:
 
 
 # ---------------------------------------------------------------- the body
-SUBSTEP_NS = 500_000  # RTB's substep (assumed, §3.1)
-STEP_NS = 1_000_000  # the clock's physics step, as P2 measured it
-SETTLE_S = 1.0  # set down unpowered before it is switched on (§3.3)
+SUBSTEP_NS = 500_000  # RTB's substep (assumed)
+STEP_NS = 1_000_000  # the clock's physics step
+SETTLE_S = 1.0  # set down unpowered before it is switched on
 IMU_SITE = "body_imu_site"
 IMU_PITCH = -2.35619  # components.xacro's imu_sensor pitch
-JOINT_FRICTION = 0.125  # the training model's frictionloss (§3.1); its armature and damping are the file's
+JOINT_FRICTION = 0.125  # the training model's frictionloss; its armature and damping are the file's
 TRUTH_S = 1.0  # how far back `sense` answers: the hub asks up to 16 report intervals back, 160 ms at the driver's 10 ms
 
 

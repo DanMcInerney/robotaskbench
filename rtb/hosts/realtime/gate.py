@@ -58,7 +58,7 @@ failure before it is `BootFailed`, a retry. Each failure has a name:
   one bad second; only its onset decides. A death that would be scored is void, too, where the world itself was late
   for a robot that waits on its answers (`Limits.wait_ms`): in its second or the DEATH_LOOKBACK_S before, from the gap's
   second on and so the ready line's too, a tty's answer counted late, or a tty's model that failed; and, on a robot with
-  no login, whose tty only its maker's programs write, a tty's frames refused or bytes dropped (P4's rule). With a login
+  no login, whose tty only its maker's programs write, a tty's frames refused or bytes dropped. With a login
   the solver writes the tty, so its own refused bytes never excuse a death.
   What follows it is then void as well, and so is a slow loop before it.
 - Of the voids in one second, the world's own failures (THE_WORLDS) are named first: a slow loop in the second the world
@@ -187,7 +187,7 @@ ROBOT_CAP_SHARE = 0.9  # of the robot's `cpus`, used over the wait's interval: a
 ROBOT_THROTTLED_SHARE = 0.5
 # A death the gate would score, on a robot whose programs wait for the world's answers on a tty (`Limits.wait_ms`), is void
 # when the world answered one past that wait, or a tty's model failed, or (with no login) refused or dropped a tty's
-# bytes, in its second or the DEATH_LOOKBACK_S before, from the gap's second on (P4's rule; `_world_hurt`). The lookback covers the time the node's exit comes after its
+# bytes, in its second or the DEATH_LOOKBACK_S before, from the gap's second on (`_world_hurt`). The lookback covers the time the node's exit comes after its
 # fatal read: the kernel's capture of its core (WSL's took 1.7 s).
 DEATH_LOOKBACK_S = 3
 # The world's own failures, never the robot's: of the voids in one second, these are named first (the module's text). An

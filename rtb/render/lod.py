@@ -17,7 +17,7 @@ once in a renderer's process (part.py's `clustered`). LeKiwi's pair then took 16
 was the world's. Against its pictures drawn from the meshes as exported, at 12 poses on w01: the front camera's were the same to the bit (it sees nothing of the
 arm), and the wrist camera's, which sees the gripper's jaws a few centimetres away, 54.4 dB at the worst, 0.11% of their
 pixels off by more than 8 levels (1 mm: 48.5 dB; 2 mm: 39.1 dB). The world's meshes are not touched: they are textured,
-and their own decimation is the export's (the plan's B0).
+and their own decimation is the export's.
 """
 
 from __future__ import annotations

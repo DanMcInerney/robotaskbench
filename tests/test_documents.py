@@ -1,4 +1,4 @@
-"""The documents name only what there is (the design's §15: "no document names a removed thing"). Read from the text
+"""The documents name only what there is: no document names a removed thing. Read from the text
 alone, nothing run:
 
 - every command a document gives (`rtb X`, `rtb dev X`) is one of `rtb --help`'s or `rtb dev --help`'s, and each of
@@ -41,7 +41,7 @@ MODULE = re.compile(r"(?<![\w./-])(rtb(?:\.[A-Za-z_]\w*)+)")
 SETTING = re.compile(r"\bRTB_[A-Z0-9_]*[A-Z0-9]\b")
 # A command as a document gives it: in a code block, or a code span that starts with it
 COMMAND = re.compile(r"(?:^|`|\$ |uv run |uvx [^`\n]*? )(rtb (?:[^`\n#]*))", re.M)
-# What went, by a name a document could still use (the design's §10): the trial's two modes, the old record's files
+# What went, by a name a document could still use: the trial's two modes, the old record's files
 # and commands, the batch's words, the harnesses on the host
 GONE = {
     r"\b(?:un)?seal(?:ed|s|ing)?\b": "a trial is played with a box or without one: there are no sealed and unsealed "

@@ -13,7 +13,7 @@ imports nothing outside the standard library, so it runs in the build stage's ow
   that ask at once take turns. Nothing prunes the images of earlier keys: they accumulate, one per key.
 - `program()`: the program of the current key.
 - `linux(args)`: runs `python3 -m <args>` where the program can run: here on Linux; on Windows in the stage's image,
-  with this checkout read-only at /repo and the build at /fw (the design's §4.4: the OpenCR's program is Linux's, and
+  with this checkout read-only at /repo and the build at /fw (the OpenCR's program is Linux's, and
   on Windows it runs in a container; no Windows build exists).
 """
 
@@ -32,7 +32,7 @@ PROGRAM = "opencr-rtb"
 IMAGE_DIR = Path("/opt/rtb/opencr")  # the world image's copy, with its NOTICE and COPYING (docker/world.Dockerfile)
 RELEASE = "OpenCR 1.5.2, Dynamixel2Arduino 0.6.2"
 BUILD = FirmwareBuild(stage="opencr-firmware", title="OpenCR",
-                      # in their names' order (common/, crazyflie/tools/, opencr/), as the key has hashed them since T4a
+                      # in their names' order (common/, crazyflie/tools/, opencr/), as the key hashes them
                       sources=(Source("common/", COMMON), Source("crazyflie/tools/", CRAZYFLIE_TOOLS, BORROWED),
                                Source("opencr/", FIRMWARE)),
                       outputs=OUTPUTS, program_name=PROGRAM, image_tag="rtb-opencr-firmware", image_dir=IMAGE_DIR,

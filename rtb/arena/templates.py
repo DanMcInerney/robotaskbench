@@ -1,4 +1,4 @@
-"""Twelve built-in data-driven multi-robot arena game templates (Phase 3.4).
+"""Twelve built-in data-driven multi-robot arena game templates.
 
 Every template is a pure `ArenaRule` subclass driven solely by YAML/dict parameters on `Case.arena`:
 1. `race`            — ordered checkpoints & laps, full N-place finish/progress podium
