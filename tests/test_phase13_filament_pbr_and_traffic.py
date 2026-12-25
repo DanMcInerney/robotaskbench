@@ -600,3 +600,18 @@ def test_closing_before_first_draw_leaves_no_pending_overlay_upload(monkeypatch,
     filament.FilamentModelSession(overlay, plant=object(), scene_key="cached").close()
     assert cached.refcount == 0
     assert not pending
+
+
+def test_near_plane_interpolation_is_not_a_missing_readback():
+    service = object.__new__(filament._FilamentService)
+    service.readback_retries = 0
+    views = [(2, 1, SimpleNamespace(frustum_near=.1, frustum_far=20.))]
+    edge = np.array([[0., 1.0000003576278687]], dtype=np.float32)
+    depth, = service._checked_views(None, views, [edge], depth=True)
+    np.testing.assert_allclose(depth, [[0., .1]])
+    assert service.readback_retries == 0
+    for invalid in (1.00001, -1.e-7, np.inf, np.nan):
+        tile = np.array([[0., invalid]], dtype=np.float32)
+        service._read_views = lambda *a, **kw: [tile]
+        with pytest.raises(RuntimeError, match="three incomplete"):
+            service._checked_views(None, views, [tile], depth=True)

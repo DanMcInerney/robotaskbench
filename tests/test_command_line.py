@@ -307,7 +307,7 @@ def test_solver_presets_cli_and_bench_checks(tmp_path, capsys, monkeypatch):
     assert json.loads(capsys.readouterr().out)["ok"]
     assert cli.main(["check", "standard", "--require-runnable", "--json"]) == 0
     plan = json.loads(capsys.readouterr().out)
-    assert plan["ok"] and len(plan["trials"]) == 72
+    assert plan["ok"] and len(plan["trials"]) == 80
     assert not any(t.get("worker_limitation") for t in plan["trials"])
     teams = [t for t in plan["trials"] if t.get("roster")]
     assert len(teams) == 8 and all(len(t["players"]) == 2 for t in teams)

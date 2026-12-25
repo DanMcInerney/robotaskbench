@@ -956,6 +956,8 @@ def test_sensor_traits_set_sampling_rates_without_polling():
         ad = plant.body("robot")
         initial = ad.observe()
         scan = ad.scan_lidar(num_rays=360)
+        assert initial["scan"]["mm"] == [round(x * 1000) if np.isfinite(x) else 0 for x in scan[0]]
+        assert initial["scan"]["first_deg"] == 0 and not initial["scan"]["clockwise"]
         assert initial["imu"] == ad.sense_imu()
         plant.step(.008)
         assert ad.observe()["imu"] == initial["imu"]  # 100 Hz
@@ -964,6 +966,7 @@ def test_sensor_traits_set_sampling_rates_without_polling():
         assert ad.scan_lidar(num_rays=360) == scan  # 10 Hz
         plant.step(.1)
         assert ad.scan_lidar(num_rays=360) != scan
+        assert ad.observe()["scan"]["t"] > initial["scan"]["t"]
         assert ad.observe()["gps"] == initial["gps"]  # 5 Hz
         plant.step(.09)
         assert ad.observe()["gps"] != initial["gps"]

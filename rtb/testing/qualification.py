@@ -53,13 +53,13 @@ def official(suite):
     for member in sorted([*path.parent.rglob("*.yaml"), *path.parent.rglob("*.xml")]):
         digest.update(member.relative_to(path.parent).as_posix().encode() + b"\0" + hashlib.sha256(member.read_bytes()).digest())
     require(digest.hexdigest() == suite_info(suite)["suite_sha256"] ==
-            "859052203b25192b2d0cc748029c602b7583e3ac945331746a1ec8594f048659",
+            "bce8ce285fd1d31298ea809577ad74568aee123a9d36dd813e66ec35dad3058b",
             f"review changed suite content {digest.hexdigest()}")
     bench = B.load(path)
     plan = B.plan(bench)
     identity = (bench.hash, len({t.case for t in plan}), {t.seed for t in plan},
                 len(plan), sum(len(t.players) for t in plan))
-    require(identity == ("b843180cd5b8d229", 36, {0, 1}, 72, 80), f"review changed suite identity {identity}")
+    require(identity == ("d75618adb0adf8b2", 40, {0, 1}, 80, 88), f"review changed suite identity {identity}")
     return bench
 
 

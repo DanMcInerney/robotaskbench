@@ -237,6 +237,29 @@ def test_franka_panda_and_aloha_physically_grasp_and_lift_under_calibrated() -> 
             plant.close()
 
 
+@pytest.mark.parametrize("case_name,joint,arm", [
+    ("task-05-workshop-ft-kitting", "finger_joint1", None),
+    ("task-06-kitchen-bimanual-cleanup", "right/left_finger", "right"),
+])
+def test_a_hand_that_closed_on_nothing_opens_again(case_name: str, joint: str, arm: str | None) -> None:
+    plant = MujocoPlant(render=False, direct_dev=True)
+    try:
+        case = load_case(f"suites/standard/cases/{case_name}.yaml")
+        plant.build(case, 0)
+        plant.reset(case, 0)
+        fingers = []
+        for close in (False, True, False):
+            plant.command({"verb": "grip", "close": close, **({"arm": arm} if arm else {})})
+            for _ in range(30):
+                plant.step(0.05)
+            fingers.append(plant.observe()["joints"][joint])
+        opened, closed, reopened = fingers
+        assert closed < opened - 0.02
+        assert reopened == pytest.approx(opened, abs=0.002)
+    finally:
+        plant.close()
+
+
 @pytest.mark.xdist_group("render")
 def test_fast_camera_honors_fisheye_lens() -> None:
     from rtb.mujoco.fast_camera import FastMuJoCoCamera

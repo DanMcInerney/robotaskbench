@@ -122,10 +122,11 @@ def test_scale_uses_each_robots_clock_and_replaces_the_bench_override(capsys, tm
 
 def test_standard_assignment_clocks_include_the_floor_and_fixed_judging_windows():
     trials = RTB.check(REPO / "suites/standard/standard.yaml").trials
-    assert len(trials) == 72
+    assert len(trials) == 80
     limits = [s for t in trials for s in t.task_limits_s]
-    assert len(limits) == 136 and min(limits) == 180
-    assert sum(t.limit_s for t in trials) == 33311
+    assert len(limits) == 146 and min(limits) == 180
+    assert sum(t.limit_s for t in trials) == 36517
+    assert (trials[-1].task_limits_s, trials[-1].limit_s) == ((280, 280), 563)
     assert (trials[4].task_limits_s, trials[4].limit_s) == ((200, 200, 200), 606)
     assert (trials[8].task_limits_s, trials[8].limit_s) == ((270, 180), 453)
 

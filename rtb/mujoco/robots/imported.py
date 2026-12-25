@@ -357,6 +357,9 @@ class ImportedRobot(Robot):
                 for act in child.actuators:
                     if act.name == "actuator8":
                         act.ctrlrange = [-140.0, 255.0]
+                # The pads are thinner than the overlap that preload gives empty fingers. Contact between them would then
+                # push the wrong way and hold the hand shut for good, so the joint limits alone stop the fingers.
+                child.add_exclude(bodyname1="left_finger", bodyname2="right_finger")
             limits = {**DEFAULT_CALIBRATED_FORCE_LIMITS.get(self.traits.name, {}), **self.traits.actuator_force_limits}
             gains = DEFAULT_CALIBRATED_GRIP_GAINS.get(self.traits.name, {})
             for act in child.actuators:
@@ -742,6 +745,8 @@ class ImportedRobot(Robot):
         self._biped_step_t = 0.0
         self._biped_stance = "left"
         self._biped_sw_start = None
+        self._biped_idle_s = 0.0
+        self._biped_after_stride = False
         if self.traits.locomotion.kind == "legged":
             quad_prefixes = ("FL", "FR", "RL", "RR")
             if all(
@@ -1951,11 +1956,17 @@ class ImportedRobot(Robot):
         side_y, l1, l2, nom_z = self._biped_geom
 
         speed = math.hypot(vx_cmd, vy_cmd) + 0.35 * abs(wz_cmd)
+        step_T = 0.36
+        self._biped_idle_s = self._biped_idle_s + dt if speed < 0.03 else 0.0
         # Never abort a bipedal step mid-swing: finish planting the swing foot cleanly before double-support standing!
         if speed < 0.03 and self._biped_sw_start is None:
             # Double-support ankle-strategy CoM balance (smoothly recover posture from walk crouch with zero jerk)
             rel = R.T @ (com - 0.5 * (lf + rf))
             ex = float(rel[0]) - 0.025
+            # After touchdown the pelvis frame masks a backward lean. Apply
+            # pitch feedback during double support, leaving initial stance alone.
+            if self._biped_after_stride:
+                ex += 0.45 * pitch
             ey = float(rel[1])
             ap_b = _clamp(+2.8 * ex + 0.65 * float(vel_b[0]), -0.40, 0.40)
             ar_b = _clamp(-3.0 * ey - 0.85 * float(vel_b[1]), -0.28, 0.28)
@@ -1986,7 +1997,6 @@ class ImportedRobot(Robot):
             self._biped_step_t = 0.0
             return
 
-        step_T = 0.36
         if self._biped_sw_start is None:
             sw_id = rf_id if self._biped_stance == "left" else lf_id
             p_sw = R.T @ (self.data.xpos[sw_id] - self.data.xpos[root])
@@ -1996,8 +2006,18 @@ class ImportedRobot(Robot):
         self._biped_step_t += dt
         if self._biped_step_t >= step_T:
             self._biped_step_t -= step_T
-            if speed < 0.03 and math.hypot(float(vel_b[0]), float(vel_b[1])) < 0.08 and abs(roll) < 0.12:
-                # Both feet just planted cleanly at low speed & upright roll -> transition smoothly from current knee bend!
+            # Sampling speed only at touchdown aliases the lateral sway of a
+            # walker stepping in place. After three complete left/right cycles
+            # without a command, also allow double support if the capture
+            # point lies between the planted feet and over the soles.
+            balanced = math.hypot(float(vel_b[0]), float(vel_b[1])) < 0.08
+            if not balanced and self._biped_idle_s >= 6 * step_T:
+                midpoint = .5 * (lf + rf)
+                horizon = math.sqrt(max(.01, float(com[2] - midpoint[2])) / 9.81)
+                capture = R.T @ (com - midpoint) + horizon * vel_b
+                balanced = -.055 < capture[0] < .125 and abs(capture[1]) < .5 * math.dist(lf[:2], rf[:2]) + .035
+            if speed < 0.03 and balanced and abs(roll) < 0.12:
+                self._biped_after_stride = True
                 lkn = float(self.data.qpos[self._joint_qadr["left_knee_joint"]]) if "left_knee_joint" in self._joint_qadr else 0.45
                 rkn = float(self.data.qpos[self._joint_qadr["right_knee_joint"]]) if "right_knee_joint" in self._joint_qadr else 0.45
                 self._biped_stand_kn = 0.5 * (lkn + rkn)
@@ -2670,4 +2690,9 @@ class ImportedRobot(Robot):
         if self.traits.locomotion.kind == "vtol":
             obs["flight_mode"] = self._vtol_mode
         obs.update(copy.deepcopy({k: s.value for k, s in self.samples.items() if k != "lidar"}))
+        # The same sampled ranges and angular convention as the ROS LaserScan.
+        if (scan := self.samples.get("lidar")) is not None:
+            ranges, _, _ = scan.value
+            obs["scan"] = {"t": scan.t, "first_deg": 0., "step_deg": 360. / len(ranges), "clockwise": False,
+                           "mm": [round(r * 1000) if math.isfinite(r) else 0 for r in ranges]}
         return obs

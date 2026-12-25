@@ -539,13 +539,36 @@ def test_release_plan_and_controls(tmp_path):
     from rtb.testing.qualification import CLIENTS, controls, official
 
     suite = plan(official("standard"))
-    assert len(suite) == 72 and sum(len(t.players) for t in suite) == 80
+    assert len(suite) == 80 and sum(len(t.players) for t in suite) == 88
+    assert {(t.case, t.seed) for t in suite} == {(t.case, seed) for t in suite for seed in (0, 1)}
     assert all(not t.na and not t.worker_limitation for t in suite)
     assert {s.robot.name for t in suite for s in load_case(t.case).sides()} == CLIENTS.keys()
     drive, idle, race = plan(controls(tmp_path))
     assert load_case(drive.case).success == load_case(idle.case).success
     assert drive.scripted == idle.scripted == ("lekiwi",)
     assert race.case == "cases/versus/sv-race.yaml" and dict(race.players) == {"a": "solver", "b": "solver"}
+
+
+def test_release_rejects_changed_content_even_with_a_matching_local_manifest(tmp_path, monkeypatch):
+    import hashlib
+    import shutil
+
+    from rtb.testing import qualification
+
+    # Preserve the bench file and its trial counts. A changed world must still
+    # invalidate the release, even after updating the local manifest digest.
+    root = shutil.copytree("suites/standard", tmp_path / "standard")
+    world = root / "worlds" / "maritime_deck.yaml"
+    with world.open("a") as stream:
+        stream.write("\n# local revision\n")
+    digest = hashlib.sha256()
+    for member in sorted(p for p in root.rglob("*") if p.suffix in {".xml", ".yaml"}):
+        name = member.relative_to(root).as_posix().encode()
+        digest.update(name + b"\0" + hashlib.sha256(member.read_bytes()).digest())
+    monkeypatch.setattr(qualification, "resolve_suite_bench", lambda _: root / "standard.yaml")
+    monkeypatch.setattr(qualification, "suite_info", lambda _: {"suite_sha256": digest.hexdigest()})
+    with pytest.raises(ValueError, match=f"review changed suite content {digest.hexdigest()}"):
+        qualification.official("standard")
 
 
 def test_long_chains_need_a_late_acknowledged_claim_on_every_assignment():

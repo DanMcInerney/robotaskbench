@@ -1509,9 +1509,18 @@ class _FilamentService:
             while True:
                 # A zero depth is valid empty space. Unwritten pixels retain NaN.
                 values = tile if depth else tile[..., 3]
-                bad = ~(np.isfinite(values) & (values >= 0) & (values <= 1)) if depth else values != 255
-                if not bad.any():
-                    break
+                # Interpolating a primitive crossing the near plane can overshoot 1
+                # by a few float32 ULPs. Repair only this edge, never missing pixels.
+                if depth:
+                    edge = 1.0 + 4 * np.finfo(np.float32).eps
+                    bad = ~(np.isfinite(values) & (values >= 0) & (values <= edge))
+                    if not bad.any():
+                        np.minimum(values, 1., out=values)
+                        break
+                else:
+                    bad = values != 255
+                    if not bad.any():
+                        break
                 x = np.flatnonzero(bad.any(axis=0))
                 y = np.flatnonzero(bad.any(axis=1))
                 errors.append(f"attempt {len(errors) + 1}: {bad.sum()}/{values.size} "

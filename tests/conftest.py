@@ -126,6 +126,7 @@ FILE_MARKERS = {
     "test_phase9_dogfood.py": "mujoco",  # Phase 9: dogfood regression tests (DirectDevKit, AutoAgent, portable export, fork/diff/studio)
     "test_phase10_ecosystem_3d_worldmodel.py": "mujoco",  # Phase 10: DirectDevKit arms, RTBEnv/VecEnv, LeRobot/VLA, 3D Studio, rtb worldmodel
     "test_phase11_visual_and_standard.py": "mujoco",  # Phase 11: Gap #1 GPU RGB-D/DR stack + RTB suite, evasion, stations & MCP
+    "test_direct_sensors.py": "mujoco",
     "test_phase12_flagship_robots.py": "mujoco",  # Phase 12: Flagship Menagerie robots (ALOHA, Franka Panda, Stretch 3, Unitree G1/Go2, Skydio X2)
     "test_phase13_filament_pbr_and_traffic.py": "mujoco",  # Phase 13: Shared-VRAM Google Filament PBR, Place materials, sculpted sedans & zero-collision traffic
     "test_standard_balance_and_sensors.py": "mujoco",  # RTB 36-task balance, S0-S6 sensor ladder, shared-VRAM PlacePool & live solvability

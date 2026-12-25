@@ -21,6 +21,8 @@ import mujoco
 import numpy as np
 
 from ...core.angles import wrap
+from ...kits import lds03
+from ...kits.surfaces import floors_of
 from ...moves import no_move
 from .base import Robot
 
@@ -102,6 +104,19 @@ class DirectDevKit(Robot):
         super().bind(model, data, prefix, rng)
         self.prefix = prefix
         mujoco.mj_forward(model, data)
+
+        # Read the mounted sensors, never the generalized velocities of the free joint.
+        accel, gyro = {"turtlebot3": ("imu_accel", "imu_gyro"), "microduck": ("imu_accel", "imu_ang_vel"),
+                       "pupper": ("body_acc", "body_gyro")}[self.name]
+        self._accel = data.sensor(prefix + accel).data
+        self._gyro = data.sensor(prefix + gyro).data
+        self.lidar = None
+        if self.name == "turtlebot3":
+            site = prefix + "lidar"
+            cast = (lds03.Returning(model, data, site, floors_of(self.world.name), self.view.root)
+                    if self.physics == "calibrated" else lds03.Raycaster(model, data, site, self.view.root))
+            self.lidar = lds03.LDS03(cast, lambda *_: None, noise=rng.spawn(1)[0])
+            self.lidar.command(0, lds03.START)
 
         cam = getattr(self._kit, "camera", None)
         self._cam_body = self.view.root
@@ -523,6 +538,18 @@ class DirectDevKit(Robot):
                 self.data.ctrl[aid] = float(np.clip(q_des, lo, hi)) if hi > lo else float(q_des)
 
     # ---------------------------------------------------------------- observation & facts
+    def sample_sensors(self, t: float, *, reset: bool = False) -> bool:
+        # Packets accrue at physics cadence, even if no client is polling.
+        if self.lidar is not None:
+            if reset:
+                # A fork cannot inherit a complete ring from the future or
+                # fill the intervening time with copies of one frozen view.
+                self.lidar = lds03.LDS03(self.lidar.cast, lambda *_: None, noise=self.lidar.noise)
+                self.lidar.command(round(t * 1e9), lds03.START)
+            self.lidar.measure(round(t * 1e9))
+            self.lidar.log.clear()  # no serial link or firmware log in the dev proxy
+        return False
+
     def observe(self) -> dict[str, Any]:
         x, y, z, yaw = self._pose_xy_yaw()
         vel = self.view.lin_vel()
@@ -533,13 +560,20 @@ class DirectDevKit(Robot):
         active = ("hold" if isinstance(cmd, _DevHold) else
                   "rotate" if isinstance(cmd, _DevRotate) else cmd.verb)
         arrived = isinstance(cmd, _DevHold) and cmd.arrived
+        samples = {"imu": {"t": float(self.data.time), "linear_acceleration": self._accel.tolist(),
+                           "angular_velocity": self._gyro.tolist()}}
+        if self.lidar is not None and self.lidar.ring is not None:
+            end, mm = self.lidar.ring
+            samples["scan"] = {"t": end / 1e9, "mm": mm.copy(), "first_deg": lds03.STEP_DEG,
+                               "step_deg": lds03.STEP_DEG, "clockwise": True}
         return {
+            **samples,
             "pose": pose,
             "vel": [round(float(vel[0]), 4), round(float(vel[1]), 4), round(float(vel[2]), 4), round(wz, 4)],
             "active": active,
             "arrived": arrived,
             "joints": joints,
-            "sensors": {},
+            "sensors": {name: {"t": packet["t"]} for name, packet in samples.items()},
             "state": {"pose": pose, "joints": joints},
         }
 
@@ -547,11 +581,15 @@ class DirectDevKit(Robot):
         return {
             "kind": "direct_dev_proxy",
             "kit": self.name,
-            "streams": {"state": {"file": "state.jsonl", "fields": ["pose", "joints"]}},
+            "streams": {"state": {"file": "state.jsonl", "fields": ["pose", "joints"]},
+                        "imu": {"file": "imu.jsonl", "fields": ["t", "linear_acceleration", "angular_velocity"]},
+                        **({"scan": {"file": "scan.jsonl", "fields": ["t", "mm", "first_deg", "step_deg", "clockwise"]}}
+                           if self.lidar is not None else {})},
         }
 
     def senses(self) -> dict[str, Any]:
-        return {"state": self.observe()["state"]}
+        obs = self.observe()
+        return {k: obs[k] for k in ("state", "scan", "imu") if k in obs}
 
     def report(self) -> dict[str, Any]:
         return {
