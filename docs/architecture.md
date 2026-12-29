@@ -114,7 +114,7 @@ Each image has two layers, so that a change to Python rebuilds in seconds.
 - **The tree** copies RTB's own files over it.
 
 The TurtleBot3's OpenCR firmware is a 32-bit x86 program. An x86 kernel must be able to run those (`ia32_emulation=1` where
-the distribution turned it off). ARM64 runs it under QEMU, which `rtb setup` builds.
+the distribution turned it off). On ARM64, `rtb setup` fetches or builds QEMU to run it.
 
 ## A trial's folder
 
@@ -130,11 +130,17 @@ the distribution turned it off). ARM64 runs it under QEMU, which `rtb setup` bui
 
 ## Tests
 
-A test's marker says what it needs, and `rtb/testing/suite.py` plays each kind apart from the others.
-- `rtb dev test`: all that boot no container.
-- `rtb dev test --full`: those, and the ones that boot a robot.
-- `rtb dev test --manual`: slow ones, of the fences, the boxes and the robots. No other level runs them. Run them after a change
-  to `rtb/box/`, `rtb/trial/`, a network's fence or a container's capabilities.
+Run `uv run rtb dev test` for the quick checks and then the clock-sensitive tests. RTB runs the two groups
+separately so the quick checks don't interfere with timing.
+
+The quick checks include the TurtleBot3's firmware. A fresh checkout or worktree has its own `assets/cache/`.
+If the firmware build is missing, the tests can invoke Docker. On ARM64 Linux, run
+`uv run rtb setup --robot turtlebot3` first to get the OpenCR build and its QEMU emulator.
+See [machine setup](reference.md#set-up-a-machine) for the other robots.
+
+- `rtb dev test --full` also starts the robots' containers for the stack tests.
+- `rtb dev test --manual` runs only the slow tests of isolation, solver boxes and robots. Run these after a change
+  to `rtb/box/`, `rtb/trial/`, a network fence or a container's capabilities.
 
 Tests that boot containers mostly wait for a robot on the real clock, so many run at once, each a pytest of its own, and the
 keeper makes room for their trials as it does for a run's. `--on` spreads them over machines, given once for each. One that
