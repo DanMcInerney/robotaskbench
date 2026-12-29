@@ -251,9 +251,9 @@ uv run rtb doctor --timing
 uv run rtb run standard-smoke --solver claude-code --login claude-code --out runs/smoke
 ```
 
-Read `runs/smoke/report.md` for the results. To run all 80 trials, replace `standard-smoke` with `standard` and choose a fresh output folder.
+Read `runs/smoke/report.md` for results. For all 80 trials use `standard` and a fresh output folder. To mix missions with other benchmarks, [run RTB through BenchRunner](https://github.com/DanMcInerney/BenchRunner/blob/main/docs/operations.md#run-robotaskbench).
 
-For an interactive trial, `uv run rtb up task-14-lot-ackermann-parking` starts the parking lot and leaves the robot running for you to connect to.
+For interactive parking, run `uv run rtb up task-14-lot-ackermann-parking` and connect to the robot.
 
 ## More
 

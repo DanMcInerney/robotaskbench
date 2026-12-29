@@ -61,7 +61,7 @@ Read `report.md` or `report.json` in the run folder. The pass mark uses the frac
 - RTB retries a void trial up to three attempts in all. `--stop-on-void` stops at the first testbed fault. Earlier attempts go under `voids/`.
 - A provider rate limit slows admission while the world keeps moving. Custom solvers can notify RTB with `rtb-task signal rate_limit` and retry the call. An exhausted quota or rejected login stops new trials. A trial interrupted by that refusal before the robot moved is void.
 - Press Ctrl-C once to let active trials finish. To resume, repeat the original command with the same `--out`, solver, credentials and time settings, adding `--resume`. RTB keeps valid trials and checks that the build, plan and inputs still match. Even a documentation edit changes the [tree fingerprint](../rtb/core/provenance.py).
-- `rtb run` schedules trials on this machine. An external scheduler can use [`rtb play`](../rtb/bench/playing.py) on each host. It waits for room, reports `fits`, starts on `go` and returns the trial record when it ends.
+- `rtb run` schedules locally. External schedulers such as [BenchRunner](https://github.com/DanMcInerney/BenchRunner/blob/main/docs/operations.md#run-robotaskbench) use [`rtb play`](../rtb/bench/playing.py) on each host. RTB signals `fits` when ready, starts on `go` and returns the scored record on `ended`.
 
 ## Time limits
 
