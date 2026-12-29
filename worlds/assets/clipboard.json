@@ -1,0 +1,9 @@
+{
+  "id": "clipboard",
+  "source": "polyhaven",
+  "license": "CC0",
+  "res": "1k",
+  "bbox": [0.229, 0.337, 0.042],
+  "triangles": 6176,
+  "collision": {"mode": "none"}
+}

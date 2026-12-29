@@ -27,8 +27,8 @@ the commits the firmware's build fetches (`tests/test_turtlebot3_firmware.py`).
 | `dynamixel_sdk/protocol2_packet_handler.py` | [ROBOTIS-GIT/DynamixelSDK](https://github.com/ROBOTIS-GIT/DynamixelSDK) `4.0.3` (`f03fbcf`) | `python/src/dynamixel_sdk/protocol2_packet_handler.py` | `b67d515ec5c89c73ac9096e463253e1fb4e95f47f7a67bb598c709921ef97f3d` |
 | `dynamixel_sdk/robotis_def.py` | [ROBOTIS-GIT/DynamixelSDK](https://github.com/ROBOTIS-GIT/DynamixelSDK) `4.0.3` (`f03fbcf`) | `python/src/dynamixel_sdk/robotis_def.py` | `8b5b751973ff54ee4c039440bc7501e0ad2ffaf313387d7fad548ced0a24fa1a` |
 
-These are the design's pins: OpenCR 1.5.2 with Dynamixel2Arduino 0.6.2 is the source of the firmware ROBOTIS
-flashes (ROS2 f/w 0.2.1), and turtlebot3 2.3.7 is the node's release (§3.1). OpenCR 1.5.3's `turtlebot3.cpp` is the
+These are the pins: OpenCR 1.5.2 with Dynamixel2Arduino 0.6.2 is the source of the firmware ROBOTIS
+flashes (ROS2 f/w 0.2.1), and turtlebot3 2.3.7 is the node's release. OpenCR 1.5.3's `turtlebot3.cpp` is the
 same file. Each file keeps its bytes as published (CRLF line ends in two of them; `.gitattributes` keeps them so),
 so their sha256s are the upstream blobs'. DynamixelSDK 4.0.3 is the release tag of ROBOTIS's SDK. Its `.model` files
 are LF (`.gitattributes` keeps them so too). The `_fw52` file is, by its name, the XL330-M288's table up to firmware 52,
@@ -40,6 +40,4 @@ All four repositories are Apache-2.0; `LICENSE` is the licence's text as Dynamix
 the `.model` files have no header of their own and are under their repositories' licence.
 
 The test reads only these copies, so it checks the pins above, not whatever the images build: a new pin is
-checked once its file here is replaced. When the OpenCR's builder stage (the design's PR T4a) and the node's image
-stage (PR T3) pin these sources, a fast-tier check that the pins above equal the stages' Dockerfile ARGs keeps the
-two from drifting (the design's §9); or the test moves to reading the stages and this folder goes.
+checked once its file here is replaced.

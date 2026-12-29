@@ -1,0 +1,9 @@
+{
+  "id": "wooden_table_02",
+  "source": "polyhaven",
+  "license": "CC0",
+  "res": "1k",
+  "bbox": [1.134, 0.706, 0.8],
+  "triangles": 196,
+  "collision": {"mode": "box"}
+}

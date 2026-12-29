@@ -1,0 +1,9 @@
+{
+  "id": "Barrel_01",
+  "source": "polyhaven",
+  "license": "CC0",
+  "res": "1k",
+  "bbox": [0.563, 0.563, 0.88],
+  "triangles": 2682,
+  "collision": {"mode": "box"}
+}

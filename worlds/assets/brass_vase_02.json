@@ -1,0 +1,9 @@
+{
+  "id": "brass_vase_02",
+  "source": "polyhaven",
+  "license": "CC0",
+  "res": "1k",
+  "bbox": [0.21, 0.21, 0.529],
+  "triangles": 6890,
+  "collision": {"mode": "none"}
+}

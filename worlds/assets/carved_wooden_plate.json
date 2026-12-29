@@ -1,0 +1,9 @@
+{
+  "id": "carved_wooden_plate",
+  "source": "polyhaven",
+  "license": "CC0",
+  "res": "1k",
+  "bbox": [0.272, 0.269, 0.038],
+  "triangles": 2112,
+  "collision": {"mode": "none"}
+}

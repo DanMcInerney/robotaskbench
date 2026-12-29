@@ -1,0 +1,9 @@
+{
+  "id": "wicker_basket_01",
+  "source": "polyhaven",
+  "license": "CC0",
+  "res": "1k",
+  "bbox": [0.383, 0.295, 0.117],
+  "triangles": 22276,
+  "collision": {"mode": "box"}
+}

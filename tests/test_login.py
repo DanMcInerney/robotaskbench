@@ -1,7 +1,10 @@
 """The agents' logins that a box is lent, and what comes back of them."""
 
 import base64
+import io
 import json
+import tarfile
+from pathlib import PurePosixPath
 
 import pytest
 
@@ -31,7 +34,7 @@ def expiring(at: int) -> bytes:
 
 def test_a_login_is_one_rtb_knows_named_once_and_signed_in_on_the_machine_that_lends_it(here):
     """A bench file's check takes any that RTB knows: another machine may lend it."""
-    for wrong, why in ((["gemini"], "no login 'gemini': the logins are codex, claude-code"),
+    for wrong, why in ((["gemini"], "no login 'gemini': the logins are codex, claude-code, antigravity"),
                        (["codex", "codex"], "each once")):
         with pytest.raises(ValueError, match=why):
             Solver.of({"name": "x", "logins": wrong}, here=False)
@@ -41,6 +44,24 @@ def test_a_login_is_one_rtb_knows_named_once_and_signed_in_on_the_machine_that_l
         Solver.of(codex)
     here.write_text("{}")
     assert Solver.of(codex).logins == ["codex"]
+
+
+def test_a_lent_login_and_every_folder_it_is_in_are_the_box_users(tmp_path, monkeypatch):
+    """A folder left to root is one the agent can't write its other files in."""
+    monkeypatch.setattr(login.Path, "home", lambda: tmp_path)
+    monkeypatch.setattr(login, "lock_path", lambda: tmp_path / "logins.lock")
+    monkeypatch.setattr(login, "_user", lambda box: (1000, 1001, PurePosixPath("/home/agent")))
+    sent = []
+    monkeypatch.setattr(login, "_docker", lambda *args, data: sent.append(data))
+    mine = login.KINDS["antigravity"].here()
+    mine.parent.mkdir(parents=True)
+    mine.write_bytes(b"{}")
+    file = f"home/agent/.gemini/antigravity-cli/{mine.name}"
+    assert login.lend(["antigravity"], "box").given == {"antigravity": (f"/{file}", b"{}")}
+    with tarfile.open(fileobj=io.BytesIO(sent[0])) as tar:
+        assert [(m.name, m.uid, m.gid, m.mode) for m in tar] == [
+            ("home/agent/.gemini", 1000, 1001, 0o700),
+            ("home/agent/.gemini/antigravity-cli", 1000, 1001, 0o700), (file, 1000, 1001, 0o600)]
 
 
 def test_what_is_scrubbed_of_a_login_is_each_token_it_held_and_no_other_text():

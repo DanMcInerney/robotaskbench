@@ -1,8 +1,7 @@
 #!/bin/bash
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-# The TurtleBot3 Burger's OpenCR firmware, built for the PC from ROBOTIS's own sources (research/2026-11-02/
-# turtlebot3.md §3); docker/world.Dockerfile's opencr-firmware stage runs it:
+# The TurtleBot3 Burger's OpenCR firmware, built for the PC from ROBOTIS's own sources; docker/world.Dockerfile's opencr-firmware stage runs it:
 #
 #     bash build.sh OPENCR D2A GCC5 SHIPPED OUT
 #
@@ -18,7 +17,7 @@
 #   4. the surface (tools/surface.py): OUT/surface.json, what ROBOTIS's kept objects need of RTB, by owner;
 #   5. the layouts (tools/layoutparity.py): OUT/layoutparity.json, every struct, union and enum the
 #      ARM build's DWARF and the host's both define, compared member by member;
-#   6. the licence beside the program: NOTICE and COPYING (B0.md §6).
+#   6. the licence beside the program: NOTICE and COPYING.
 # The tests read 4 and 5 (tests/test_turtlebot3_firmware.py); the build fails only on what cannot be a program.
 # JOBS (default 8) sets the compiles' parallelism. Any check that fails ends the build.
 #

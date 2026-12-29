@@ -1,8 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
  *
  * The OpenCR's lockstep port: the program frame, the simulated clock's moving points, the poll collapse, the
- * Cortex-M7's interrupt model and the board's memory (research/2026-11-02/turtlebot3.md §3.3). Owned by port/ (PR
- * T4a); its models are port/hal*.c, its records bsp/exchange.h.
+ * Cortex-M7's interrupt model and the board's memory. Owned by port/; its models are port/hal*.c, its records bsp/exchange.h.
  *
  * Execution model: one thread, ROBOTIS's main() as the program's own, no RTOS. Simulated interrupts are plain calls
  * the port makes at its delivery points; a handler runs to completion, nested inside whatever it preempts, as the
@@ -40,8 +39,8 @@
 #include "rtb_clock.h"
 
 #define RTB_CLOCK_READ_NS 250ull     /* a millis() or micros() read (assumed: a few dozen instructions at 216 MHz) */
-#define RTB_POLL_READS 16u           /* reads in a row with no I/O before the clock jumps (engineering constant, T4) */
-#define RTB_POLL_CAP_NS 100000ull    /* the longest jump (engineering constant, T4) */
+#define RTB_POLL_READS 16u           /* reads in a row with no I/O before the clock jumps (engineering constant) */
+#define RTB_POLL_CAP_NS 100000ull    /* the longest jump (engineering constant) */
 
 #define RTB_IRQ_LINES 98             /* the STM32F746's NVIC lines, 0..97 (stm32f746xx.h's IRQn_Type) */
 #define RTB_SYSTICK_IRQN (-1)        /* SysTick_IRQn: exception 15 */

@@ -4,7 +4,7 @@
  * SystemCoreClock / 2 and returns its counter, `TimHandle.Instance->CNT`: a memory read RTB cannot see. This one
  * returns the same count from the simulated clock: microseconds since drv_micros_init started the timer (its update
  * event zeroes the counter), wrapping at 2^32 as TIM5's 32-bit counter does. Each read is a clock read of the port's
- * (rtb_port_read_clock: it costs RTB_CLOCK_READ_NS, and a run of reads with nothing else happening collapses, §3.3).
+ * (rtb_port_read_clock: it costs RTB_CLOCK_READ_NS, and a run of reads with nothing else happening collapses).
  * TimHandle stays: the core's HardwareTimer and drv_timer name it. */
 #include "drv_micros.h"
 #include "variant.h"

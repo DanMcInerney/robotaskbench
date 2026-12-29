@@ -1,0 +1,9 @@
+{
+  "id": "hand_truck",
+  "source": "polyhaven",
+  "license": "CC0",
+  "res": "1k",
+  "bbox": [0.593, 0.693, 1.403],
+  "triangles": 13220,
+  "collision": {"mode": "box"}
+}

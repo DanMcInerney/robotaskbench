@@ -1,4 +1,4 @@
-"""The host build: the Burger's firmware as a 32-bit Linux program (research/2026-11-02/turtlebot3.md §3.2), from the
+"""The host build: the Burger's firmware as a 32-bit Linux program, from the
 ARM reference build's own compile commands (armbuild.py's units.json).
 
     python3 hostbuild.py --arm ARM --rtb RTB --out OUT [-j 8] [--debug-info] [--objects-only]
@@ -18,7 +18,7 @@ glibc's and libstdc++'s headers): a header that typedefs a fixed-width type its 
 not linked.
 The link keeps ROBOTIS's order (the objects, then core.a's members, as --whole-archive takes them), collects garbage as
 the board's does, and puts the program's text at 0x10000000, clear of the STM32's flash at 0x08000000, which the port
-maps (port/boot.c). The libm is glibc's (D3 is not built for the OpenCR: B0.md §1). --objects-only stops after the
+maps (port/boot.c). The libm is glibc's (not the board's newlib). --objects-only stops after the
 compiles (surface.py measures them).
 report.json records the build: the units by kind, each object, the failures, the compilers (`gcc --version`'s and
 `g++ --version`'s first lines: the stage's Ubuntu packages, unpinned until the stage's image is pinned by digest),

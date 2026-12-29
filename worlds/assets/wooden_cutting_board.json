@@ -1,0 +1,9 @@
+{
+  "id": "wooden_cutting_board",
+  "source": "polyhaven",
+  "license": "CC0",
+  "res": "1k",
+  "bbox": [0.45, 0.247, 0.041],
+  "triangles": 3520,
+  "collision": {"mode": "none"}
+}

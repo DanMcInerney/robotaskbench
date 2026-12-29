@@ -1,0 +1,9 @@
+{
+  "id": "metal_trash_can",
+  "source": "polyhaven",
+  "license": "CC0",
+  "res": "1k",
+  "bbox": [1.778, 0.556, 0.906],
+  "triangles": 13960,
+  "collision": {"mode": "box"}
+}

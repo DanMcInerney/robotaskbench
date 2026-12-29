@@ -1,0 +1,9 @@
+{
+  "id": "ceramic_vase_04",
+  "source": "polyhaven",
+  "license": "CC0",
+  "res": "1k",
+  "bbox": [0.181, 0.181, 0.342],
+  "triangles": 9000,
+  "collision": {"mode": "none"}
+}

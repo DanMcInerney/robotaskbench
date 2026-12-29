@@ -135,8 +135,8 @@ def check(a) -> int:
              help="an environment variable of yours that --solver's box is given, by its name alone (it repeats); "
                   "naming one is the consent to spend with it"),
          arg("--login", action="append", default=[], metavar="NAME",
-             help="an agent's login on this machine that --solver's box is lent for its run, codex or claude-code (it "
-                  "repeats; rtb/box/login.py); naming one is the consent to spend its plan"),
+             help="an agent's login on this machine that --solver's box is lent for its run: codex, claude-code or "
+                  "antigravity (it repeats; rtb/box/login.py). Naming one is the consent to spend its plan"),
          arg("--out", metavar="DIR", help="the run's folder, new or empty (default: under runs/run/)"),
          arg("--stop-on-void", action="store_true",
              help="stop the run on the first infrastructure void, before retrying any trial"),

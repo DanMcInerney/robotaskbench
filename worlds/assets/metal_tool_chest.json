@@ -1,0 +1,9 @@
+{
+  "id": "metal_tool_chest",
+  "source": "polyhaven",
+  "license": "CC0",
+  "res": "1k",
+  "bbox": [0.685, 0.407, 0.652],
+  "triangles": 13360,
+  "collision": {"mode": "box"}
+}

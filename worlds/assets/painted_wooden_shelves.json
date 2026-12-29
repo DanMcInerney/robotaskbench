@@ -1,0 +1,9 @@
+{
+  "id": "painted_wooden_shelves",
+  "source": "polyhaven",
+  "license": "CC0",
+  "res": "2k",
+  "bbox": [0.511, 0.367, 1.125],
+  "triangles": 524,
+  "collision": {"mode": "box"}
+}

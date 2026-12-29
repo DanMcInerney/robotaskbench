@@ -1,0 +1,9 @@
+{
+  "id": "wall_clock",
+  "source": "polyhaven",
+  "license": "CC0",
+  "res": "1k",
+  "bbox": [0.32, 0.047, 0.32],
+  "triangles": 3658,
+  "collision": {"mode": "none"}
+}

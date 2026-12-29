@@ -1,0 +1,9 @@
+{
+  "id": "modern_ceiling_lamp_01",
+  "source": "polyhaven",
+  "license": "CC0",
+  "res": "1k",
+  "bbox": [0.432, 0.432, 0.952],
+  "triangles": 5602,
+  "collision": {"mode": "box"}
+}

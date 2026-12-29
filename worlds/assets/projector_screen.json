@@ -1,0 +1,9 @@
+{
+  "id": "projector_screen",
+  "source": "polyhaven",
+  "license": "CC0",
+  "res": "1k",
+  "bbox": [1.094, 0.916, 1.799],
+  "triangles": 8727,
+  "collision": {"mode": "box"}
+}

@@ -1,0 +1,9 @@
+{
+  "id": "propane_tank",
+  "source": "polyhaven",
+  "license": "CC0",
+  "res": "1k",
+  "bbox": [0.337, 0.337, 0.554],
+  "triangles": 5238,
+  "collision": {"mode": "box"}
+}

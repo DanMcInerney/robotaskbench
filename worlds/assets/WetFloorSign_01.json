@@ -1,0 +1,9 @@
+{
+  "id": "WetFloorSign_01",
+  "source": "polyhaven",
+  "license": "CC0",
+  "res": "1k",
+  "bbox": [0.3, 0.359, 0.63],
+  "triangles": 228,
+  "collision": {"mode": "box"}
+}

@@ -1,0 +1,9 @@
+{
+  "id": "cardboard_box_01",
+  "source": "polyhaven",
+  "license": "CC0",
+  "res": "1k",
+  "bbox": [0.387, 0.516, 0.342],
+  "triangles": 16952,
+  "collision": {"mode": "box"}
+}

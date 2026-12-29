@@ -1,0 +1,9 @@
+{
+  "id": "binder_notebook",
+  "source": "polyhaven",
+  "license": "CC0",
+  "res": "1k",
+  "bbox": [0.584, 0.2, 0.025],
+  "triangles": 18077,
+  "collision": {"mode": "none"}
+}

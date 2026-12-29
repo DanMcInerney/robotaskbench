@@ -1,0 +1,9 @@
+{
+  "id": "desk_lamp_arm_01",
+  "source": "polyhaven",
+  "license": "CC0",
+  "res": "1k",
+  "bbox": [0.202, 0.614, 0.893],
+  "triangles": 24102,
+  "collision": {"mode": "none"}
+}

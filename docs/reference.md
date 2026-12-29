@@ -33,6 +33,7 @@ uv run rtb run standard --solver my-solver
 
 - `rtb check` reads definitions. It doesn't test devices, credentials or capacity. Before a paid run: `uv run rtb dev test --manual -n 1 -k test_qualification` ([what it covers](physical-validation.md#before-a-live-solver-run)).
 - `codex` and `claude-code` take `MODEL` and `EFFORT` from the shell. Without `EFFORT`, Codex asks for `xhigh` and Claude Code uses its own default. Claude Code also takes `MAX_USD`, the most a session may spend (no limit without it). Neither brings its account's connectors, plugins or synced skills into the box.
+- Antigravity (Gemini) is an image to build, [`rtb/examples/antigravity`](../rtb/examples/antigravity/bench.yaml), which says how to sign in for it.
 - `--solver house` plays a case's own reference. The `standard` missions have none.
 - `--stop-on-void` ends a run at its first testbed fault. Without it a void trial is played again, up to three tries in all.
 - `rtb run` plays on this machine, as many trials at once as it holds. A program that spreads trials over machines gives them to `rtb play` on each: that says when a trial fits, plays it when told to, and answers with its record ([the words it uses](../rtb/bench/playing.py)).

@@ -25,7 +25,7 @@ says; the licence of each from its file headers):
 - The GNU C Library (libc and libm), statically linked, LGPL-2.1-or-later; libgcc and libstdc++, GPL-3.0 with the
   GCC Runtime Library Exception. The LGPL's terms for a statically linked program are met by the complete source:
   build.sh relinks the program against any compatible C library. asinf and atan2f, the firmware's only libm calls,
-  are glibc's, not the board's newlib: D3 is not built for the OpenCR.
+  are glibc's, not the board's newlib.
 
 Not in the program: ST's HAL sources and USB device library, the startup file, syscalls.c, system_stm32f7xx.c and
 stm32f7xx_it.c (left out: fileset.py), drv_micros.c and system_clock.c (replaced by RTB's), and ROBOTIS's

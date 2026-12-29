@@ -1,0 +1,9 @@
+{
+  "id": "throw_pillows_01",
+  "source": "polyhaven",
+  "license": "CC0",
+  "res": "1k",
+  "bbox": [0.94, 0.452, 0.45],
+  "triangles": 6362,
+  "collision": {"mode": "none"}
+}

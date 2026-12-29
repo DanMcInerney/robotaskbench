@@ -14,7 +14,7 @@ build/
 # Runtime outputs & caches
 runs/
 batches/
-assets/
+/assets/
 .cfcache/
 *.log
 *.tmp

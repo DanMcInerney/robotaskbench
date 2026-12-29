@@ -1,0 +1,9 @@
+{
+  "id": "painted_wooden_cabinet",
+  "source": "polyhaven",
+  "license": "CC0",
+  "res": "2k",
+  "bbox": [1.195, 0.617, 1.182],
+  "triangles": 2227,
+  "collision": {"mode": "box"}
+}

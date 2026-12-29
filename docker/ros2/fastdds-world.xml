@@ -2,7 +2,7 @@
 <!--
   The world image's default Fast DDS profile (FASTRTPS_DEFAULT_PROFILES_FILE in docker/world.Dockerfile), for a ROS 2
   participant there that names no profile of its own. It is iRobot's own example for the robot's side (create3_docs,
-  "Override RMW Profile"), written for the Create 3, whose ROS 2 interface ran in the world until it retired in PR T6.
+  "Override RMW Profile"), written for the Create 3.
   It keeps UDP only, as the robot's Wi-Fi link does: no shared memory between the containers. The world waits to be
   found; the agent's profile (fastdds-agent.xml) names its address. The TurtleBot3's programs run under a profile of
   their own (docker/turtlebot3/fastdds.xml), which keeps the same 1,400-byte rule.

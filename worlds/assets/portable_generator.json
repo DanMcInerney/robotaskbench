@@ -1,0 +1,9 @@
+{
+  "id": "portable_generator",
+  "source": "polyhaven",
+  "license": "CC0",
+  "res": "1k",
+  "bbox": [0.818, 0.564, 0.577],
+  "triangles": 26419,
+  "collision": {"mode": "box"}
+}

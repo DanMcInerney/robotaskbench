@@ -31,20 +31,25 @@ ARCHIVE_BYTES = 64 * 1024  # what `docker cp`'s archive holds beside the file
 
 @dataclass(frozen=True)
 class Kind:
-    """A login an agent keeps in its home: `variable` moves that home on this machine, and is `folder` by default."""
+    """A login an agent keeps in its home, `folder`: `variable`, if it has one, moves that home on this machine. `apart`
+    is where this machine keeps the one it lends, if not there."""
 
     name: str
     variable: str
     folder: str
     file: str
+    apart: str = ""
 
     def here(self) -> Path:
         moved = os.environ.get(self.variable)
-        return (Path(moved) if moved else Path.home() / self.folder) / self.file
+        return (Path(moved) if moved else Path.home() / (self.apart or self.folder)) / self.file
 
 
 KINDS = {kind.name: kind for kind in (Kind("codex", "CODEX_HOME", ".codex", "auth.json"),
-                                       Kind("claude-code", "CLAUDE_CONFIG_DIR", ".claude", ".credentials.json"))}
+                                       Kind("claude-code", "CLAUDE_CONFIG_DIR", ".claude", ".credentials.json"),
+                                       # Apart: a desktop has its login in the keyring, and deletes one in its folder
+                                       Kind("antigravity", "", ".gemini/antigravity-cli",
+                                            "antigravity-oauth-token-unified", apart=".gemini/antigravity-rtb"))}
 
 
 def lock_path() -> Path:
@@ -151,10 +156,12 @@ def lend(names: list[str], box: str) -> Lent:
     with tarfile.open(fileobj=packed, mode="w") as tar:
         for name in names:
             kind = KINDS[name]
-            folder = (home / kind.folder).relative_to("/")
             data = snapshots[name]
-            for path, mode, body in ((folder, 0o700, None), (folder / kind.file, 0o600, data)):
-                entry = tarfile.TarInfo(path.as_posix())
+            inside = home / kind.folder / kind.file
+            # Each folder below the home too: Docker makes one that isn't named, and makes it root's
+            folders = [at for at in reversed(inside.parents) if home in at.parents]
+            for path, mode, body in (*((at, 0o700, None) for at in folders), (inside, 0o600, data)):
+                entry = tarfile.TarInfo(str(path.relative_to("/")))
                 entry.uid, entry.gid, entry.mode = uid, gid, mode
                 if body is None:
                     entry.type = tarfile.DIRTYPE
@@ -162,7 +169,7 @@ def lend(names: list[str], box: str) -> Lent:
                 else:
                     entry.size = len(body)
                     tar.addfile(entry, io.BytesIO(body))
-            lent.given[name] = (f"/{folder / kind.file}", data)
+            lent.given[name] = (str(inside), data)
     _docker("cp", "-a", "-", f"{box}:/", data=packed.getvalue())  # -a: the archive's owners
     return lent
 

@@ -1,0 +1,20 @@
+# One short task for Antigravity in its box: drive the TurtleBot3 to a room of the house. It spends the plan of the login
+# that its box is lent (`logins`): gemini-4-neon-xhigh unless MODEL says otherwise, whose name ends in its effort.
+#
+# On a desktop, Antigravity keeps its login in the keyring, where no box can read it. So sign in once for boxes, in a
+# folder apart:
+#
+#     docker build -t antigravity-solver rtb/examples/antigravity
+#     mkdir -p ~/.gemini/antigravity-rtb
+#     docker run -it --rm --user "$(id -u)" -e HOME=/tmp -v ~/.gemini/antigravity-rtb:/tmp/.gemini/antigravity-cli \
+#         --entrypoint agy antigravity-solver login --no-browser
+#     rtb run rtb/examples/antigravity/bench.yaml
+name: example-antigravity
+robots: [turtlebot3]
+trials:
+  - case: h1-go
+    seeds: [0]
+solver:
+  image: antigravity-solver
+  logins: [antigravity]                       # that one, a copy in the box's home for the run
+pass_mark: 1.0

@@ -1,0 +1,9 @@
+{
+  "id": "korean_fire_extinguisher_01",
+  "source": "polyhaven",
+  "license": "CC0",
+  "res": "1k",
+  "bbox": [0.28, 0.367, 0.659],
+  "triangles": 9913,
+  "collision": {"mode": "box"}
+}

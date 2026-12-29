@@ -1,0 +1,9 @@
+{
+  "id": "vintage_electric_kettle",
+  "source": "polyhaven",
+  "license": "CC0",
+  "res": "1k",
+  "bbox": [0.321, 0.249, 0.305],
+  "triangles": 14838,
+  "collision": {"mode": "none"}
+}

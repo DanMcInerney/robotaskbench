@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
  *
- * The world <-> OpenCR exchange (research/2026-11-02/turtlebot3.md §1.4, T8): the contract between the firmware
+ * The world <-> OpenCR exchange: the contract between the firmware
  * process (bsp/exchange.c, the port and models that read GO and fill DONE) and the world (rtb/robots/
  * turtlebot3/firmware.py, which mirrors every record with `Record`s). The magic identifies the board.
  * Every field is little-endian with no implicit padding: the _Static_asserts at the bottom pin

@@ -1,0 +1,9 @@
+{
+  "id": "wooden_crate_02",
+  "source": "polyhaven",
+  "license": "CC0",
+  "res": "1k",
+  "bbox": [0.529, 1.166, 0.464],
+  "triangles": 5176,
+  "collision": {"mode": "box"}
+}

@@ -1,0 +1,9 @@
+{
+  "id": "wooden_bookshelf_worn",
+  "source": "polyhaven",
+  "license": "CC0",
+  "res": "2k",
+  "bbox": [1.374, 0.581, 2.063],
+  "triangles": 10106,
+  "collision": {"mode": "box"}
+}

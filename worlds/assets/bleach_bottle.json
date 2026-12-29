@@ -1,0 +1,9 @@
+{
+  "id": "bleach_bottle",
+  "source": "polyhaven",
+  "license": "CC0",
+  "res": "1k",
+  "bbox": [0.088, 0.061, 0.294],
+  "triangles": 4052,
+  "collision": {"mode": "none"}
+}

@@ -1,0 +1,9 @@
+{
+  "id": "plastic_crate_01",
+  "source": "polyhaven",
+  "license": "CC0",
+  "res": "1k",
+  "bbox": [0.298, 0.408, 0.264],
+  "triangles": 18320,
+  "collision": {"mode": "box"}
+}

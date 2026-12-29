@@ -1,0 +1,9 @@
+{
+  "id": "industrial_wall_lamp",
+  "source": "polyhaven",
+  "license": "CC0",
+  "res": "1k",
+  "bbox": [0.273, 0.14, 0.43],
+  "triangles": 4446,
+  "collision": {"mode": "none"}
+}

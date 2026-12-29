@@ -1,13 +1,13 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
  *
  * The OpenCR's USB CDC device on turtlebot3_node's link: what bsp.c, vcp.c
- * and USBSerial.cpp call of ST's USB device library and ROBOTIS's CDC interface (§3.2's 13 symbols), written from
+ * and USBSerial.cpp call of ST's USB device library and ROBOTIS's CDC interface (13 symbols), written from
  * reading ROBOTIS's usbd_cdc_interface.c at OpenCR 1.5.2 (MCD-ST Liberty V2: read, not compiled). The world's side is
  * rtb/hosts/links.py's UsbCdcLink (the bytes' times) and rtb/kits/turtlebot3_firmware.py (the exchange).
  *
  * The host. With the world attached, the robot computer's USB host configures the device ENUMERATION_NS after
  * USBD_Start (assumed), which runs CDC_Itf_Init's reset (nothing has moved before it). Standalone no host is there and
- * the device is never configured, as PR T4a's detached run was: every write is refused. The device's state, `device`:
+ * the device is never configured: every write is refused. The device's state, `device`:
  * NONE until USBD_Init; STOPPED until USBD_Start; DEFAULT (ST's USBD_STATE_DEFAULT, the host's enumeration, its
  * ADDRESSED state within it) until ENUMERATION_NS have passed with the world attached; then CONFIGURED
  * (USBD_STATE_CONFIGURED), for good. `device_to` makes every move, each from the state before it only: USBD_Init's,

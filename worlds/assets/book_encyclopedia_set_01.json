@@ -1,0 +1,9 @@
+{
+  "id": "book_encyclopedia_set_01",
+  "source": "polyhaven",
+  "license": "CC0",
+  "res": "1k",
+  "bbox": [0.551, 0.163, 0.237],
+  "triangles": 67306,
+  "collision": {"mode": "none"}
+}

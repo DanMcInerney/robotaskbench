@@ -1,0 +1,9 @@
+{
+  "id": "alarm_clock_01",
+  "source": "polyhaven",
+  "license": "CC0",
+  "res": "1k",
+  "bbox": [0.132, 0.067, 0.174],
+  "triangles": 8985,
+  "collision": {"mode": "none"}
+}

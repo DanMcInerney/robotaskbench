@@ -2,7 +2,7 @@
 <!--
   The agent's Fast DDS profile, the default of every ROS 2 node the solver runs (as the TurtleBot3's remote computer):
   what iRobot documents for a computer on a network without multicast (create3_docs,
-  "Middleware Config", written for the Create 3, which retired in PR T6: a unicast `initialPeersList` holding the
+  "Middleware Config", written for the Create 3: a unicast `initialPeersList` holding the
   robot's address), on UDP only as in iRobot's example for the robot (fastdds-world.xml). ROBOT_HOST is the robot's
   address, which the seal sets in the container's environment; the agent's entrypoint (docker/agent-entrypoint.sh)
   puts it in, in the file FASTRTPS_DEFAULT_PROFILES_FILE names.

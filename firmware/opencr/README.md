@@ -28,7 +28,7 @@ simulation.
   (docker/world.Dockerfile's `opencr-firmware-out` stage into assets/cache/opencr-firmware/<key>/), and `linux()`,
   which runs Python where the program runs (here on Linux; in the stage's image on Windows: there is no Windows
   build). The build's `report.json` records the compilers, the effective flags and the ARM image's fused
-  multiply-adds (B0.md §2).
+  multiply-adds.
 - **The tests** are tests/test_turtlebot3_firmware.py, the bench `rtb/robots/turtlebot3/bench.py`.
 
 ## Running and probing

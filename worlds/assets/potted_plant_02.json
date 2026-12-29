@@ -1,0 +1,9 @@
+{
+  "id": "potted_plant_02",
+  "source": "polyhaven",
+  "license": "CC0",
+  "res": "1k",
+  "bbox": [0.701, 0.657, 0.841],
+  "triangles": 69806,
+  "collision": {"mode": "box"}
+}
