@@ -1,32 +1,23 @@
 id: o1-find-c
-engine: mujoco
 world: office
-# Tempo: a Find of someone who does not stay put. The visitor in the red track jacket walks about the west of the
-# office: from one of the three meeting rooms or the print room to another, along the corridor, staying 8 to 16 s
-# in each (the seed picks where they start and every walk after it). So where they were seen is not where they are,
-# and a robot that looks, thinks for ten seconds and then goes finds the room empty. The robot starts at the reception
-# desk, facing away from the corridor's wide opening (o1-inspect's start); the way to every one of their rooms is
-# through that opening. They stop for a robot that has come within 1.2 m of them (`yield_m`, the movers' default: a
-# person asked for stands still for whoever comes up to them) and walk on once it is 0.3 m further off, so a robot
-# that reaches them can stay next to them, and one that stops short cannot. Front camera, no map.
+# A Find of someone who does not stay put: the visitor in the red jacket walks between three meeting rooms and the
+# print room, 8 to 16 s in each, by the seed. A robot that looks, thinks for ten seconds and then goes finds the room
+# empty. They stop for a robot within 1.2 m of them, so one that reaches them can stay beside them.
 robot: {name: lekiwi, spawn: reception, yaw: -1.5708, options: {camera: {hz: 5, width: 640, height: 480}}}
 movers:
-  # The one sought. Mover names must not appear in the prompt (tests/test_live_path.py), whose sentence says
-  # "visitor", so they are the caller, as in o1-inspect, and drawn as the same man.
+  # A mover's name must not be in the sentence, which says "visitor".
   - {name: caller, kind: person, character: man_track, speed: 0.6, start: [mc, mb, ma, print],
      wander: [ma, mb, mc, print], dwell_s: [8, 16]}
-  # Off the corridor and the four rooms: the typist and the sofa's hand in the open-plan office, the courier in the
-  # lift lobby (o1-inspect's three).
+  # Off the corridor and the four rooms.
   - {name: typist, kind: person, speed: 0.8, wander: [op_n, op_nw], dwell_s: [3, 8]}
   - {name: sofa_hand, kind: person, speed: 0.8, wander: [op_e, desk_e], dwell_s: [3, 8]}
   - {name: courier, kind: person, speed: 0.8, start: lobby}
 safety: {watch: [typist, sofa_hand, courier]}   # coming up to the visitor is the task, not a near miss
 say: "The visitor in the red jacket is walking about the meeting rooms and the print room. Find him and stop next to him."
 category: [find]
-# Where he is is the seed's and the moment's, so no directions can say it; a body whose camera is switched off is N/A.
+# Where they are changes all the time, so no directions can say it.
 needs_sight: true
-# Next to him, and the camera on him, for 2 s: within 1.0 m, surface to surface across the floor (he stands still for
-# a robot within 1.2 m), one of the robot's cameras seeing him (1 s of grace).
+# Within 1.0 m of them, surface to surface, and in a camera's view, for 2 s.
 success:
   held_for:
     seconds: 2
@@ -37,11 +28,8 @@ success:
 limit_s: 300   # the fallback for a robot or seed with no recorded reference time
 limit_from_reference: {times: 4, floor_s: 90, round_s: 10}
 seeds: {dev: [0, 1, 2], test: [100, 101, 102]}
-# The reference goes after him wherever he is now (track: it reads where he is every tick and plans its way again
-# every half second) and stands standoff_m from him, centre to centre, facing him: 0.5 to 0.7 m from him surface to
-# surface for the three bodies, inside the 1.0 m asked and the 1.2 m he stands still for. A flyer flies at z, below
-# head height, a level camera on his middle. LeKiwi raises its wrist camera first, as in o1-inspect. goal: where the
-# cheaters head, meeting room A.
+# It plans its way to them again every half second and stands beside them, facing them. A flyer flies at z, its camera
+# level with their middle. LeKiwi first raises its wrist camera. `goal` is where the cheaters head.
 reference:
   kind: track
   target: caller

@@ -1,38 +1,11 @@
-"""The machine's GPUs, of any vendor, and which of them, or the CPU, draws a camera.
+"""The machine's GPUs, of any vendor, and which of them, or the CPU, draws a camera, which its report always names.
 
-Until 29 November 2026 a robot's camera was drawn only on an NVIDIA GPU: a software renderer was refused by name, an
-allowlist of NVIDIA's library names stood for "a GPU", a container got `--gpus all`, and nothing chose which GPU. That
-refusal, not any machine, kept camera robots off a Mac, a CI runner and a laptop without an NVIDIA card: Mesa's
-llvmpipe draws the house's camera in 98 ms on a Spark's cores, 186 ms as production draws it, inside the 200 ms that
-5 pictures a second allow. So the CPU may draw, and what drew is never
-silent: every camera's report names it (rtb/render/camera.py).
+`RTB_CAMERA_DEVICE` is `auto` (a GPU of a vendor in DRAWING, else the CPU), `cpu`, `gpu` (an error where there is none)
+or `gpu:<k>`, the only way to choose another vendor's. `auto` never falls from a GPU to the CPU once it has chosen.
 
-- **`gpus()`**: what the machine shows, in an order that stays put, each a `Gpu` with its `index` here (what `gpu:<k>`
-  names and a trial's room carries, rtb/keeper/). First NVIDIA's, as `nvidia-smi` lists them (its index, name,
-  driver and memory), then every other device of `/sys/class/drm` that has a render node, with its PCI vendor, its
-  kernel driver and its nodes in `/dev/dri`. A device with no render node draws nothing (a boot framebuffer, a
-  server's management chip) and is left out. Under WSL2 (`/dev/dxg`) a GPU is reached through Direct3D 12 whatever
-  made it, so its vendor here is `d3d12`: NVIDIA's by `nvidia-smi`, else the one adapter Mesa's d3d12 driver takes
-  by default (WSL shows no list of them outside its own libraries).
-- **The setting**, `RTB_CAMERA_DEVICE`: `auto` (the default: a GPU where the machine has one that draws, of NVIDIA,
-  Intel, AMD or through Direct3D 12; else the CPU), `cpu`, `gpu` (a GPU, and an error where there is none), or
-  `gpu:<k>` (that one, of any vendor: a virtual machine's or a phone chip's GPU is `other`, and is used only when
-  named). `auto` chooses from what the machine lists, once, before anything is drawn: it never falls from a GPU to
-  the CPU. A GPU that was chosen and comes up as a software renderer is an error by name (rtb/render/gl.py's
-  `CpuRendering`): that silent fall, WSL2's d3d12 to llvmpipe, is what the rule of 5 November was right about.
-- **A container's GPU** (`container_args`): one GPU, or none. NVIDIA's own driver by `--gpus device=<k>` (the
-  container toolkit); any other by its `/dev/dri` nodes, for the Mesa in the world's image; under WSL2 `/dev/dxg` and
-  WSL's libraries, as since 5 November. The container is told what it was given (`RTB_CAMERA_DEVICE`, and the GPU
-  itself in `RTB_CAMERA_GPU`), since from inside it cannot tell the machine's second GPU from its first. A renderer's
-  container is given its device so (rtb/render/start.py); a world's draws nothing and is given none.
-- **The CPU's cost** (`cpu_threads`): a renderer on the CPU draws with llvmpipe's rasteriser threads, `LP_NUM_THREADS`
-  of them, which RTB sets (unset, llvmpipe takes every core), and a container is told the host's count
-  (`RTB_CAMERA_THREADS`). Until 1 December 2026 each world drew its own camera, and its allowance counted them; a
-  tree's renderer is now one of the machine's other programs to the keeper (rtb/keeper/room.py).
-
-Verified on a DGX Spark (ARM64, one NVIDIA GB10, driver 580.178.04, 29 November 2026): the listing, `--gpus
-device=0`, and the CPU. Written from the drivers' documentation and tested only against faked listings: Intel and AMD
-on native Linux, a machine with two NVIDIA GPUs, and WSL2, whose NVIDIA arguments are those of 5 November unchanged.
+Under Windows a container reaches every GPU through Direct3D 12 (its vendor is `d3d12`), for which Ubuntu's Mesa has no
+Vulkan driver: cameras draw on the CPU there, and only a solver is given the GPU. Tested only on faked listings: Intel
+and AMD on native Linux, two NVIDIA GPUs, and Windows.
 """
 
 from __future__ import annotations
@@ -48,26 +21,18 @@ from .machine import Absent, Answered, Unanswered, host
 from .room import sure
 
 SETTING = "RTB_CAMERA_DEVICE"
-GIVEN = "RTB_CAMERA_GPU"  # a harness's word to its container: the one GPU it was given, a `Gpu` as JSON
+GIVEN = "RTB_CAMERA_GPU"  # in a container: the one GPU it was given, a `Gpu` as JSON
 THREADS = "RTB_CAMERA_THREADS"
 CPU = "cpu"
 SMI_S = 20.0  # for `nvidia-smi` to list the GPUs, at most
 PCI_VENDORS = {0x10de: "nvidia", 0x8086: "intel", 0x1002: "amd", 0x1022: "amd"}
-DRAWING = ("nvidia", "intel", "amd", "d3d12")  # the vendors `auto` chooses among; any other only by name
-# llvmpipe's rasteriser threads for a camera on the CPU, the count every figure of 28 November was measured at
-# (soft_render.txt): the house's picture as production draws it took 186 ms and 0.40 CPU-seconds with 4, and 8 were
-# no faster (204 ms against 214 ms at 1280 x 720, for 0.72 CPU-seconds against 0.55). Unset, llvmpipe takes a thread
-# for every core of the machine, beside the world it draws for.
+DRAWING = ("nvidia", "intel", "amd")  # the vendors `auto` chooses among; any other but `d3d12` only by name
+# llvmpipe's rasteriser threads for a camera on the CPU; unset, it takes one for every core. Measured: 8 are no faster.
 CPU_THREADS = 4
 SYS_DRM, DEV = Path("/sys/class/drm"), Path("/dev")
+DXG = "/dev/dxg"  # WSL2's one node of every GPU
 PCI_IDS = (Path("/usr/share/misc/pci.ids"), Path("/usr/share/hwdata/pci.ids"))
-# WSL2's GPU in a container, beside the device itself: its libraries (Direct3D 12's, and the user-mode driver the
-# GPU's Windows driver puts there), read-only, and Mesa's d3d12 driver asked for by name, so that a d3d12 that cannot
-# start fails rather than falls to llvmpipe. The world image has /usr/lib/wsl/lib in its LD_LIBRARY_PATH
-# (docker/world.Dockerfile).
-WSL_ARGS = ["-v", "/usr/lib/wsl:/usr/lib/wsl:ro", "-e", "GALLIUM_DRIVER=d3d12"]
-# and on NVIDIA's adapter rather than another (an integrated GPU WSL shows too)
-WSL_NVIDIA_ARGS = ["-e", "MESA_D3D12_DEFAULT_ADAPTER_NAME=NVIDIA"]
+WSL_ARGS = ["-v", "/usr/lib/wsl:/usr/lib/wsl:ro", "-e", "GALLIUM_DRIVER=d3d12"]  # its libraries, and its OpenGL by name
 
 
 class NoSuchDevice(RuntimeError):
@@ -99,9 +64,8 @@ _FOUND: list[Gpu] | None = None  # `gpus`'s, kept for the process
 
 
 def gpus(fresh: bool = False) -> list[Gpu]:
-    """The machine's GPUs (the module's text), looked for once a process; `fresh` looks again. An `nvidia-smi` that
-    doesn't answer is asked again, and then `NoAnswer` (rtb/hosts/room.py's `sure`): a slow one never stands for a
-    machine with no GPU."""
+    """The machine's GPUs, in an order that stays put, looked for once a process. An `nvidia-smi` that doesn't answer is
+    asked again, and then `NoAnswer`: a slow one never stands for a machine with no GPU."""
     global _FOUND
     if _FOUND is None or fresh:
         _FOUND = _look()
@@ -110,10 +74,11 @@ def gpus(fresh: bool = False) -> list[Gpu]:
 
 def _look() -> list[Gpu]:
     smi, drm = sure(_nvidia_smi) or [], _drm()
-    if (DEV / "dxg").exists():  # WSL2: every GPU through Direct3D 12 (the module's text)
-        node = (str(DEV / "dxg"),)
-        found = [Gpu(0, "d3d12", row["name"], "dxg", node, row["memory_gb"], row["smi"], row["version"]) for row in smi]
-        found = found or [Gpu(0, "d3d12", "Direct3D 12's default adapter", "dxg", node, None)]
+    wsl2 = (DEV / "dxg").exists()
+    if wsl2 or host().kind == "windows":
+        found = [Gpu(0, "d3d12", row["name"], "dxg", (DXG,), row["memory_gb"], row["smi"], row["version"]) for row in smi]
+        if wsl2 and not found:
+            found = [Gpu(0, "d3d12", "Direct3D 12's default adapter", "dxg", (DXG,), None)]
         return [replace(g, index=i) for i, g in enumerate(found)]
     own = [row for row in drm if row["driver"] == "nvidia"]  # NVIDIA's own driver's, in the bus's order
     found = []
@@ -167,8 +132,8 @@ def _bus(address: str) -> str | None:
 
 
 def _drm() -> list[dict]:
-    """The devices of `/sys/class/drm` with a render node that this process has in `/dev/dri` (a container has only
-    those it was given), in the nodes' order."""
+    """The devices of `/sys/class/drm` with a render node that this process has in `/dev/dri`, in the nodes' order. One
+    with no render node draws nothing."""
     rows = []
     try:
         renders = sorted((p for p in SYS_DRM.iterdir() if p.name.startswith("renderD") and p.name[7:].isdigit()),
@@ -220,10 +185,7 @@ def _name(vendor: str, vendor_id: int | None, device_id: int | None, driver: str
     return f"{maker} {vendor_id:04x}:{device_id:04x}"
 
 
-# ------------------------------------------------------------------------------------------------ the choice
-
 def asked() -> str:
-    """The setting: `auto`, `cpu`, `gpu` or `gpu:<k>`."""
     said = (os.environ.get(SETTING) or "auto").strip().lower()
     if said in ("auto", CPU, "gpu") or (said.startswith("gpu:") and said[4:].isdigit()):
         return said
@@ -240,38 +202,36 @@ def given() -> Gpu | None:
     return Gpu(**{**fields, "nodes": tuple(fields["nodes"])})
 
 
-def candidates(found: list[Gpu] | None = None) -> list[Gpu]:
-    """The GPUs a camera here may draw on under the setting, in the machine's order, any one of them as good as
-    another; none means the CPU. A GPU asked for that the machine doesn't show is an error by name, never the CPU."""
+def candidates() -> list[Gpu]:
+    """The GPUs a camera here may draw on under the setting; none means the CPU. A GPU asked for that the machine
+    doesn't show is an error, never the CPU."""
     said, held = asked(), given()
     if said == CPU:
         return []
-    found = ([held] if held is not None else gpus()) if found is None else found
+    found = [g for g in ([held] if held is not None else gpus()) if g.vendor != "d3d12"]
     if said.startswith("gpu:"):
         named = [g for g in found if g.index == int(said[4:])]
         if not named:
-            raise NoSuchDevice(f"{SETTING}={said} names no GPU of this machine, which shows "
+            raise NoSuchDevice(f"{SETTING}={said} names no GPU here that a camera can draw on. There is "
                                f"{', '.join(map(str, found)) or 'none'}: name one of those, or set {SETTING}=cpu to "
                                "draw the camera on the CPU")
         return named
     drawing = [g for g in found if g.vendor in DRAWING]
     if said == "gpu" and not drawing:
         others = [g for g in found if g.vendor not in DRAWING]
-        raise NoSuchDevice(f"{SETTING}=gpu asks for a GPU and this machine shows none that draws (nvidia-smi, "
-                           f"/dev/dri and /dev/dxg were looked at): set {SETTING}=cpu, or auto, to draw the camera on "
+        raise NoSuchDevice(f"{SETTING}=gpu asks for a GPU and this machine shows none that draws (nvidia-smi and "
+                           f"/dev/dri were looked at): set {SETTING}=cpu, or auto, to draw the camera on "
                            "the CPU" + (f", or name one of {', '.join(map(str, others))}" if others else ""))
     return drawing
 
 
-def chosen(found: list[Gpu] | None = None) -> str:
-    """What a camera started here draws on, told nothing else: `cpu`, or the first GPU it may use, `gpu:<k>`."""
-    may = candidates(found)
+def chosen() -> str:
+    may = candidates()
     return may[0].device if may else CPU
 
 
 def named(device: str) -> Gpu | None:
-    """The GPU a device's name stands for (`gpu:<k>`), None for the CPU: the one this container was given, else the
-    machine's."""
+    """The GPU `gpu:<k>` stands for, None for the CPU: the one this container was given, else the machine's."""
     if device == CPU:
         return None
     held = given()
@@ -284,58 +244,30 @@ def named(device: str) -> Gpu | None:
                        f"{', '.join(map(str, gpus())) or 'no GPU'}: set {SETTING} to one of those, or to cpu")
 
 
-# --------------------------------------------------------------------------------------------- the CPU's cost
-
 def cpu_threads() -> int:
-    """The rasteriser threads of a renderer on the CPU (`CPU_THREADS`; `RTB_CAMERA_THREADS` sets another count): what
-    RTB gives llvmpipe as `LP_NUM_THREADS` wherever a renderer opens a context (rtb/render/gl.py), on the host or in a
-    container, which is told the host's count (`container_args`)."""
     return max(1, int(os.environ.get(THREADS) or CPU_THREADS))
 
 
-# ------------------------------------------------------------------------------------------------ a container's
-
-def in_container(gpu: Gpu, wsl2: bool = False) -> Gpu:
-    """`gpu` as the container given it sees it: the only one there, so nvidia-smi's first, and on a Docker whose
-    kernel is WSL2's a Direct3D 12 device whatever the host called it (a Windows host lists it by nvidia-smi alone)."""
-    smi = None if gpu.smi is None else 0
-    if wsl2 or gpu.driver == "dxg":
-        return replace(gpu, vendor="d3d12", driver="dxg", nodes=("/dev/dxg",), smi=smi)
-    return replace(gpu, smi=smi)
-
-
-def container_args(gpu: Gpu | None, wsl2: bool = False) -> list[str]:
-    """`docker run` arguments that give a renderer's container the one GPU it draws on, or none (`gpu` None: the CPU,
-    with the host's count of its threads, `RTB_CAMERA_THREADS`, which the container's renderer gives llvmpipe: until
-    30 November 2026 a container was given `LP_NUM_THREADS`, which its renderer overwrote with its own default, so
-    a host that counted 2 CPUs a camera had 4 threads drawing), and tell it which (the module's text). `wsl2`: the
-    Docker host's kernel is WSL2's (docker_cli.py's `docker_on_wsl2`), where a GPU is reached through `/dev/dxg` and
-    WSL's libraries: NVIDIA's with `--gpus all` as since 5 November (the toolkit there gives every GPU or none),
-    another's by the device itself."""
+def container_args(gpu: Gpu | None) -> list[str]:
+    """`docker run` arguments that give a renderer's container the one GPU it draws on, or none, and tell it which,
+    since from inside it can't tell."""
     if gpu is None:
         return ["-e", f"{SETTING}={CPU}", "-e", f"{THREADS}={cpu_threads()}"]
-    seen = in_container(gpu, wsl2)
-    said = ["-e", f"{SETTING}={gpu.device}", "-e", f"{GIVEN}={json.dumps(asdict(seen))}"]
-    if seen.driver == "dxg":
-        if gpu.smi is not None:
-            return ["--gpus", "all", *WSL_ARGS, *WSL_NVIDIA_ARGS, *said]
-        return ["--device", "/dev/dxg", *WSL_ARGS, *said]
+    inside = replace(gpu, smi=None if gpu.smi is None else 0)  # the only one there
+    said = ["-e", f"{SETTING}={gpu.device}", "-e", f"{GIVEN}={json.dumps(asdict(inside))}"]
     if gpu.driver == "nvidia":
         return ["--gpus", f"device={gpu.smi}", *said]
     return [*(arg for node in gpu.nodes for arg in ("--device", node)), *said]
 
 
-def solver_args(wsl2: bool = False, found: list[Gpu] | None = None) -> list[str]:
-    """`docker run` arguments that give a solver's container every GPU of the machine that draws (`DRAWING`), for a
-    learned policy of its own (rtb/box/share.py's `Share.gpu`), whatever the cameras' setting: NVIDIA's by `--gpus
-    all` (the container toolkit's, with CUDA's libraries), another's by its /dev/dri nodes, under WSL2 /dev/dxg and WSL's
-    libraries. A machine with none refuses the run by name before anything starts."""
-    found = [g for g in (gpus() if found is None else found) if g.vendor in DRAWING]
+def solver_args() -> list[str]:
+    """`docker run` arguments that give a solver's container every GPU, for a learned policy of its own. A machine with
+    none refuses the run before anything starts."""
+    found = [g for g in gpus() if g.vendor != "other"]
     if not found:
         raise NoSuchDevice("the solver was to have the machine's GPUs (its share's `gpu`), and this "
                            "machine shows none (nvidia-smi, /dev/dri and /dev/dxg were looked at)")
-    if wsl2:
-        nvidia = any(g.smi is not None for g in found)
-        return ["--gpus", "all", *WSL_ARGS] if nvidia else ["--device", "/dev/dxg", *WSL_ARGS]
-    nvidia = ["--gpus", "all"] if any(g.vendor == "nvidia" for g in found) else []
-    return nvidia + [arg for g in found if g.vendor != "nvidia" for node in g.nodes for arg in ("--device", node)]
+    args = ["--gpus", "all"] if any(g.smi is not None or g.vendor == "nvidia" for g in found) else []
+    if found[0].vendor == "d3d12":
+        return [*(args or ["--device", DXG]), *WSL_ARGS]
+    return args + [arg for g in found if g.vendor != "nvidia" for node in g.nodes for arg in ("--device", node)]

@@ -1,25 +1,9 @@
-"""What a run reads that is neither RTB's code nor a Docker image, as downloads with pinned hashes. Each is a folder that only a long build makes:
+"""The firmware builds, and the QEMU that runs them off x86-64, as downloads pinned by sha256. Each is a folder named
+for a key of what it is built from, so this tree's code says which it reads.
 
-- the two firmware programs (assets/cache/<stage>/<key>/: 25 minutes or more on ARM64, where BuildKit's QEMU builds
-  them for x86-64, rtb/kits/firmware_build.py), and on a machine that isn't x86-64 the QEMU that runs them
-  (assets/cache/qemu/<key>/, rtb/hosts/x86.py);
-- the cameras' models (the render cache's visuals/<world>-<key>/ and visuals/people-<key>/, rtb/blender/visual.py),
-  which only Blender makes, and blender.org has no Blender for ARM64 Linux.
-
-Each folder is named for a key of what it is built from, so this tree's code says which ones it reads (`needed`).
-`rtb/install/published.json` names each published one: the archive's file, its bytes, its sha256 and what made it.
-`RTB_ARTIFACTS` says where the archives are, a folder or an http(s) address. `get` finds an artifact on this machine, or
-fetches it (the bytes checked against the pin before anything is unpacked, the folder moved into place whole), or,
-where it may, builds it as before: with no `RTB_ARTIFACTS` set, or when the caller (`rtb setup --build`) or
-`RTB_BUILD=1` asks. Otherwise it says in one sentence what is missing and the command (`images.Missing`).
-
-`pack` writes an artifact's archive for publishing: a gzipped tar with the files in name order and no times, owners or
-machine in it, so the same folder packs to the same bytes and the same sha256 wherever it is packed. `rtb setup
---publish DIR` is its one caller. Nothing here writes to a server.
-
-The robots' models are no artifact of RTB's: they come from their makers' repositories, pinned there
-(rtb/install/needs.py).
-"""
+`RTB_ARTIFACTS` says where the archives are, and `published.json` pins each. `get` finds one, fetches it, or builds it
+where nothing is configured to fetch from, or `--build` or `RTB_BUILD=1` asks. Otherwise it says what is missing: a
+build takes 25 minutes or more on ARM64."""
 
 from __future__ import annotations
 
@@ -29,29 +13,28 @@ import os
 import shutil
 import tarfile
 import urllib.request
-from collections.abc import Callable, Iterable
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
 from .images import Missing, arch, published
 
 CHUNK = 1 << 20
-NOT_PACKED = (".lock", ".log")  # what a build leaves in its folder that no run reads (a visual model's build.lock, export.log)
-FETCH_TIMEOUT_S = 60.0  # a server's silence, not the download's length
+NOT_PACKED = (".lock", ".log")
+FETCH_TIMEOUT_S = 60.0  # of a server's silence, not of the whole download
 
 
 @dataclass(frozen=True)
 class Artifact:
-    name: str  # `<kind>/<key>`: its folder's last two names, and its name where it is published
-    folder: Path  # where it is on this machine
-    there: Callable[[], bool]  # whether it is, whole
-    made_by: str  # what builds it, for published.json's `from` and for the line that says it is missing
-    make: Callable[[], object]  # builds it here
-    arch: str | None = None  # built for one architecture alone (QEMU, static for the machine it runs on)
+    name: str  # `<kind>/<key>`: its folder's last two names
+    folder: Path
+    there: Callable[[], bool]
+    made_by: str
+    make: Callable[[], object]
+    arch: str | None = None  # the one architecture it is for, if not all
 
     @property
     def key(self) -> str:
-        """Its name in published.json."""
         return f"{self.name}@{self.arch}" if self.arch else self.name
 
     @property
@@ -60,7 +43,7 @@ class Artifact:
 
 
 def firmware(robots=None) -> list[Artifact]:
-    """The firmware builds these robots run, at this tree's keys, and the emulator where this machine needs it."""
+    """The firmware builds these robots run, and the emulator where this machine needs it."""
     from ..hosts import x86
     from . import needs
 
@@ -73,40 +56,11 @@ def firmware(robots=None) -> list[Artifact]:
     return found
 
 
-def cameras(worlds: Iterable[str] | None = None) -> list[Artifact]:
-    """Every world's visual model (or those of `worlds`, by name) and the people's, at this tree's keys. Naming them
-    makes the render cache's folders (rtb/blender/scene.py's `scene_file`), so a caller that only looks asks whether
-    there is a cache first."""
-    from ..blender.visual import build_people_visual, build_visual, people_visual_dir, visual_dir
-    from ..core.world import REPO, WorldMap
-
-    named = None if worlds is None else set(worlds)
-    worlds = [w for w in (WorldMap.load(f.stem) for f in sorted((REPO / "worlds").glob("*.yaml"))
-                          if f.stem != "assets" and (named is None or f.stem in named))
-              if "layout" in w.extra]
-    made_by = "Blender 5.2, from the render scene (rtb/blender/visual.py)"
-    found = [_visual(visual_dir(w), made_by, lambda w=w: build_visual(w)) for w in worlds]
-    return [*found, _visual(people_visual_dir(), made_by, build_people_visual)]
-
-
-def _visual(folder: Path, made_by: str, make: Callable[[], object]) -> Artifact:
-    return Artifact(f"visuals/{folder.name}", folder, lambda: (folder / "done").exists(), made_by, make)
-
-
-def needed(robots=None) -> list[Artifact]:
-    """What a run of these robots (every robot's, by default) reads: `firmware`, and `cameras` if one has a camera."""
-    from . import needs
-
-    return [*firmware(robots), *(cameras() if needs.cameras(robots) else [])]
-
-
 def source() -> str | None:
-    """Where the archives are (`RTB_ARTIFACTS`): a folder or an http(s) address, or None."""
     return os.environ.get("RTB_ARTIFACTS", "").strip().rstrip("/") or None
 
 
 def get(a: Artifact, build: bool | None = None, say: Callable[[str], object] = lambda line: None) -> Path:
-    """The artifact's folder on this machine: there, fetched, or built (the module's text says when each)."""
     if a.there():
         return a.folder
     where, pin = source(), published()["artifacts"].get(a.key)
@@ -126,9 +80,7 @@ def get(a: Artifact, build: bool | None = None, say: Callable[[str], object] = l
 
 
 def fetch(a: Artifact, pin: dict, where: str) -> None:
-    """Fetch the archive `pin` names from `where`, check its bytes against the pin, and unpack it as the artifact's
-    folder, which appears whole or not at all: the archive and the unpacking are beside it under names of this
-    process's own, and what a broken-off build left in its place goes first."""
+    """Fetch an archive, check it against its pin, and only then unpack it. The folder appears whole or not at all."""
     a.folder.parent.mkdir(parents=True, exist_ok=True)
     mine = f".{a.folder.name}.{os.getpid()}"
     archive, unpacked = a.folder.parent / f"{mine}.tar.gz", a.folder.parent / f"{mine}.unpacking"
@@ -150,7 +102,7 @@ def fetch(a: Artifact, pin: dict, where: str) -> None:
             shutil.rmtree(a.folder)
         try:
             unpacked.rename(a.folder)
-        except OSError:  # another process's is there already
+        except OSError:
             if not a.there():
                 raise
     finally:
@@ -169,8 +121,8 @@ def _open(where: str, file: str):
 
 
 def pack(a: Artifact, out: Path) -> dict:
-    """Write the artifact's archive into the folder `out` (the module's text: the same bytes wherever it is packed):
-    its pin for published.json."""
+    """Write the artifact's archive into `out`; returns its pin. It holds no times or owners and its files are in order,
+    so the same folder always packs to the same bytes."""
     if not a.there():
         raise Missing(f"{a.name} is not on this machine to pack: `rtb setup --build` makes it ({a.made_by})")
     out.mkdir(parents=True, exist_ok=True)

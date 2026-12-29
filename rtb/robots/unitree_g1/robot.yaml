@@ -1,0 +1,16 @@
+# The Unitree G1 (29 joints, Dex3-1 hands): Unitree's own whole-body controller, over the bus of its motor board.
+name: unitree_g1
+link: {level: device}
+software: [unifolm-decoupled-wbt f52d2842, unitree_sdk2 be1afa82]
+computer:
+  image: unitree_g1
+  base:
+    inputs: [docker/unitree_g1, rtb/hosts/realtime/rtdev.c]
+    build: {minutes: 3, gb: 1.4}
+  files:
+    /opt/rtb/g1/fastdds.xml: rtb/robots/unitree_g1/fastdds.xml
+    /opt/rtb/g1/realsense_feed.py: rtb/kits/realsense_feed.py
+    /opt/rtb/g1/picture_ring.py: rtb/kits/picture_ring.py
+    /opt/rtb/g1/port.sh: rtb/robots/unitree_g1/port.sh
+    /opt/rtb/g1/stand.sh: rtb/robots/unitree_g1/stand.sh
+model: {menagerie: [unitree_g1], mounted: true}

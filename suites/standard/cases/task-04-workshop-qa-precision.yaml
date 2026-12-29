@@ -1,12 +1,11 @@
 id: task-04-workshop-qa-precision
-engine: mujoco
-physics: calibrated
 world: suites/standard/worlds/workshop_bench.yaml
-say: 'You are operating a 7-axis B601 arm with an RGB-D camera at an ESD electronics
-  QA bench under field noise and a mid-task bench vibration bump. Execute the hardware
-  QA procedure strictly in order: first flip the red power lever switch, then transfer
-  the red component into the blue QA tray on your left, and finally press the green
-  QA verification button.'
+say: >-
+  You are operating a 6-axis B601 arm with an RGB-D camera at an ESD electronics QA bench under field noise. The
+  bench gets bumped early on, so things may shift. Execute the hardware QA procedure strictly in order: first
+  flip the red power lever switch all the way over to your right, to its stop, then set the red component down in
+  the blue QA tray on your left and let go of it, and finally press the green QA verification button all the way
+  down.
 category:
 - place
 - place
@@ -116,10 +115,18 @@ milestones:
 - name: press_qa_button
   weight: 0.25
   check:
-    joint_state:
-      entity: qa_button
-      joint: press
-      min: 0.012
+    all:
+    - joint_state:
+        entity: power_switch
+        joint: lever
+        min: 0.35
+    - inside:
+        entity: red_part
+        region: qa_tray
+    - joint_state:
+        entity: qa_button
+        joint: press
+        min: 0.012
 seeds:
   dev:
   - 0

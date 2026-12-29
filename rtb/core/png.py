@@ -1,4 +1,4 @@
-"""Lossless non-interlaced PNGs from already filtered scanlines."""
+"""Lossless PNGs from scanlines that are filtered already."""
 
 import struct
 import zlib
@@ -10,7 +10,7 @@ def _chunk(kind: bytes, body: bytes) -> bytes:
 
 
 def png(width: int, height: int, rows, *, bits: int, colour: int, level: int = -1) -> bytes:
-    """Each scanline starts with a PNG filter byte. Accept any contiguous buffer of bytes."""
+    """`rows`: any contiguous bytes; each scanline starts with its PNG filter byte."""
     if width < 1 or height < 1:
         raise ValueError("PNG dimensions must be positive")
     header = struct.pack(">IIBBBBB", width, height, bits, colour, 0, 0, 0)

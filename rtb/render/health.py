@@ -1,22 +1,11 @@
-"""Whether a GPU can take a renderer.
-
-- **A health check before a renderer starts** (`check_gpu`): an NVIDIA GPU must be present, cooler than
-  `RTB_GPU_MAX_C` (default 85 °C) and have `RTB_GPU_MIN_FREE_MB` (default 4000 MB) free. A hot or full GPU (a game,
-  other renderers) is waited on for up to a minute, then the renderer refuses to start, with the reason; a lost GPU
-  refuses at once. Nothing is asked of a GPU `nvidia-smi` doesn't list (Intel's, AMD's: the machine has no one tool
-  for them), nor of the CPU. Every refusal here is the machine's, by type: a `NoRoom`, a `NoAnswer` where nvidia-smi
-  gives none, or `GpuLost`; but for a GPU whose memory in all is under the floor, which no wait makes room on: it is
-  rtb/hosts/room.py's `TooSmall`, at once, and no void, since it would only fail again. Until 2 December 2026 such a
-  card waited a minute and voided every camera trial three times, and `rtb doctor` said a camera draws on it.
-- **Who asks:** whatever starts a renderer, once, on the host and with the host's settings: start.py before a tree's
-  renderer's container, link.py before a process's own. Until 1 December 2026 every camera asked as it started, and
-  a trial's world, in a container, was told that its stack had asked for it.
-- **How many cameras draw at once is the keeper's to hold** (rtb/keeper/room.py: the seconds of each second a
-  device's renderer spends drawing trials' pictures).
+"""Whether a GPU can take another renderer, asked once, on the host, by whatever starts one (`check_gpu`): an NVIDIA GPU
+must be cooler than `RTB_GPU_MAX_C` (85 °C) with `RTB_GPU_MIN_FREE_MB` (4000) free. A refusal is the machine's and voids
+the trial, but for a GPU too small ever to have room (`TooSmall`). Other makers' GPUs have no one tool to ask.
 """
 
 from __future__ import annotations
 
+import ctypes
 import math
 import os
 import shutil
@@ -25,26 +14,25 @@ import time
 from collections.abc import Iterable
 
 from ..core import stopping
-from ..core.ending import MachineUnready
+from ..hosts.room import MachineUnready
 from ..hosts.machine import host
 from ..hosts.room import NoAnswer, NoRoom, TooSmall
 
-SMI_S = 20.0  # for nvidia-smi to answer, at most
+SMI_S = 20.0  # for nvidia-smi to answer
 
 
 class GpuSilent(NoAnswer):
-    """nvidia-smi didn't answer: nothing is known of the GPU now."""
+    """nvidia-smi didn't answer, so nothing is known of the GPU."""
 
 
 class GpuLost(MachineUnready):
-    """nvidia-smi says the GPU is gone, which no wait brings back: the machine's, and no lack of room."""
+    """The GPU is gone, and no wait brings it back."""
 
     failure = "gpu_lost"
 
 
 def gpu_state(smi: int = 0) -> dict | None:
-    """{"temp_c", "free_mb", "used_mb", "util"} of an NVIDIA GPU, by nvidia-smi's index of it; None without
-    nvidia-smi. Raises `GpuLost` when nvidia-smi says the GPU is gone, and `GpuSilent` when it doesn't answer."""
+    """{"temp_c", "free_mb", "used_mb", "util"} by nvidia-smi's index of an NVIDIA GPU. None without nvidia-smi."""
     exe = shutil.which("nvidia-smi")
     if exe is None:
         return None
@@ -57,21 +45,54 @@ def gpu_state(smi: int = 0) -> dict | None:
     text = (r.stdout + r.stderr).strip()
     if r.returncode != 0 or "lost" in text.lower() or "no devices" in text.lower():
         raise GpuLost(f"the GPU is not available: {text[:200]}")
-    # Only the explicit N/A memory pair denotes unified memory. A truncated
-    # response must not substitute the host's free RAM for a discrete GPU's.
+    # Only [N/A] for both means unified memory: a cut answer must not put the host's free RAM in place of a GPU's.
     try:
         temp, free, used, util = map(_number, r.stdout.strip().split(","))
         if temp is None or (free is None) != (used is None):
             raise ValueError
     except ValueError:
         raise GpuSilent(f"nvidia-smi returned incomplete GPU telemetry: {text[:200]}") from None
-    if free is None:  # a GPU on the system's memory (DGX Spark's GB10) has none of its own to report
+    if free is None:  # a GPU on the system's memory (DGX Spark's GB10)
         free, used = _unified_memory_mb()
     return {"temp_c": temp or 0.0, "free_mb": free, "used_mb": used, "util": util or 0.0}
 
 
+class _Use(ctypes.Structure):
+    _fields_ = [("gpu", ctypes.c_uint), ("memory", ctypes.c_uint)]
+
+
+class _Memory(ctypes.Structure):
+    _fields_ = [(name, ctypes.c_ulonglong) for name in ("total", "free", "used")]
+
+
+_driver = None  # NVML, once it is open
+
+
+def gpu_now(smi: int = 0) -> dict | None:
+    """`gpu_state`, for asking while cameras draw. To start nvidia-smi holds up every live camera (four a second: the
+    median picture of 16 cameras took 47 ms, not 18), and this open connection to the driver does not."""
+    global _driver
+    if _driver is None:
+        try:
+            library = ctypes.CDLL("libnvidia-ml.so.1")
+        except OSError:
+            return None
+        if library.nvmlInit_v2():
+            return None
+        _driver = library
+    gpu, temp, use, memory = ctypes.c_void_p(), ctypes.c_uint(), _Use(), _Memory()
+    if (_driver.nvmlDeviceGetHandleByIndex_v2(smi, ctypes.byref(gpu))
+            or _driver.nvmlDeviceGetTemperature(gpu, 0, ctypes.byref(temp))
+            or _driver.nvmlDeviceGetUtilizationRates(gpu, ctypes.byref(use))):
+        return None
+    if _driver.nvmlDeviceGetMemoryInfo(gpu, ctypes.byref(memory)):  # unified memory, as above
+        free, used = _unified_memory_mb()
+    else:
+        free, used = memory.free / 2**20, memory.used / 2**20
+    return {"temp_c": float(temp.value), "free_mb": free, "used_mb": used, "util": float(use.gpu)}
+
+
 def _number(v: str) -> float | None:
-    """nvidia-smi's figure, or None where it says [N/A]."""
     if v.strip() in ("[N/A]", "N/A"):
         return None
     number = float(v)
@@ -81,7 +102,7 @@ def _number(v: str) -> float | None:
 
 
 def _unified_memory_mb() -> tuple[float, float]:
-    """(free, used) MB of the system's memory, which a unified-memory GPU draws from: /proc/meminfo's MemAvailable."""
+    """(free, used) MB of the system's memory, which a unified-memory GPU draws from."""
     info = {}
     with open("/proc/meminfo") as f:
         for line in f:
@@ -91,13 +112,11 @@ def _unified_memory_mb() -> tuple[float, float]:
 
 
 def min_free_mb() -> float:
-    """The memory a GPU must have free before another renderer starts there."""
     return float(os.environ.get("RTB_GPU_MIN_FREE_MB", "4000"))
 
 
 def too_small(s: dict | None) -> str | None:
-    """Why the GPU whose state is `s` (`gpu_state`) can never start a renderer: its memory in all is under the floor.
-    None where it can, or nothing is known."""
+    """Why the GPU of state `s` can never take a renderer: its whole memory is under the floor. Else None."""
     if s is None or s["free_mb"] + s.get("used_mb", 0.0) >= min_free_mb():
         return None
     return (f"the GPU has {s['free_mb'] + s.get('used_mb', 0.0):.0f} MB in all, under the {min_free_mb():.0f} MB a "
@@ -106,10 +125,7 @@ def too_small(s: dict | None) -> str | None:
 
 
 def never_draws(devices: Iterable[str]) -> str | None:
-    """Why a trial that may draw on any one of `devices` (its ask's, rtb/hosts/realtime/asks.py) could never start its
-    renderer on this machine: each is a GPU too small for one (`too_small`). None where one is not, is the CPU or a GPU
-    nvidia-smi doesn't list, or where nothing is known of it (said where a renderer starts). A run's machine names such
-    a trial's kind as one it could never hold (rtb/bench/machine.py), so that another machine draws it."""
+    """Why a trial that may draw on any of `devices` never could here: each is a GPU too small. Else None."""
     from ..hosts import gpus
 
     whys = []
@@ -119,7 +135,7 @@ def never_draws(devices: Iterable[str]) -> str | None:
             return None
         try:
             why = too_small(gpu_state(gpu.smi))
-        except RuntimeError:  # silent or lost: said where a renderer starts
+        except RuntimeError:  # silent or lost, which is said where a renderer starts
             return None
         if why is None:
             return None
@@ -136,15 +152,13 @@ def _too_busy(s: dict | None) -> str | None:
 
 
 def check_gpu(wait_s: float = 60.0, smi: int | None = 0) -> dict | None:
-    """Wait until the GPU is cool and has room for one more renderer; `NoRoom` if it does not within wait_s, and
-    `TooSmall` at once where it never can (`too_small`). `smi` is nvidia-smi's index of the GPU (a slot's `smi`);
-    None, a GPU nvidia-smi doesn't list or the CPU, has nothing to check."""
+    """Wait for the GPU (nvidia-smi's index `smi`, None: nothing to check) to cool and have room, else `NoRoom`."""
     if smi is None:
         return None
     end = time.monotonic() + wait_s
     while True:
         try:
-            s = gpu_state(smi) if smi else gpu_state()  # the first GPU's asked as it always was
+            s = gpu_state(smi)
             if (never := too_small(s)) is not None:
                 raise TooSmall(never)
             why = _too_busy(s)

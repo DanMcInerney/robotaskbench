@@ -1,0 +1,45 @@
+# RTB's own shapes with parts: each is a model (<name>.glb) and a row here. `size` is its size when a case gives none:
+# [length, width, height], or [diameter, height] of a round one. `touch` is what meets the world: boxes and cylinders, with
+# their centre (`at`) and half size as shares of that size, and their share of its mass. The model's material `paint` takes
+# the object's colour. `material` is what it is where a case names none (rtb/core/materials.yaml), a part's what that part is always.
+fork:
+  material: wood
+  size: [0.19, 0.024, 0.012]
+  touch:
+  - {name: col_handle, box: [0.34, 0.3958333, 0.48], at: [-0.16, 0, -0.02], mass: 0.68}
+  - {name: col_head, material: steel_smooth, box: [0.16, 0.48, 0.22], at: [0.34, 0, -0.28], mass: 0.32}
+spoon:
+  material: wood
+  size: [0.19, 0.032, 0.014]
+  touch:
+  - {name: col_handle, box: [0.34, 0.296875, 0.48], at: [-0.16, 0, -0.02], mass: 0.64}
+  - {name: col_bowl, material: steel_smooth, box: [0.16, 0.45, 0.24], at: [0.34, 0, -0.26], mass: 0.36}
+dinner_knife:
+  material: wood
+  size: [0.21, 0.020, 0.012]
+  touch:
+  - {name: col_handle, box: [0.25, 0.45, 0.48], at: [-0.25, 0, -0.02], mass: 0.58}
+  - {name: col_blade, material: steel_smooth, box: [0.24, 0.42, 0.48], at: [0.24, 0, -0.02], mass: 0.42}
+plate:
+  material: ceramic_glossy
+  size: [0.24, 0.018]
+  touch: [{name: geom, cylinder: [0.5, 0.5, 0.5]}]
+bowl:
+  material: ceramic_glossy
+  size: [0.15, 0.065]
+  touch: [{name: geom, cylinder: [0.5, 0.5, 0.5]}]
+cup:
+  material: ceramic_glossy
+  size: [0.05, 0.07]
+  touch: [{name: geom, cylinder: [0.5, 0.5, 0.5]}]
+christmas_tree:
+  size: [1.40, 2.30]
+  touch:  # heavy at its foot
+  - {name: col_base, cylinder: [0.28, 0.28, 0.087], at: [0, 0, -0.413], mass: 0.92}
+  - {name: col_body, cylinder: [0.14, 0.14, 0.42], mass: 0.08}
+agv_shuttle:
+  material: rubber_grip
+  size: [0.090, 0.056, 0.030]
+  touch:
+  - {name: skid, box: [0.44, 0.40, 0.1071429], at: [0, 0, -0.3928571], mass: 0.45, condim: 3, friction: [0.035, 0.001, 0.0002], priority: 2}
+  - {name: body, box: [0.5, 0.5, 0.3928571], at: [0, 0, 0.1071429], mass: 0.55, condim: 6}

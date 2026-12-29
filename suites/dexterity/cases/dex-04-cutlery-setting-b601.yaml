@@ -1,7 +1,5 @@
 id: dex-04-cutlery-setting-b601
-engine: mujoco
-physics: calibrated
-world: suites/dexterity/worlds/dining_desk.yaml
+world: suites/standard/worlds/dining_desk.yaml
 say: 'Organize the cutlery on the mat as if setting the table for a nice dinner: place
   the fork on the left, the knife on the inner right, and the spoon on the outer right,
   all aligned straight forward.'

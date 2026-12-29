@@ -1,32 +1,25 @@
-"""A box's share of the machine: what its solver is guaranteed, and the most it may take.
+"""A box's share of the machine, told to its solver and stated in every record. A match's boxes have the same.
 
-- **The guarantee** (`cpus`, `memory_gb`: 1 CPU and 2 GiB unless a run says otherwise) is what the machine's keeper
-  counts for the box (rtb/keeper/room.py): no trial starts unless every box's guarantee fits beside the robots and the
-  worlds. On the cores the boxes share, a box's weight is its guaranteed CPUs (`--cpu-shares`), so boxes that all want
-  more than there is get CPU time in proportion to what each was promised.
-- **The cap** (`most_cpus`, `most_memory_gb`: 4 CPUs and 8 GiB, or the guarantee where that is more) is what the box
-  may use when the machine has it to spare (`--cpus`, `--memory` with no swap beside it). A solver past its memory
-  cap has a process killed by the kernel, as on a computer of that size; that is its own doing and no void.
-- **Its disk** (`disk_gb`) is what it may write of its own, `/work` among it, which the trial's watch holds: Docker
-  has no quota for one container on the storage most machines use.
-- **`gpu`:** the machine's GPUs too, for a solver that runs a model of its own, shared with whatever else draws on
-  them. None by default.
-
-A solver is told its share in its first task (`told`), and every record states it (`block`) beside what the box used
-each second. In a match both boxes have one share: a side with more would have an edge that is not its solver's.
-"""
+- **The guarantee** (`cpus`, `memory_gb`) is what the keeper counts for the box until its solver's boxes were measured.
+  It is also the box's weight, so boxes that all want more get CPU time in proportion to it.
+- **The cap** (`most_cpus`, `most_memory_gb`) is what the box may use when the machine has it to spare. The kernel kills
+  a process past the memory cap: the solver's doing, and no void. One program may hold `PROGRAM_SHARE` of the cap, so a
+  leaking script's next allocation fails and the agent beside it lives. A box with a GPU has no such limit: CUDA maps
+  far more than it uses.
+- **Its disk** (`disk_gb`) is held by the trial's watch: Docker has no quota for a container on most storage."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 
-from ..hosts import docker_cli, gpus
+from ..hosts import gpus
 from ..keeper import room
 
 CPUS, MEMORY_GB = 1.0, 2.0  # guaranteed
 MOST_CPUS, MOST_MEMORY_GB = 4.0, 8.0  # the cap
 DISK_GB = 10.0
-CPU_SHARES = 1024  # Docker's weight for one guaranteed CPU: its default for a container
+PROGRAM_SHARE = 0.75  # of a box's memory cap, the most that one of its programs may hold
+CPU_SHARES = 1024  # Docker's default weight, for one guaranteed CPU
 
 
 @dataclass(frozen=True)
@@ -57,35 +50,33 @@ class Share:
         return value
 
     def docker_args(self) -> list[str]:
-        """The box's container's: its cap, its weight among the boxes, and the memory it keeps when the machine is
-        short (`--memory-reservation`, the guarantee)."""
+        """The box's container's arguments. It keeps its guarantee when the machine is short
+        (`--memory-reservation`)."""
         most = f"{round(self.most_memory_gb * 1024)}m"
-        gpu = gpus.solver_args(docker_cli.docker_on_wsl2()) if self.gpu else []
+        program = f"data={round(self.most_memory_gb * PROGRAM_SHARE * 2**30)}"
+        last = gpus.solver_args() if self.gpu else ["--ulimit", program]
         return ["--cpus", f"{self.most_cpus:g}", "--cpu-shares", str(max(2, round(CPU_SHARES * self.cpus))),
                 "--memory", most, "--memory-swap", most, "--memory-reservation", f"{round(self.memory_gb * 1024)}m",
-                *gpu]
+                *last]
 
     @property
     def disk_bytes(self) -> int:
         return round(self.disk_gb * 2**30)
 
     def counted(self, login_gb: float = 0.0) -> room.Share:
-        """What the keeper counts for the box: its guarantee, its cap, and its writes, a login's on its robot
-        (`login_gb`) with them."""
+        """What the keeper counts for the box. `login_gb`: what its login may write on its robot."""
         return room.Share(cpus=float(self.cpus), memory_gb=float(self.memory_gb), most_cpus=float(self.most_cpus),
                           most_memory_gb=float(self.most_memory_gb), disk_gb=float(self.disk_gb) + login_gb)
 
     def block(self) -> dict:
-        """As a record states it."""
         return {"cpus": self.cpus, "memory_gb": self.memory_gb, "most_cpus": self.most_cpus,
                 "most_memory_gb": self.most_memory_gb, "disk_gb": self.disk_gb, **({"gpu": True} if self.gpu else {})}
 
     def told(self) -> str:
-        """What a solver is told of its computer."""
         cpus = f"{self.cpus:g} CPU{'' if self.cpus == 1 else 's'}"
         more = ""
         if self.most_cpus > self.cpus or self.most_memory_gb > self.memory_gb:
             more = (f", and may use up to {self.most_cpus:g} CPUs and {self.most_memory_gb:g} GB when the machine has "
-                    "them to spare")
+                    "them to spare" + ("" if self.gpu else f", {self.most_memory_gb * PROGRAM_SHARE:g} GB in one program"))
         return (f"Your computer has {cpus} and {self.memory_gb:g} GB of memory to itself{more}. It may hold "
                 f"{self.disk_gb:g} GB of files of your own" + (", and it has the machine's GPU." if self.gpu else "."))

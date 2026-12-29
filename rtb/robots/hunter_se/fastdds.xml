@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!--
+  Fast DDS as ROS 2 Jazzy has it, but for one line: no message over 1,400 bytes, as docker/ros2/fastdds-world.xml has it and
+  says why. A picture or a scan is cut into RTPS fragments and never into IP fragments.
+-->
+<profiles xmlns="http://www.eprosima.com/XMLSchemas/fastRTPS_Profiles">
+    <participant profile_name="hunter" is_default_profile="true"><rtps>
+        <propertiesPolicy><properties><property>
+            <name>fastdds.max_message_size</name><value>1400</value>
+        </property></properties></propertiesPolicy>
+    </rtps></participant>
+</profiles>

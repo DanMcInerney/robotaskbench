@@ -1,7 +1,4 @@
-"""A body view: one attached robot's addresses inside the compiled model.
-
-Code that indexes qpos and qvel from 0 and looks bodies up by unprefixed name reads through this view instead.
-"""
+"""One attached robot's addresses inside the compiled model: read qpos, qvel and names through this view, not from 0."""
 
 from __future__ import annotations
 
@@ -12,8 +9,7 @@ import numpy as np
 
 
 class BodyView:
-    """`fixed`: the root is welded to the world, with no joint of its own (an arm bolted to its station); its pose is
-    then where the scene attached it, it never moves, and `qadr` and `dadr` point at the first joint below it."""
+    """`fixed`: the root is welded to the world, and `qadr` and `dadr` are the first joint's below it."""
 
     def __init__(self, model: mujoco.MjModel, data: mujoco.MjData, prefix: str, root: str, fixed: bool = False):
         self.model, self.data, self.prefix = model, data, prefix
@@ -55,7 +51,7 @@ class BodyView:
         return math.atan2(2 * (w * z + x * y), 1 - 2 * (y * y + z * z))
 
     def up_z(self) -> float:
-        """World z of the body's up axis: 1 upright, 0 on its side, -1 upside down (from the free joint's quaternion)."""
+        """World z of the body's up axis: 1 upright, 0 on its side, -1 upside down."""
         _, x, y, _ = self.quat()
         return float(1 - 2 * (x * x + y * y))
 
@@ -73,11 +69,8 @@ class BodyView:
 
 
 class SensorGeometry:
-    """One scratch scene shared by all cameras, range sensors and IMUs on the physics thread.
-
-    After mj_step the integrated qpos and the collision transforms are one step apart.
-    Refresh only when a sensor is due. Do not disturb contacts or controller feedback.
-    """
+    """One scratch scene for all cameras, range sensors and IMUs on the physics thread: after mj_step the integrated
+    qpos and the bodies' transforms are one step apart. Contacts and the controllers' feedback stay as they were."""
 
     def __init__(self):
         self._scratch = None
@@ -94,11 +87,7 @@ class SensorGeometry:
         return d
 
     def motion_at(self, model, data):
-        """Express the completed step's acceleration at the integrated pose and velocity.
-
-        Only the kinematic pass is needed. Solving contacts again would change the
-        acceleration and cost a second dynamics step on every IMU tick.
-        """
+        """The completed step's acceleration at the integrated pose and velocity, with contacts not solved again."""
         d = self.at(model, data)
         d.qvel[:] = data.qvel
         d.qacc[:] = data.qacc

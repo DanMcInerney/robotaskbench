@@ -1,45 +1,29 @@
-"""The addresses of RTB's networks: each network RTB makes
-(`trial.make_network`) has a small subnet of its own from a range RTB manages, named to Docker as the network is made.
+"""RTB's networks, and their subnets. Docker's own address pools hold about 31 networks and every project shares them, so
+each network of RTB's gets a small subnet from a range of RTB's own (`RTB_NETWORKS`).
 
-Before 29 November 2026 Docker chose: a subnet from its default address pools (172.17.0.0/16 to 172.31.0.0/16, and
-192.168.0.0/16 in /20s), which hold about 31 networks on a machine and are shared with every project's. On 4 November
-15 leftovers of cut-short runs filled them and made a paid batch's sealed episodes invalid, and no batch could have
-run 40 episodes at once however large the machine. Now:
-
-- **The range** is `RTB_NETWORKS` (a CIDR), by default RANGE, 172.16.0.0/16: private, so the `home` profile's fence
-  refuses it as it does every Docker network (network.py's `PRIVATE`); none of Docker's default pools, so RTB's
-  networks take nothing from them and theirs nothing from RTB's; and not in 10.0.0.0/8, which the seal's own test of
-  the fence keeps for a pinned name (tests/test_seal.py).
-- **Each network** has a /PREFIX of it: at /28, 16 addresses, of which 13 are containers' (Docker keeps one for a
-  gateway, though with no address for its machine none answers there): an episode's robot or world, its agent, the
-  way out's proxy and a test bed's tools. The default range holds 4096 of them.
-- **Which one** (`candidates`): the range's subnets in order, from a place the network's name gives, so episodes that
-  start together seldom try the same one. One that overlaps a route of the host's (`host_routes`: a VPN's, a LAN's,
-  another project's bridge) is passed over. Docker refuses one that overlaps a network it has, which is the check
-  against Docker's existing networks, and the one two processes can't both pass: the next is tried (`taken`), TRIES
-  in all.
-- **Released when the network goes.** The subnet is the network's and nothing else's: once the machine's keeper has
-  removed the network with its trial's other things (rtb/keeper/cleaning.py), Docker holds it no more and
-  the next network may have it. RTB keeps no list of its own that could go stale.
-
-A range that doesn't parse, or is smaller than one network, is refused by name; so is one the host routes whole.
-"""
+The default range is private, so a box's fence refuses it as it does every Docker network, and is none of Docker's
+pools. It holds 4096 subnets. Two processes may pick the same one: Docker refuses the second, which tries the next
+(`taken`). RTB keeps no list: a subnet is free again when its network goes."""
 
 from __future__ import annotations
 
 import hashlib
 import ipaddress
 import os
-from collections.abc import Iterator
+import subprocess
+from collections.abc import Iterator, Sequence
 
-RANGE = "172.16.0.0/16"  # where RTB_NETWORKS doesn't say (the module's text)
-PREFIX = 28  # each network's: 13 containers
-TRIES = 64  # subnets tried for one network before it isn't made: each a refusal of Docker's, a moment
-ROUTES = "/proc/net/route"  # Linux's routes, as the kernel prints them
+from ..hosts import docker_cli
+from ..hosts.docker_cli import LABEL
+from ..hosts.room import MachineUnready
+
+RANGE = "172.16.0.0/16"
+PREFIX = 28  # 16 addresses, 13 of them for containers
+TRIES = 64
+ROUTES = "/proc/net/route"
 
 
 def rtb_range() -> ipaddress.IPv4Network:
-    """The range RTB's networks' subnets come from: RTB_NETWORKS, or RANGE."""
     text = os.environ.get("RTB_NETWORKS") or RANGE
     try:
         found = ipaddress.ip_network(text)
@@ -53,9 +37,8 @@ def rtb_range() -> ipaddress.IPv4Network:
 
 
 def host_routes() -> list[ipaddress.IPv4Network]:
-    """The networks this host routes to, but its default route: Linux's own table (`ROUTES`); none where there is no
-    such file, or where Docker's machine is another (Docker Desktop's VM), whose routes can't be read from here: there
-    Docker's own refusal is the only check."""
+    """The networks this host routes to, but its default route. None where Docker's machine is another (Docker Desktop's
+    VM), whose routes can't be read here: Docker's refusal is then the only check."""
     routes = []
     try:
         with open(ROUTES, encoding="ascii") as f:
@@ -63,7 +46,7 @@ def host_routes() -> list[ipaddress.IPv4Network]:
     except OSError:
         return []
     for row in rows:
-        try:  # the destination and the mask, each 8 hex digits in the machine's byte order: Linux's are little-endian
+        try:  # the destination and the mask, each 8 hex digits, little-endian
             destination, mask = (int.from_bytes(bytes.fromhex(row[i]), "little") for i in (1, 7))
             if mask:
                 routes.append(ipaddress.ip_network((destination, bin(mask).count("1")), strict=False))
@@ -73,14 +56,13 @@ def host_routes() -> list[ipaddress.IPv4Network]:
 
 
 def candidates(name: str) -> Iterator[ipaddress.IPv4Network]:
-    """The subnets to try for the network `name`, TRIES at the most: starts at the deterministic hash slot for `name`
-    and advances with a coprime (odd) hash stride across the power-of-two range so concurrent network creations that
-    collide on slot 0 diverge immediately instead of convoying linearly, skipping host-routed subnets."""
+    """The subnets to try for the network `name`, from a place its name gives and by a stride of its own, so networks
+    made at once seldom collide twice. One that overlaps a route of the host's (a VPN, a LAN) is passed over."""
     whole, routes = rtb_range(), host_routes()
     count = 2 ** (PREFIX - whole.prefixlen)
     digest = hashlib.sha256(name.encode("utf-8")).digest()
     first = int.from_bytes(digest[:8], "big") % count
-    stride = (int.from_bytes(digest[8:16], "big") % max(1, count)) | 1  # odd -> coprime to power-of-two `count`
+    stride = (int.from_bytes(digest[8:16], "big") % max(1, count)) | 1  # odd, so it visits every one of a power of two
     size, base, given = 2 ** (32 - PREFIX), int(whole.network_address), 0
     for i in range(count):
         subnet = ipaddress.ip_network((base + ((first + i * stride) % count) * size, PREFIX))
@@ -93,6 +75,31 @@ def candidates(name: str) -> Iterator[ipaddress.IPv4Network]:
 
 
 def taken(why: str) -> bool:
-    """Whether Docker's refusal of a network says its subnet overlaps one Docker has ("Pool overlaps with other one on
-    this address space"): another network's, so the next subnet is tried."""
+    """Whether Docker refused a network because another has its subnet: the next is worth a try."""
     return "overlap" in why.lower()
+
+
+class NetworkUnavailable(MachineUnready):
+    failure = "network_unavailable"
+
+
+NO_HOST_ADDRESS = "com.docker.network.bridge.inhibit_ipv4=true"  # the host has no address on the network
+
+
+def make_network(name: str, labels: Sequence[str] = ()) -> None:
+    """Make a network, `--internal` and with no address for the host, on a free subnet of RTB's range. Every network of
+    RTB's is made here."""
+    tried, why = 0, ""
+    for subnet in candidates(name):
+        try:
+            docker_cli.patiently("network", "create", "--internal", "-o", NO_HOST_ADDRESS, "--subnet", str(subnet),
+                                 "--label", f"{LABEL}={name}", *labels, name)
+            return
+        except subprocess.CalledProcessError as failed:
+            tried, why = tried + 1, docker_cli.refusal(failed)
+        if not taken(why):
+            raise NetworkUnavailable(f"the network {name} could not be made: {why}")
+    held = f"Docker has a network on each of the {tried} tried" if tried else "the host routes every one of them"
+    raise NetworkUnavailable(f"the network {name} could not be made: RTB's range for its networks, {rtb_range()}, had no "
+                             f"free /{PREFIX} for it ({held}; `docker network ls` and `ip route` list them): set "
+                             f"RTB_NETWORKS to a private range this machine and its Docker don't use. {why}".strip())

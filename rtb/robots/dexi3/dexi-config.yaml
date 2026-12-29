@@ -1,0 +1,6 @@
+# The owner's own settings, which DroneBlocks' start.bash reads before its own (dexi_config_cm5.yaml, dexi_config.yaml).
+# The AprilTag detector is off: DroneBlocks' launch file places the camera under the drone for it, looking straight down,
+# and this camera is on the nose.
+nodes:
+  apriltag:
+    enabled: false

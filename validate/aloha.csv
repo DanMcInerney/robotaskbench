@@ -1,0 +1,4 @@
+set,quantity,horizon_s,rtb,rtb_p90,hold,hold_p90,unit,recordings,windows,source
+extract,twelve-joint RMSE,,0.584993,0.598328,28.2421,29.8801,deg,10,10,aloha-cups-open
+extract,velocity RMSE (100 ms),,1.99599,2.45914,15.3844,17.2739,deg/s,10,10,aloha-cups-open
+extract,jaw RMSE,,6.44096,6.70597,35.34,37.8581,% travel,10,10,aloha-cups-open

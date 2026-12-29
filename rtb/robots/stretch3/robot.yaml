@@ -1,0 +1,19 @@
+# The Hello Robot Stretch 3: Hello Robot's own driver on its computer, over the serial ports of its boards, servos and lidar.
+name: stretch3
+link: {level: device}
+software: [stretch_ros2 751e701b, stretch_body 0.7.31]
+computer:
+  image: stretch3
+  base:
+    inputs: [docker/ros2/jazzy.sh, docker/stretch3, rtb/hosts/realtime/rtdev.c]
+    build: {minutes: 3, gb: 1.4}
+  files:
+    /opt/rtb/stretch3/stretch_configuration_params.yaml: rtb/robots/stretch3/config/stretch_configuration_params.yaml
+    /opt/rtb/stretch3/stretch_user_params.yaml: rtb/robots/stretch3/config/stretch_user_params.yaml
+    /opt/rtb/stretch3/fastdds.xml: rtb/robots/stretch3/fastdds.xml
+    /opt/rtb/stretch3/port.sh: rtb/robots/unitree_g1/port.sh
+    /opt/rtb/stretch3/camera.py: rtb/robots/stretch3/camera.py
+    /opt/rtb/stretch3/realsense_feed.py: rtb/kits/realsense_feed.py
+    /opt/rtb/stretch3/picture_ring.py: rtb/kits/picture_ring.py
+    /opt/rtb/stretch3/relay.py: rtb/robots/stretch3/relay.py
+model: {menagerie: [hello_robot_stretch_3], mounted: true}

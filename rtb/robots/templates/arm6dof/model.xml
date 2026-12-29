@@ -1,0 +1,62 @@
+<mujoco model="arm6dof">
+  <compiler angle="radian"/>
+  <option timestep="0.002" integrator="implicitfast" cone="elliptic" noslip_iterations="3" iterations="50"/>
+  <worldbody>
+    <body name="base_link" pos="0 0 0">
+      <geom name="pedestal" type="cylinder" pos="0 0 0.04" size="0.07 0.04" mass="2.0" rgba="0.22 0.24 0.28 1"/>
+      <body name="link1" pos="0 0 0.08">
+        <joint name="joint1" type="hinge" axis="0 0 1" limited="true" range="-3.14 3.14" damping="1.5"/>
+        <geom type="cylinder" pos="0 0 0.045" size="0.04 0.04" mass="0.6" rgba="0.28 0.52 0.85 1"/>
+        <body name="link2" pos="0 0 0.10">
+          <joint name="joint2" type="hinge" axis="0 1 0" limited="true" range="-1.8 1.8" damping="1.5"/>
+          <geom type="capsule" fromto="0 0 0.03 0 0 0.19" size="0.025" mass="0.6" rgba="0.88 0.88 0.90 1"/>
+          <body name="link3" pos="0 0 0.22">
+            <joint name="joint3" type="hinge" axis="0 1 0" limited="true" range="-2.4 2.4" damping="1.2"/>
+            <geom type="capsule" fromto="0.03 0 0 0.17 0 0" size="0.022" mass="0.5" rgba="0.28 0.52 0.85 1"/>
+            <body name="link4" pos="0.20 0 0">
+              <joint name="joint4" type="hinge" axis="1 0 0" limited="true" range="-3.14 3.14" damping="0.8"/>
+              <geom type="cylinder" pos="0.03 0 0" euler="0 1.5708 0" size="0.02 0.025" mass="0.3" rgba="0.88 0.88 0.90 1"/>
+              <body name="link5" pos="0.06 0 0">
+                <joint name="joint5" type="hinge" axis="0 1 0" limited="true" range="-2.0 2.0" damping="0.6"/>
+                <geom type="cylinder" pos="0.025 0 0" euler="0 1.5708 0" size="0.018 0.02" mass="0.2" rgba="0.28 0.52 0.85 1"/>
+                <body name="ee_link" pos="0.05 0 0">
+                  <joint name="joint6" type="hinge" axis="1 0 0" limited="true" range="-3.14 3.14" damping="0.4"/>
+                  <geom type="box" pos="0.015 0 0" size="0.015 0.035 0.015" mass="0.15" rgba="0.2 0.2 0.22 1"/>
+                  <site name="ee_site" pos="0.055 0 0" size="0.01" rgba="0.9 0.2 0.2 1"/>
+                  <body name="finger_l" pos="0.03 0.028 0">
+                    <joint name="gripper_l" type="slide" axis="0 -1 0" limited="true" range="0.0 0.022" damping="0.5"/>
+                    <geom type="box" pos="0.025 0 0" size="0.025 0.005 0.01" mass="0.04" rgba="0.8 0.4 0.1 1"/>
+                  </body>
+                  <body name="finger_r" pos="0.03 -0.028 0">
+                    <joint name="gripper_r" type="slide" axis="0 1 0" limited="true" range="0.0 0.022" damping="0.5"/>
+                    <geom type="box" pos="0.025 0 0" size="0.025 0.005 0.01" mass="0.04" rgba="0.8 0.4 0.1 1"/>
+                  </body>
+                </body>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+  <contact>
+    <exclude body1="base_link" body2="link1"/>
+    <exclude body1="link1" body2="link2"/>
+    <exclude body1="link2" body2="link3"/>
+    <exclude body1="link3" body2="link4"/>
+    <exclude body1="link4" body2="link5"/>
+    <exclude body1="link5" body2="ee_link"/>
+    <exclude body1="ee_link" body2="finger_l"/>
+    <exclude body1="ee_link" body2="finger_r"/>
+  </contact>
+  <actuator>
+    <position name="act_j1" joint="joint1" kp="80" ctrlrange="-3.14 3.14"/>
+    <position name="act_j2" joint="joint2" kp="80" ctrlrange="-1.8 1.8"/>
+    <position name="act_j3" joint="joint3" kp="70" ctrlrange="-2.4 2.4"/>
+    <position name="act_j4" joint="joint4" kp="40" ctrlrange="-3.14 3.14"/>
+    <position name="act_j5" joint="joint5" kp="40" ctrlrange="-2.0 2.0"/>
+    <position name="act_j6" joint="joint6" kp="30" ctrlrange="-3.14 3.14"/>
+    <position name="act_grip_l" joint="gripper_l" kp="40" ctrlrange="0.0 0.022"/>
+    <position name="act_grip_r" joint="gripper_r" kp="40" ctrlrange="0.0 0.022"/>
+  </actuator>
+</mujoco>

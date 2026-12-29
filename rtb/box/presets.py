@@ -1,22 +1,14 @@
-"""Built-in zero-Dockerfile solver presets (`claude-code`, `codex`, `./dir --dev`, `policy://host:port`).
-
-Every preset compiles down to a standard `Solver` running on RTB's own agent image (`images.ref("agent")`, which
-already ships ROS 2 Jazzy, LeRobot, cflib, aiortc, Node 22, Claude Code, and Codex) so users never have to write or
-build a Dockerfile just to evaluate a coding agent, iterate on a local script, or connect a VLA/RL policy server.
-"""
+"""Solvers with no image to build: `claude-code`, `codex`, and a local folder (`--dev`). Each becomes an ordinary
+`Solver` on RTB's own box image."""
 
 from __future__ import annotations
 
-import ipaddress
 import os
 from pathlib import Path
-from urllib.parse import urlparse
 
 from . import login
-from .network import HOST, HOST_NAME
 from .solver import Solver
 
-POLICY_SCRIPT = (Path(__file__).resolve().parent / "policy_client.py").read_text(encoding="utf-8")
 SOLVER_MOUNT = "/opt/solver"
 DEV_ENTRYPOINTS = (
     ("solve.sh", ("sh",)),
@@ -25,16 +17,12 @@ DEV_ENTRYPOINTS = (
     ("run.sh", ("sh",)),
 )
 
-# Run the very same wrappers with or without an example image.
+# The examples' own scripts, run without their images
 _EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
 CLAUDE_CODE_SCRIPT = (_EXAMPLES / "claude-code" / "solve.sh").read_text(encoding="utf-8")
 CODEX_SCRIPT = (_EXAMPLES / "codex" / "solve.sh").read_text(encoding="utf-8")
 
 PRESET_NAMES = ("claude-code", "codex")
-
-
-def is_policy(spec: str) -> bool:
-    return isinstance(spec, str) and spec.startswith("policy://")
 
 
 def is_local_path(spec: str) -> bool:
@@ -45,8 +33,7 @@ def is_local_path(spec: str) -> bool:
 
 def resolve(spec: str, *, secrets: list[str] = (), logins: list[str] = (), env: dict[str, str] | None = None,
             share: dict | None = None, dev: bool = False, here: bool = True) -> Solver | None:
-    """If `spec` names a built-in preset (`claude-code`, `codex`, `policy://...`, or a `--dev` local path), return a
-    checked `Solver`; otherwise return None so callers treat `spec` as a regular Docker image name."""
+    """The `Solver` that `spec` names, or None: it is then an image's name."""
     extra_env = dict(env or {})
     extra_share = dict(share or {})
     given_secrets = list(secrets)
@@ -58,8 +45,9 @@ def resolve(spec: str, *, secrets: list[str] = (), logins: list[str] = (), env: 
         return _claude_code(given_secrets, given_logins, extra_env, extra_share, here=here)
     if spec == "codex":
         return _codex(given_secrets, given_logins, extra_env, extra_share, here=here)
-    if is_policy(spec):
-        return _policy(spec, given_secrets, given_logins, extra_env, extra_share, here=here)
+    if spec.startswith("policy://"):
+        raise ValueError(f"solver {spec!r}: a policy server plays only `--clock step_locked`. In a real-time trial a "
+                         "program in the box drives the robot, and may ask your server (`reach: [host:PORT]`)")
     if is_local_path(spec):
         raise ValueError(f"solver {spec!r} looks like a local path: pass `--dev` to live bind-mount it unsealed "
                          "(zero docker build), or build a Docker image for sealed runs")
@@ -130,33 +118,3 @@ def _dev_solver(spec: str, secrets: list[str], logins: list[str], env: dict[str,
     env.setdefault("SOLVER_DIR", SOLVER_MOUNT)
     return Solver.of({"name": name, "image": None, "command": cmd, "secrets": secrets, "logins": logins,
                       "env": env, "share": share, "mount": str(mount_dir), "unsealed": True}, here=here)
-
-
-def _policy(spec: str, secrets: list[str], logins: list[str], env: dict[str, str], share: dict,
-            *, here: bool) -> Solver:
-    raw = spec.removeprefix("policy://")
-    if not raw:
-        raise ValueError(f"solver {spec!r}: expected policy://HOST:PORT[/PATH] (e.g. policy://localhost:8000)")
-    parsed = urlparse(raw if "://" in raw else f"http://{raw}")
-    host, port = parsed.hostname, parsed.port
-    if not host or port is None or not 0 < port < 65536:
-        raise ValueError(f"solver {spec!r}: expected policy://HOST:PORT[/PATH] with a port in 1..65535")
-    if host in ("localhost", "127.0.0.1", HOST):
-        reach = f"{HOST}:{port}"
-        box_host = HOST_NAME
-    else:
-        try:
-            if ipaddress.ip_address(host).version != 4:
-                raise ValueError
-        except ValueError:
-            raise ValueError(f"solver {spec!r}: policy host must be localhost, host, or an IPv4 address so RTB's "
-                             "proxy fence can hold it strictly") from None
-        reach = f"{host}:{port}"
-        box_host = host
-    path = parsed.path or "/act"
-    query = f"?{parsed.query}" if parsed.query else ""
-    url = f"http://{box_host}:{port}{path}{query}"
-    env = {**env, "POLICY_URL": url}
-    return Solver.of({"name": f"policy:{host}:{port}", "image": None,
-                      "command": ["python3", "-c", POLICY_SCRIPT], "secrets": secrets, "logins": logins,
-                      "env": env, "share": share, "internet": False, "reach": [reach]}, here=here)

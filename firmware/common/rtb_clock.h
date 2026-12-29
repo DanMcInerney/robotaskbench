@@ -1,19 +1,18 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
  *
- * The simulated clock and its event queue, for any firmware program RTB steps in lockstep with the world. Nothing here knows a robot: the Crazyflie's port
- * (firmware/crazyflie/port/) drives it, and the next firmware in the loop (the TurtleBot3's OpenCR) can take it as it
- * is with a port of its own.
+ * The simulated clock and its event queue, for any firmware program RTB steps in lockstep with the world. Nothing here
+ * knows a robot: a program's port (the OpenCR's: firmware/opencr/port/) drives it.
  *
  * One clock, in nanoseconds since the program's power-on. Nothing else in the program knows wall time. It moves only
- * through rtb_clock_advance_to, which the program's port calls at the points it chooses (the Crazyflie's three:
- * port/rtb_port.h), passing on the way, in time order, every tick boundary (every RTB_TICK_NS: one exchange with the
+ * through rtb_clock_advance_to, which the program's port calls at the points it chooses
+ * (port/rtb_port.h), passing on the way, in time order, every tick boundary (every RTB_TICK_NS: one exchange with the
  * world, one physics step) and every event due; at a tie the boundary goes first. Computation takes no simulated time
  * (declared departure, decision 5). A model that needs a free-running counter computes it from rtb_now() when read,
  * never from an event per tick.
  *
  * Events are one-shot callbacks at a simulated time, kept in caller-owned storage (no allocation), ordered by time
  * and then by the order they were scheduled, so a run is the same every time. Each names the interrupt line it is
- * delivered as, in the port's numbering (the Crazyflie's: IRQn_Type), or RTB_EVENT_NO_IRQ: the port runs it when it
+ * delivered as, in the port's numbering (IRQn_Type), or RTB_EVENT_NO_IRQ: the port runs it when it
  * falls due wherever the clock is, outside any interrupt of its own, for model bookkeeping the firmware cannot observe
  * directly (a chip's register changing, a write cycle ending, a chip driving a pin, a watchdog's deadline). An event
  * on a line is the port's once due: it may hold it, still pending (RTB_EVENT_WAITING), until the line is taken.
@@ -68,8 +67,7 @@ void rtb_clock_start(void);
 /* The next event's time, or the next tick boundary if that is sooner. */
 rtb_ns rtb_clock_next(void);
 /* Moves the clock to `t` (never back), passing every tick boundary and every event due on the way, in time order,
- * boundaries first at a tie. Re-entrant: what runs on the way may move the clock further (the Crazyflie's interrupts
- * reading usecTimestamp). */
+ * boundaries first at a tie. Re-entrant: what runs on the way may move the clock further. */
 void rtb_clock_advance_to(rtb_ns t);
 
 /* What the program's port provides; the clock calls them from inside rtb_clock_advance_to, in time order. */

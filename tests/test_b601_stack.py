@@ -1,20 +1,7 @@
-"""The reBot B601-DM's wire in a sealed episode (rtb/robots/b601/realtime.py, rtb/robots/b601/wire.py): the arm's PC,
-reached as `ABOUT` tells a solver, the steps the agent's own (tests/lerobot_stack.py: the login, the camera's snapshot
-and its delay, as for the SO-101).
-
-- **LeRobot's follower** (`arm_program`, a login's program as the link's text gives it): `connect` asks for no calibration and
-  meets the bus, and the arm lies limp as the motors leave it at power-on (the wrist fallen about 50 degrees onto the
-  forearm, rtb/robots/b601/arm.py's `limp`, its fingers on the board). `send_action` holds it, straightens the wrist,
-  which lifts the fingers off the board and sags under the hand's weight as MIT mode leaves it, and turns the shoulder
-  pan 20 degrees, which no weight loads, so its motor's own feedback ends within a degree of the target; with the
-  fingers left on the board their drag held it 3 degrees short (29 November). `disconnect` turns the motors off.
-An original episode and a calibrated field episode; `rtb dev test --manual` alone runs it.
-"""
-
-from __future__ import annotations
+"""The reBot B601-DM's PC in a sealed episode, reached as its link's text tells a solver: LeRobot's follower drives the
+arm, which lies limp at power-on, and the camera's picture reaches the agent's computer."""
 
 import json
-import os
 
 import lerobot_stack as stack
 import pytest
@@ -34,21 +21,20 @@ LIMP_WRIST_DEG, LIMP_OFF_DEG = 50.0, 3.0  # the wrist's flex as the arm lies at 
 def images():
     if not docker_cli.docker_ready():
         pytest.skip("no Docker")
-    run_id = os.environ.get("PYTEST_XDIST_TESTRUNUID")
-    seal.build("world", "agent", "proxy", once=run_id)
-    seal.build("b601", once=run_id)
+    seal.build("world", "agent", "proxy")
+    seal.build("b601")
 
 
-# A login's program, as the link's text gives it: LeRobot's follower on the PC's bus, the wrist straightened, the pan
-# turned and the rest held
-def check_devices() -> str:
+def check_devices(depth: bool) -> str:
+    """The bus is one program's at a time, and the camera gives the case's streams, by Intel's own calls."""
     lock = """import fcntl, os, signal, sys, termios
 fd = os.open(sys.argv[1], os.O_RDWR | os.O_NOCTTY)
 fcntl.ioctl(fd, termios.TIOCEXCL)
 print("ready", flush=True)
 signal.pause()"""
     return f"""
-import base64, cv2, errno, numpy as np, os, subprocess, sys, zmq
+import errno, numpy as np, os, subprocess, sys
+import pyrealsense2 as rs
 port = "{pc.BUS_PORT}"
 owner = subprocess.Popen([sys.executable, "-c", {lock!r}, port], stdout=subprocess.PIPE)
 try:
@@ -63,30 +49,36 @@ finally:
     owner.kill()
     owner.wait()
 
-camera = zmq.Context.instance().socket(zmq.SUB)
-camera.setsockopt_string(zmq.SUBSCRIBE, "")
-camera.setsockopt(zmq.RCVTIMEO, 3000)
-camera.connect("tcp://127.0.0.1:{pc.FEED_PORT}")
+asked, camera = rs.config(), rs.pipeline()
+asked.enable_device("{pc.CAMERA_SERIAL}")
+asked.enable_stream(rs.stream.color, 640, 480, rs.format.rgb8, 30)
+if {depth}:
+    asked.enable_stream(rs.stream.depth, 640, 480, rs.format.z16, 30)
+started = camera.start(asked)
+lens = started.get_stream(rs.stream.color).as_video_stream_profile().get_intrinsics()
+assert 432 < lens.fx == lens.fy < 434 and (lens.ppx, lens.ppy) == (320, 240)
 seen = set()
 for _ in range(90):
-    msg = camera.recv_json()
-    rgb, depth = [cv2.imdecode(np.frombuffer(base64.b64decode(msg[k]["wrist"]), np.uint8), -1)
-                  for k in ("images", "depth")]
-    assert depth.dtype == np.uint16 and rgb.shape[:2] == depth.shape == (480, 640)
-    k = msg["camera_info"]["wrist"]["k"]
-    assert 432 < k[0] == k[4] < 434 and (k[2], k[5]) == (320, 240)
-    assert 0 < depth.max() <= 500
-    stamp = msg["timestamps"]["wrist"]
+    frames = camera.wait_for_frames(3000)
+    assert np.asanyarray(frames.get_color_frame().get_data()).shape == (480, 640, 3)
+    stamp = frames.get_color_frame().get_timestamp()
     assert not seen or stamp >= max(seen)
+    if {depth}:
+        depth = np.asanyarray(frames.get_depth_frame().get_data())
+        assert depth.dtype == np.uint16 and depth.shape == (480, 640) and frames.get_depth_frame().get_timestamp() == stamp
+        assert 700 <= depth[depth > 0].min() and depth.max() <= 5000 and (depth == 0).mean() < 0.5  # 7 to 50 cm in 0.1 mm
+    else:
+        assert not frames.get_depth_frame()
     seen.add(stamp)
     if len(seen) >= 3:
         break
 assert len(seen) >= 3
-camera.close()
+camera.stop()
 """
 
 
 def arm_program(position: bool) -> str:
+    """LeRobot's follower as the link's text gives it: the wrist straightened, the pan turned, the rest held."""
     settings = ', control_mode="pos_vel", pos_vel_velocity=150.' if position else ""
     return f"""
 import json, time
@@ -109,11 +101,10 @@ print("REACHED", json.dumps(reached))
 
 
 @pytest.mark.parametrize("profile", [None, "field"])
-@pytest.mark.manual  # a slow real-time stack with a renderer: `rtb dev test --manual` alone runs it (rtb/testing/suite.py)
-@pytest.mark.stack(lane="seal", robots=("b601",))
+@pytest.mark.manual
+@pytest.mark.stack
 def test_a_login_drives_the_arm_with_lerobots_own_follower_and_the_camera_reaches_the_agents_computer(images, tmp_path, profile):
-    """The module's text."""
-    program = (check_devices() if profile else "") + arm_program(bool(profile))
+    program = check_devices(bool(profile)) + arm_program(bool(profile))
     text, result, run = stack.counted_episode(tmp_path, "b601", stack.agent(pc, CAMERA_SNAPSHOT, program),
                                               profile=profile, depth=bool(profile))
     stack.check_login(text, pc)

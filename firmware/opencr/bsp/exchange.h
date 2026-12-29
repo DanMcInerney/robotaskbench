@@ -1,12 +1,12 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
  *
- * The world <-> OpenCR exchange: the contract between the firmware
+ * The world <-> OpenCR exchange (research/2026-11-02/turtlebot3.md §1.4, T8): the contract between the firmware
  * process (bsp/exchange.c, the port and models that read GO and fill DONE) and the world (rtb/robots/
  * turtlebot3/firmware.py, which mirrors every record with `Record`s). The magic identifies the board.
  * Every field is little-endian with no implicit padding: the _Static_asserts at the bottom pin
  * each offset. Change a layout and its Python mirror together.
  *
- * Transport: firmware/common/rtb_transport.h, as the Crazyflie's (`opencr-rtb --exchange-fd M --go-fd G --done-fd D`
+ * Transport: firmware/common/rtb_transport.h (`opencr-rtb --exchange-fd M --go-fd G --done-fd D`
  * on Linux). Standalone, with no transport named: `opencr-rtb [--ticks N]`, GO all zero but its seq, kind and tick,
  * every WAIT answered with a RESUME carrying nothing (no servo answers), and the run stopped cleanly at tick boundary
  * N. Either way the run's end prints one line on stdout: the tick, the exchanges, the WAITs, the ITCM accesses and

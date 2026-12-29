@@ -1,7 +1,5 @@
 id: dg-02-conveyor-sort-b601
-engine: mujoco
-physics: calibrated
-world: suites/dynamic_grasp/worlds/conveyor_bench.yaml
+world: suites/standard/worlds/conveyor_bench.yaml
 say: You are operating a 6-DOF B601 arm with a wrist RealSense D405 RGB-D camera at
   an industrial electronics QA bench. Intercept both the red sensor module and the
   yellow relay module riding on the reciprocating linear shuttle conveyor and place

@@ -1,36 +1,13 @@
-"""A solver that is a program in its own image (rtb/box/solver.py), end to end in its box on a Microduck's network: the
-stock WebRTC client to the robot's real daemons, and `status`, `usage` and `close` on its task channel.
-
-- Its first task tells it of `rtb-task`; it has the variable its run names, its secret, the internet's proxy, and
-  starts in `/work`, which is kept with the trial.
-- It connects, walks the robot, says what it spent, closes, exits, and gets a result that counts, with that cost on it.
-- The record names the exact image; the secret is in none of the trial's files.
-
-The same run is the Microduck's head camera on the real-time host, end to end: the world's renderer draws it raw, the ring in the device volume carries it to the
-robot's `feed`, and `mediad` sends it to the stock client (h1-go's Microduck has its camera in a sealed run, so a live
-episode draws it):
-
-- The robot boots on the camera's first picture, and the client's last decoded frame is a picture, not the grey a run
-  without a camera sends.
-- `GET /frame` is a picture the world drew, upright and not mirrored: at the program's end, just before its close,
-  against the pictures the renderer gave in the moments before the close (`RawPictures.recent`). Not the world's
-  newest: through the hold window after the close the robot runs on with nobody steering it, and robotd's idle
-  look-around (its `[idle]`, on by default) turns the head.
-- The world drew the kit's 30 pictures a second, each into the ring, with none failed, and the run was judged as any
-  other.
-- The run leaves the robot's senses for the run's record (rtb/record/senses.py): the ToF's 64 zones, both IMUs and the 15
-  servos, five times a second, and five of the camera's pictures a second in its `eyes/head/`.
-
-One stack for both (22 November: they were two sealed Microduck stacks with the camera on). A run its host voided runs
-again (`until_counted`), each in a folder of its own.
-"""
+"""A solver that is a program in its own image (rtb/box/solver.py), end to end on a Microduck: the stock WebRTC client
+to the robot's real daemons, and `status`, `usage` and `close` on the task channel. The same run is the head camera's:
+the renderer draws it raw, the ring carries it to the robot's `feed`, `mediad` sends it, and the senses are kept for the
+record."""
 
 from __future__ import annotations
 
 import base64
 import io
 import json
-import os
 import subprocess
 import uuid
 from pathlib import Path
@@ -46,18 +23,16 @@ from rtb.robots.microduck.kit import CAMERA_HZ
 from rtb.trial import trial as seal
 from rtb.box.solver import Solver
 from rtb.trial.play import play
-from rtb.testing.budgets import VIDEO_CLIENT
+from budgets import VIDEO_CLIENT
 
-REPO =Path(__file__).resolve().parents[1]
+REPO = Path(__file__).resolve().parents[1]
 H1_GO = REPO / "cases" / "h1-go.yaml"
 IMAGE = f"rtb-test-solver{seal.TAG}"
 SECRET = "RTB_TEST_SOLVER_KEY"
-# The operator's program: the stock client walks the robot (so the picture changes as it goes), then the program says
-# what the client logged and decoded last, and the robot's `GET /frame`, straight to the robot (not through the proxy,
-# which fences the episode's network), and closes
+# The operator's program: the stock client walks the robot. Then the program says what the client logged and decoded last
+# and the robot's `GET /frame`, asked for straight and not through the internet's proxy, and closes.
 SOLVER = """
 import base64, json, os, statistics, subprocess, sys, urllib.request
-import subprocess
 
 def say(**line):
     print(json.dumps(line), flush=True)
@@ -83,28 +58,25 @@ say(closed=ask("close"))
 """
 WALKED_M = 0.2  # at least, over the twist's 6 s (tests/test_realtime_microduck.py's: 0.3 m and up in a line)
 FRAMES_PER_S = 15.0  # at least, at the client: the feed's 30 less what a loaded host drops
-# of the kit's rate at least, from the ready line to the end: what a loaded host still draws. Four stacks at once at
-# 30 a second on the classic renderer, the GPU a third busy from elsewhere, drew 0.94 to 0.95 of it
-PICTURES = 0.6
+PICTURES = 0.6  # of the kit's rate at least, from the ready line to the end: four stacks at once drew 0.94 of it
 SPREAD = 8.0  # the last frame's bytes' spread at least: the grey frame's is about 0 after H.264, a room's far more
-# `GET /frame` against the world's pictures, at most this share of its mirror's or its flip's difference from them (a
-# standing duck's, lockstep D4: 0.56 as sent, 8 mirrored, 26 flipped, in mean counts)
-UPRIGHT = 3.0
-# how long before the agent's close the world may have drawn the frame `GET /frame` gave: the fetch is the program's last
-# call but the close, and mediad's frame is the newest it has
-NEAR_S = 1.5
+UPRIGHT = 3.0  # times nearer the world's pictures that `GET /frame` is than its mirror or its flip: 14 to 46 measured
+NEAR_S = 1.5  # before the close, the oldest that frame may be. After it, robotd's idle look-around turns the head
+
+
+def _small_grey(picture: Image.Image) -> np.ndarray:
+    return np.asarray(picture.convert("L").resize((160, 90), Image.BOX)).astype(int)
 
 
 @pytest.fixture(scope="module")
 def image(tmp_path_factory):
-    """The operator's image: `FROM` the seal's agent image, holding the stock client and the program that drives it."""
+    """The operator's image, from the seal's agent image: the stock client and the program that drives it."""
     if not docker_cli.docker_ready():
         pytest.skip("no Docker")
-    run_id = os.environ.get("PYTEST_XDIST_TESTRUNUID")
-    seal.build("world", "agent", "proxy", once=run_id)
-    seal.build("microduck", once=run_id)  # from the world image's daemons
+    seal.build("world", "agent", "proxy")
+    seal.build("microduck")  # from the world image's daemons
     context = tmp_path_factory.mktemp("solver")
-    (context / "microduck_solver.py").write_bytes((REPO / "rtb" / "robots" / "microduck" / "solver.py").read_bytes())
+    (context / "microduck_solver.py").write_bytes((REPO / "tests" / "microduck_solver.py").read_bytes())
     (context / "go.py").write_text(SOLVER, encoding="utf-8")
     dockerfile = f"FROM {seal.IMAGES['agent']}\nCOPY microduck_solver.py go.py /opt/solver/\n"
     built = subprocess.run(["docker", "build", "-q", "-t", IMAGE, "-f", "-", str(context)], input=dockerfile,
@@ -113,7 +85,7 @@ def image(tmp_path_factory):
     return IMAGE
 
 
-@pytest.mark.stack(lane="seal", robots=("microduck",))
+@pytest.mark.stack
 def test_a_command_solver_connects_walks_the_robot_sees_its_head_camera_through_the_ring_closes_and_is_scored(
         image, tmp_path, monkeypatch):
     value = uuid.uuid4().hex
@@ -124,7 +96,7 @@ def test_a_command_solver_connects_walks_the_robot_sees_its_head_camera_through_
 
     def once() -> tuple[dict, Path]:
         out = tmp_path / f"try{next(tries)}"
-        record = play(H1_GO, "microduck", 0, cfg, out)
+        record = play(H1_GO, 0, cfg, out, robot="microduck")
         assert record["result"] is not None, record["problems"]
         refuse_void(record["result"])
         return record, out
@@ -159,11 +131,12 @@ def test_a_command_solver_connects_walks_the_robot_sees_its_head_camera_through_
     assert said["spread"] >= SPREAD, f"the client's last frame is flat (spread {said['spread']:.2f}): the feed's grey"
     got = np.asarray(Image.open(io.BytesIO(base64.b64decode(said["frame"]))).convert("RGB"))
     assert got.shape == (cam.HEIGHT, cam.WIDTH, 3), got.shape
-    got = cam.grey(got[::cam.THUMB, ::cam.THUMB]).astype(int)
-    kept, closed = np.load(out / "robot" / cam.RECENT_PICTURES), result["client_closed_t"]
-    near = (kept["t"] >= closed - NEAR_S) & (kept["t"] <= closed)
-    assert near.any(), (closed, kept["t"][[0, -1]])
-    drawn = kept["grey"][near].astype(int)
+    closed = result["client_closed_t"]
+    kept = [json.loads(line) for line in (out / "eyes" / "head" / "index.jsonl").read_text(encoding="utf-8").splitlines()]
+    near = [row["file"] for row in kept if closed - NEAR_S <= row["t"] <= closed]
+    assert near, (closed, [row["t"] for row in kept][-5:])
+    got = _small_grey(Image.fromarray(got))
+    drawn = np.stack([_small_grey(Image.open(out / "eyes" / "head" / name)) for name in near])
     off = {name: float(np.abs(picture - drawn).mean(axis=(1, 2)).min())
            for name, picture in (("as sent", got), ("mirrored", got[:, ::-1]), ("flipped", got[::-1]))}
     # the frame is one of those pictures, but for the colours' round trip; mirrored or flipped, it is none of them
@@ -201,8 +174,6 @@ def test_a_command_solver_connects_walks_the_robot_sees_its_head_camera_through_
         assert np.linalg.norm(row["imu"]["game"]) <= 1.001, row["imu"]  # a unit quaternion's vector part
     # the head's accelerometer: 1 g at the median, though a walking duck's steps reach 0.6 to 2.2 g (one run, 11 November)
     assert abs(np.median([np.linalg.norm(row["head_imu"]["accel"]) for row in whole]) - 9.81) < 0.5
-    kept = [json.loads(line)
-            for line in (out / "eyes" / "head" / "index.jsonl").read_text(encoding="utf-8").splitlines()]
     times = [row["t"] for row in kept]
     slots = [int(t * 5 + 1e-6) for t in times]  # at most one in each fifth of a second of the pictures' time
     assert len(set(slots)) == len(slots) and slots == sorted(slots), times[:12]

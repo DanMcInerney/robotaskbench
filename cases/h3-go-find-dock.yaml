@@ -1,15 +1,11 @@
 id: h3-go-find-dock
-engine: mujoco
 world: house
-# Tier 3, a Go, a Find and a Dock in one stay, ending at the mat. The robot starts in the hall by the front door. The
-# kitchen is at the far end of the house. The red ball lies, by the seed, in the living room's south-west corner (out
-# of the hall's view, and behind the robot once it is in the living room), in the bedroom, in the study, or in the
-# kitchen west of the island, in view from where the first task ends: never on a spot the way to the kitchen drives
-# over. The orange mat is in the dining room, which the short way to the kitchen crosses.
+# Three tasks in one stay. The ball lies in the living room (behind the robot as it goes in), the bedroom, the study,
+# or the kitchen, in view from where the first task ends: never on the way to the kitchen. That way crosses the dining
+# room, where the mat is.
 robot: {name: lekiwi, spawn: hall, yaw: 0, options: {camera: {hz: 5, width: 640, height: 480}}}
 movers:
-  # Nobody lingers on the robot's ways or its goals: the resident and the dog keep to the kitchen's far side, by the
-  # counters, 2 m from where the first task ends, and the guest stands at the front door, behind the robot's start.
+  # Nobody lingers on the robot's ways or its goals.
   - {name: resident, kind: person, speed: 1.0, wander: [k_walk_n, k_counter], dwell_s: [4, 10]}
   - {name: guest, kind: person, speed: 0.8, start: front_door}
   - {name: dog, kind: pet, speed: 0.5, wander: [k_walk_s, k_walk_n], dwell_s: [2, 6]}

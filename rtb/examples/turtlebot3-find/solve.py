@@ -1,30 +1,17 @@
 """A solver for the TurtleBot3 Burger that uses its senses: it finds a thing by its colour and stops next to it.
 
-It reads the task it is given in words ("Find the red ball and stop next to it."), takes the colour named there, and
-then goes by what the robot reports and nothing else, as its owner's program would: pictures from its camera
-(/camera/image_raw/compressed), ranges from its lidar (/scan) and its odometry (/odom), with
-geometry_msgs/TwistStamped on /cmd_vel. It is told no map and keeps none.
+It takes the colour from its task ("Find the red ball and stop next to it."), then goes by the robot's camera, lidar and
+odometry alone. It has no map. It is always in one of these states, and `step` moves it between them:
 
-It is always doing one of five things (`Looking`, `Turning`, `Driving`, `Approaching`, `Resting`; `step` moves between
-them):
+- **Looking:** it turns once on the spot, watching for a ball of the colour (`patch`).
+- **Turning, then Driving:** it saw nothing, so it goes where the lidar shows the most room, away from where it has
+  looked, and looks again.
+- **Approaching:** it steers at the ball until it fills enough of the picture to be within half a metre.
+- **Resting:** it stands still for RESTED_S, then closes the episode on its task channel. Its last line is a JSON
+  report.
 
-- **Looking:** it turns once on the spot, watching the camera for a ball of the colour: a vivid patch about as wide
-  as high (`patch`).
-- **Turning, then Driving:** with nothing seen, it picks the heading its lidar shows the most room in, away from where
-  it has looked already, turns to it and drives until something is near ahead, or far enough, and looks again.
-- **Approaching:** once it sees the ball it steers at it, slower as it nears, and stops when the ball fills enough of
-  the picture to be within half a metre. If something hides it for a moment it turns back to where it was.
-- **Resting:** stopped, facing it. After RESTED_S at rest by its odometry it closes the episode on its task
-  channel, the Unix socket at RTB_TASKS, `{"op": "close"}`.
-
-Its last line is a JSON report of what it did. It is a first solver to read and change, not a good one: it knows a
-ball of a colour and nothing else, and it wanders where a better one would explore.
-
-**What it passes** (`h1-find` with the TurtleBot3 Burger). On seed 101 the ball lies in
-the living room, in view from the start, and it stops next to it in ~25 s (RTB's own
-reference takes 26 s). On the other five seeds the ball is in another room, behind a wall: it
-finds it only occasionally by random wandering and runs out of time on the rest. Making it
-explore is the first thing to change.
+It is a first solver to read and change, not a good one. In `h1-find` it stops at a ball that is in view from the start,
+but finds one in another room only by luck. Making it explore is the first thing to change.
 
     docker build -t my-solver rtb/examples/turtlebot3-find      # this folder's Dockerfile: FROM rtb-solver-base
     rtb run rtb/examples/turtlebot3-find/bench.yaml --solver my-solver
@@ -51,33 +38,31 @@ from rclpy.node import Node  # noqa: E402
 from rclpy.qos import qos_profile_sensor_data  # noqa: E402
 from sensor_msgs.msg import CompressedImage, LaserScan  # noqa: E402
 
-# A colour's hues, as OpenCV counts them (0 to 179); red is at both ends
+# Each colour's hues, as OpenCV counts them (0 to 179). Red is at both ends.
 HUES = {"red": ((0, 8), (172, 179)), "orange": ((9, 22),), "yellow": ((23, 34),), "green": ((40, 85),),
         "blue": ((95, 130),), "purple": ((131, 155),), "pink": ((156, 171),)}
-# The least saturation and brightness that count as the colour, of 255, and the shape of a ball's patch: about as wide
-# as high, and filling its box as a disc does (0.78). h1-find's ball reads hue 0, saturation 240, brightness 170, a
-# disc at every distance. A looser rule (120 and 50, any shape) took the living room's red rug (saturation 126 to 165,
-# ten times wider than high) and a dark red-brown sideboard (brightness 59) for it, and stopped at them on 5 seeds of 6.
+# The least saturation and brightness (of 255) that count as the colour. `h1-find`'s ball has 240 and 170; a looser rule
+# also takes the living room's red rug and a red-brown sideboard. A ball's patch is about as wide as high, and fills its
+# box as a disc does (0.78).
 VIVID = (200, 80)
 ROUND, DISC = (0.6, 1.7), 0.55
-PATCH_PX = 60  # the smallest patch of it that counts as seen: a 22 cm ball about 10 m off
+PATCH_PX = 60  # the smallest patch that counts as seen: a 22 cm ball about 10 m off
 SPEED, TURN = 0.18, 1.5  # m/s (the Burger's top is 0.22) and rad/s
-# Stop once the ball fills this share of the picture: a 22 cm ball about 0.37 m from the camera, so 0.45 m from the
-# robot's middle, inside the half metre the task asks. The lidar can't say it: with a chair's leg nearer than the ball
-# it stopped 0.28 m from the leg, the ball in view and too far, and closed a run it had all but done.
+# Stop once the ball fills this share of the picture: a 22 cm ball about 0.45 m from the robot's middle. The lidar can't
+# say it, since something else may be nearer than the ball.
 FILLS = 0.26
 BUMP_M = 0.16  # it never drives at anything this near ahead, the ball or not
 BLOCKED_M = 0.40  # while driving, look again with anything this near ahead
 GRAZE_M = 0.20  # or this near to either side of ahead: a door's frame
 LEG_M = 4.0  # and after this far
-LOST_S = 3.0  # how long it turns back to where the ball was, once it loses sight of it, before it looks all round
+LOST_S = 3.0  # how long it turns back to where it lost sight of the ball, before it looks all round
 RESTED_S = 2.5  # at rest this long, of the robot's clock, before the close: the task wants it held for 2 s
 WAIT_S = 120.0  # for the robot's first messages
 
 
 @dataclass(frozen=True)
 class Looking:
-    """Turning on the spot: `turned` radians of a whole turn so far, from the heading `was`."""
+    """Turning on the spot: `turned` radians of a whole turn so far; its last heading was `was`."""
 
     turned: float
     was: float
@@ -117,7 +102,8 @@ class Resting:
 
 
 def tell(request: dict) -> dict:
-    """One request on the task channel (the Unix socket at RTB_TASKS: one JSON object a line each way), and its answer."""
+    """One request on the task channel (the Unix socket at RTB_TASKS: one JSON object a line each way), and its
+    answer."""
     with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as channel:
         channel.settimeout(30.0)
         channel.connect(os.environ["RTB_TASKS"])
@@ -125,8 +111,8 @@ def tell(request: dict) -> dict:
         return json.loads(channel.makefile("r", encoding="utf-8").readline())
 
 def patch(jpeg: bytes, hues) -> tuple[float, float] | None:
-    """Where the largest ball of the colour is in a picture: how far right of the middle (-1 to 1) and the share of
-    the picture it fills; None with none big enough."""
+    """The largest ball of the colour in a picture: how far right of the middle (-1 to 1), and its share of the
+    picture."""
     hsv = cv2.cvtColor(cv2.imdecode(np.frombuffer(jpeg, np.uint8), cv2.IMREAD_COLOR), cv2.COLOR_BGR2HSV)
     mask = np.zeros(hsv.shape[:2], np.uint8)
     for low, high in hues:
@@ -144,8 +130,7 @@ def patch(jpeg: bytes, hues) -> tuple[float, float] | None:
 
 
 def nearest(scan: LaserScan, heading: float, half: float) -> float:
-    """The nearest thing the lidar sees within `half` radians of `heading` (0 is ahead, left is positive), m; its
-    longest range with nothing there."""
+    """How far the nearest thing within `half` radians of `heading` is (m; 0 is ahead, left is positive)."""
     found = scan.range_max
     for i, r in enumerate(scan.ranges):
         off = math.remainder(scan.angle_min + i * scan.angle_increment - heading, math.tau)
@@ -164,8 +149,8 @@ def stamp(m) -> float:
 
 
 def motors_on() -> None:
-    """/motor_power, by the `ros2` command line as an operator calls it. A new client's first call can go unanswered (the
-    robot's Fast DDS drops a response to an asker it hasn't found yet, as on a real Burger), so it is asked again."""
+    """Switches the motors on (/motor_power) as an operator does. It asks again when a call goes unanswered, as a new
+    client's first one can on a real Burger too."""
     deadline = time.monotonic() + WAIT_S
     while True:
         try:
@@ -183,7 +168,7 @@ def main() -> None:
     a = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     a.add_argument("--colour", choices=sorted(HUES), help="the colour to find (default: the first one the task names)")
     colour = a.parse_args().colour
-    prompt = sys.stdin.read()  # the case's sentence after "Task:", its limit, and how to reach the robot and the task channel
+    prompt = sys.stdin.read()  # the sentence after "Task:", its limit, how to reach the robot
     task = (prompt.partition("Task:")[2].strip().splitlines() or [""])[0]
     colour = colour or next((w for w in (word.strip(".,;:!?").lower() for word in task.split()) if w in HUES), None)
     print(json.dumps({"task": task[:200], "colour": colour}), flush=True)
@@ -278,7 +263,7 @@ def main() -> None:
         rclpy.spin_once(node, timeout_sec=0.05)
         if len(pictures) > judged:
             judged, seen = len(pictures), patch(bytes(pictures[-1].data), HUES[colour])
-        if len(odom) > heard:  # at each odometry message (20 a second of the robot's clock) the command again
+        if len(odom) > heard:  # the command again at each odometry message (20 a second of the robot's clock)
             heard = len(odom)
             state, v, w = step(state, odom[-1], scans[-1])
             send(v, w)

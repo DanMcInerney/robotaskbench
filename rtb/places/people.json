@@ -1,0 +1,65 @@
+{
+ "source": {
+  "name": "Microsoft Rocketbox",
+  "url": "https://github.com/microsoft/Microsoft-Rocketbox",
+  "commit": "0943055db6ec570bcef9f2c8b41c9e5467c808f9",
+  "license": "MIT",
+  "copyright": "Copyright (c) 2020 Microsoft",
+  "authors": "Microsoft (Rocketbox Studios avatars; Mar Gonzalez-Franco et al., Frontiers in VR 2020)"
+ },
+ "characters": {
+  "man_jacket": {
+   "kind": "person",
+   "poses": ["man_jacket/walk_00", "man_jacket/walk_01", "man_jacket/walk_02", "man_jacket/walk_03", "man_jacket/walk_04", "man_jacket/walk_05", "man_jacket/walk_06", "man_jacket/walk_07", "man_jacket/walk_08", "man_jacket/walk_09", "man_jacket/walk_10", "man_jacket/walk_11"],
+   "idle": "man_jacket/idle",
+   "stride_m": 1.1719,
+   "clip_speed_mps": 0.977,
+   "period_s": 1.2,
+   "scale": 0.9653,
+   "height_m": 1.8,
+   "triangles": 8684
+  },
+  "man_track": {
+   "kind": "person",
+   "poses": ["man_track/walk_00", "man_track/walk_01", "man_track/walk_02", "man_track/walk_03", "man_track/walk_04", "man_track/walk_05", "man_track/walk_06", "man_track/walk_07", "man_track/walk_08", "man_track/walk_09", "man_track/walk_10", "man_track/walk_11"],
+   "idle": "man_track/idle",
+   "stride_m": 1.1568,
+   "clip_speed_mps": 0.964,
+   "period_s": 1.2,
+   "scale": 0.9529,
+   "height_m": 1.74,
+   "triangles": 6732
+  },
+  "woman_shirt": {
+   "kind": "person",
+   "poses": ["woman_shirt/walk_00", "woman_shirt/walk_01", "woman_shirt/walk_02", "woman_shirt/walk_03", "woman_shirt/walk_04", "woman_shirt/walk_05", "woman_shirt/walk_06", "woman_shirt/walk_07", "woman_shirt/walk_08", "woman_shirt/walk_09", "woman_shirt/walk_10", "woman_shirt/walk_11"],
+   "idle": "woman_shirt/idle",
+   "stride_m": 1.4045,
+   "clip_speed_mps": 1.17,
+   "period_s": 1.2,
+   "scale": 0.9643,
+   "height_m": 1.68,
+   "triangles": 8732
+  },
+  "woman_cardigan": {
+   "kind": "person",
+   "poses": ["woman_cardigan/walk_00", "woman_cardigan/walk_01", "woman_cardigan/walk_02", "woman_cardigan/walk_03", "woman_cardigan/walk_04", "woman_cardigan/walk_05", "woman_cardigan/walk_06", "woman_cardigan/walk_07", "woman_cardigan/walk_08", "woman_cardigan/walk_09", "woman_cardigan/walk_10", "woman_cardigan/walk_11"],
+   "idle": "woman_cardigan/idle",
+   "stride_m": 1.3765,
+   "clip_speed_mps": 1.147,
+   "period_s": 1.2,
+   "scale": 0.9451,
+   "height_m": 1.64,
+   "triangles": 9032
+  },
+  "beagle": {
+   "kind": "pet",
+   "poses": ["beagle/walk_00", "beagle/walk_01", "beagle/walk_02", "beagle/walk_03", "beagle/walk_04", "beagle/walk_05", "beagle/walk_06", "beagle/walk_07", "beagle/walk_08", "beagle/walk_09", "beagle/walk_10", "beagle/walk_11"],
+   "idle": "beagle/idle",
+   "stride_m": 0.2492,
+   "scale": 0.5892,
+   "height_m": 0.36,
+   "triangles": 2902
+  }
+ }
+}

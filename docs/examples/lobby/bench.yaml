@@ -1,7 +1,0 @@
-name: museum
-robots:
-- turtlebot3
-trials:
-- case: ./case.yaml
-  seeds:
-  - 0

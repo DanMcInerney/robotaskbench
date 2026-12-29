@@ -1,0 +1,8 @@
+name: boat
+root_body: hull
+footprint_radius_m: 0.37
+height_m: 0.18
+mass_kg: 4.4
+locomotion: {kind: marine, max_speed_mps: 1.5, max_yaw_rate_rad_s: 1.2}
+sensors:
+- {name: front, kind: camera, hz: 5, body: hull}

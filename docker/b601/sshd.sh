@@ -1,6 +1,5 @@
 #!/bin/sh
-# The arm's PC's login (rtb/kits/b601_realtime.py; the Pupper's pattern, docker/pupper/sshd.sh): the distribution's sshd
-# as root, as on an owner's PC, with this episode's keys. The harness gives the agent /run/rtb-login/id_ed25519 and the
+# The arm's PC's login: the distribution's sshd as root, as on an owner's PC, with this trial's keys. The harness gives the agent /run/rtb-login/id_ed25519 and the
 # host's public key.
 set -e
 ssh-keygen -q -t ed25519 -N "" -f /etc/ssh/ssh_host_ed25519_key

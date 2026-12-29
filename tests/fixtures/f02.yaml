@@ -1,7 +1,7 @@
 id: f02
 engine: fake
 world: tests/fixtures/flat.yaml
-# Two tasks given one after the other (`tasks`): to the kitchen, and then back to the hall the robot started in.
+# Two tasks given one after the other (`tasks`): to the kitchen, and back to the hall where the robot started.
 robot: {name: point, spawn: hall}
 movers:
   - {name: resident, kind: person, speed: 1.0, schedule: [[0, living], [6, bedroom]]}

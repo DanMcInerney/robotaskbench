@@ -1,0 +1,15 @@
+# ALOHA 2, stationary: Interbotix's drivers and ALOHA's own launch file and scripts on its PC, over the buses of its four arms' servos.
+name: aloha
+link: {level: device}
+software: [interbotix_ros_core 41ca7357, interbotix_xs_driver 0.3.7, interbotix_ros_manipulators 01c557d6, interbotix_ros_toolboxes 27f7628e, aloha 4fa6b2c4]
+computer:
+  image: aloha
+  base:
+    inputs: [docker/ros2/jazzy.sh, docker/aloha, rtb/hosts/realtime/rtdev.c]
+    build: {minutes: 6, gb: 2.0}
+  files:
+    /opt/rtb/aloha/camera.py: rtb/robots/aloha/camera.py
+    /opt/rtb/aloha/relay.py: rtb/robots/aloha/relay.py
+    /opt/rtb/aloha/realsense_feed.py: rtb/kits/realsense_feed.py
+    /opt/rtb/aloha/picture_ring.py: rtb/kits/picture_ring.py
+model: {menagerie: [aloha], mounted: true}

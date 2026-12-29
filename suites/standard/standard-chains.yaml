@@ -40,7 +40,7 @@ trials:
   seeds:
   - 0
   - 1
-- case: ./cases/task-24-trail-go2-gps-patrol.yaml
+- case: ./cases/task-24-trail-canopy-patrol.yaml
   seeds:
   - 0
   - 1

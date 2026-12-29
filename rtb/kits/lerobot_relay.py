@@ -1,26 +1,15 @@
-"""RTB's relay on an arm's PC, for an unsealed run: the reBot B601-DM's and the SO-101's (rtb/robots/b601/realtime.py,
-rtb/robots/so101/realtime.py). A unit of the robot's container, `reference_units`, which only a run with `relay: true`
-starts (only `kits.wire.relayed` sets it); a sealed run never starts it, and its solver logs in and runs LeRobot itself.
+"""RTB's relay on an arm's PC, for the reBot B601-DM and the SO-101. Only an unsealed run (`relay: true`) starts it.
 
-RTB's own program on the PC, in LeRobot's environment there, makes LeRobot's follower as an owner's script does,
-connects it, and sends it the pose it measures first, so the arm holds where it is (LeRobot's rule for a robot that
-holds its position, the B601's `supports_position_hold`; the SO-101's servos hold their goal, which is that pose too).
-Then each 1/30 s of the wall (`PERIOD_S`, a LeRobot control loop's rate) it sends every action line the kit wrote to the
-reference link's socket (`SOCKET`) since its last pass, folded in order into one action, and writes back the
-observation's state, one JSON line, which the kit's `observe_state` reads. An action names any of the motors and the
-others keep their targets, so two actions for different motors in one pass both reach the arm, as two calls of LeRobot's
-`send_action` do, and of two for one motor the later one stands. (Until 30 November 2026 the B601's sent the last line
-alone: both answered ok and the first one's motors never moved.) So RTB's tools drive the arm through LeRobot's own
-`send_action` and read `get_observation`. It ends by itself, 0, once the kit closes its link at the run's end, and
-disconnects the follower, which turns the motors off.
+It makes LeRobot's follower as an owner's script does and first sends it the pose it measures, so the arm holds still.
+Every `PERIOD_S` it folds the kit's action lines into one action, so that two for different motors both reach the arm,
+and writes back the observation's state, one JSON line. It ends when the kit closes the link, and turns the motors off.
 """
 
 from __future__ import annotations
 
-from rtb.hosts.realtime import REFERENCE, ROOT, Unit
+from rtb.hosts.realtime import RELAY_SOCKET, Unit
 
-SOCKET = f"{ROOT}/{REFERENCE}/pilot.sock"  # the reference link's socket, in the robot's volume
-PERIOD_S = 1 / 30
+PERIOD_S = 1 / 30  # a LeRobot control loop's rate
 SCRIPT = r"""
 import importlib, json, socket, sys, time
 path, module, follower, config, port, robot_id, period = sys.argv[1:8]
@@ -30,7 +19,7 @@ listener.listen(1)
 lerobot = importlib.import_module(module)
 robot = getattr(lerobot, follower)(getattr(lerobot, config)(port=port, id=robot_id))
 robot.connect()
-robot.send_action(robot.get_observation())  # its measured pose first (the module's text)
+robot.send_action(robot.get_observation())  # its measured pose first
 print("connected, holding the pose it measured", flush=True)
 link = listener.accept()[0]
 link.setblocking(False)
@@ -47,7 +36,7 @@ while True:
     except (EOFError, OSError):
         break
     *lines, got = got.split(b"\n")
-    if lines:  # every action since the last pass, in order, as one: each motor's newest target (the module's text)
+    if lines:  # every action since the last pass, in order, as one: each motor's newest target
         action = {}
         for line in lines:
             action.update(json.loads(line))
@@ -73,8 +62,7 @@ print("the pilot closed its link", flush=True)
 
 
 def unit(python: str, module: str, follower: str, config: str, port: str, robot_id: str, user: str, home: str) -> Unit:
-    """The relay as a unit of the PC: run by LeRobot's interpreter `python` as `user`, the follower the class `follower`
-    of the module `module`, made from its config class `config` with the bus `port` and the calibration's `robot_id`."""
-    # it ends by itself, 0, once the kit closes its link at the run's end (the gate's `died` is for one that shouldn't)
-    return Unit("relay", (python, "-c", SCRIPT, SOCKET, module, follower, config, port, robot_id, repr(PERIOD_S)), user,
-                cwd=home, ends=True)
+    """The relay as a unit of the PC: LeRobot's `python`, `user`, and the module and classes of the follower."""
+    # it ends by itself, so its end is not a death
+    return Unit("relay", (python, "-c", SCRIPT, RELAY_SOCKET, module, follower, config, port, robot_id,
+                          repr(PERIOD_S)), user, cwd=home, ends=True)

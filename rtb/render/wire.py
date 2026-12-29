@@ -1,21 +1,12 @@
-"""What a world and its renderer say to each other: a JSON line each way, and after a line that says `bytes`, that
-many bytes of its own (a part's meshes, a picture's pixels), on a Unix socket in the renderer's folder (start.py).
+"""What a world and its renderer say to each other over a Unix socket: a UTF-8 JSON line, then, where it says `bytes`,
+that many bytes. A connection is one camera's, and its things go when it closes. It opens with one of
 
-A connection is one camera's, and opens with what it is for:
-
-- `{"op": "status"}`: one answer, the renderer's `status` (renderer.py), and the connection is over.
-- `{"op": "join", "scene": {"visual", "people", "samples"}, "part": {...}, "bytes": n}` and the drawn geoms' meshes
-  (rtb/mujoco/geoms.py's export, as `.npz`): answered `{"joined": {...}}`, what drew it (renderer.py's `Joined`), or
-  `{"refused": why}`. Then the world asks, each answered in turn:
-  - `{"op": "draw", "cams": [...], "movers": {...}, "robot": [...], "t": t, "shots": {...}}`: answered
-    `{"drawn": {"ms": ms}, "bytes": n}` and each view's RGB pixels followed by requested float32 depth planes in view
-    order; `joined.bottom_up` (default `True` for OpenGL, `False` for Filament) gives row orientation.
-    A failure returns `{"failed": why}` and ends the connection.
-  The camera's part goes when its connection closes.
-- On either backend, a live draw request can include `frame_timing`, the previous frame's request-to-publication
-  and drawing times divided by its frame period. This stays between the world, renderer and keeper.
-
-A line is UTF-8 and at most `LINE_MOST` bytes; a renderer that cannot read one answers `{"refused": why}` and closes.
+- `{"op": "status"}`: the renderer's status, and that is all.
+- `{"op": "join", "world": its picture's path in the render cache, "views": [...], "sizes": [...]}` and the trial's
+  models, of those sizes: `{"joined": {"device", "gl"}}` or `{"refused": why}`. Then each `{"op": "draw", "cams":
+  [...]}` and the models' bodies' poses (7 float64 each) is answered `{"drawn": {"ms": ms}}` and the pixels
+  (`pixel_layout`, top row first), or `{"failed": why}` and the end. A live camera adds `frame_timing`: the last frame's
+  time from request to publication and its drawing time, each over the frame's period.
 """
 
 from __future__ import annotations
@@ -27,13 +18,13 @@ from collections.abc import Sequence
 
 from ..keeper.wire import bind, dial
 
-SOCKET = "RTB_RENDER"  # in a world's container: the socket of the renderer its cameras draw with (start.py)
-LINE_MOST = 1 << 20  # bytes of a line: the most a camera says in one is a few kilobytes
-SEND_S = 30.0  # for the other end to take what is sent: it is on this machine
+SOCKET = "RTB_RENDER"  # in a world's container: the renderer's socket
+LINE_MOST = 1 << 20  # bytes, of a line: a camera's longest is a few kilobytes
+SEND_S = 30.0  # for the other end to take what is sent
 
 
 def pixel_layout(views: list[dict]):
-    """Buffers in wire order. Extra RGB views retain their indices when depth is requested."""
+    """The pictures' shapes in the order they are sent: each view's RGB, then the depths asked for (float32 metres)."""
     import numpy as np
 
     for v in views:
@@ -43,15 +34,14 @@ def pixel_layout(views: list[dict]):
             yield (int(v["height"]), int(v["width"])), np.float32
 
 
-def unpack_pixels(layout, payload, *, bottom_up: bool):
-    """Read exactly the negotiated planes. A missing view must never become a different sensor."""
+def unpack_pixels(layout, payload) -> list:
+    """The planes of `layout`, exactly: a missing view must never become another sensor's."""
     import numpy as np
 
-    planes = []
-    offset = 0
+    planes, offset = [], 0
     for shape, dtype in layout:
         plane = np.frombuffer(payload, dtype, math.prod(shape), offset).reshape(shape)
-        planes.append(plane[::-1] if bottom_up else plane)
+        planes.append(plane)
         offset += plane.nbytes
     if offset != len(payload):
         raise ValueError("renderer sent extra data after the requested camera planes")
@@ -59,12 +49,10 @@ def unpack_pixels(layout, payload, *, bottom_up: bool):
 
 
 class Closed(ConnectionError):
-    """The other end closed the connection."""
+    """The other end has gone."""
 
 
 class Pipe:
-    """One connection, either end: `send` a line and its bytes, `receive` the next."""
-
     def __init__(self, sock: socket.socket):
         self.sock = sock
         self._buffer = bytearray()
@@ -78,8 +66,7 @@ class Pipe:
             self.sock.sendall(memoryview(part).cast("B"))
 
     def receive(self, timeout_s: float | None = None) -> tuple[dict, bytearray | None]:
-        """The next line, and its bytes where it says them; `Closed` where the other end has gone, `TimeoutError`
-        where nothing came in `timeout_s`."""
+        """The next line, and its bytes: `Closed` where the other end has gone, `TimeoutError` where nothing came."""
         self.sock.settimeout(timeout_s)
         while (end := self._buffer.find(b"\n")) < 0:
             if len(self._buffer) > LINE_MOST:
@@ -109,15 +96,11 @@ class Pipe:
         self._buffer += chunk
 
     def close(self) -> None:
-        try:
-            self.sock.close()
-        except OSError:
-            pass
+        self.sock.close()
 
 
 def listen(path) -> socket.socket:
-    """A socket listening at `path`, whatever was left there by a renderer before, that any user may connect to (a
-    world's container runs as root, the host's tools as the user)."""
+    """A socket at `path` that any user may connect to: a world's container runs as root, the host's tools don't."""
     import os
 
     sock = bind(path)
@@ -126,5 +109,21 @@ def listen(path) -> socket.socket:
 
 
 def connect(path, timeout_s: float = 5.0) -> Pipe:
-    """A connection to the renderer at `path`. `OSError` where none listens there."""
+    """`OSError` where none listens at `path`."""
     return Pipe(dial(path, timeout_s))
+
+
+def status(path) -> dict | None:
+    """The `status` (pool.py) of the renderer at `path`, or None where none answers."""
+    try:
+        pipe = connect(path, 2.0)
+    except OSError:
+        return None
+    try:
+        pipe.send({"op": "status"})
+        answer, _ = pipe.receive(5.0)
+        return answer.get("status")
+    except (OSError, ValueError, Closed, TimeoutError):
+        return None
+    finally:
+        pipe.close()

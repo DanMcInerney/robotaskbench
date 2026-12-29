@@ -1,12 +1,6 @@
-"""`python -m rtb.hosts.machine`: what RTB believes about this machine (the package's text), for a person to check
-against `lscpu`, /proc/interrupts and `free`.
-
-- With nothing: the facts, in lines. `--json`: all of them as data (`Host.facts`). `--block`: a record's `machine`.
-- `--capture FILE`: saves everything read of this machine to believe them (a Linux host's files, its kernel's name,
-  Docker's answer), as JSON; `--what TEXT` says in it where it is from. It holds the host's name and its interrupt
-  table and nothing of a user's.
-- `--from FILE`: the same facts as such a capture gives them, on any machine: how a host nobody here can run is read.
-"""
+"""`python -m rtb.hosts.machine`: what RTB believes about this machine, to check against `lscpu`, /proc/interrupts and
+`free`. `--capture FILE` saves all that was read to believe it, and `--from FILE` gives the same facts from such a
+capture on any machine."""
 
 from __future__ import annotations
 
@@ -33,7 +27,6 @@ def spans(cpus) -> str:
 
 
 def lines(h: Host) -> list[str]:
-    """The facts as a person reads them."""
     f = h.facts()
     m = f["machine"]
     n_classes = len(f["classes"])
@@ -86,7 +79,6 @@ def lines(h: Host) -> list[str]:
         limit = "no cgroup limit" if mem["limit_gb"] is None else f"this cgroup's limit {mem['limit_gb']:.1f} GB"
         out.append(f"Memory: {mem['total_gb']:.1f} GB, {mem['available_gb']:.1f} GB available ({mem['available_is']}); "
                    f"{limit}")
-    out.append(f"Hyper-V's counters for Docker's VM: {f['hyperv_counters']}")
     out.append("A record's `machine`: " + json.dumps(m))
     return out
 
@@ -108,10 +100,6 @@ def main(argv: list[str] | None = None) -> int:
         files = Recording()
         h = of(files)
         h.facts()  # reads everything a fact is made of
-        try:
-            h.cpu_times()  # and the one reading no fact shows: the machine's CPU time, which a busy share takes twice
-        except OSError:
-            pass
         a.capture.write_text(json.dumps(files.capture(a.what or f"a capture of {h.name()}"), indent=1) + "\n",
                              encoding="utf-8")
     else:

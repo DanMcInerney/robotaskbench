@@ -1,9 +1,7 @@
 id: o2-find-place
 world: office
-# Tier 2 at a station, a Find and then a Place of the same thing: the reBot B601-DM bolted to the desk finds the
-# yellow block, which lies where its wrist camera does not see it as the arm stands up, and then puts it in the station's
-# blue tray. An arm that kept where it saw the thing needs no second search. Only a station's own robot can attempt
-# one; the scene is the station's composer's (rtb/core/station_blocks.py).
+# Two tasks at a station: find the yellow block, which the wrist camera does not see as the arm stands up, then put it
+# in the blue tray. An arm that remembers where it saw the block needs no second search.
 robot: {name: b601, spawn: desk_arm, options: {camera: {hz: 5}}}
 tasks:
   - find:yellow_block

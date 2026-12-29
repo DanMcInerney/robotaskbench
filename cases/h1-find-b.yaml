@@ -1,8 +1,7 @@
 id: h1-find-b
 world: house
-# Tier 1, a Find at a station: the reBot B601-DM bolted to the dining table (house's `stations:`, worlds/house.yaml)
-# finds the green tin, which lies where its wrist camera does not see it from the arm's rest pose, and keeps it in view.
-# Only the station's own robot can attempt it. The scene is the station's composer's (rtb/core/station_blocks.py).
+# A Find at a station: the reBot B601-DM bolted to the dining table finds the green tin, which its wrist camera does
+# not see from the arm's rest pose. Who and what stands where comes from the station (worlds/house.yaml, `stations`).
 robot: {name: b601, spawn: dining_arm, options: {camera: {hz: 5}}}
 tasks:
   - find:green_tin

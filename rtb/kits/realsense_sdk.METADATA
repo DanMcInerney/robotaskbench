@@ -1,0 +1,4 @@
+Metadata-Version: 2.1
+Name: pyrealsense2
+Version: 2.56.5+rtb
+Summary: RTB's stand-in for Intel's pyrealsense2: what LeRobot's RealSense camera calls, on the pictures RTB draws

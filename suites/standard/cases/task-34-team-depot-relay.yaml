@@ -1,15 +1,16 @@
 id: task-34-team-depot-relay
-engine: mujoco
-physics: calibrated
 world: depot
-say: 'Coordinate an asymmetric warehouse relay team over depot radio: a Unitree G1
-  humanoid (''loader'', RGB-D + F/T) and a camera-off LiDAR-only TurtleBot3 (''sweeper'').
-  First have the humanoid clear and stage the randomized blue crate into the loading
-  dock; THEN have the blind LiDAR sweeper sweep at least 65% of the cleared bay floor
-  and return to park on the charging mat.'
+say: >-
+  Coordinate an asymmetric warehouse relay team over depot radio: a Unitree G1 humanoid ('loader', RGB-D) and a
+  camera-off LiDAR-only TurtleBot3 ('sweeper'). First the loader finds the blue crate, 18 cm wide and 16 cm
+  tall, too low for the sweeper's LiDAR, which is standing on the open floor or in the nearer of the two aisles
+  between the storage racks. The loader moves it well into the loading dock and lets go of it. THEN, once the loader
+  has said so by radio and not before, the blind LiDAR sweeper sweeps at least 65% of the bay, a square 4 m each
+  way on the open floor, and returns to park on the charging mat.
 category:
 - carry
 - cover
+- dock
 limit_s: 720.0
 hold_s: 2.0
 roster:
@@ -18,6 +19,15 @@ roster:
   team: depot_ops
   spawn: office
   yaw: 0.0
+  directions: >-
+    You start in the warehouse office. Its door is in the wall on your right, 2 m back from where you stand. It
+    opens onto the end of the loading dock, which stretches 14 m ahead of you as you come out, with two roller
+    shutters in the wall on its left. Its right side is open to the hall, with no wall between them: the dock's
+    floor is tan with round studs, the hall's dark grey concrete. From the shutters, the dock reaches as far as the
+    office door and 1.5 m beyond. Turn right as you come out,
+    and the storage racks are in front of you: three long rows, end on, 4 m from the door, with two aisles
+    between them. The nearer aisle is level with the wall the office door is in, the other 4 m further to the
+    right. To the left of the racks is the open floor, 17 m long and 11 m deep.
   options:
     camera:
       depth: true
@@ -26,6 +36,14 @@ roster:
   team: depot_ops
   spawn: mat
   yaw: 0.0
+  directions: >-
+    The scrubber cleans a strip 45 cm wide. You start on the charging mat facing the wall with the charging
+    room's door, which is 3 m ahead and a little to your left. Go through it, turn right, and drive about 12 m,
+    past the ends of the racks on your left and out onto the open floor. On your right you pass the charging
+    room's wall, then 7 m of open storage bay, then the workshop's wall, 7 m long, with a 2 m wide doorway in
+    its middle. The bay to sweep is a square 4 m each way, opposite that doorway: its nearer side is 2.3 m out
+    from the workshop's wall, and it begins 5.5 m before the wall ahead and ends 1.5 m before it. The loading
+    dock is at the other end of the open floor, 11 m beyond the bay.
   options:
     camera: false
 topology: per_robot
@@ -65,12 +83,16 @@ success:
         region: dock
     - at_rest:
         entity: blue_crate
+    - not:
+        contact:
+          a: loader
+          b: blue_crate
+  - covered:
+      entity: sweeper
+      region: bay
+      fraction: 0.65
+      width_m: 0.45
   - all:
-    - covered:
-        entity: sweeper
-        region: bay
-        fraction: 0.65
-        width_m: 0.45
     - inside:
         entity: sweeper
         region: mat
@@ -88,24 +110,49 @@ milestones:
 - name: loader_stages_crate_dock
   weight: 0.3
   check:
-    inside:
-      entity: blue_crate
-      region: dock
-- name: sweeper_cleans_35pct
+    all:
+    - inside:
+        entity: blue_crate
+        region: dock
+    - at_rest:
+        entity: blue_crate
+    - not:
+        contact:
+          a: loader
+          b: blue_crate
+- name: sweeper_cleans_35pct_after_stage
   weight: 0.2
   check:
-    covered:
-      entity: sweeper
-      region: bay
-      fraction: 0.35
-      width_m: 0.45
+    then:
+    - all:
+      - inside:
+          entity: blue_crate
+          region: dock
+      - at_rest:
+          entity: blue_crate
+      - not:
+          contact:
+            a: loader
+            b: blue_crate
+    - covered:
+        entity: sweeper
+        region: bay
+        fraction: 0.35
+        width_m: 0.45
 - name: sweeper_cleans_65pct_after_stage
   weight: 0.2
   check:
     then:
-    - inside:
-        entity: blue_crate
-        region: dock
+    - all:
+      - inside:
+          entity: blue_crate
+          region: dock
+      - at_rest:
+          entity: blue_crate
+      - not:
+          contact:
+            a: loader
+            b: blue_crate
     - covered:
         entity: sweeper
         region: bay
@@ -115,6 +162,16 @@ milestones:
   weight: 0.15
   check:
     then:
+    - all:
+      - inside:
+          entity: blue_crate
+          region: dock
+      - at_rest:
+          entity: blue_crate
+      - not:
+          contact:
+            a: loader
+            b: blue_crate
     - covered:
         entity: sweeper
         region: bay

@@ -1,14 +1,1 @@
-"""Articulated MuJoCo objects, affordance catalog, and local mesh importer."""
-
-from __future__ import annotations
-
-from .catalog import CatalogEntry, ObjectCatalog, default_catalog
-from .importer import ImportedObject, import_object
-
-__all__ = [
-    "CatalogEntry",
-    "ImportedObject",
-    "ObjectCatalog",
-    "default_catalog",
-    "import_object",
-]
+"""Furniture with moving parts (articulated.py), and the shapes of loose objects (shapes/)."""

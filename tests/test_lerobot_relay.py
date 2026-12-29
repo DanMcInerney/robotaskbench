@@ -1,12 +1,5 @@
-"""RTB's relay on an arm's PC (rtb/kits/lerobot_relay.py), for the reBot B601-DM and the SO-101, each as its own relay
-unit runs it (rtb/robots/b601/realtime.py, rtb/robots/so101/realtime.py): LeRobot's interpreter on the PC, the account,
-the follower's module and classes, the bus and the calibration's id. Against a follower that writes down what it is
-asked, made where the unit says LeRobot has it, the relay connects, sends the pose it measured first, then each period
-every action line since its last pass as one action (each motor's newest target) and one state line back, and ends,
-disconnecting the follower, when the kit's link closes.
-"""
-
-from __future__ import annotations
+"""RTB's relay on an arm's PC (rtb/kits/lerobot_relay.py), as the reBot B601-DM's and the SO-101's units run it, against
+a follower that writes down what it is asked."""
 
 import json
 import os
@@ -17,11 +10,11 @@ import time
 
 import pytest
 
+from rtb.hosts.realtime import RELAY_SOCKET
 from rtb.kits import lerobot_relay
 from rtb.robots.b601 import realtime as br
 from rtb.robots.so101 import realtime as sr
 
-pytestmark = pytest.mark.contract
 
 FOLLOWER = '''
 import json, os
@@ -62,13 +55,11 @@ class Follower:
 @pytest.mark.parametrize("arm", [br, sr], ids=["b601", "so101"])
 def test_rtbs_relay_holds_the_measured_pose_then_sends_every_action_of_a_pass_as_one_and_gives_the_state_back(arm,
                                                                                                              tmp_path):
-    """Three actions in one period, as RTB's tools can send them between two passes (the bridge serves many requests a
-    tick): the pan's, the gripper's and the pan's again. Each answered ok, so each reaches the follower: one
-    `send_action` with the gripper's target and the pan's later one. Until 30 November 2026 the B601's relay sent the
-    last line alone, and the gripper never moved."""
+    """Three actions in one period: the pan's, the gripper's and the pan's again. Each was answered ok, so each reaches
+    the follower."""
     (unit,) = arm.realtime().reference_units
     python, flag, script, path, module, follower, config, port, robot_id, period = unit.argv
-    assert (flag, script, path, period) == ("-c", lerobot_relay.SCRIPT, lerobot_relay.SOCKET,
+    assert (flag, script, path, period) == ("-c", lerobot_relay.SCRIPT, RELAY_SOCKET,
                                             repr(lerobot_relay.PERIOD_S))
     assert (python, port, robot_id, unit.user, unit.cwd, unit.ends) == (arm.LEROBOT, arm.BUS_PORT, arm.ROBOT_ID,
                                                                          arm.USER, arm.HOME, True)

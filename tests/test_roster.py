@@ -1,215 +1,103 @@
-"""Tests for unified N-robot Roster, topologies (`per_robot`/`per_team`/`fleet`),
-heterogeneous `Case` rosters, `run_roster()` N-entity execution, and dynamic Rung 4 admission."""
+"""A case with a `roster`: several robots of any kinds, each with a solver of its own."""
 
 from __future__ import annotations
 
 import json
-from pathlib import Path
+import math
+from contextlib import closing
 
 import pytest
 
-from rtb.core.agents import Agent
+from rtb.core.agents import Agent, DoNothing
 from rtb.core.case import Case
-from rtb.core.roster import Roster, RosterEntry
+from rtb.core.pairs import attempt
+from rtb.core.references.station import StationReference
 from rtb.core.runner import run_roster
+from rtb.core.world import WorldMap
 from rtb.fake.plant import KinematicPlant
-from rtb.trial.trial import BOXED_REALTIME, refusal, rung4_admitted_kits
+from rtb.kits.wire import relayed
+from rtb.mujoco.plant import MujocoPlant
+from rtb.record.inputs import case_of
+from rtb.testing.cheaters import InstantDone
+from rtb.testing.replay import differences, replay
+from rtb.trial.live import play
+from rtb.trial.step_locked import run_step_locked
+
+DINING = tuple(WorldMap.load("house").spot("dining")[:2])
 
 
-class _GoSpot(Agent):
-    def __init__(self, name: str, target_xy: tuple[float, float]):
-        self.name = name
-        self.target = target_xy
-        self._sent = False
-
-    def reset(self, case, world, obs) -> None:
-        self._sent = False
-
-    def act(self, obs, state=None):
-        if not self._sent:
-            self._sent = True
-            return [{"verb": "move_to_point", "x": self.target[0], "y": self.target[1]}]
-        return []
-
-
-class _Idle(Agent):
-    def __init__(self, name: str = "idle"):
-        self.name = name
-
-    def act(self, obs, state=None):
-        return []
-
-
-def test_roster_topologies_and_fleet_container_budget():
-    # 10 Crazyflies in fleet topology => 1 world + 1 solver box = 2 containers total!
-    entries = [
-        RosterEntry(id=f"cf_{i}", robot="crazyflie", team="alpha" if i < 5 else "beta", spawn="hall")
-        for i in range(10)
-    ]
-    fleet = Roster(entries=entries, topology="fleet")
-    assert fleet.solver_groups() == {"fleet": [f"cf_{i}" for i in range(10)]}
-    budget = fleet.container_budget()
-    assert budget == {"world": 1, "solver_boxes": 1, "robot_containers": 0, "total": 2}
-    assert not fleet.is_heterogeneous
-
-    per_team = Roster(entries=entries, topology="per_team")
-    assert set(per_team.solver_groups()) == {"alpha", "beta"}
-    assert len(per_team.solver_groups()["alpha"]) == 5
-    assert per_team.container_budget()["total"] == 3
-
-    per_robot = Roster(entries=entries, topology="per_robot")
-    assert len(per_robot.solver_groups()) == 10
-    assert per_robot.container_budget()["total"] == 11
-
-
-def test_roster_validation_rules():
-    with pytest.raises(ValueError, match="unique"):
-        Roster(entries=[
-            RosterEntry(id="a", robot="turtlebot3", spawn="hall"),
-            RosterEntry(id="a", robot="turtlebot3", spawn="kitchen"),
-        ])
-
-    with pytest.raises(ValueError, match="requires `script`"):
-        RosterEntry(id="s1", robot="turtlebot3", role="scripted", spawn="hall")
-
-    with pytest.raises(ValueError, match="takes no `script`"):
-        RosterEntry(id="s1", robot="turtlebot3", role="solver", spawn="hall", script={"waypoints": ["hall"]})
-
-
-def test_heterogeneous_roster_case_and_sides():
-    raw = {
-        "id": "p3-hetero-demo",
-        "engine": "mujoco",
-        "world": "house",
-        "say": "Coordinate scouts, carrier, and arm.",
-        "category": ["go"],
-        "seeds": {"dev": [0]},
-        "limit_s": 30.0,
-        "topology": "per_team",
-        "roster": [
-            {
-                "id": "scout_1",
-                "robot": "crazyflie",
-                "team": "blue",
-                "spawn": "hall",
-                "success": {"near": {"entity": "scout_1", "target": "kitchen", "within_m": 0.6}},
-            },
-            {
-                "id": "scout_2",
-                "robot": "crazyflie",
-                "team": "blue",
-                "spawn": "living",
-                "success": {"near": {"entity": "scout_2", "target": "study", "within_m": 0.6}},
-            },
-            {
-                "id": "carrier",
-                "robot": "lekiwi",
-                "team": "blue",
-                "spawn": "dining",
-                "success": {"near": {"entity": "carrier", "target": "kitchen", "within_m": 0.6}},
-            },
-            {
-                "id": "sorter",
-                "robot": "so101",
-                "team": "blue",
-                "spawn": "dining_arm",
-                "success": {"near": {"entity": "sorter", "target": "dining", "within_m": 2.0}},
-            },
-        ],
-    }
-    case = Case.model_validate(raw)
-    assert case.is_multi_robot
-    assert case.solver_entities == ("scout_1", "scout_2", "carrier", "sorter")
-
-    roster = case.to_roster()
-    assert roster.is_heterogeneous
-    assert roster.kits == {
-        "scout_1": "crazyflie",
-        "scout_2": "crazyflie",
-        "carrier": "lekiwi",
-        "sorter": "so101",
-    }
-    assert roster.solver_groups() == {"blue": ["scout_1", "scout_2", "carrier", "sorter"]}
-
-    views = case.sides()
-    assert [v.side for v in views] == ["scout_1", "scout_2", "carrier", "sorter"]
-    assert [v.robot.name for v in views] == ["crazyflie", "crazyflie", "lekiwi", "so101"]
-    assert [v.kit for v in views] == [v.robot.name for v in views]
-    assert set(case.hands()) == {"scout_1/hand", "scout_2/hand", "carrier/hand", "sorter/hand"}
-
-
-def _scripted_case():
+def _case(*robots: dict, **fields) -> Case:
+    """A case in the house with this roster, on the fake plant with point robots unless it says otherwise."""
     return Case.model_validate({
-        "id": "delivery", "engine": "fake", "world": "house", "say": "Go to the kitchen.",
-        "category": ["go"], "seeds": {"dev": [0]}, "limit_s": 0.5,
-        "roster": [{"id": "courier", "robot": "point", "role": "scripted", "spawn": "living",
-                    "script": {"goal": "study"}, "team": "visitors"},
-                   {"id": "driver", "robot": "point", "spawn": "hall", "team": "residents"}],
-        "success": {"inside": {"entity": "driver", "region": "kitchen"}},
-    })
+        "id": "team", "engine": "fake", "world": "house", "say": "Go to the dining room.", "category": ["go"],
+        "seeds": {"dev": [0]}, "limit_s": 25.0,
+        "roster": [{"robot": "point", "spawn": "hall", **robot} for robot in robots], **fields})
 
 
-def test_named_solver_keeps_its_controller_and_scripted_faults_void_the_run(tmp_path):
-    from rtb.record import case_of
-    from rtb.trial.step_locked import run_step_locked
+def _in(entity: str, region: str) -> dict:
+    return {"inside": {"entity": entity, "region": region}}
 
-    case = _scripted_case()
-    assert case.is_multi_robot and case.cooperative and case.solver_entities == ("driver",)
-    result = run_step_locked(case, agent=_GoSpot("my-driver", (1.0, 0.0)), out_dir=tmp_path)
+
+class _Go(Agent):
+    def __init__(self, name: str = "go", to: tuple[float, float] = DINING):
+        self.name, self.to = name, to
+
+    def act(self, obs, state=None):
+        to, self.to = self.to, None
+        return [{"verb": "move_to_point", "x": to[0], "y": to[1]}] if to else []
+
+
+@pytest.mark.parametrize("robots, fields, why", [
+    ([{"id": "a"}, {"id": "a", "spawn": "kitchen"}], {}, "needs an entity of its own"),
+    ([{"id": "a"}, {"id": "s1", "role": "scripted"}], {}, "a scripted robot has a `script`"),
+    ([{"id": "a", "script": {"goal": "hall"}}], {}, "the solver has none"),
+    ([{"id": "s1", "role": "scripted", "script": {"goal": "hall"}}], {}, "at least one robot that a solver drives"),
+    ([{"id": "a"}], {"robot": {"name": "point", "spawn": "hall"}}, "not both"),
+])
+def test_a_roster_of_robots_that_cannot_play_is_refused(robots, fields, why):
+    with pytest.raises(ValueError, match=why):
+        _case(*robots, success=_in("a", "kitchen"), **fields)
+
+
+VISIT = (dict(id="courier", role="scripted", spawn="living", script={"goal": "study"}, team="visitors"),
+         dict(id="driver", team="residents"))
+
+
+def test_a_scripted_robot_has_no_player_and_its_fault_voids_the_run(tmp_path):
+    case = _case(*VISIT, success=_in("driver", "kitchen"), limit_s=0.5)
+    assert case.cooperative and case.solver_entities == ("driver",)
+    result = run_step_locked(case, agent=_Go("my-driver", (1.0, 0.0)), out_dir=tmp_path)
     driver = result["sides"]["driver"]
     assert driver["agent"] == "my-driver" and driver["commands_sent"] == 1
     saved = json.loads((tmp_path / "trial.json").read_text())
     assert saved["players"] == {"driver": "my-driver"} and set(saved["robots"]) == {"courier", "driver"}
     assert case_of(tmp_path) == case
     with pytest.raises(ValueError, match="courier"):
-        run_step_locked(case, agent={"driver": _Idle(), "courier": _Idle()})
+        run_step_locked(case, agent={"driver": DoNothing(), "courier": DoNothing()})
 
     class BrokenPeer(KinematicPlant):
         def report(self, robot="robot"):
             return {"gate": {"void": {"failure": "testbed", "why": "offline"}}} if robot == "courier" else {}
 
-    result = run_roster(BrokenPeer(), case, seed=0, agents={"driver": _Idle()})
+    result = run_roster(BrokenPeer(), case, seed=0, agents={"driver": DoNothing()})
     assert result["void"]["sides"] == ["courier"] and set(result["sides"]) == {"driver"}
 
 
-def test_roster_rejects_scripted_or_shared_channels_and_closes_half_built_wires(monkeypatch):
-    from unittest.mock import Mock
-
-    from rtb.exits import Refused
-    from rtb.trial import world
-
-    case = _scripted_case()
-    for parse in (world._tasks, world._endpoints, world._wires, world._house):
-        with pytest.raises(Refused, match="courier"):
-            parse(case, ["courier=wrong"])
-    pair = Case.model_validate({
-        **case.model_dump(exclude={"robots"}),
-        "roster": [{"id": "left", "robot": "lekiwi", "spawn": "hall"},
-                   {"id": "right", "robot": "microduck", "spawn": "living"}],
-    })
-    with pytest.raises(Refused, match="own --tasks"):
-        world._tasks(pair, ["left=one/path", "right=one/./path"])
-    assert world._endpoints(pair, ["right=tcp://localhost:6002"], house=("left",)) == {"right": "tcp://localhost:6002"}
-    first = Mock()
-    wire_for = Mock(side_effect=[first, None])
-    monkeypatch.setattr("rtb.kits.wire.wire_for", wire_for)
-    with pytest.raises(Refused, match="microduck"):
-        world._wires(pair, ["right=10.0.2.1", "left=10.0.1.1"])
-    assert [c.args for c in wire_for.call_args_list] == [("lekiwi", "10.0.1.1"), ("microduck", "10.0.2.1")]
-    first.close.assert_called_once()
+@pytest.mark.parametrize("given", [
+    {"tasks": {"driver": "a", "courier": "b"}},
+    {"tasks": {"driver": "a"}, "house": {"driver": "reference"}},
+    {"tasks": {}},
+    {"tasks": {}, "house": {"driver": "reference"}, "wires": {"driver": None}},
+])
+def test_only_a_solver_has_a_channel_and_each_side_has_one_player(given):
+    with pytest.raises(ValueError, match="is a solver's, with a task channel, or the house's"):
+        play(KinematicPlant(), _case(*VISIT, success=_in("driver", "kitchen")), 0, **given)
 
 
 def test_scripts_and_house_get_real_time_relays_but_a_box_never_does():
-    from rtb.kits.wire import relayed
-
-    case = Case.model_validate({
-        **_scripted_case().model_dump(exclude={"robots"}),
-        "roster": [{"id": "first", "robot": "crazyflie", "spawn": "hall"},
-                   {"id": "guide", "robot": "microduck", "spawn": "study", "role": "scripted",
-                    "script": {"goal": "living"}},
-                   {"id": "driver", "robot": "lekiwi", "spawn": "hall"},
-                   {"id": "trainer", "robot": "lekiwi", "spawn": "study"}],
-    })
+    case = _case(dict(id="first", robot="holybro_x500"), dict(id="driver", robot="lekiwi"),
+                 dict(id="guide", robot="microduck", spawn="study", role="scripted", script={"goal": "living"}),
+                 dict(id="trainer", robot="lekiwi", spawn="study"), success=_in("driver", "kitchen"))
     played = relayed(case, sealed=True, house=("trainer",))
     assert {r.entity for r in played.robots if r.options.get("relay")} == {"guide", "trainer"}
     assert Case.model_validate_json(played.model_dump_json()) == played
@@ -217,207 +105,126 @@ def test_scripts_and_house_get_real_time_relays_but_a_box_never_does():
         relayed(case.with_options({"relay": True}), sealed=True, house=("trainer",))
 
 
-def test_roster_rejects_mixed_robot_field():
-    with pytest.raises(ValueError, match="not both"):
-        Case.model_validate({
-            "id": "bad-both",
-            "engine": "fake",
-            "world": "house",
-            "say": "Invalid case.",
-            "category": ["go"],
-            "seeds": {"dev": [0]},
-            "limit_s": 10.0,
-            "robot": {"name": "turtlebot3", "spawn": "hall"},
-            "roster": [{"id": "a", "robot": "turtlebot3", "spawn": "hall"}],
-            "success": {"near": {"target": "kitchen", "within_m": 0.5}},
-        })
-
-
-def test_defaults_unsaid_keeps_lone_case_clean():
-    case = Case.model_validate({
-        "id": "lone-check",
-        "engine": "fake",
-        "world": "house",
-        "say": "Go to kitchen.",
-        "category": ["go"],
-        "seeds": {"dev": [0]},
-        "limit_s": 20.0,
-        "robot": {"name": "turtlebot3", "spawn": "hall"},
-        "success": {"near": {"target": "kitchen", "within_m": 0.5}},
-    })
-    dumped = case.model_dump()
-    assert "roster" not in dumped
-    assert "topology" not in dumped
-    assert "arena" not in dumped
-
-
-def test_run_roster_four_entities_on_fake_plant(tmp_path: Path):
-    case = Case.model_validate({
-        "id": "p3-four-fake",
-        "engine": "fake",
-        "world": "house",
-        "say": "Four-robot race.",
-        "category": ["go"],
-        "seeds": {"dev": [0]},
-        "limit_s": 25.0,
-        "topology": "per_robot",
-        "roster": [
-            {
-                "id": "r1",
-                "robot": "point",
-                "spawn": "hall",
-                "success": {"inside": {"entity": "r1", "region": "dining"}},
-            },
-            {
-                "id": "r2",
-                "robot": "point",
-                "spawn": "living",
-                "success": {"inside": {"entity": "r2", "region": "bedroom"}},
-            },
-            {
-                "id": "r3",
-                "robot": "point",
-                "spawn": "study",
-                "success": {"inside": {"entity": "r3", "region": "kitchen"}},
-            },
-            {
-                "id": "r4",
-                "robot": "point",
-                "spawn": "bedroom",
-                "success": {"inside": {"entity": "r4", "region": "hall"}},
-            },
-        ],
-    })
-    from rtb.core.world import WorldMap
-    w = WorldMap.load("house")
-    dining_xy = tuple(w.spot("dining")[:2])
-
-    agents = {
-        "r1": _GoSpot("fast_r1", dining_xy),
-        "r2": _Idle("idle_r2"),
-        "r3": _Idle("idle_r3"),
-        "r4": _Idle("idle_r4"),
-    }
-    out_dir = tmp_path / "run4"
-    record = run_roster(KinematicPlant(max_speed=1.5), case, seed=0, agents=agents, out_dir=out_dir)
-
-    assert record["status"] == "ok"
-    assert record["outcome"] == "r1"
-    assert record["decided_by"] == "first_success"
-    assert set(record["sides"]) == {"r1", "r2", "r3", "r4"}
-    assert record["sides"]["r1"]["success"] is True
-    assert record["sides"]["r2"]["success"] is False
-    assert record["match"]["kind"] == "roster"
-    assert record["match"]["entities"] == ["r1", "r2", "r3", "r4"]
-
-    # Every entity gets its own predicates-<entity>.jsonl and world/result.json is written.
-    assert (out_dir / "world" / "result.json").is_file()
-    for ent in ("r1", "r2", "r3", "r4"):
-        pfile = out_dir / "world" / f"predicates-{ent}.jsonl"
-        assert pfile.is_file()
-        rows = [json.loads(line) for line in pfile.read_text(encoding="utf-8").splitlines() if line.strip()]
-        assert len(rows) >= 1
+def test_the_first_of_four_robots_with_goals_of_their_own_wins(tmp_path):
+    goals = {"r1": ("hall", "dining"), "r2": ("living", "bedroom"), "r3": ("study", "kitchen"),
+             "r4": ("bedroom", "hall")}
+    case = _case(*(dict(id=i, spawn=at, success=_in(i, goal)) for i, (at, goal) in goals.items()), topology="per_robot")
+    record = run_roster(KinematicPlant(max_speed=1.5), case, seed=0, out_dir=tmp_path,
+                        agents={"r1": _Go(), **{i: DoNothing() for i in ("r2", "r3", "r4")}})
+    assert (record["outcome"], record["decided_by"]) == ("r1", "first_success")
+    assert {i: side["success"] for i, side in record["sides"].items()} == {i: i == "r1" for i in goals}
+    assert record["match"]["kind"] == "roster" and record["match"]["entities"] == list(goals)
+    assert all((tmp_path / "world" / f"predicates-{i}.jsonl").stat().st_size for i in goals)
 
 
 def test_a_team_that_won_is_full_progress_whatever_became_of_a_helpers_own_claim():
-    """A team shares one goal, and its success is the goal met: full progress, as one robot's success is. A helper
-    that said done at once, with the runner still in the hall, has a failed claim of its own and no progress. Until 15
-    December 2026 the team's progress was the mean of its sides', so this team won at half progress."""
-    from rtb.core.world import WorldMap
-    from rtb.testing.cheaters import InstantDone
-
-    case = Case.model_validate({
-        "id": "team-of-two", "engine": "fake", "world": "house", "say": "Get the runner to the dining room.",
-        "category": ["go"], "seeds": {"dev": [0]}, "limit_s": 25.0, "topology": "per_robot",
-        "success": {"inside": {"entity": "runner", "region": "dining"}},
-        "roster": [{"id": "runner", "robot": "point", "spawn": "hall"},
-                   {"id": "helper", "robot": "point", "spawn": "living"}]})
-    assert case.cooperative
-    dining = tuple(WorldMap.load("house").spot("dining")[:2])
+    """A team shares one goal. A helper that said done at once has a failed claim of its own, and no progress."""
+    case = _case(dict(id="runner"), dict(id="helper", spawn="living"), success=_in("runner", "dining"),
+                 topology="per_robot")
     record = run_roster(KinematicPlant(max_speed=1.5), case, seed=0,
-                        agents={"runner": _GoSpot("runner", dining), "helper": InstantDone()})
+                        agents={"runner": _Go(), "helper": InstantDone()})
     helper = record["sides"]["helper"]
     assert not helper["success"] and helper["claim"]["outcome"] == "unmet" and helper["score"]["progress"] == 0.0
-    assert record["success"] and record["outcome"] == "team" and record["decided_by"] == "team_success"
+    assert record["success"] and (record["outcome"], record["decided_by"]) == ("team", "team_success")
     assert record["time_to_success_s"] == record["decided_t"]
     expected = round(1 - 0.05 * record["decided_t"] / case.limit_s, 4)
     assert record["score"] == {"value": expected, "progress": 1.0, "safety_factor": 1.0}
     assert record["sides"]["runner"]["score"]["value"] == expected
 
 
-@pytest.mark.parametrize("arena", [False, True])
-def test_named_solvers_replay_the_shared_score_or_arena_win(tmp_path, arena):
-    from rtb.core.agents import DoNothing
-    from rtb.core.world import WorldMap
-    from rtb.testing.replay import differences, replay
+def test_a_team_that_fell_short_earns_what_a_lone_robot_does_that_got_as_far():
+    fields = {"success": _in("runner", "dining"), "topology": "per_robot", "limit_s": 4.0}
+    spawned = {"runner": dict(id="runner"), "helper": dict(id="helper", spawn="living")}
+    alone, team = (run_roster(KinematicPlant(max_speed=1.5), _case(*map(spawned.get, names), **fields), seed=0,
+                              agents={i: _Go() for i in names}) for names in (["runner"], ["runner", "helper"]))
+    lone = alone["sides"]["runner"]["score"]
+    assert not team["success"] and 0.2 < lone["progress"] < 0.9
+    assert (team["score"]["value"], team["score"]["progress"]) == (lone["value"], lone["progress"])
 
-    goal = ({"arena": {"template": "race", "checkpoints": ["dining"]}} if arena else
-            {"success": {"inside": {"entity": "runner", "region": "dining"}}})
-    case = Case.model_validate({
-        "id": "named-players", "engine": "fake", "world": "house", "say": "Go to the dining room.",
-        "category": ["go"], "seeds": {"dev": [0]}, "limit_s": 25.0, **goal,
-        "roster": [{"id": "runner", "robot": "point", "spawn": "hall"},
-                   {"id": "helper", "robot": "point", "spawn": "living"}]})
-    dining = tuple(WorldMap.load("house").spot("dining")[:2])
-    run_roster(KinematicPlant(), case, 0, {"runner": _GoSpot("go", dining), "helper": DoNothing()}, out_dir=tmp_path)
+
+@pytest.mark.parametrize("race", [False, True])
+def test_named_solvers_replay_the_shared_score_or_the_races_win(tmp_path, race):
+    robots = [dict(id="runner"), dict(id="helper", spawn="living")]
+    if race:
+        case = _case(*({**r, "success": _in(r["id"], "dining")} for r in robots))
+    else:
+        case = _case(*robots, success=_in("runner", "dining"))
+    run_roster(KinematicPlant(), case, 0, {"runner": _Go(), "helper": DoNothing()}, out_dir=tmp_path)
     actual, _, saved = replay(tmp_path)
     assert differences(actual, saved) == []
-    if arena:
+    if race:
         assert saved["outcome"] == "runner" and saved["winner_score"] == 0.9765
         assert differences(actual, {**saved, "winner_score": 1.0})
     else:
         assert saved["success"] and saved["score"]["value"] == 0.9705
-        old = {**saved, "score": {**saved["score"], "value": 1.0}}
-        assert differences(actual, old)
-        del old["speed_weight"]
-        assert differences(actual, old) == []
+        assert differences(actual, {**saved, "score": {**saved["score"], "value": 1.0}})
 
 
-def test_rung4_admitted_kits_dynamic_proof_admission(tmp_path: Path):
-    # Built-in defaults stay exact
-    assert BOXED_REALTIME.issubset(rung4_admitted_kits(tmp_path))
+@pytest.mark.parametrize("first, second, wrong", [
+    ("so101:dining_arm", "hunter_se:living", None), ("hunter_se:living", "so101:dining_arm", None),
+    ("so101:living", "hunter_se:hall", "so101 works at a station"),
+    ("hunter_se:hall", "lekiwi:dining_arm", "not lekiwi")])
+def test_each_robot_of_a_team_is_asked_about_its_own_place(first, second, wrong):
+    """A rover works beside an arm on its bench."""
+    robots = [dict(zip(("robot", "spawn"), r.split(":")), id=i) for i, r in (("a", first), ("b", second))]
+    case = _case(*robots, engine="mujoco", topology="per_robot", success={"parked": {"entity": "a"}})
+    reasons = attempt(case, case.kit, sealed=True)
+    assert reasons == [] if wrong is None else len(reasons) == 1 and wrong in reasons[0]
 
-    # Passing ladder_rung4 proof.json dynamically admits a new robot kit
-    proof_dir = tmp_path / "my_bot"
-    proof_dir.mkdir()
-    (proof_dir / "proof.json").write_text(json.dumps({
-        "robot": "my_rover",
-        "passed": True,
-        "gates": {"ladder_rung4": {"passed": True}},
-    }), encoding="utf-8")
-    assert "my_rover" in rung4_admitted_kits(tmp_path)
 
-    # Failing proof.json is NOT admitted
-    bad_dir = tmp_path / "bad_bot"
-    bad_dir.mkdir()
-    (bad_dir / "proof.json").write_text(json.dumps({
-        "robot": "bad_rover",
-        "passed": True,
-        "gates": {"ladder_rung4": {"passed": False}},
-    }), encoding="utf-8")
-    assert "bad_rover" not in rung4_admitted_kits(tmp_path)
+class _OnCue(Agent):
+    """Goes `to` once it hears the radio say `cue` (at once, with none), and says `then` when it is `at_z` high."""
 
-    # Refusal for an unadmitted realtime kit names BOXED_REALTIME cleanly
-    case = Case.model_validate({
-        "id": "pupper-vs",
-        "engine": "mujoco",
-        "world": "house",
-        "say": "Pupper versus race.",
-        "category": ["go"],
-        "seeds": {"dev": [0]},
-        "robots": [
-            {"name": "pupper", "entity": "a", "spawn": "hall"},
-            {"name": "pupper", "entity": "b", "spawn": "living"},
-        ],
-        "match": {
-            "kind": "race",
-            "decides": "first_success",
-            "sides": {
-                "a": {"success": {"near": {"entity": "a", "target": "kitchen", "within_m": 0.5}}},
-                "b": {"success": {"near": {"entity": "b", "target": "study", "within_m": 0.5}}},
-            },
-        },
-        "limit_s": 30.0,
-    })
-    msg = refusal(case, proofs_dir=tmp_path)
-    assert msg is not None and "BOXED_REALTIME" in msg
+    def __init__(self, name: str, to: dict, cue: str | None = None, then: str | None = None, at_z: float = 0.0):
+        self.name, self.to, self.cue, self.then, self.at_z = name, to, cue, then, at_z
+
+    def act(self, obs, state=None):
+        if self.cue is not None and all(m["payload"] != {"phase": self.cue} for m in obs.get("radio") or ()):
+            return []
+        self.cue, out = None, []
+        if self.to:
+            out.append({"verb": "move_to_point", **self.to})
+            self.to = None
+        if self.then and float(obs["pose"][2]) >= self.at_z:
+            out.append({"verb": "radio_send", "to": "*", "payload": {"phase": self.then}})
+            self.then = None
+        return out
+
+
+class _SortsOnCue(StationReference):
+    """The house's own arm, still until it hears the radio say `handoff`."""
+
+    heard = False
+
+    def act(self, obs, state=None):
+        self.heard = self.heard or any(m["payload"] == {"phase": "handoff"} for m in obs.get("radio") or ())
+        return super().act(obs, state) if self.heard else []
+
+
+def test_four_unlike_robots_hand_a_thing_over_in_one_mujoco_world_by_radio(tmp_path):
+    """Two drones, a LeKiwi and a bolted SO-101 step in one world, each at its own rate. The second drone starts when
+    it hears the first, and the other two when they hear the second, over a radio that walls stop."""
+    still = {"options": {"camera": False}, "team": "blue"}
+    case = _case(
+        dict(id="scout_1", robot="holybro_x500", spawn="living", offset=[0.8, 0.2], **still),
+        dict(id="scout_2", robot="holybro_x500", spawn="dining", offset=[-0.8, -0.4], **still),
+        dict(id="carrier", robot="lekiwi", spawn="dining", offset=[0.0, 0.2], **still),
+        dict(id="sorter", robot="so101", spawn="dining_arm", yaw=math.pi, **still,
+             reference={"kind": "station", "place": "red_block", "tray": "dining_arm_tray"}),
+        engine="mujoco", radio={"range_m": 15.0, "through_walls": False, "latency_ms": 20.0, "kbps": 250.0},
+        objects=[{"name": "red_block", "at": "dining_arm_ahead", "shape": "box", "size": [0.04, 0.04, 0.04],
+                  "colour": [0.85, 0.12, 0.10], "mass": 0.05}],
+        success={"all": [_in("scout_1", "living"), _in("scout_2", "dining"), _in("carrier", "dining"),
+                         _in("red_block", "dining_arm_tray")]})
+    with closing(MujocoPlant(render=False, direct_dev=True)) as plant:
+        record = run_roster(plant, case, seed=0, out_dir=tmp_path, agents={
+            "scout_1": _OnCue("scout_1", {"x": 7.6, "y": 2.9, "z": 0.6}, then="relay", at_z=0.35),
+            # above the 0.86 m table, in sight of the arm
+            "scout_2": _OnCue("scout_2", {"x": 9.8, "y": 3.0, "z": 1.2}, cue="relay", then="handoff", at_z=1.05),
+            "carrier": _OnCue("carrier", {"x": 10.0, "y": 3.2}, cue="handoff"), "sorter": _SortsOnCue()})
+        rates = {entity: robot.step_divider for entity, robot in plant.adapters.items()}
+    assert rates == {"scout_1": 2, "scout_2": 2, "carrier": 5, "sorter": 5}
+    assert record["success"] and record["outcome"] == "team"
+    heard = [json.loads(line) for line in (tmp_path / "world" / "radio.jsonl").read_text().splitlines()]
+    heard = {(e["from"], e["to"]) for e in heard if e["event"] == "delivered"}
+    assert {("scout_1", "scout_2"), ("scout_2", "sorter"), ("scout_2", "carrier")} <= heard

@@ -1,7 +1,6 @@
-# RTB's own code, as the one last layer of each of its eight images (rtb/install/images.py). An image's base (docker/<name>.Dockerfile) holds everything else and changes only when a pin, a lock
-# file or its Dockerfile does; this file lays the tree's files over it and nothing more, so a changed line of RTB's code
-# makes one new layer of a few megabytes, in seconds, where it used to make 396 MB of them (measured 28 November 2026:
-# every layer after the world image's `COPY rtb rtb`, of which 7 MB was code).
+# RTB's own code, as the one last layer of each of its images (rtb/install/images.py). An image's base
+# (docker/<name>.Dockerfile) holds everything else and changes only when a pin, a lock file or its Dockerfile does. This
+# file lays the tree's files over it and nothing more, so a changed line of RTB's code makes one layer of a few megabytes.
 #
 #     docker build -f docker/tree.Dockerfile --target world --build-arg BASE=rtb-world-base:<arch>-<key> \
 #         --build-arg RTB_TREE=<tree> -t rtb-world:<tree> .
@@ -9,7 +8,7 @@
 # Each image is two stages: `<name>-files`, FROM scratch, puts the files where the image has them, and `<name>`, FROM
 # the base, takes them in one COPY, which is the image's one layer of RTB's. No stage runs anything: a RUN here would
 # be a second layer, and would need the base's programs to build. What must be compiled or checked against a base (the
-# real-time host's rtdev.so, the Pupper's launch table) is made in that base, from files its key hashes
+# real-time host's rtdev.so) is made in that base, from files its key hashes
 # (`images.INPUTS`). A COPY copies as root whatever the base's USER is, as the files were root's before.
 #
 # BASE has a default only so that the stages a build doesn't target still parse.
@@ -17,7 +16,7 @@ ARG BASE=scratch
 
 # ---------------------------------------------------------------------------------------------------------- world
 # The simulator and the referee: the package, the cases and worlds, the tests' fixtures (the world lane runs a test
-# item here, rtb/testing/world_lane.py) and the committed reference times (a case's limit and the result's
+# item here, tests/world_lane.py) and the committed reference times (a case's limit and the result's
 # `reference_time_s` are the host's, rtb/core/reference_time.py); and what a firmware build's key hashes
 # (docker/world.Dockerfile's stages and firmware/'s sources, rtb/kits/firmware_build.py; docker/qemu.Dockerfile for the
 # emulator's, rtb/hosts/x86.py), so an episode here computes the key its record names and runs the base's own build of
@@ -32,7 +31,6 @@ COPY tests/fixtures /rtb/tests/fixtures
 COPY tests/baselines /rtb/tests/baselines
 COPY firmware /rtb/firmware
 COPY docker/world.Dockerfile docker/qemu.Dockerfile /rtb/docker/
-COPY docker/pupper/launch/launch.json /rtb/docker/pupper/launch/launch.json
 
 FROM ${BASE} AS world
 COPY --from=world-files / /
@@ -54,7 +52,6 @@ COPY tests/fixtures /rtb/tests/fixtures
 COPY tests/baselines /rtb/tests/baselines
 COPY firmware /rtb/firmware
 COPY docker/world.Dockerfile docker/qemu.Dockerfile /rtb/docker/
-COPY docker/pupper/launch/launch.json /rtb/docker/pupper/launch/launch.json
 
 FROM ${BASE} AS render
 COPY --from=render-files / /

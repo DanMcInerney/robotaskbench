@@ -1,26 +1,5 @@
-"""Stations (rtb/core/stations.py, rtb/mujoco/stations.py): where an arm is bolted in each world, the reBot B601-DM or
-the SO-101, as the world's map file gives it, held to what each arm does there.
-
-- The map takes a station's spots (its mount's and its places', at the surface's height) and its tray's region, off
-  the robots' graph, and refuses a station that names what the map has already.
-- In a case whose solver spawns at a station, the scene has the station's boxes, which the arm's camera draws, and no
-  other case has them. At power-on the arm lies limp, its fingers (the B601's) or its gripper (the SO-101's) on its
-  board, touching nothing else, and its camera sees no place, so no Find is done at once; a thing at each place rests
-  on the surface. Where the pilot's first move goes, the B601's sit-down pose (rtb/robots/b601/kit.py's `READY`) or the
-  SO-101's `REST` by way of its elbow unfolded (rtb/robots/so101/kit.py's `unfolded`), the arm rests clear of
-  everything and its camera sees no place the station lists as unseen: the B601's sees each other place, and its hand
-  reaches, fingers down, every place and every corner of the tray; the SO-101's sees the place ahead.
-- A chain at a station (`house@dining_arm: ...`, rtb/core/station_blocks.py) is refused, naming its task and why, when
-  it gives the arm a heading, a block of the floor's, a thing the station lacks or a tray that is not the station's,
-  takes a second thing into a full hand, gives a Find after the first task or of a thing in plain sight, or names a
-  thing a Place moved. Only the station's own robots attempt its cases, and an arm bolted down attempts none on the
-  floor.
-- The station's reference (rtb/core/references/station.py) does a chain's tasks in turn with either arm: a Find by the
-  wrist camera, and a Place of a thing it picks up first; the run's record names the station's body among those it
-  draws.
-- The board and the tray are the arm's to touch: either arm's fingertips pressed on them count no bump, as a wheel on
-  the floor.
-"""
+"""Stations (rtb/core/stations.py, rtb/mujoco/stations.py): where an arm is bolted in each world, by the world's map,
+held to what the reBot B601-DM and the SO-101 do there."""
 
 import json
 import math
@@ -44,6 +23,7 @@ from rtb.robots.b601 import kit as b601
 from rtb.robots.b601.kit import READY
 from rtb.robots.b601.arm import Arm, hand_down
 from rtb.robots.b601.body import JOINTS
+from rtb.mujoco.picture import TrialPicture
 from rtb.mujoco.plant import MujocoPlant
 from rtb.mujoco.stations import PREFIX
 from rtb.robots.so101 import kit as so101
@@ -53,7 +33,6 @@ BLOCK = 0.04  # each place's thing: a 4 cm block
 
 
 def station_case(world: str, name: str, station, arm: str = "b601") -> Case:
-    """The station's arm `arm`, a block at each of its places (`p_<place>`), its camera at 5 frames a second."""
     objects = [{"name": f"p_{k}", "at": station.place_spot(k, name), "size": [BLOCK] * 3, "mass": 0.05}
                for k in station.places]
     return Case.model_validate({
@@ -87,7 +66,7 @@ def test_a_station_joins_its_worlds_map_off_the_graph_and_a_name_the_map_has_is_
 
 
 def touched(plant) -> set[tuple[str, str]]:
-    """What the arm's bodies touch, by body name: (the other's, the arm's)."""
+    """What the arm's bodies touch, by name: (the other's, the arm's)."""
     m, d, own = plant.model, plant.data, set(plant.body("robot").view.bodies)
     pairs = set()
     for c in d.contact[:d.ncon]:
@@ -100,6 +79,8 @@ def touched(plant) -> set[tuple[str, str]]:
 
 def test_at_each_station_the_b601_lies_limp_seeing_no_place_and_ready_rests_clear_sees_the_places_ahead_and_reaches_all(
         held_b601):
+    """So no Find is done at power-on. The pilot's first move is `READY`, and from there the hand reaches, fingers down,
+    every place and every corner of the tray."""
     floor = MujocoPlant()
     floor.build(load_case("cases/h1-find.yaml"), 0)
     assert not floor.station_bodies  # a case on the floor has no station
@@ -116,7 +97,7 @@ def test_at_each_station_the_b601_lies_limp_seeing_no_place_and_ready_rests_clea
                 plant.step(0.02)
             m, kit = plant.model, plant.body("robot")
             assert plant.station_bodies == [m.body(PREFIX + name).id]
-            assert set(plant.station_bodies) <= set(plant.eyes["robot"].camera_bodies())  # the camera draws it
+            assert set(plant.station_bodies) <= set(TrialPicture(m)._bodies)  # a camera draws it
             board = PREFIX + name
             assert touched(plant) == {(board, "robot/finger_left_link"), (board, "robot/finger_right_link")}, w
             s = plant.truth()
@@ -145,9 +126,8 @@ def test_at_each_station_the_b601_lies_limp_seeing_no_place_and_ready_rests_clea
 
 def test_at_each_station_the_so101_lies_limp_seeing_no_place_and_at_rest_rests_clear_seeing_only_the_place_ahead(
         held_so101):
-    """Limp, the SO-101's gripper lies on the board; the pilot's first move unfolds the elbow and then goes to `REST`,
-    where the arm touches nothing and its camera sees the place ahead and none of the unseen ones, so a Find is no more
-    done by the first move than at power-on."""
+    """The pilot's first move unfolds the elbow and then goes to `REST`, so a Find is no more done by it than at
+    power-on."""
     for w in WORLDS:
         name, st = next(iter(stations_in(WorldMap.load(w)).items()))
         plant = MujocoPlant()
@@ -193,8 +173,6 @@ def test_a_station_chain_the_composer_cannot_make_is_refused_by_its_task_and_why
 
 
 def test_a_station_case_file_gives_robots_or_is_refused_by_its_task_and_why(tmp_path):
-    """A case file at a station may give its arm by `robots`, as one on the floor may. A `reference` that is no mapping
-    and an empty `at` are refused, and a Find of a thing the file itself puts at a place the arm sees at rest."""
     arm = {"name": "b601", "spawn": "dining_arm"}
     courier = {"name": "point", "entity": "courier", "role": "scripted", "spawn": "hall",
                "script": {"kind": "route", "goal": "kitchen"}}
@@ -235,9 +213,8 @@ def test_only_the_stations_own_robots_attempt_its_cases_and_an_arm_bolted_down_n
 def test_the_reference_finds_a_thing_by_the_wrist_camera_then_picks_another_up_and_puts_it_in_the_tray(arm, held_b601,
                                                                                                        held_so101,
                                                                                                        tmp_path):
-    """The two tasks in turn, by the reference alone, with either arm, on the case's own checks: the block lies where
-    the arm at rest does not see it, and the tin on the table, the hand empty. The run's record (rtb/record/poses.py)
-    has its poses, and whose each body is, the station's own among them."""
+    """By the case's own checks. The block lies where the arm at rest does not see it. The run's record names the
+    station's body among those it draws."""
     case = case_for(load_case("house@dining_arm: find:red_block, place:green_tin>tray"), arm)
     plant = plant_factory(case)()
     try:
@@ -250,8 +227,8 @@ def test_the_reference_finds_a_thing_by_the_wrist_camera_then_picks_another_up_a
 
 
 class _Press(Agent):
-    """Sends the hand, fingers down, to one point, and keeps the hand's height: the point 1 cm under the grasp point
-    with the fingertips on a face, so the motors press them on it."""
+    """Sends the hand, fingers down, to a point 1 cm under where its tips are on a face, so the motors press them on
+    it."""
 
     def __init__(self, point):
         self.point, self.hand = point, None
@@ -271,9 +248,8 @@ def test_an_arm_pressing_its_fingers_on_its_board_and_in_its_tray_bumps_nothing_
                                                                                                         limit_s,
                                                                                                         held_b601,
                                                                                                         held_so101):
-    """The board and the tray are what the arm works on (`stations.worked`; the depot's board is its shelf's top):
-    each holds either arm's pressing fingertips on it, and the run counts no static touch, as of the floor. The tray's
-    point is 3 cm in from its corner nearest the base, where the SO-101 reaches it fingers down too."""
+    """Both are what the arm works on (`stations.worked`). The tray's point is 3 cm in from its corner nearest the base,
+    where the SO-101 too reaches it fingers down."""
     name, st = next(iter(stations_in(WorldMap.load(world)).items()))
     assert worked(st) == {"board" if world == "house" else "top", *(f"tray_{i}" for i in range(5))}  # not the posts
     a, (x0, y0, x1, y1) = heading(st), st.tray

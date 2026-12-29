@@ -1,164 +1,156 @@
-"""Signal Temporal Logic (STL) robustness extraction & 20 Hz predicate tracing (`rtb/core/checks/stl.py`).
-
-Every check leaf and combinator computes a signed continuous margin `rho(t) in R` (`>= 0` when holding, `< 0` when
-failing). `STLTracker` records 20 Hz snapshots for `world/predicates.jsonl` and produces the compact `stl` diagnostic
-summary in `Referee.result()` (powering `rtb autopsy` and authoring diagnostics) without ever altering binary pass/fail
-truth or graded scores.
-"""
+"""Signal Temporal Logic margins, for diagnosis alone: `STLTracker` samples every leaf's margin for
+`world/predicates.jsonl`, and `unmet` says from them what of a goal was not met (`rtb autopsy`)."""
 
 from __future__ import annotations
 
+import math
+import re
+from types import SimpleNamespace
 from typing import Any
 
-from .leaves import (
-    Check,
-    _After,
-    _Aligned,
-    _AtRest,
-    _Fired,
-    _Hit,
-    _JointState,
-    _Loaded,
-    _MotorsStopped,
-    _OnPad,
-    _Parked,
-    _Upright,
-)
-from .reach import _Contact, _Held, _Inside, _Near, _OnTop, _Relative, _Separation
+from .leaves import Check, _Any, _AtRest, _Not
 from .state import State
-from .trackers import _Answered, _Covered, _Follows, _InView
+from .temporal import _Always, _Ever, _HeldFor, _Then
 
 
-def describe_leaf(check: Check) -> str:
-    """Concise human-readable identifier for one check leaf."""
-    if isinstance(check, _Inside):
-        return f"inside({check.entity},{check.name})"
-    if isinstance(check, _Near):
-        return f"near({check.a},{check.b}<={check.d:g})"
-    if isinstance(check, _Separation):
-        return f"separation({check.a},{check.b}>={check.min_d:g})"
-    if isinstance(check, _Relative):
-        parts = []
-        if check.min_m is not None:
-            parts.append(f">={check.min_m:g}")
-        if check.max_m is not None:
-            parts.append(f"<={check.max_m:g}")
-        return f"relative({check.a}-{check.b}.{check.axis_name}{','.join(parts)})"
-    if isinstance(check, _Contact):
-        return f"contact({check.a},{check.b})"
-    if isinstance(check, _Held):
-        return f"held({check.by},{check.entity})"
-    if isinstance(check, _OnTop):
-        return f"on_top({check.entity},{check.base})"
-    if isinstance(check, _Parked):
-        return f"parked({check.entity})"
-    if isinstance(check, _AtRest):
-        return f"at_rest({check.entity}<{check.speed:g})"
-    if isinstance(check, _MotorsStopped):
-        return f"motors_stopped({check.entity})"
-    if isinstance(check, _Upright):
-        return f"upright({check.entity}<={check.max_deg:g}deg)"
-    if isinstance(check, _Aligned):
-        tgt = check.with_entity if check.with_entity is not None else f"{check.yaw_deg:g}deg"
-        return f"aligned({check.entity}~{tgt}+/-{check.tol_deg:g}deg)"
-    if isinstance(check, _JointState):
-        return f"joint_state({check.entity}.{check.joint})"
-    if isinstance(check, _Covered):
-        return f"covered({check.tracker.label}>={check.fraction:g})"
-    if isinstance(check, _InView):
-        return f"in_view({check.entity})"
-    if isinstance(check, _Follows):
-        return f"follows({check.a},{check.b})"
-    if isinstance(check, _Answered):
-        return "answered"
-    if isinstance(check, _Hit):
-        return f"hit({check.shooter}->{check.target})"
-    if isinstance(check, _Loaded):
-        return f"loaded({check.entity})"
-    if isinstance(check, _Fired):
-        return f"fired({check.entity})"
-    if isinstance(check, _OnPad):
-        return f"on_pad({check.entity})"
-    if isinstance(check, _After):
-        return f"after({check.seconds:g}s)"
-    return type(check).__name__.lstrip("_").lower()
-
-
-def _collect_leaves(check: Check, out: list[Check]) -> None:
-    parts = getattr(check, "parts", None)
-    if parts is not None:
-        for p in parts:
-            _collect_leaves(p, out)
-        return
-    part = getattr(check, "part", None)
-    if part is not None:
-        _collect_leaves(part, out)
-        return
-    out.append(check)
-
-
-def leaf_margins(check: Check, s: State) -> dict[str, float]:
-    """Return `{leaf_label: rounded_margin}` for every leaf in `check` at state `s`."""
-    leaves: list[Check] = []
-    _collect_leaves(check, leaves)
+def labelled(check: Check) -> dict[str, Check]:
+    """The leaves of a check by the name each margin has in a row: a repeated one gets `#2`, `#3`."""
     counts: dict[str, int] = {}
-    out: dict[str, float] = {}
-    for leaf in leaves:
-        base = describe_leaf(leaf)
+    out: dict[str, Check] = {}
+    for leaf in (c for c, _ in check.nodes() if c.op):
+        base = leaf.label()
         counts[base] = counts.get(base, 0) + 1
-        key = base if counts[base] == 1 else f"{base}#{counts[base]}"
-        try:
-            m = float(leaf.margin(s))
-        except (KeyError, ValueError, TypeError):
-            m = -1.0
-        out[key] = round(m, 4)
+        out[base if counts[base] == 1 else f"{base}#{counts[base]}"] = leaf
     return out
 
 
+def margin(check: Check, s: State) -> float:
+    """-1 where the world lacks what it reads: a part of a `then` whose turn has not come is asked too."""
+    try:
+        return round(float(check.margin(s)), 4)
+    except (KeyError, ValueError, TypeError):
+        return -1.0
+
+
+def leaf_margins(check: Check, s: State) -> dict[str, float]:
+    return {name: margin(leaf, s) for name, leaf in labelled(check).items()}
+
+
 class STLTracker:
-    """Samples root and per-leaf STL margins at up to `hz` Hz (default 20 Hz) for `world/predicates.jsonl`."""
+    PERIOD_S = 0.05
 
-    def __init__(self, root: Check, *, hz: float = 20.0):
-        self.root = root
-        self.period_s = 1.0 / max(float(hz), 1e-6)
-        self._last_t: float | None = None
-        self._last_state: State | None = None
+    def __init__(self, root: Check):
+        self.root, self.leaves = root, labelled(root)
         self.rows: list[dict[str, Any]] = []
-        self.min_rho: float | None = None
-        self.max_rho: float | None = None
-        self.final_rho: float | None = None
-        self.worst_leaf: dict[str, Any] | None = None
-
-    def _record_state(self, s: State) -> None:
-        try:
-            rho = round(float(self.root.margin(s)), 4)
-        except (KeyError, ValueError, TypeError):
-            rho = -1.0
-        self.final_rho = rho
-        self.min_rho = rho if self.min_rho is None else min(self.min_rho, rho)
-        self.max_rho = rho if self.max_rho is None else max(self.max_rho, rho)
-        self._last_t = s.t
-        leaves = leaf_margins(self.root, s)
-        self.rows.append({"t": round(s.t, 3), "rho": rho, "leaves": leaves})
-        if leaves:
-            w_name, w_val = min(leaves.items(), key=lambda kv: kv[1])
-            if self.worst_leaf is None or w_val < self.worst_leaf["margin"]:
-                self.worst_leaf = {"name": w_name, "margin": w_val, "t": round(s.t, 3)}
+        self.sampled_t = -math.inf
+        self.last: State | None = None
 
     def update(self, s: State) -> None:
-        self._last_state = s
-        if self._last_t is not None and s.t - self._last_t < self.period_s - 1e-6:
-            return
-        self._record_state(s)
+        self.last = s
+        if s.t - self.sampled_t >= self.PERIOD_S - 1e-6:
+            self._sample(s)
+
+    def _sample(self, s: State) -> None:
+        self.sampled_t = s.t
+        self.rows.append({"t": round(s.t, 3), "rho": margin(self.root, s),
+                          "leaves": {name: margin(leaf, s) for name, leaf in self.leaves.items()}})
 
     def summary(self) -> dict[str, Any] | None:
-        if self._last_state is not None and (self._last_t is None or self._last_state.t > self._last_t + 1e-6):
-            self._record_state(self._last_state)
-        if self.final_rho is None:
+        if self.last is None:
             return None
-        return {
-            "final": self.final_rho,
-            "min": self.min_rho,
-            "max": self.max_rho,
-            **({"worst_leaf": self.worst_leaf} if self.worst_leaf is not None else {}),
-        }
+        if self.last.t > self.sampled_t + 1e-6:
+            self._sample(self.last)
+        rho = [row["rho"] for row in self.rows]
+        worst = min(((m, row["t"], name) for row in self.rows for name, m in row["leaves"].items()),
+                    key=lambda one: one[0], default=None)
+        return {"final": rho[-1], "min": min(rho), "max": max(rho),
+                **({"worst_leaf": {"name": worst[2], "margin": worst[0], "t": worst[1]}} if worst else {})}
+
+
+def asked(leaf: Check, wanted: bool) -> str:
+    verbs = r" (?=touching|holding|in|parked|at rest|within|following)"
+    return leaf.need() if wanted else re.sub(verbs, " not ", leaf.need(), count=1)
+
+
+class _Reading:
+    """One leaf of a finished goal, answering from its rows, with each tick at which the goal asked for it."""
+
+    def __init__(self, label: str, leaf: Check):
+        self.label, self.leaf = label, leaf
+        self.asked: list[tuple[float, float]] = []  # (margin, t)
+        leaf.sample, leaf.margin = self.sample, self.margin
+
+    def margin(self, row) -> float:
+        return float(row.leaves.get(self.label, -1.0))
+
+    def sample(self, row) -> bool | None:
+        m = self.margin(row)
+        if isinstance(self.leaf, _AtRest) and m <= -1.0 and not self.asked:
+            return None  # a speed takes two ticks
+        self.asked.append((m, row.t))
+        self.leaf.now = self.leaf.start_value = m >= 0.0  # start_value is for progress, unread here
+        return self.leaf.now
+
+    def when(self, held: bool) -> list[float]:
+        return [t for m, t in self.asked if (m >= 0.0) is held]
+
+
+def unmet(check: Check, rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """What kept a finished goal from being met: its `rows` go through `check`, one compiled for this. Each entry is a
+    leaf (`check`), its `need` in words and its `state`: `unmet` (with the value `reached`, any nearer `best`, and
+    `met_until`), `broken` at `t`, `brief` (met, but not for long enough), or `not_reached` (a part of a `then` whose
+    turn never came)."""
+    readings = {leaf: _Reading(label, leaf) for label, leaf in labelled(check).items()}
+    row = SimpleNamespace(t=0.0, leaves={})
+
+    def leaves(part: Check, wanted: bool = True) -> list[tuple[_Reading, bool]]:
+        return [(readings[c], w) for c, w in part.nodes(wanted) if c in readings]
+
+    latches = [c for c, _ in check.nodes() if isinstance(c, _Always)]
+    broke: dict[Check, tuple[float, list[tuple[_Reading, bool]]]] = {}  # when each latch broke, and by which leaves
+    for r in rows:
+        row = SimpleNamespace(t=float(r["t"]), leaves=r.get("leaves") or {})
+        check.sample(row)
+        for latch in latches:
+            if latch.broken and latch not in broke:
+                broke[latch] = row.t, [(r, w) for r, w in leaves(latch) if r.leaf.now is not w]
+
+    def entry(r: _Reading, wanted: bool, state: str, **more) -> dict[str, Any]:
+        return {"check": r.label, "need": asked(r.leaf, wanted), "state": state,
+                "of": [n for n in (getattr(r.leaf, k, None) for k in ("entity", "a", "b")) if n], **more}
+
+    def walk(part: Check, wanted: bool = True) -> list[dict[str, Any]]:
+        if part.now is wanted:
+            return []
+        if isinstance(part, _Not):
+            return walk(part.part, not wanted)
+        if isinstance(part, _Then):
+            asked = {r.leaf.need() for p in part.parts[:part.stage + 1] for r, _ in leaves(p)}
+            return walk(part.current, wanted) + [entry(r, w, "not_reached") for p in part.parts[part.stage + 1:]
+                                                 for r, w in leaves(p) if r.leaf.need() not in asked]
+        if isinstance(part, _HeldFor) and part.since is not None:
+            return [{"check": "held_for", "need": f"the goal held for {part.seconds:g} s", "state": "brief", "of": [],
+                     "reached": f"{row.t - part.since:.1f} s"}]
+        if isinstance(part, _Ever):  # had it been met at any tick, in all its leaves at once
+            found = walk(part.part, wanted)
+            return [u for u in found if "met_until" not in u] or found
+        if part in broke:
+            t, blamed = broke[part]
+            return [entry(r, w, "broken", t=t, reached=r.leaf.reached((min if w else max)(r.asked)[0]))
+                    for r, w in blamed]
+        if isinstance(part, _Any) and wanted and part.parts:  # the way that came nearest
+            return walk(max(part.parts, key=lambda p: p.margin(row)), wanted)
+        if part not in readings:
+            return [u for p in part.parts for u in walk(p, wanted)]
+        r = readings[part]
+        if not r.asked:
+            return [entry(r, wanted, "not_reached")]
+        last, (best, best_t) = r.margin(row), max(r.asked, key=lambda a: a[0])
+        nearer = part.graded and wanted and best - last > max(1e-3, 0.02 * abs(last))
+        nearer = nearer and not (best >= 0.0 and best_t == r.asked[0][1])  # as it was given, which is no feat
+        return [entry(r, wanted, "unmet", reached=part.reached(last),
+                      **({"best": part.reached(best), "best_t": best_t} if nearer else {}),
+                      **({"met_until": r.when(wanted)[-1]} if r.when(wanted) else {}))]
+
+    found = walk(check) if rows else []
+    return list({u["need"]: u for u in reversed(found)}.values())[::-1]  # a leaf the goal repeats is told once

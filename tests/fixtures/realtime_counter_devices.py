@@ -1,12 +1,11 @@
-"""The counter-echo stand-in's device side (tests/fixtures/realtime_counter.py), in the devices process: the chip at 0x28 on
-`/dev/i2c-1` echoes the write of a transaction in its read, and holds the process for `stall_s` once, at its `stall_at`th
-transaction, as a world does that is away for that long: nothing is polled, nothing answered. The kit names this file by its
-path, since a fixture is not in the package (devices.py loads it so)."""
+"""The device side of tests/fixtures/realtime_counter.py: a chip whose read answers what the same transaction wrote, and which
+holds the devices process for `stall_s` at its `stall_at`th transaction."""
 
 from __future__ import annotations
 
 import time
 
+from rtb.hosts.links import Models
 from rtb.hosts.realtime.tables import Layout, Tables
 
 
@@ -22,15 +21,9 @@ class CounterChip:
         return [sent[:m.length] for m in messages if m.read]
 
 
-class Devices:
-    spi: dict = {}
-    serial: dict = {}
-
+class Devices(Models):
     def __init__(self, chip: int, stall_at: int, stall_s: float):
         self.i2c = {"/dev/i2c-1": {chip: CounterChip(stall_at, stall_s)}}
-
-    def asked(self, what: dict) -> dict:
-        raise ValueError(f"the stand-in is asked nothing, not {sorted(what)}")
 
 
 def make(layout: Layout, tables: Tables, config: dict) -> Devices:

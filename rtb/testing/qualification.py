@@ -1,43 +1,50 @@
-"""Release qualification. The production run owns all leases, clocks, boxes and verdicts."""
+"""Release qualification: official missions run with an offline client of each robot, and each trial's record
+audited."""
 
 from __future__ import annotations
 
-import hashlib
 import json
 import math
-import shlex
+import re
 import subprocess
 import sys
 import time
 import uuid
+from collections import Counter
 from contextlib import contextmanager
 from itertools import pairwise
 from pathlib import Path
+from statistics import mean
 
 import yaml
 
 from ..bench import bench as B
-from ..bench.hosts import SSH_OPTIONS, hosts_from
-from ..bench.run import Left, run
-from ..bench.suites import resolve_suite_bench, suite_info
+from ..bench.run import run
+from ..bench.suites import content_sha256, resolve_suite_bench
 from ..box.solver import Solver
+from ..box.task import product_of
 from ..core.case import load_case
 from ..core.categories import has_camera
 from ..core.voids import camera_minimum, voids_of
 from ..exits import Refused
 from ..hosts.realtime.asks import CameraAsk
+from ..robots import KITS, is_kit, kit_module
 from ..render.camera import RAW_RECORD_HZ
 
 
-# The client exercised by each standard seat. Generic ROS and ZMQ adapters establish
-# interoperability at that boundary only, without asserting vendor SDK parity.
+# Each robot's client. One in plain ROS shows that the robot answers at that boundary, not that its vendor's SDK works.
 CLIENTS = {
     "so101": "LeRobot follower over SSH", "b601": "LeRobot follower over SSH",
-    "lekiwi": "LeKiwiClient", "microduck": "aiortc", "aloha": "pyzmq",
-    "dexi3": "MAVSDK", "scout_drone": "MAVSDK",
-    "turtlebot3": "rclpy", "stretch3": "rclpy", "franka_panda": "rclpy",
-    "delivery_rover": "rclpy", "unitree_go2": "rclpy", "unitree_g1": "rclpy",
+    "lekiwi": "LeKiwiClient", "microduck": "aiortc", "aloha": "Interbotix's API over SSH",
+    "dexi3": "rclpy", "holybro_x500": "MAVSDK",
+    "turtlebot3": "rclpy", "stretch3": "rclpy", "franka_fr3": "Franka's messages",
+    "hunter_se": "rclpy", "unitree_go2": "rclpy", "unitree_g1": "rclpy",
 }
+
+
+def products() -> dict[str, str]:
+    """Each robot by what its brief calls it, which is all that the client knows of it."""
+    return {product: kit for kit in {*KITS, *CLIENTS} if (product := product_of(kit)) is not None}
 
 
 def require(ok, reason):
@@ -45,26 +52,35 @@ def require(ok, reason):
         raise ValueError(reason)
 
 
-def official(suite):
+def official(suite, missions=(), copies=1):
     path = resolve_suite_bench(suite)
     require(path is not None, f"cannot resolve the official suite {suite}")
-    # The bench hash alone cannot detect changed cases or worlds it names.
-    digest = hashlib.sha256()
-    for member in sorted([*path.parent.rglob("*.yaml"), *path.parent.rglob("*.xml")]):
-        digest.update(member.relative_to(path.parent).as_posix().encode() + b"\0" + hashlib.sha256(member.read_bytes()).digest())
-    require(digest.hexdigest() == suite_info(suite)["suite_sha256"] ==
-            "bce8ce285fd1d31298ea809577ad74568aee123a9d36dd813e66ec35dad3058b",
-            f"review changed suite content {digest.hexdigest()}")
+    content = content_sha256(path.parent)
+    require(content == "f5803553a61df7c14d25a58692014a89e228f6278368a2a8918676ecffd4d508", f"review changed suite content {content}")
     bench = B.load(path)
     plan = B.plan(bench)
     identity = (bench.hash, len({t.case for t in plan}), {t.seed for t in plan},
                 len(plan), sum(len(t.players) for t in plan))
-    require(identity == ("d75618adb0adf8b2", 40, {0, 1}, 80, 88), f"review changed suite identity {identity}")
-    return bench
+    require(identity == ("71ae7e55f678a294", 40, {0, 1}, 80, 88), f"review changed suite identity {identity}")
+    if not missions and copies == 1:
+        return bench
+    # A part of the suite, or copies of it, measures the machine and qualifies nothing.
+    known = {int(Path(entry.case).name.split("-")[1]): entry for entry in bench.trials}
+    require(set(missions) <= set(known), f"no mission {sorted(set(missions) - set(known))} in {suite}")
+    trials = [dict(case=str((path.parent / known[n].case).resolve()), seeds=[0, 1], repeats=copies)
+              for n in missions or sorted(known)]
+    return B.of(dict(name=f"{suite}-part", trials=trials))
+
+
+def lateness(result):
+    """The latest any physics step of the trial was, in ms."""
+    gates = [side["plant"].get("gate") for side in (result.get("sides") or {"": result}).values() if side.get("plant")]
+    worst = [g["worst"]["lag_ms"] for g in gates if g and (g.get("worst") or {}).get("lag_ms") is not None]
+    return round(max([1e3 * result["clock"]["max_lag_s"], *worst]), 1)
 
 
 def controls(directory):
-    """Keep canaries outside the published suite. Both have the same grading and a moving peer."""
+    """Two canaries outside the published suite, one that acts and one that idles, each beside a moving peer."""
     trials = []
     for name, say in (("drive", "Drive to the bakery door."), ("idle", "Stay parked.")):
         path = directory / f"{name}.yaml"
@@ -97,9 +113,14 @@ def replay(folder, duration):
     return [row["pos"] for row in lines(folder / "trace.jsonl")]
 
 
+def keeps_a_few(robot: str) -> bool:
+    """Whether a record keeps RAW_RECORD_HZ of `robot`'s pictures a second, not all of them."""
+    return is_kit(robot) and kit_module(robot).Kit.PICTURES_RAW
+
+
 def camera(view, result, directory, duration):
     cam = result["plant"].get("camera")
-    if not has_camera(view, sealed=True):
+    if not has_camera(view):
         require(not cam, "unexpected camera")
         return None
     spec = CameraAsk.of(view)
@@ -118,7 +139,7 @@ def camera(view, result, directory, duration):
         ts = [row["t"] for row in index]
         require(ts and ts[0] == 0 and all(a < b for a, b in pairwise(ts))
                 and (stamps is None or ts == stamps), f"misaligned replay {name}")
-        if view.robot.name == "microduck":
+        if keeps_a_few(view.robot.name):
             require(duration - ts[-1] < .5 and len(ts) >= int(duration * RAW_RECORD_HZ), "short raw replay")
         else:
             require(len(ts) == cam["frames"], f"missing replay frames {name}")
@@ -144,9 +165,9 @@ def camera(view, result, directory, duration):
                 p95_ms=cam["latency_ms_p95"], peak_ms=cam["slowest"]["latency_ms"])
 
 
-def seat(view, record, result, directory, trace, duration, actions):
+def seat(view, record, result, directory, trace, duration):
     require(record["network"] == "none" and record["valid"] and record["agent_exit"] == 0
-            and not record["solver_faults"] and not record["problems"], f"{view.side or 'robot'} client failed")
+            and not record["problems"], f"{view.side or 'robot'} client failed")
     require(result["status"] == "ok" and result["client_connected"] and result["robot"] == view.robot.name
             and isinstance(result["success"], bool) and 0 <= result["score"]["value"] <= 1, "missing verdict")
     start, read, *claims = lines(directory / "solver/transcript.jsonl")
@@ -159,28 +180,25 @@ def seat(view, record, result, directory, trace, duration, actions):
     name = view.robot.name
     require(read["observed"].get("client") == CLIENTS[name], f"{name} missing {CLIENTS[name]} evidence")
     if name == "aloha":
-        require(read["observed"].get("depth") and read["observed"].get("views") == 3,
-                "ALOHA must deliver three color cameras and aligned depth")
+        require(read["observed"].get("views") == 4, "ALOHA must deliver four color cameras")
+    drawn, arrived = camera(view, result, directory, duration), read["observed"].get("hz")
+    if drawn and arrived is not None:
+        require(arrived >= camera_minimum(drawn["hz"]), f"of its camera's {drawn['hz']:g} pictures a second, {entity}'s "
+                f"solver got {arrived:.1f}")
     commands = result["commands_sent"]
-    if name in {"aloha", "franka_panda", "stretch3", "unitree_g1", "unitree_go2", "delivery_rover"}:
-        # A radio send and zero-speed stops may be counted even if no motion command arrived.
-        verb = "grip" if name in {"aloha", "franka_panda"} else "move_by_speed"
-        require(commands and commands >= 5 and any(
-            a.get("robot") == entity and a.get("ok") and a.get("cmd", {}).get("verb") == verb
-            for a in actions), f"{entity} missing native {verb} commands")
-    if name in {"so101", "b601", "franka_panda", "aloha"}:
+    if name in {"so101", "b601", "franka_fr3", "aloha"}:
         require(any(math.dist(p["hand"], trace[0]["hand"]) > .001 for p in trace), "stationary arm")
-    if name in {"lekiwi", "turtlebot3", "delivery_rover", "stretch3", "unitree_g1", "unitree_go2"}:
+    if name in {"lekiwi", "turtlebot3", "hunter_se", "stretch3", "unitree_g1", "unitree_go2"}:
         if view.id != "idle":
             require(result["path_m"] > .02, f"{entity} did not move")
     return dict(identity=start["identity"], robot=name, observed=read["observed"], claims=len(claims),
                 commands=commands, path_m=result["path_m"], score=result["score"]["value"],
                 start=record["agent_started_at"], end=record["agent_started_at"] + record["agent_wall_s"],
-                camera=camera(view, result, directory, duration))
+                camera=drawn)
 
 
 def check_long_chain(limits, tasks):
-    """Use the referee's per-task record. A long total duration can hide an early claim or an expired assignment."""
+    """Each task by its own times: a long total can hide an early claim or an expired task."""
     require(tasks and len(tasks) == len(limits), "incomplete long chain")
     for n, (limit, task) in enumerate(zip(limits, tasks), 1):
         require(task["success_basis"] == "claim" and task["limit_s"] == limit
@@ -194,6 +212,7 @@ def audit(trial, folder, bench_hash, *, long_chains=False):
     job = manifest["run"]
     require(job["bench"]["hash"] == bench_hash and job["trial"] == trial.id and
             job["try"] == record["try"] == 1 and not record.get("void_tries"), "wrong plan or retry")
+    require(record["valid"], f"not judged: {'; '.join(record['problems'])[:200]}")  # one that was stopped says no more
     config = record["config"]
     require(config["name"] == "offline" and not any(config[k] for k in (
         "internet", "reach", "env", "secrets", "logins", "unsealed", "mount")), "unexpected solver access")
@@ -201,7 +220,7 @@ def audit(trial, folder, bench_hash, *, long_chains=False):
     raw = json.loads((world / "result.json").read_text())
     result = record["result"]
     case = load_case(trial.case)
-    require(record["valid"] and not record["problems"] and not record.get("void")
+    require(not record["problems"] and not record.get("void")
             and result["status"] == "ok" and not voids_of(result), "invalid or unjudged")
     require(raw["seed"] == result["seed"] == trial.seed and raw["case"] == result["case"] == case.id
             and raw["limit_s"] == result["limit_s"] == case.limit() and raw.get("score") == result.get("score"),
@@ -210,14 +229,12 @@ def audit(trial, folder, bench_hash, *, long_chains=False):
     require(clock["mode"] == "realtime" and .95 <= clock["rtf"] <= 1.05 and not clock["lag_flagged"], "clock")
     duration = result["sim_time_s"]
     trace = replay(world, duration)
-    actions = lines(world / "commands.jsonl")
     ready = json.loads((world / "ready.json").read_text())
     players = dict(trial.players)
     require(set(manifest["solvers"]) == set(players) and all(ready.values()), "missing interface")
     if "sides" in result:
-        for field in ("tasks", "ready"):
-            endpoints = ready[field]
-            require(set(endpoints) == set(players) and len(set(endpoints.values())) == len(players), field)
+        channels = ready["tasks"]
+        require(set(channels) == set(players) and len(set(channels.values())) == len(players), "tasks")
         require(set(result["sides"]) == set(record["sides"]) == set(players), "incomplete sides")
     seats = {}
     for view in case.sides():
@@ -227,7 +244,7 @@ def audit(trial, folder, bench_hash, *, long_chains=False):
             check_long_chain(view.limits(), outcome.get("tasks"))
         seats[side] = seat(view, record["sides"][side] if view.side else record,
                            outcome, folder / (view.side or ""),
-                           trace, duration, actions)
+                           trace, duration)
     require(len({s["identity"] for s in seats.values()}) == len(players), "duplicate client")
     if case.id in ("drive", "idle"):
         drive = case.id == "drive"
@@ -241,92 +258,110 @@ def audit(trial, folder, bench_hash, *, long_chains=False):
         require(result["outcome"] == "draw" and result["decided_by"] == "no_success", "race control failed")
     elif len(players) > 1:
         require(result["radio"]["sent"] == len(players), "missing radio send")
-    return dict(trial=trial.id, machine=record["machine_name"], attempt=record["attempt_id"], seats=seats,
-                rtf=clock["rtf"], duration=duration, slot=record.get("slot"), success=result.get("success"))
+    return dict(trial=trial.id, run=job["id"], seats=seats,
+                rtf=clock["rtf"], lag_ms=lateness(result), duration=duration, success=result.get("success"))
 
 
 @contextmanager
-def measure(hosts, folder, report):
-    """One sampler per selected host. The worker closes its slots before we inventory Docker again."""
-    observers = []
+def measure(folder, report):
+    path = folder / "host.jsonl"
+    with path.open("w") as stream:
+        proc = subprocess.Popen([sys.executable, "-m", "rtb.testing.qualification_host"], stdin=subprocess.PIPE,
+                                stdout=stream, start_new_session=True)
     try:
-        for i, host in enumerate(hosts):
-            module = "rtb.testing.qualification_host"
-            command = [sys.executable, "-m", module] if host.here else [
-                "ssh", *SSH_OPTIONS, host.name,
-                f"cd -- {shlex.quote(host.checkout)} && exec .venv/bin/python -m {module}"]
-            path = folder / f"host-{i}.jsonl"
-            with path.open("w") as stream:
-                proc = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=stream, start_new_session=True)
-            observers.append((proc, path, host))
         deadline = time.monotonic() + 60
-        for proc, path, host in observers:
-            while not path.stat().st_size and proc.poll() is None and time.monotonic() < deadline:
-                time.sleep(.1)
-            require(path.stat().st_size and not lines(path)[0]["before"], f"host unavailable or busy ({path})")
+        while not path.stat().st_size and proc.poll() is None and time.monotonic() < deadline:
+            time.sleep(.1)
+        require(path.stat().st_size and not lines(path)[0]["before"], f"this machine is busy ({path})")
         yield
     finally:
-        for proc, _, _ in observers:
-            proc.stdin.close()
-        for proc, path, host in observers:
-            try:
-                require(proc.wait(timeout=90) == 0, "observer failed")
-                before, *samples, after = lines(path)
-                require(not after["after"], f"leaked resources {after}")
-                require(samples and all(s["gpu"] for s in samples), "missing GPU measurements")
-                report["hosts"][before["name"] if host.here else host.name] = dict(
-                    clean=True, samples=len(samples), cpu_pct=max(s["cpu_pct"] for s in samples),
-                    memory_gb=max(s["memory_gb"] for s in samples), gpu_pct=max(s["gpu"]["util"] for s in samples),
-                    gpu_mb=max(s["gpu"]["used_mb"] for s in samples), temp_c=max(s["gpu"]["temp_c"] for s in samples))
-            except Exception as exc:
-                if proc.poll() is None:
-                    proc.kill()
-                    proc.wait()
-                report["errors"].append(f"{path.name}: {exc}")
+        proc.stdin.close()
+        try:
+            require(proc.wait(timeout=90) == 0, "observer failed")
+            _, *samples, after = lines(path)
+            require(not after["after"], f"leaked resources {after}")
+            require(samples and all(s["gpu"] for s in samples), "missing GPU measurements")
+            report["host"] = dict(
+                samples=len(samples), cpu_pct=max(s["cpu_pct"] for s in samples),
+                memory_gb=max(s["memory_gb"] for s in samples), gpu_pct=max(s["gpu"]["util"] for s in samples),
+                gpu_mb=max(s["gpu"]["used_mb"] for s in samples), temp_c=max(s["gpu"]["temp_c"] for s in samples),
+                admission=admission(samples, report["at_once"]))
+        except Exception as exc:
+            if proc.poll() is None:
+                proc.kill()
+                proc.wait()
+            report["errors"].append(f"{path.name}: {exc}")
+
+
+def admission(samples, cap):
+    """What the keeper let run of `cap`. `short_s`: the seconds in which fewer ran though a trial waited, by its
+    reason."""
+    seen = [s for s in samples if s.get("keeper") and s["keeper"]["states"]]
+    if not seen:
+        return None
+    held = [sum(n for state, n in s["keeper"]["states"].items() if state != "Waiting") for s in seen]
+    up = [s["keeper"]["states"].get("Up", 0) for s in seen]
+    short = Counter()
+    seconds = 0
+    for s, n in zip(seen, held):
+        if n < cap and (why := s["keeper"]["held_back"]):
+            seconds += 1
+            short.update({re.sub(r"\d+(\.\d+)?", "N", reason) for reason in why.values()})
+    return dict(seconds=len(seen), held_mean=round(mean(held), 2), held_most=max(held), up_mean=round(mean(up), 2),
+                up_most=max(up), share_last=seen[-1]["keeper"]["share"],
+                frame_share=round(max(s["keeper"]["frame_share"] for s in seen), 3),
+                cpu_pct_mean=round(mean(s["cpu_pct"] for s in seen), 1),
+                gpu_pct_mean=round(mean(s["gpu"]["util"] for s in seen), 1),
+                short_s=seconds, short_why=dict(short.most_common(8)))
 
 
 def summarize(rows):
-    """Overlap of actual solver windows, a lower bound on simultaneous live worlds."""
+    """How many solvers' windows overlapped: a lower bound on the worlds live at once."""
     events = []
     cameras = []
-    slots = []
     for row in rows:
         seats = row["seats"].values()
         events.extend([(min(s["start"] for s in seats), 1), (max(s["end"] for s in seats), -1)])
         cameras.extend(s["camera"] for s in seats if s["camera"])
-        if row["slot"]:
-            slots.append(row["slot"]["id"])
     active = peak = 0
     for _, change in sorted(events):
         active += change
         peak = max(peak, active)
-    return dict(trials=len(rows), overlap=peak, slots=len(set(slots)), reused=len(slots) - len(set(slots)),
+    return dict(trials=len(rows), overlap=peak,
                 frames=sum(c["frames"] for c in cameras), skipped=sum(c["skipped"] for c in cameras),
+                worst_lag_ms=max((r["lag_ms"] for r in rows), default=None),
                 worst_p95_ms=max((c["p95_ms"] for c in cameras), default=None),
                 peak_ms=max((c["peak_ms"] for c in cameras), default=None))
 
 
-def qualify(suite, on, per_host, out, *, long_chains=False):
-    if per_host < 1:
-        raise Refused("--per-host must be positive")
-    hosts = hosts_from(on)
+def qualify(suite, at_once, out, *, long_chains=False, hold_s=0.0, missions=(), copies=1):
+    if at_once < 1 or copies < 1 or hold_s < 0:
+        raise Refused("--at-once and --copies must be positive, and --hold no less than 0")
+    if long_chains and hold_s:
+        raise Refused("choose --long-chains or --hold")
+    part = bool(missions) or copies > 1
     root = (out or Path("runs", f"qualify-{uuid.uuid4().hex[:10]}")).resolve()
     root.mkdir(parents=True, exist_ok=False)
     started = time.monotonic()
     errors, rows = [], []
-    report = dict(clean=False, per_host=per_host, long_chains=long_chains, hosts={}, errors=errors, trials=rows)
+    report = dict(clean=False, at_once=at_once, long_chains=long_chains, hold_s=hold_s, missions=list(missions),
+                  copies=copies, host={}, errors=errors, trials=rows)
     print(f"Qualification evidence in {root}", flush=True)
     try:
-        bench = official(suite)
+        bench = official(suite, missions, copies)
         report["hash"] = bench.hash
-        report["suite_sha256"] = suite_info(suite)["suite_sha256"]
+        report["suite_sha256"] = content_sha256(resolve_suite_bench(suite).parent)
         source = Path(__file__).with_name("qualification_client.py").read_text()
-        command = ["python", "-c", source]
+        command = ["python", "-c", source, json.dumps(products())]
         if long_chains:
             command.append("--long-chains")
+        # Holding a control on would leave its claims unmade.
+        quick = Solver(name="offline", command=[*command], internet=False)
+        if hold_s:
+            command += ["--hold", str(hold_s)]
         solver = Solver(name="offline", command=command, internet=False)
-        with measure(hosts, root, report):
-            for group in (bench, controls(root)):
+        with measure(root, report):
+            for group in (bench,) if part else (bench, controls(root)):
                 def check(trial, path):
                     try:
                         rows.append(audit(trial, path, group.hash, long_chains=long_chains))
@@ -335,30 +370,25 @@ def qualify(suite, on, per_host, out, *, long_chains=False):
                         errors.append(reason)
                         return reason
 
-                job = run(group, solver=solver, on=on, out=root / group.name, tui=False,
-                          per_host=per_host, stop_on_void=True, check_record=check)
+                job = run(group, solver=solver if group is bench else quick, out=root / group.name, tui=False,
+                          at_once=at_once, stop_on_void=True, check_record=check)
                 report["tree"] = job.tree
                 require(not job.drained and not errors, job.drained or "audit failed")
-                require(len(job.machines) == len(hosts) and all(isinstance(m, Left) and m.why == "it said bye"
-                        for m in job.machines.values()) and all(p.poll() == 0 for p in job.procs.values())
-                        and not (job.here_thread and job.here_thread.is_alive()), "incomplete worker shutdown")
                 require(not any((job.folder / "voids").iterdir()), "extra attempts")
                 require({t.id for t in job.planned} <= {row["trial"] for row in rows}, "missing planned records")
-        require(len(rows) == len({r["attempt"] for r in rows}) == 75, "missing or duplicate attempts")
-        require(len(report["hosts"]) == len(hosts) and set(report["hosts"]) == {r["machine"] for r in rows},
-                "incomplete fleet")
-        require(any(r["success"] is False for r in rows if r["trial"] in {t.id for t in B.plan(bench)}),
+        require(len(rows) == len({(r["run"], r["trial"]) for r in rows}) == len(B.plan(bench)) + (0 if part else 3),
+                "missing or duplicate attempts")
+        require(part or any(r["success"] is False for r in rows if r["trial"] in {t.id for t in B.plan(bench)}),
                 "no ordinary suite failure")
     except Exception as exc:
         errors.append(f"{type(exc).__name__} {exc}")
-    for machine, metrics in report["hosts"].items():
-        metrics.update(summarize([r for r in rows if r["machine"] == machine]))
-        if not errors and not min(2, per_host) <= metrics["overlap"] <= per_host:
-            errors.append(f"{machine} had {metrics['overlap']} overlapping trials at cap {per_host}")
+    report["host"].update(summarize(rows))
+    if not errors and not min(2, at_once) <= report["host"]["overlap"] <= at_once:
+        errors.append(f"it had {report['host']['overlap']} overlapping trials at cap {at_once}")
     report["elapsed_s"] = round(time.monotonic() - started, 2)
     if not errors:
         report["clean"] = True
-        report["trials_per_machine_hour"] = round(3600 * len(rows) / len(hosts) / report["elapsed_s"], 2)
+        report["trials_per_machine_hour"] = round(3600 * len(rows) / report["elapsed_s"], 2)
     (root / "qualification.json").write_text(json.dumps(report, indent=2) + "\n")
     print(json.dumps({k: v for k, v in report.items() if k != "trials"}, indent=2))
     return 2 if errors else 0

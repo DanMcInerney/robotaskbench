@@ -1,20 +1,14 @@
-"""The world's vocabulary: what a task can name in a world.
-
-A world's map file (worlds/<name>.yaml) may give a top-level `vocabulary:` section, which the map keeps as it is
-(`WorldMap.extra`). It says what a sentence can name there, each thing once: the places a Go goes to, the loose things
-a Find looks for and a Pickup lifts, the floors a Cover goes over, the people a Follow names, and the cast of standing
-people and pets. The blocks (rtb/core/blocks.py) make a task from a name by it, and the scene rule (rtb/core/scene.py)
-places its things and its cast. A key is the entity's or the region's own name, so a block's check names what the case
-files name: the house's ball is `red_toy`.
-
-`Vocabulary.of(world)` is the one reader: it validates the section and refuses a spot or a region the map lacks.
+"""What a task can name in a world: the `vocabulary:` of its map file. A key is the entity's or the region's own name,
+which the checks use too.
 """
 
 from __future__ import annotations
 
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+from ..exits import labelled
 
 
 class _Strict(BaseModel):
@@ -22,46 +16,42 @@ class _Strict(BaseModel):
 
 
 class Drop(_Strict):
-    """Where a carried thing is put down at a place, and the put's approach (a fetch step's `place`, `via`, `face`)."""
+    """Where and how a carried thing is put down at a place."""
 
     region: str
-    via: str
+    via: str  # the spot it is approached from
     face: float  # degrees: the way the robot heads to the region
 
 
 class Place(_Strict):
-    """A place a sentence can name: a Go's goal, a Push's or a Carry's target."""
+    """A place that a sentence can name: a Go's goal, a Push's or a Carry's target."""
 
-    say: str  # as a sentence names it, with its article: "the study", "meeting room B", "the cafe's door"
-    region: str | None = None  # the region the robot must be inside; default: the entry's key
-    spot: str | None = None  # where a reference goes; default: the entry's key
-    drop: Drop | None = None  # where and how a thing carried here is put down; a place with none takes no Carry
+    say: str  # with its article: "the study", "the cafe's door"
+    region: str | None = None  # that the robot must be inside; the entry's key unless given
+    spot: str | None = None  # where a reference goes; the entry's key unless given
+    drop: Drop | None = None  # none: it takes no Carry
 
 
 class Pick(_Strict):
-    """How an arm approaches a thing lying at one of its places (a fetch step's `via` and `face`)."""
+    """How an arm approaches a thing at one of its places: from which spot, and heading which way."""
 
     via: str
     face: float  # degrees
 
 
 class Thing(_Strict):
-    """A loose thing a sentence can name: what a Find looks for, a Pickup lifts, a Push or a Carry moves. Its key is its
-    entity's name in checks (`red_toy`, `red_box`), so a block's check reads as the case files' do."""
+    """A loose thing that a sentence can name. What can be done with it is what it gives: a Find needs `near_m` and
+    `approach_m`, a Push `push`, a Pickup or a Carry a pick at one of its places."""
 
     say: str  # "the red ball"
-    object: dict[str, Any] | None = None  # an ObjectSpec's fields but `name` and `at`: a loose object
-    mover: dict[str, Any] | None = None  # a MoverSpec's fields but `name` and `start`: the house's ball (kind: object)
-    # The spots the seed may put it at. A mapping gives each spot its pick (None: it cannot be picked up there); a list
-    # is a mapping with no picks.
+    object: dict[str, Any] | None = None  # an ObjectSpec's fields but `name` and `at`
+    mover: dict[str, Any] | None = None  # or a MoverSpec's but `name` and `start`, of kind object
+    # the spots the seed may put it at, as a list, or each with its pick (None: it can't be picked up there)
     at: list[str] | dict[str, Pick | None]
-    # What can be done with it is what it says of itself, each taken from a case file that does it: a Find by `near_m`
-    # and `approach_m`, a Push by `push`, a Pickup and a Carry by a pick at a place (`at`). A block refuses a thing
-    # that says nothing of it.
-    near_m: float | None = Field(None, gt=0)  # Find: how near counts as next to it (`near`'s d)
-    approach_m: float | None = Field(None, gt=0)  # Find's reference stops this short of its centre
-    goal_z: float | None = None  # a flyer's height on the last leg of a Find to it
-    push: bool = False  # a Push may name it: a box a base can shove along the floor
+    near_m: float | None = Field(None, gt=0)  # how near is next to it
+    approach_m: float | None = Field(None, gt=0)  # where a Find's reference stops, from its centre
+    goal_z: float | None = None  # a flyer's height on the last leg of a Find
+    push: bool = False  # a base can shove it along the floor
 
     @model_validator(mode="after")
     def _one_body(self):
@@ -82,28 +72,25 @@ class Thing(_Strict):
 
 
 class Area(_Strict):
-    """A floor a Cover goes over."""
-
-    say: str  # as the sentence's object: "the whole kitchen floor"
-    region: str | None = None  # default: the entry's key
-    via: str  # the spot a sweep starts from
+    say: str  # "the whole kitchen floor"
+    region: str | None = None  # the entry's key unless given
+    via: str  # the spot that a sweep starts from
     lane_m: float = Field(0.25, gt=0)
-    reference: dict[str, Any] = {}  # further keys of the coverage block where this area's differ from the block's
+    reference: dict[str, Any] = {}  # its coverage block's keys that differ from the block's
 
 
 class Person(_Strict):
-    """Someone a Follow names: they wait for the robot, then walk. Their key is their entity's name."""
+    """Someone a Follow names, who waits for the robot and then walks."""
 
-    say: str  # the Follow's sentence, whole: worlds describe the person each in its own way
-    mover: dict[str, Any]  # a MoverSpec's fields but `name`: start, schedule, speed, waits_for_robot_m, yield_m
-    check: dict[str, Any] = {}  # the `follows` leaf's keys where this walk's differ from the block's (min_s)
-    reference: dict[str, Any]  # the track block but `kind` and `target`: goal, standoff_m, z, escort
+    say: str  # the Follow's whole sentence
+    mover: dict[str, Any]  # a MoverSpec's fields but `name`
+    check: dict[str, Any] = {}  # the `follows` leaf's keys that differ from the block's
+    reference: dict[str, Any]  # the track block but `kind` and `target`
 
 
 class Character(_Strict):
-    """One of the world's standing people or pets. Its key is its entity's name. It takes the first of its haunts that
-    is clear of a chain's ways (rtb/core/scene.py): a haunt of one spot is where it stands, of several where it
-    wanders."""
+    """A person or pet of the world's. It takes the first of its haunts that is clear of a chain's ways: one spot to
+    stand at, or several to wander between."""
 
     kind: Literal["person", "pet"] = "person"
     speed: float = Field(gt=0)
@@ -119,7 +106,7 @@ class Character(_Strict):
 
 
 class Vocabulary(_Strict):
-    cruise_z: float | None = None  # the flyers' cruise height in route, find and dock references (m); None: no `z`
+    cruise_z: float | None = None  # a flyer's height (m) in the references
     places: dict[str, Place] = {}
     things: dict[str, Thing] = {}
     areas: dict[str, Area] = {}
@@ -128,19 +115,15 @@ class Vocabulary(_Strict):
 
     @classmethod
     def of(cls, world) -> "Vocabulary":
-        """The world's vocabulary, validated. A world that gives none has an empty one, in which no task can be
-        named. A spot or a region it names that the map lacks is refused."""
-        try:
+        """The world's vocabulary; empty where it gives none, and then no task can be named there."""
+        with labelled(f"world {world.name}: vocabulary"):
             vocabulary = cls.model_validate(world.extra.get("vocabulary") or {})
-        except ValidationError as e:
-            raise ValueError(f"world {world.name}: vocabulary: {e}") from None
         missing = vocabulary.unknown_names(world)
         if missing:
             raise ValueError(f"world {world.name}: vocabulary names unknown {', '.join(missing)}")
         return vocabulary
 
     def unknown_names(self, world) -> list[str]:
-        """The spots and regions the vocabulary names that the map lacks."""
         spots, regions = [], []
         for key, p in self.places.items():
             regions.append(p.region or key)
@@ -151,12 +134,12 @@ class Vocabulary(_Strict):
         for t in self.things.values():
             spots += t.spots() + [p.via for p in t.picks().values()]
             offset = (t.object or {}).get("offset")
-            if isinstance(offset, dict):  # an offset for each spot
+            if isinstance(offset, dict):  # one for each spot
                 spots += list(offset)
         for key, a in self.areas.items():
             regions.append(a.region or key)
             spots.append(a.via)
-        for p in self.people.values():  # where the person waits, where their walk may take them, where a reference goes
+        for p in self.people.values():  # where they wait and walk, and where a reference goes
             stops = [p.mover.get("start"), p.reference.get("goal"), *(stop for _, stop in p.mover.get("schedule") or [])]
             spots += [s for stop in stops if stop is not None for s in ([stop] if isinstance(stop, str) else stop)]
         for c in self.cast.values():
@@ -165,9 +148,7 @@ class Vocabulary(_Strict):
                       | {f"region {r}" for r in regions if r not in world.regions})
 
     def place(self, name: str, world) -> tuple[str, str, str]:
-        """A place a task may name, as (how a sentence says it, its region, the spot a reference goes to). Only a
-        place with an entry: a region of the map with none may be one the seed moves, or one a check alone names (a
-        drop's, the mat's), and nothing says how a sentence would call it."""
+        """A place's name in a sentence, its region, and the spot a reference goes to."""
         entry = self.places.get(name)
         if entry is None:
             raise ValueError(f"no place {name!r} in world {world.name}; its places: "

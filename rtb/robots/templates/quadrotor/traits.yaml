@@ -1,0 +1,8 @@
+name: quadrotor
+root_body: base_link
+footprint_radius_m: 0.24
+height_m: 0.08
+mass_kg: 1.09
+locomotion: {kind: rotor, max_speed_mps: 2, max_yaw_rate_rad_s: 3, max_climb_mps: 1.2, cruise_z_m: 0.8}
+sensors:
+- {name: front, kind: camera, hz: 5, body: base_link}

@@ -1,10 +1,5 @@
-"""A shipped case's id, read and written in one place, and the shipped worlds' letters.
-
-An id is its world's letter, how many parts its case has, the block of each, and for another case of the same shape a
-letter from `b` on: `h1-go`, `h1-go-b`, `h3-go-find-dock`. The number counts the parts and not the tasks: `h3-go-go-go-b` is one sentence in three.
-
-Only a shipped world has a letter, and a letter is never read back from a name somebody typed: a world is known by its
-key (`world.world_key`), so a map of somebody's own called `hangar.yaml` is not the house.
+"""A shipped case's id, `h3-go-find-dock`: its world's letter, how many parts it has, each part's block, and a letter
+from `b` on for another case of the same shape. Parts are not tasks: `h3-go-go-go-b` is one sentence in three.
 """
 
 from __future__ import annotations
@@ -12,21 +7,19 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-LETTERS = {"house": "h", "office": "o", "street": "s", "depot": "d", "city": "c"}  # each shipped world's, by its key
+LETTERS = {"house": "h", "office": "o", "street": "s", "depot": "d", "city": "c"}  # by the world's key
 _WORLDS = {letter: world for world, letter in LETTERS.items()}
 
 
 @dataclass(frozen=True)
 class CaseId:
-    """A shipped case's id: its world's key, its blocks, one a part, and its variant's letter (none for the first)."""
-
     world: str
     blocks: tuple[str, ...]
     variant: str = ""
 
     @classmethod
     def of(cls, text: str) -> CaseId | None:
-        """The id `text` is; None for text of another form (a versus case's id, `sv-race`; a chain's, with its `~`)."""
+        """The id that `text` is; None for text of another form (`sv-race`, or a chain's id with its `~`)."""
         head, *words = text.split("-")
         match = re.fullmatch(r"([a-z])([1-9]\d*)", head)
         if match is None or match[1] not in _WORLDS:

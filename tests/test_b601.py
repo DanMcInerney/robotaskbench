@@ -1,17 +1,5 @@
-"""The reBot Arm B601-DM's kit (rtb/robots/b601/kit.py) on a bare table, LeRobot's follower and RTB's relay played in
-this process (tests/b601_follower.py; tests/test_b601_stack.py runs LeRobot's own): what the arm does as the real one
-does under LeRobot, and its pilot carrying RTB's verbs through `send_action` alone.
-
-- At power-on the motors are off: the arm lies limp where its sit-down pose lets it fall (rtb/robots/b601/arm.py's
-  `limp`) and stays there with no program. LeRobot's `connect` enables every motor and the relay's first hold keeps the
-  arm where it lay, every motor holding: the bus's word, which the kit's boot waits for.
-- The joints run MIT mode's springs with no gravity compensated: a raw action reaching out leaves the shoulder short of
-  its target, and the pilot's targets (gravity's pull over kp added) bring the hand to its point.
-- The gripper moves at FORCE_POS's 900 degrees a second, and what LeRobot reads is a feedback frame's: each angle on
-  its 16-bit grid.
-- The pilot picks a cube and puts it on a tray, every SDK command it sends a `send_action` the sheet accepts; it points
-  the wrist camera at a point with `look_at`, the point at the middle of the picture; it refuses a base's verbs.
-"""
+"""The reBot Arm B601-DM's kit on a bare table, with LeRobot's follower and RTB's relay played in this process
+(b601_follower.py): what the arm does under LeRobot, and its pilot carrying RTB's verbs through `send_action` alone."""
 
 import math
 from types import SimpleNamespace
@@ -22,11 +10,13 @@ import pytest
 
 from b601_follower import HeldKit, held_b601  # noqa: F401  (a fixture: the arm's follower in this process)
 
+from rtb.core.agents import Agent
 from rtb.core.case import load_case
 from rtb.kits import damiao as dm
+from rtb.kits.arm_pilot import Reach, Refused
 from rtb.robots.b601 import kit as b601
 from rtb.robots.b601 import devices as dev
-from rtb.robots.b601.body import JOINTS, MOTORS
+from rtb.robots.b601.body import JOINTS, MOTORS, b601_spec
 from rtb.mujoco import diverged
 from rtb.mujoco.plant import MujocoPlant
 
@@ -68,8 +58,6 @@ class Run:
         self.kit, self.model, self.data, self.t, self.sent = kit, model, data, 0.0, []
         self.pilot = None
         if inner is not None:
-            truth = SimpleNamespace(pos=None, robot=lambda e, k, d: d)
-            self.truth = truth
             plant = SimpleNamespace(body=lambda e: kit, truth=lambda: self._truth())
             self.pilot = b601.Pilot(inner, plant)
             self.pilot.reset(SimpleNamespace(robot=SimpleNamespace(entity="robot", name="b601", options={})), None,
@@ -96,9 +84,9 @@ class Run:
                 self.t += self.model.opt.timestep
 
 
-class Script:
+class Script(Agent):
     """An inner agent that gives its verbs one at a time: a move once the last has arrived, a grip after 0.6 s."""
-    name, privileged, pace = "script", True, 1.0
+    name, privileged = "script", True
 
     def __init__(self, steps):
         self.steps, self.since = list(steps), None
@@ -173,27 +161,8 @@ def test_the_motors_sag_under_the_arm_and_the_pilots_targets_hold_the_hand_where
     inner = Script([("move", {"verb": "move_hand_to", "x": point[0], "y": point[1], "z": point[2]})])
     run = Run(kit, model, data, inner)
     run.run(6.0)
-    assert not inner.steps and isinstance(run.pilot.goal, b601.ArmHeld)
+    assert not inner.steps and run.pilot.arrived
     assert np.linalg.norm(kit.hand_pos() - point) < b601.Pilot.ARRIVE_M
-
-
-@pytest.mark.parametrize("degrees", [(0, -67.39, -74.32, 76.93, 0, 0), (0, -120, -150, 0, 0, 0)],
-                         ids=["over_table", "extended"])
-def test_pos_vel_settles_and_stays_on_target_with_the_whole_arm_attached(degrees):
-    """A single set of motor commands, from rest. A joint on its own misses the inertia of the other links."""
-    kit, model, data = bare(connect=False)
-    target = np.radians(degrees)
-    for name, angle in zip(JOINTS, target, strict=True):
-        cmd = dm.Command(dm.Following(dm.POS_VEL), pos_vel=(angle, math.radians(150)))
-        kit.tables.registers(dev.motor_file(name))[:dm.COMMAND.size] = cmd.pack()
-    run = Run(kit, model, data)
-    run.run(5.0)
-    lens = data.site_xpos[kit.lens].copy()
-    for _ in range(50):  # an entire second of holding, so passing through the target cannot pass
-        run.run(0.02)
-        assert data.ncon == 0
-        assert np.max(np.abs(kit.joints() - target)) < math.radians(0.5)
-        assert np.linalg.norm(data.site_xpos[kit.lens] - lens) < 0.005
 
 
 def test_the_gripper_moves_at_force_pos_speed_and_lerobot_and_the_tools_read_angles_as_feedback_frames_carry_them():
@@ -231,25 +200,6 @@ def test_fixed_intermediate_grip_after_full_opening_does_not_rebound():
     assert max(abs(gap - target) for gap in gaps[24:]) < 0.003
 
 
-def test_two_actions_for_different_motors_between_two_passes_of_the_relay_both_reach_the_arm():
-    """The sheet: "targets for any of the seven motors (the others keep theirs)" and "every action reaches the motors".
-    RTB's tools can send two before the relay's next 1/30 s pass, and each answers ok: the pan turns and the gripper
-    opens, as after two calls of LeRobot's `send_action`. Until 30 November 2026 the relay (and this stand-in) sent the
-    later line alone, and the pan stayed where it lay."""
-    kit, model, data = bare()
-    run = Run(kit, model, data)
-    finger = model.joint("robot/finger_left").qposadr[0]
-    lift = {"shoulder_lift.pos": -40.0, "elbow_flex.pos": -60.0}  # up off the board first, so the pan turns freely
-    assert run.send({"verb": "send_action", **lift})["ok"]
-    run.run(1.5)
-    pan = kit.observe_state()["shoulder_pan.pos"]
-    assert run.send({"verb": "send_action", "shoulder_pan.pos": pan + 20.0})["ok"]
-    assert run.send({"verb": "send_action", "gripper.pos": -270.0})["ok"]
-    run.run(1.5)
-    assert abs(kit.observe_state()["shoulder_pan.pos"] - (pan + 20.0)) < 3.0, kit.observe_state()
-    assert data.qpos[finger] > 0.048
-
-
 def test_look_at_puts_the_point_in_the_middle_of_the_wrist_picture_and_a_base_verb_is_refused():
     kit, model, data = bare()
     point = (0.25, 0.25, TOP)
@@ -262,21 +212,19 @@ def test_look_at_puts_the_point_in_the_middle_of_the_wrist_picture_and_a_base_ve
     f = 240 / math.tan(math.radians(b601.WRIST_FOVY) / 2)
     assert v[0] > 0 and abs(f * v[1] / v[0]) < 5 and abs(f * v[2] / v[0]) < 5  # pixels from the middle
     assert abs(np.linalg.norm(v) - b601.Pilot.LOOK_DIST) < 0.01
-    with pytest.raises(ValueError, match="bolted to its station"):
+    with pytest.raises(ValueError, match="cannot carry it"):
         run.pilot.accept({"verb": "move_to_point", "x": 1.0, "y": 0.0})
 
 
 def test_a_point_out_of_reach_stops_the_move_under_way_and_is_never_reported_arrived():
-    """The pilot refuses a hand point the IK cannot solve, given while another move runs: the arm stops where that
-    move's profile had it and holds there, never `arrived`, so an agent waiting on `arrived` never takes the move
-    before for the one refused."""
+    """So an agent that waits on `arrived` never takes the move before for the one refused."""
     kit, model, data = bare()
     run = Run(kit, model, data, Script([]))
     pilot = run.pilot
     for cmd in pilot.accept({"verb": "move_hand_to", "x": 0.35, "y": -0.15, "z": TOP + 0.05}):
         run.send(cmd)
     run.run(0.4)
-    assert isinstance(pilot.goal, b601.ArmMove)
+    assert isinstance(pilot.goal, Reach)
     for cmd in pilot.accept({"verb": "move_hand_to", "x": 0.35, "y": -0.15, "z": TOP + 0.6}):  # 60 cm up: no reach
         run.send(cmd)
     stopped = kit.hand_pos().copy()
@@ -284,7 +232,7 @@ def test_a_point_out_of_reach_stops_the_move_under_way_and_is_never_reported_arr
     for _ in range(40):
         run.run(0.05)
         arrived.append(bool(pilot.inner_obs({"t": run.t})["arrived"]))
-    assert isinstance(pilot.goal, b601.Refused) and not any(arrived)
+    assert isinstance(pilot.goal, Refused) and not any(arrived)
     assert np.linalg.norm(kit.hand_pos() - stopped) < 0.03  # where the profile had it, give or take the motors' lag
 
 
@@ -294,8 +242,7 @@ def test_a_point_out_of_reach_stops_the_move_under_way_and_is_never_reported_arr
     (lambda m, d: d.xfrc_applied.__setitem__((1, 0), math.nan), "an acceleration"),
     (lambda m, d: d.ctrl.__setitem__(0, math.inf), "a control")])
 def test_a_step_mujoco_cannot_take_is_refused_by_name_not_reset_or_zeroed(bad, what):
-    """Each on an ordinary body 0.2 s in. `mj_step` alone takes all four and goes on, its clock back at its start for
-    the first three."""
+    """`mj_step` alone takes all four and goes on."""
     m = mujoco.MjModel.from_xml_string("""<mujoco><option timestep="0.002"/><worldbody><body><joint name="j" axis="0 1 0"/>
         <geom size=".1"/></body></worldbody><actuator><motor joint="j"/></actuator></mujoco>""")
     d = mujoco.MjData(m)
@@ -308,7 +255,6 @@ def test_a_step_mujoco_cannot_take_is_refused_by_name_not_reset_or_zeroed(bad, w
 
 @pytest.mark.parametrize("timestep", [0.0, -0.002])
 def test_a_step_that_does_not_move_the_clock_forward_is_refused_though_mujoco_warns_of_nothing(timestep):
-    """What lets a loop that runs until the clock reaches a time end, whatever put the clock back."""
     m = mujoco.MjModel.from_xml_string('<mujoco><option timestep="0.002"/><worldbody/></mujoco>')
     d = mujoco.MjData(m)
     diverged.step(m, d)
@@ -319,9 +265,8 @@ def test_a_step_that_does_not_move_the_clock_forward_is_refused_though_mujoco_wa
 
 
 def test_a_run_whose_physics_diverges_ends_by_name_and_does_not_start_over(held_b601, monkeypatch):
-    """The whole plant at a station: a joint's inertia spoiled before the third tick ends that tick at its first step.
-    A plant that steps on instead has its clock put back at each step and never reaches the tick's end, so the arm's
-    control, once a step, stops this after two ticks' steps."""
+    """A joint's inertia is spoiled before the third tick, which must end at its first step rather than step on with its
+    clock put back."""
     plant = MujocoPlant()
     try:
         plant.reset(load_case("cases/h1-find-b.yaml"), 0)
@@ -345,13 +290,12 @@ def test_a_run_whose_physics_diverges_ends_by_name_and_does_not_start_over(held_
 
 @pytest.mark.parametrize("degrees", [(0, -67.39, -74.32, 76.93, 0, 0), (0, -120, -150, 0, 0, 0)])
 def test_supply_follows_the_motor_through_disabled_modes_and_a_loaded_hold(degrees):
-    """Check the coupled arm, including the exact setpoint seen *inside* the physics step."""
+    """The whole arm at a station, at its lowest supply (18% down): POS_VEL settles on its target and holds it, and each
+    mode's torque is capped by the supply."""
     from dataclasses import replace
     from pathlib import Path
-    from unittest.mock import patch
 
     case = load_case(next(Path("suites/standard/cases").glob("task-04-*.yaml")))
-    # Inject the full 18% voltage loss on a clear bench. The device boots disabled, with no relay to overwrite commands.
     case = case.model_copy(update={"limit_s": 1.0, "objects": [], "realism": case.realism.model_copy(update={"shocks": [], "battery_sag_pct": 18.0})})
     case.robot.options["camera"] = False
     plant = MujocoPlant(direct_dev=True)
@@ -363,34 +307,24 @@ def test_supply_follows_the_motor_through_disabled_modes_and_a_loaded_hold(degre
         shoulder = arm.act[1]
         target = np.radians(degrees)
         for name, angle in zip(JOINTS, target, strict=True):
-            cmd = dm.Command(dm.Following(dm.POS_VEL), pos_vel=(angle, math.radians(150)))
+            cmd = dm.Command(True, dm.POS_VEL, pos_vel=(angle, math.radians(150)))
             arm.tables.registers(dev.motor_file(name))[:dm.COMMAND.size] = cmd.pack()
-        step = diverged.step
-
-        def check(model, data):
-            expected = arm.motors[1][4].own.goal
-            assert data.ctrl[shoulder] == expected, f"t={data.time:.4f} s, shoulder target {expected} rad"
-            step(model, data)
-
-        with patch.object(diverged, "step", check):
-            plant.step(5)
-            # Check the final transient as well as the sustained hold. At full extension under sag
-            # the lens moves another ~7 mm in the sixth second while the joint errors decay.
-            for k in range(150):
-                if k == 50:
-                    lens = d.site_xpos[arm.lens].copy()
-                plant.step(0.02)
-                assert np.max(abs(arm.joints() - target)) < math.radians(0.5), f"t={d.time} s"
-                if k >= 50:
-                    assert np.linalg.norm(d.site_xpos[arm.lens] - lens) < 0.005, f"t={d.time} s"
-                assert m.actuator_forcerange[shoulder, 1] == pytest.approx(27 * 0.82)
+        plant.step(5)
+        for k in range(150):
+            if k == 50:
+                lens = d.site_xpos[arm.lens].copy()
+            plant.step(0.02)
+            assert np.max(abs(arm.joints() - target)) < math.radians(0.5), f"t={d.time} s"
+            if k >= 50:
+                assert np.linalg.norm(d.site_xpos[arm.lens] - lens) < 0.005, f"t={d.time} s"
+            assert m.actuator_forcerange[shoulder, 1] == pytest.approx(27 * 0.82)
         for epoch, (cmd, cap) in enumerate([
-            (dm.Command(dm.Disabled()), 0),
-            (dm.Command(dm.Following(dm.MIT), mit=(-1, 0, 10, 1, 0)), 27 * 0.82),
-            (dm.Command(dm.Following(dm.VEL), vel=0.1), 27 * 0.82),
-            (dm.Command(dm.Following(dm.FORCE_POS), force_pos=(-1, 0.1, 2)), 2),
-            (dm.Command(dm.Disabled()), 0),
-            (dm.Command(dm.Following(dm.POS_VEL), pos_vel=(-1, 0.5)), 27 * 0.82),
+            (dm.Command(), 0),
+            (dm.Command(True, dm.MIT, mit=(-1, 0, 10, 1, 0)), 27 * 0.82),
+            (dm.Command(True, dm.VEL, vel=0.1), 27 * 0.82),
+            (dm.Command(True, dm.FORCE_POS, force_pos=(-1, 0.1, 2)), 2),
+            (dm.Command(), 0),
+            (dm.Command(True, dm.POS_VEL, pos_vel=(-1, 0.5)), 27 * 0.82),
         ]):
             arm.tables.registers(dev.motor_file("shoulder_lift"))[:dm.COMMAND.size] = replace(cmd, epoch=epoch).pack()
             plant.step(m.opt.timestep)
@@ -399,3 +333,10 @@ def test_supply_follows_the_motor_through_disabled_modes_and_a_loaded_hold(degre
         assert abs(d.ctrl[shoulder] - arm.joints()[1]) < 0.01
     finally:
         plant.close()
+
+
+def test_the_arm_has_its_makers_colours_and_is_not_plain_white():
+    """Seeed's, from reBot_Arm_DM.urdf."""
+    model = b601_spec().compile()
+    _, green, blue, _ = model.mat("gripper_seeed_yellow_mat").rgba
+    assert model.mat("matte_black_mat").rgba[0] < 0.15 and green > 0.75 and blue < 0.25

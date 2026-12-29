@@ -1,18 +1,12 @@
-# The city: 120 x 90 m of Cincinnati's core around Fountain Square, under an open sky, made by rtb/blender/city.py
-# from DroneRTS's OpenStreetMap data (worlds/city-source.json; map data (c) OpenStreetMap contributors, ODbL 1.0:
-# NOTICE). Do not edit it by hand: change the script and run `uv run python -m rtb.blender.city`.
+# Four blocks of downtown Cincinnati around Fountain Square, 120 x 90 m under an open sky, from OpenStreetMap data
+# (map data (c) OpenStreetMap contributors, ODbL 1.0: NOTICE).
 #
-# x runs east along Fifth Street and y north along Vine Street: DroneRTS's plane turned 11.0 degrees, the street
-# grid's own angle, from -130 m east and -62 m north of its origin (39.1015 N, 84.512 W), in the grid's frame.
-# The Carew Tower stands at the south-west, The Foundry at the north-west across West Fifth, The Westin along East
-# Fifth's south side, and Fountain Square's plaza, with its fountain, north of East Fifth; Vine runs north-south
-# between them. Buildings are blocks with fronts and no interiors. The kerbs are flush, as on the street, and
-# hoardings close the crop where a street or the square runs on. People walk the sidewalks; the parked cars are static.
+# x runs east along Fifth Street and y north along Vine Street, turned 11.0 degrees, the street grid's own angle. The
+# origin is 130 m west and 62 m south of 39.1015 N, 84.512 W. Buildings are blocks with fronts and no interiors, the
+# kerbs are flush, and hoardings close the streets where the map ends.
 #
-# Named for the versus cases: the drone race (`air_a`, `air_b` to `air_goal`, about 100 m over
-# Vine and East Fifth's carriageways), the ground race (`ground_a`, `ground_b` to `ground_goal`, about 48 m round the
-# Carew Tower's corner on its sidewalks), the hunt's arena (`hunt_arena`, 60 x 40 m), its starts (`hunt_a`, `hunt_b`)
-# and the street-level places a supply pad may stand (`pad_1` to `pad_6`).
+# The matches' places: a drone race from `air_a` and `air_b` to `air_goal`, a ground race from `ground_a` and
+# `ground_b` to `ground_goal`, and a hunt's `hunt_arena`. A supply pad may stand at `pad_1` to `pad_6`.
 name: city
 spots:
   carew_w: [2.0, 37.0]
@@ -68,12 +62,8 @@ spots:
   road_e5_mid: [76.0, 28.75]
   road_e5_e: [112.0, 28.75]
 regions:
-  vine_south: {min: [28, 0], max: [47, 20]}
-  west_fifth: {min: [0, 35.5], max: [28, 56.5]}
-  junction: {min: [28, 20], max: [44, 56.5]}
-  vine_north: {min: [29.5, 56.5], max: [44, 90]}
-  east_fifth: {min: [44, 12.5], max: [120, 37.5]}
-  square: {min: [44, 37.5], max: [120, 90]}
+  east_fifth_street: {min: [44, 12.5], max: [120, 40.5]}
+  fountain_square: {min: [44, 40.5], max: [120, 90]}
   carew_door: {min: [28.2, 23.0], max: [32.8, 27.0]}
   ground_goal: {min: [28.2, 15.5], max: [32.8, 20.0]}
   ground_fifth: {min: [16.5, 35.5], max: [21.5, 38.5]}
@@ -142,1037 +132,1072 @@ edges:
 - [road_w5_jct, road_w5_w]
 - [road_e5_jct, road_e5_mid]
 - [road_e5_mid, road_e5_e]
-layout:
-  height: 20.0
-  door_height: 2.6
-  thickness: {exterior: 0.3, interior: 0.1}
-  ceiling: false
-  lid: 30.0
-  sky: kloofendal_48d_partly_cloudy_puresky
-  ground: {texture: clean_asphalt}
-  wall_styles:
-    hoarding: {height: 2.0, thickness: 0.06, wall: corrugated_iron, frame: corrugated_iron, posts: 2.5}
-    carew-tower: {height: 175.0, thickness: 0.3, extend: false, glass: glass_dark, wall: red_bricks_04, door: 'rgb:0.42,0.3,0.1',
-      frame: 'rgb:0.78,0.74,0.64'}
-    osm-42758451: {height: 16.4, thickness: 0.3, extend: false, glass: glass_dark, wall: painted_plaster_wall, door: 'rgb:0.1,0.1,0.11',
-      frame: 'rgb:0.3,0.3,0.32'}
-    osm-46128564: {height: 18.0, thickness: 0.3, extend: false, glass: glass_dark, wall: concrete_block_wall, door: 'rgb:0.1,0.1,0.11',
-      frame: 'rgb:0.3,0.3,0.32'}
-  rooms: {vine_south: [28, 0, 47, 20], west_fifth: [0, 35.5, 28, 56.5], junction: [28, 20, 44, 56.5], vine_north: [29.5, 56.5,
-      44, 90], east_fifth: [44, 12.5, 120, 37.5], square: [44, 37.5, 120, 90]}
+place:
+  name: city
+  size: [120, 90]
+  outdoor: true
+  floor_material: asphalt
+  hdri: kloofendal_48d_partly_cloudy_puresky
+  lighting_preset: outdoor_sun
+  rooms:  # areas of the ground: none has walls
+  - {name: vine_south, vertices: [[28, 0], [47, 0], [47, 20], [28, 20]], walls: false}
+  - {name: west_fifth, vertices: [[0, 35.5], [28, 35.5], [28, 56.5], [0, 56.5]], walls: false}
+  - {name: junction, vertices: [[28, 20], [44, 20], [44, 56.5], [28, 56.5]], walls: false}
+  - {name: vine_north, vertices: [[29.5, 56.5], [44, 56.5], [44, 90], [29.5, 90]], walls: false}
+  - {name: east_fifth, vertices: [[44, 12.5], [120, 12.5], [120, 37.5], [44, 37.5]], walls: false}
+  - {name: square, vertices: [[44, 37.5], [120, 37.5], [120, 90], [44, 90]], walls: false}
   walls:
-    exterior:
-    - [0.15, 0.0, 0.15, 35.5, carew-tower]
-    - [0.0, 35.5, 0.0, 56.5, hoarding]
-    - [0.15, 56.5, 0.15, 90.0, osm-42758451]
-    - [27.85, 0.0, 27.85, 35.5, carew-tower]
-    - [29.35, 56.5, 29.35, 90.0, osm-42758451]
-    - [47.15, 0.0, 47.15, 12.5, osm-46128564]
-    - [90.85, 10.5, 90.85, 12.5, osm-46128564]
-    - [92.35, 9.0, 92.35, 10.5, osm-46128564]
-    - [93.85, 8.0, 93.85, 9.0, osm-46128564]
-    - [95.35, 6.5, 95.35, 8.0, osm-46128564]
-    - [119.85, 0.0, 119.85, 6.5, osm-46128564]
-    - [120.0, 6.5, 120.0, 90.0, hoarding]
-    - [0.0, 0.15, 28.0, 0.15, carew-tower]
-    - [28.0, 0.0, 47.0, 0.0, hoarding]
-    - [47.0, 0.15, 120.0, 0.15, osm-46128564]
-    - [95.5, 6.35, 120.0, 6.35, osm-46128564]
-    - [94.0, 7.85, 95.5, 7.85, osm-46128564]
-    - [92.5, 8.85, 94.0, 8.85, osm-46128564]
-    - [91.0, 10.35, 92.5, 10.35, osm-46128564]
-    - [47.0, 12.35, 91.0, 12.35, osm-46128564]
-    - [0.0, 35.35, 28.0, 35.35, carew-tower]
-    - [0.0, 56.65, 29.5, 56.65, osm-42758451]
-    - [0.0, 89.85, 29.5, 89.85, osm-42758451]
-    - [29.5, 90.0, 120.0, 90.0, hoarding]
-  doors: {carew_door: [27.85, 25.0, 1.8, closed, 2.6], foundry_door_e: [29.35, 74.0, 1.8, closed, 2.6], westin_door_w: [47.15,
-      6.0, 1.8, closed, 2.6], westin_door: [70.0, 12.35, 1.8, closed, 2.6], carew_door_n: [14.0, 35.35, 1.8, closed, 2.6],
-    foundry_door: [15.0, 56.65, 1.8, closed, 2.6]}
-  windows:
-  - [27.85, 3.75, 2.8, 0.45, 2.9]
-  - [27.85, 7.75, 2.8, 0.45, 2.9]
-  - [27.85, 11.75, 2.8, 0.45, 2.9]
-  - [27.85, 15.75, 2.8, 0.45, 2.9]
-  - [27.85, 19.75, 2.8, 0.45, 2.9]
-  - [27.85, 27.75, 2.8, 0.45, 2.9]
-  - [27.85, 31.75, 2.8, 0.45, 2.9]
-  - [29.35, 61.25, 2.8, 0.45, 2.9]
-  - [29.35, 65.25, 2.8, 0.45, 2.9]
-  - [29.35, 69.25, 2.8, 0.45, 2.9]
-  - [29.35, 77.25, 2.8, 0.45, 2.9]
-  - [29.35, 81.25, 2.8, 0.45, 2.9]
-  - [29.35, 85.25, 2.8, 0.45, 2.9]
-  - [99.75, 6.35, 2.8, 0.45, 2.9]
-  - [103.75, 6.35, 2.8, 0.45, 2.9]
-  - [107.75, 6.35, 2.8, 0.45, 2.9]
-  - [111.75, 6.35, 2.8, 0.45, 2.9]
-  - [115.75, 6.35, 2.8, 0.45, 2.9]
-  - [51.0, 12.35, 2.8, 0.45, 2.9]
-  - [55.0, 12.35, 2.8, 0.45, 2.9]
-  - [59.0, 12.35, 2.8, 0.45, 2.9]
-  - [63.0, 12.35, 2.8, 0.45, 2.9]
-  - [67.0, 12.35, 2.8, 0.45, 2.9]
-  - [75.0, 12.35, 2.8, 0.45, 2.9]
-  - [79.0, 12.35, 2.8, 0.45, 2.9]
-  - [83.0, 12.35, 2.8, 0.45, 2.9]
-  - [87.0, 12.35, 2.8, 0.45, 2.9]
-  - [4.0, 35.35, 2.8, 0.45, 2.9]
-  - [8.0, 35.35, 2.8, 0.45, 2.9]
-  - [20.0, 35.35, 2.8, 0.45, 2.9]
-  - [24.0, 35.35, 2.8, 0.45, 2.9]
-  - [4.75, 56.65, 2.8, 0.45, 2.9]
-  - [8.75, 56.65, 2.8, 0.45, 2.9]
-  - [20.75, 56.65, 2.8, 0.45, 2.9]
-  - [24.75, 56.65, 2.8, 0.45, 2.9]
-  floors:
-  - [28.0, 0.0, 33.0, 35.5, concrete_pavement]
-  - [44.0, 0.0, 47.0, 12.5, concrete_pavement]
-  - [95.5, 6.5, 120.0, 8.0, concrete_pavement]
-  - [94.0, 8.0, 120.0, 9.0, concrete_pavement]
-  - [92.5, 9.0, 120.0, 10.5, concrete_pavement]
-  - [91.0, 10.5, 120.0, 12.5, concrete_pavement]
-  - [44.0, 12.5, 120.0, 20.0, concrete_pavement]
-  - [0.0, 35.5, 33.0, 38.5, concrete_pavement]
-  - [44.0, 37.5, 120.0, 50.0, concrete_pavement]
-  - [49.0, 50.0, 120.0, 50.5, concrete_pavement]
-  - [61.0, 50.5, 120.0, 51.0, concrete_pavement]
-  - [73.0, 51.0, 120.0, 51.5, concrete_pavement]
-  - [85.5, 51.5, 120.0, 52.0, concrete_pavement]
-  - [97.5, 52.0, 120.0, 52.5, concrete_pavement]
-  - [108.0, 52.5, 120.0, 64.5, concrete_pavement]
-  - [0.0, 53.5, 33.0, 56.5, concrete_pavement]
-  - [29.5, 56.5, 33.0, 90.0, concrete_pavement]
-  - [107.5, 64.5, 120.0, 90.0, concrete_pavement]
-  - [44.0, 50.0, 49.0, 50.5, concrete_floor_worn_001]
-  - [44.0, 50.5, 61.0, 51.0, concrete_floor_worn_001]
-  - [44.0, 51.0, 73.0, 51.5, concrete_floor_worn_001]
-  - [44.0, 51.5, 85.5, 52.0, concrete_floor_worn_001]
-  - [44.0, 52.0, 97.5, 52.5, concrete_floor_worn_001]
-  - [44.0, 52.5, 108.0, 64.5, concrete_floor_worn_001]
-  - [44.0, 64.5, 107.5, 90.0, concrete_floor_worn_001]
-  - [32.8, 0.0, 33.0, 38.5, 'rgb:0.62,0.62,0.6', 0.002]
-  - [32.8, 53.5, 33.0, 90.0, 'rgb:0.62,0.62,0.6', 0.002]
-  - [44.0, 0.0, 44.2, 20.0, 'rgb:0.62,0.62,0.6', 0.002]
-  - [44.0, 37.5, 44.2, 90.0, 'rgb:0.62,0.62,0.6', 0.002]
-  - [44.0, 19.8, 120.0, 20.0, 'rgb:0.62,0.62,0.6', 0.002]
-  - [0.0, 38.3, 33.0, 38.5, 'rgb:0.62,0.62,0.6', 0.002]
-  - [44.0, 37.5, 120.0, 37.7, 'rgb:0.62,0.62,0.6', 0.002]
-  - [0.0, 53.5, 33.0, 53.7, 'rgb:0.62,0.62,0.6', 0.002]
-  - [33.5, 53.5, 34.0, 56.5, 'rgb:0.88,0.88,0.85', 0.003]
-  - [34.5, 53.5, 35.0, 56.5, 'rgb:0.88,0.88,0.85', 0.003]
-  - [35.5, 53.5, 36.0, 56.5, 'rgb:0.88,0.88,0.85', 0.003]
-  - [36.5, 53.5, 37.0, 56.5, 'rgb:0.88,0.88,0.85', 0.003]
-  - [37.5, 53.5, 38.0, 56.5, 'rgb:0.88,0.88,0.85', 0.003]
-  - [38.5, 53.5, 39.0, 56.5, 'rgb:0.88,0.88,0.85', 0.003]
-  - [39.5, 53.5, 40.0, 56.5, 'rgb:0.88,0.88,0.85', 0.003]
-  - [40.5, 53.5, 41.0, 56.5, 'rgb:0.88,0.88,0.85', 0.003]
-  - [41.5, 53.5, 42.0, 56.5, 'rgb:0.88,0.88,0.85', 0.003]
-  - [42.5, 53.5, 43.0, 56.5, 'rgb:0.88,0.88,0.85', 0.003]
-  - [43.5, 53.5, 44.0, 56.5, 'rgb:0.88,0.88,0.85', 0.003]
-  - [33.5, 16.5, 34.0, 19.5, 'rgb:0.88,0.88,0.85', 0.003]
-  - [34.5, 16.5, 35.0, 19.5, 'rgb:0.88,0.88,0.85', 0.003]
-  - [35.5, 16.5, 36.0, 19.5, 'rgb:0.88,0.88,0.85', 0.003]
-  - [36.5, 16.5, 37.0, 19.5, 'rgb:0.88,0.88,0.85', 0.003]
-  - [37.5, 16.5, 38.0, 19.5, 'rgb:0.88,0.88,0.85', 0.003]
-  - [38.5, 16.5, 39.0, 19.5, 'rgb:0.88,0.88,0.85', 0.003]
-  - [39.5, 16.5, 40.0, 19.5, 'rgb:0.88,0.88,0.85', 0.003]
-  - [40.5, 16.5, 41.0, 19.5, 'rgb:0.88,0.88,0.85', 0.003]
-  - [41.5, 16.5, 42.0, 19.5, 'rgb:0.88,0.88,0.85', 0.003]
-  - [42.5, 16.5, 43.0, 19.5, 'rgb:0.88,0.88,0.85', 0.003]
-  - [43.5, 16.5, 44.0, 19.5, 'rgb:0.88,0.88,0.85', 0.003]
-  - [44.5, 20.5, 47.5, 21.0, 'rgb:0.88,0.88,0.85', 0.003]
-  - [44.5, 21.5, 47.5, 22.0, 'rgb:0.88,0.88,0.85', 0.003]
-  - [44.5, 22.5, 47.5, 23.0, 'rgb:0.88,0.88,0.85', 0.003]
-  - [44.5, 23.5, 47.5, 24.0, 'rgb:0.88,0.88,0.85', 0.003]
-  - [44.5, 24.5, 47.5, 25.0, 'rgb:0.88,0.88,0.85', 0.003]
-  - [44.5, 25.5, 47.5, 26.0, 'rgb:0.88,0.88,0.85', 0.003]
-  - [44.5, 26.5, 47.5, 27.0, 'rgb:0.88,0.88,0.85', 0.003]
-  - [44.5, 27.5, 47.5, 28.0, 'rgb:0.88,0.88,0.85', 0.003]
-  - [44.5, 28.5, 47.5, 29.0, 'rgb:0.88,0.88,0.85', 0.003]
-  - [44.5, 29.5, 47.5, 30.0, 'rgb:0.88,0.88,0.85', 0.003]
-  - [44.5, 30.5, 47.5, 31.0, 'rgb:0.88,0.88,0.85', 0.003]
-  - [44.5, 31.5, 47.5, 32.0, 'rgb:0.88,0.88,0.85', 0.003]
-  - [44.5, 32.5, 47.5, 33.0, 'rgb:0.88,0.88,0.85', 0.003]
-  - [44.5, 33.5, 47.5, 34.0, 'rgb:0.88,0.88,0.85', 0.003]
-  - [44.5, 34.5, 47.5, 35.0, 'rgb:0.88,0.88,0.85', 0.003]
-  - [44.5, 35.5, 47.5, 36.0, 'rgb:0.88,0.88,0.85', 0.003]
-  - [44.5, 36.5, 47.5, 37.0, 'rgb:0.88,0.88,0.85', 0.003]
-  - [29.5, 39.0, 32.5, 39.5, 'rgb:0.88,0.88,0.85', 0.003]
-  - [29.5, 40.0, 32.5, 40.5, 'rgb:0.88,0.88,0.85', 0.003]
-  - [29.5, 41.0, 32.5, 41.5, 'rgb:0.88,0.88,0.85', 0.003]
-  - [29.5, 42.0, 32.5, 42.5, 'rgb:0.88,0.88,0.85', 0.003]
-  - [29.5, 43.0, 32.5, 43.5, 'rgb:0.88,0.88,0.85', 0.003]
-  - [29.5, 44.0, 32.5, 44.5, 'rgb:0.88,0.88,0.85', 0.003]
-  - [29.5, 45.0, 32.5, 45.5, 'rgb:0.88,0.88,0.85', 0.003]
-  - [29.5, 46.0, 32.5, 46.5, 'rgb:0.88,0.88,0.85', 0.003]
-  - [29.5, 47.0, 32.5, 47.5, 'rgb:0.88,0.88,0.85', 0.003]
-  - [29.5, 48.0, 32.5, 48.5, 'rgb:0.88,0.88,0.85', 0.003]
-  - [29.5, 49.0, 32.5, 49.5, 'rgb:0.88,0.88,0.85', 0.003]
-  - [29.5, 50.0, 32.5, 50.5, 'rgb:0.88,0.88,0.85', 0.003]
-  - [29.5, 51.0, 32.5, 51.5, 'rgb:0.88,0.88,0.85', 0.003]
-  - [29.5, 52.0, 32.5, 52.5, 'rgb:0.88,0.88,0.85', 0.003]
-  - [29.5, 53.0, 32.5, 53.5, 'rgb:0.88,0.88,0.85', 0.003]
-  - [52.0, 28.69, 55.0, 28.81, 'rgb:0.88,0.88,0.85', 0.003]
-  - [58.0, 28.69, 61.0, 28.81, 'rgb:0.88,0.88,0.85', 0.003]
-  - [64.0, 28.69, 67.0, 28.81, 'rgb:0.88,0.88,0.85', 0.003]
-  - [70.0, 28.69, 73.0, 28.81, 'rgb:0.88,0.88,0.85', 0.003]
-  - [76.0, 28.69, 79.0, 28.81, 'rgb:0.88,0.88,0.85', 0.003]
-  - [82.0, 28.69, 85.0, 28.81, 'rgb:0.88,0.88,0.85', 0.003]
-  - [88.0, 28.69, 91.0, 28.81, 'rgb:0.88,0.88,0.85', 0.003]
-  - [94.0, 28.69, 97.0, 28.81, 'rgb:0.88,0.88,0.85', 0.003]
-  - [100.0, 28.69, 103.0, 28.81, 'rgb:0.88,0.88,0.85', 0.003]
-  - [106.0, 28.69, 109.0, 28.81, 'rgb:0.88,0.88,0.85', 0.003]
-  - [112.0, 28.69, 115.0, 28.81, 'rgb:0.88,0.88,0.85', 0.003]
-  - [38.44, 1.5, 38.56, 4.5, 'rgb:0.88,0.88,0.85', 0.003]
-  - [38.44, 7.5, 38.56, 10.5, 'rgb:0.88,0.88,0.85', 0.003]
-  - [38.44, 61.5, 38.56, 64.5, 'rgb:0.88,0.88,0.85', 0.003]
-  - [38.44, 67.5, 38.56, 70.5, 'rgb:0.88,0.88,0.85', 0.003]
-  - [38.44, 73.5, 38.56, 76.5, 'rgb:0.88,0.88,0.85', 0.003]
-  - [38.44, 79.5, 38.56, 82.5, 'rgb:0.88,0.88,0.85', 0.003]
-  - [38.44, 85.5, 38.56, 88.5, 'rgb:0.88,0.88,0.85', 0.003]
-  - [1.5, 45.94, 4.5, 46.06, 'rgb:0.88,0.88,0.85', 0.003]
-  - [7.5, 45.94, 10.5, 46.06, 'rgb:0.88,0.88,0.85', 0.003]
-  - [13.5, 45.94, 16.5, 46.06, 'rgb:0.88,0.88,0.85', 0.003]
-  - [19.5, 45.94, 22.5, 46.06, 'rgb:0.88,0.88,0.85', 0.003]
-  - [25.5, 45.94, 28.5, 46.06, 'rgb:0.88,0.88,0.85', 0.003]
-  signs:
-  - [76.0, 68.68, 1.3, 0, 2.3, 0.4, FOUNTAIN SQUARE, 'rgb:0.55,0.53,0.5', 'rgb:0.3,0.22,0.12']
-  - [28.2, 25.0, 3.4, 90, 4.0, 0.6, CAREW TOWER, 'rgb:0.2,0.15,0.08', 'rgb:0.9,0.78,0.45']
-  - [32.6, 38.1, 3.0, 90, 0.9, 0.22, VINE ST, 'rgb:0.05,0.35,0.15', 'rgb:1,1,1']
-  - [32.6, 38.1, 3.0, -90, 0.9, 0.22, VINE ST, 'rgb:0.05,0.35,0.15', 'rgb:1,1,1']
-  - [32.6, 38.1, 2.7, 0, 0.9, 0.22, W 5TH ST, 'rgb:0.05,0.35,0.15', 'rgb:1,1,1']
-  - [32.6, 38.1, 2.7, 180, 0.9, 0.22, W 5TH ST, 'rgb:0.05,0.35,0.15', 'rgb:1,1,1']
-  - [44.4, 19.7, 3.0, 90, 0.9, 0.22, VINE ST, 'rgb:0.05,0.35,0.15', 'rgb:1,1,1']
-  - [44.4, 19.7, 3.0, -90, 0.9, 0.22, VINE ST, 'rgb:0.05,0.35,0.15', 'rgb:1,1,1']
-  - [44.4, 19.7, 2.7, 0, 0.9, 0.22, E 5TH ST, 'rgb:0.05,0.35,0.15', 'rgb:1,1,1']
-  - [44.4, 19.7, 2.7, 180, 0.9, 0.22, E 5TH ST, 'rgb:0.05,0.35,0.15', 'rgb:1,1,1']
-  fixtures:
-  - {kind: block, rect: [72.0, 66.0, 80.0, 66.4], z: [0, 0.55], material: 'rgb:0.55,0.53,0.5'}
-  - {kind: block, rect: [72.0, 73.6, 80.0, 74.0], z: [0, 0.55], material: 'rgb:0.55,0.53,0.5'}
-  - {kind: block, rect: [72.0, 66.4, 72.4, 73.6], z: [0, 0.55], material: 'rgb:0.55,0.53,0.5'}
-  - {kind: block, rect: [79.6, 66.4, 80.0, 73.6], z: [0, 0.55], material: 'rgb:0.55,0.53,0.5'}
-  - {kind: block, rect: [72.4, 66.4, 79.6, 73.6], z: [0, 0.35], material: 'rgb:0.2,0.33,0.38'}
-  - {kind: block, rect: [74.7, 68.7, 77.3, 71.3], z: [0.35, 2.2], material: 'rgb:0.55,0.53,0.5'}
-  - {kind: block, rect: [75.4, 69.4, 76.6, 70.6], z: [2.2, 6.0], material: 'rgb:0.3,0.22,0.12'}
-  - {kind: block, rect: [75.6, 69.6, 76.4, 70.4], z: [6.0, 7.8], material: 'rgb:0.3,0.22,0.12'}
-  - {kind: block, rect: [59.5, 55.5, 60.5, 56.5], z: [0, 0.45], material: 'rgb:0.6,0.6,0.58'}
-  - {kind: block, rect: [91.5, 55.5, 92.5, 56.5], z: [0, 0.45], material: 'rgb:0.6,0.6,0.58'}
-  - {kind: block, rect: [59.5, 79.5, 60.5, 80.5], z: [0, 0.45], material: 'rgb:0.6,0.6,0.58'}
-  - {kind: block, rect: [91.5, 79.5, 92.5, 80.5], z: [0, 0.45], material: 'rgb:0.6,0.6,0.58'}
-  - {kind: block, rect: [32.56, 38.06, 32.64, 38.14], z: [0, 3.3], material: 'rgb:0.18,0.18,0.2'}
-  - {kind: block, rect: [44.36, 19.66, 44.44, 19.74], z: [0, 3.3], material: 'rgb:0.18,0.18,0.2'}
-  - {kind: block, rect: [28.0, 2.95, 28.03, 4.55], z: [4.9, 6.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 2.95, 28.03, 4.55], z: [8.4, 10.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 2.95, 28.03, 4.55], z: [11.9, 13.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 2.95, 28.03, 4.55], z: [15.4, 17.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 2.95, 28.03, 4.55], z: [18.9, 20.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 2.95, 28.03, 4.55], z: [22.4, 24.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 2.95, 28.03, 4.55], z: [25.9, 27.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 2.95, 28.03, 4.55], z: [29.4, 31.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 2.95, 28.03, 4.55], z: [32.9, 34.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 2.95, 28.03, 4.55], z: [36.4, 38.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 2.95, 28.03, 4.55], z: [39.9, 41.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 2.95, 28.03, 4.55], z: [43.4, 45.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 2.95, 28.03, 4.55], z: [46.9, 48.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 2.95, 28.03, 4.55], z: [50.4, 52.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 2.95, 28.03, 4.55], z: [53.9, 55.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 2.95, 28.03, 4.55], z: [57.4, 59.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 2.95, 28.03, 4.55], z: [60.9, 62.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 2.95, 28.03, 4.55], z: [64.4, 66.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 2.95, 28.03, 4.55], z: [67.9, 69.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 2.95, 28.03, 4.55], z: [71.4, 73.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 2.95, 28.03, 4.55], z: [74.9, 76.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 2.95, 28.03, 4.55], z: [78.4, 80.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 2.95, 28.03, 4.55], z: [81.9, 83.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 2.95, 28.03, 4.55], z: [85.4, 87.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 2.95, 28.03, 4.55], z: [88.9, 90.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 2.95, 28.03, 4.55], z: [92.4, 94.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 2.95, 28.03, 4.55], z: [95.9, 97.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 2.95, 28.03, 4.55], z: [99.4, 101.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 2.95, 28.03, 4.55], z: [102.9, 104.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 2.95, 28.03, 4.55], z: [106.4, 108.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 2.95, 28.03, 4.55], z: [109.9, 111.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 2.95, 28.03, 4.55], z: [113.4, 115.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 2.95, 28.03, 4.55], z: [116.9, 118.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 2.95, 28.03, 4.55], z: [120.4, 122.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 2.95, 28.03, 4.55], z: [123.9, 125.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 2.95, 28.03, 4.55], z: [127.4, 129.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 2.95, 28.03, 4.55], z: [130.9, 132.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 2.95, 28.03, 4.55], z: [134.4, 136.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 2.95, 28.03, 4.55], z: [137.9, 139.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 2.95, 28.03, 4.55], z: [141.4, 143.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 2.95, 28.03, 4.55], z: [144.9, 146.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 2.95, 28.03, 4.55], z: [148.4, 150.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 2.95, 28.03, 4.55], z: [151.9, 153.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 2.95, 28.03, 4.55], z: [155.4, 157.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 2.95, 28.03, 4.55], z: [158.9, 160.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 2.95, 28.03, 4.55], z: [162.4, 164.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 2.95, 28.03, 4.55], z: [165.9, 167.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 2.95, 28.03, 4.55], z: [169.4, 171.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 6.95, 28.03, 8.55], z: [4.9, 6.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 6.95, 28.03, 8.55], z: [8.4, 10.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 6.95, 28.03, 8.55], z: [11.9, 13.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 6.95, 28.03, 8.55], z: [15.4, 17.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 6.95, 28.03, 8.55], z: [18.9, 20.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 6.95, 28.03, 8.55], z: [22.4, 24.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 6.95, 28.03, 8.55], z: [25.9, 27.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 6.95, 28.03, 8.55], z: [29.4, 31.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 6.95, 28.03, 8.55], z: [32.9, 34.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 6.95, 28.03, 8.55], z: [36.4, 38.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 6.95, 28.03, 8.55], z: [39.9, 41.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 6.95, 28.03, 8.55], z: [43.4, 45.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 6.95, 28.03, 8.55], z: [46.9, 48.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 6.95, 28.03, 8.55], z: [50.4, 52.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 6.95, 28.03, 8.55], z: [53.9, 55.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 6.95, 28.03, 8.55], z: [57.4, 59.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 6.95, 28.03, 8.55], z: [60.9, 62.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 6.95, 28.03, 8.55], z: [64.4, 66.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 6.95, 28.03, 8.55], z: [67.9, 69.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 6.95, 28.03, 8.55], z: [71.4, 73.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 6.95, 28.03, 8.55], z: [74.9, 76.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 6.95, 28.03, 8.55], z: [78.4, 80.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 6.95, 28.03, 8.55], z: [81.9, 83.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 6.95, 28.03, 8.55], z: [85.4, 87.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 6.95, 28.03, 8.55], z: [88.9, 90.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 6.95, 28.03, 8.55], z: [92.4, 94.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 6.95, 28.03, 8.55], z: [95.9, 97.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 6.95, 28.03, 8.55], z: [99.4, 101.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 6.95, 28.03, 8.55], z: [102.9, 104.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 6.95, 28.03, 8.55], z: [106.4, 108.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 6.95, 28.03, 8.55], z: [109.9, 111.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 6.95, 28.03, 8.55], z: [113.4, 115.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 6.95, 28.03, 8.55], z: [116.9, 118.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 6.95, 28.03, 8.55], z: [120.4, 122.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 6.95, 28.03, 8.55], z: [123.9, 125.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 6.95, 28.03, 8.55], z: [127.4, 129.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 6.95, 28.03, 8.55], z: [130.9, 132.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 6.95, 28.03, 8.55], z: [134.4, 136.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 6.95, 28.03, 8.55], z: [137.9, 139.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 6.95, 28.03, 8.55], z: [141.4, 143.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 6.95, 28.03, 8.55], z: [144.9, 146.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 6.95, 28.03, 8.55], z: [148.4, 150.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 6.95, 28.03, 8.55], z: [151.9, 153.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 6.95, 28.03, 8.55], z: [155.4, 157.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 6.95, 28.03, 8.55], z: [158.9, 160.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 6.95, 28.03, 8.55], z: [162.4, 164.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 6.95, 28.03, 8.55], z: [165.9, 167.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 6.95, 28.03, 8.55], z: [169.4, 171.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 10.95, 28.03, 12.55], z: [4.9, 6.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 10.95, 28.03, 12.55], z: [8.4, 10.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 10.95, 28.03, 12.55], z: [11.9, 13.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 10.95, 28.03, 12.55], z: [15.4, 17.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 10.95, 28.03, 12.55], z: [18.9, 20.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 10.95, 28.03, 12.55], z: [22.4, 24.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 10.95, 28.03, 12.55], z: [25.9, 27.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 10.95, 28.03, 12.55], z: [29.4, 31.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 10.95, 28.03, 12.55], z: [32.9, 34.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 10.95, 28.03, 12.55], z: [36.4, 38.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 10.95, 28.03, 12.55], z: [39.9, 41.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 10.95, 28.03, 12.55], z: [43.4, 45.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 10.95, 28.03, 12.55], z: [46.9, 48.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 10.95, 28.03, 12.55], z: [50.4, 52.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 10.95, 28.03, 12.55], z: [53.9, 55.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 10.95, 28.03, 12.55], z: [57.4, 59.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 10.95, 28.03, 12.55], z: [60.9, 62.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 10.95, 28.03, 12.55], z: [64.4, 66.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 10.95, 28.03, 12.55], z: [67.9, 69.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 10.95, 28.03, 12.55], z: [71.4, 73.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 10.95, 28.03, 12.55], z: [74.9, 76.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 10.95, 28.03, 12.55], z: [78.4, 80.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 10.95, 28.03, 12.55], z: [81.9, 83.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 10.95, 28.03, 12.55], z: [85.4, 87.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 10.95, 28.03, 12.55], z: [88.9, 90.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 10.95, 28.03, 12.55], z: [92.4, 94.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 10.95, 28.03, 12.55], z: [95.9, 97.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 10.95, 28.03, 12.55], z: [99.4, 101.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 10.95, 28.03, 12.55], z: [102.9, 104.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 10.95, 28.03, 12.55], z: [106.4, 108.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 10.95, 28.03, 12.55], z: [109.9, 111.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 10.95, 28.03, 12.55], z: [113.4, 115.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 10.95, 28.03, 12.55], z: [116.9, 118.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 10.95, 28.03, 12.55], z: [120.4, 122.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 10.95, 28.03, 12.55], z: [123.9, 125.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 10.95, 28.03, 12.55], z: [127.4, 129.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 10.95, 28.03, 12.55], z: [130.9, 132.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 10.95, 28.03, 12.55], z: [134.4, 136.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 10.95, 28.03, 12.55], z: [137.9, 139.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 10.95, 28.03, 12.55], z: [141.4, 143.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 10.95, 28.03, 12.55], z: [144.9, 146.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 10.95, 28.03, 12.55], z: [148.4, 150.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 10.95, 28.03, 12.55], z: [151.9, 153.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 10.95, 28.03, 12.55], z: [155.4, 157.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 10.95, 28.03, 12.55], z: [158.9, 160.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 10.95, 28.03, 12.55], z: [162.4, 164.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 10.95, 28.03, 12.55], z: [165.9, 167.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 10.95, 28.03, 12.55], z: [169.4, 171.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 14.95, 28.03, 16.55], z: [4.9, 6.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 14.95, 28.03, 16.55], z: [8.4, 10.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 14.95, 28.03, 16.55], z: [11.9, 13.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 14.95, 28.03, 16.55], z: [15.4, 17.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 14.95, 28.03, 16.55], z: [18.9, 20.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 14.95, 28.03, 16.55], z: [22.4, 24.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 14.95, 28.03, 16.55], z: [25.9, 27.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 14.95, 28.03, 16.55], z: [29.4, 31.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 14.95, 28.03, 16.55], z: [32.9, 34.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 14.95, 28.03, 16.55], z: [36.4, 38.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 14.95, 28.03, 16.55], z: [39.9, 41.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 14.95, 28.03, 16.55], z: [43.4, 45.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 14.95, 28.03, 16.55], z: [46.9, 48.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 14.95, 28.03, 16.55], z: [50.4, 52.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 14.95, 28.03, 16.55], z: [53.9, 55.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 14.95, 28.03, 16.55], z: [57.4, 59.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 14.95, 28.03, 16.55], z: [60.9, 62.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 14.95, 28.03, 16.55], z: [64.4, 66.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 14.95, 28.03, 16.55], z: [67.9, 69.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 14.95, 28.03, 16.55], z: [71.4, 73.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 14.95, 28.03, 16.55], z: [74.9, 76.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 14.95, 28.03, 16.55], z: [78.4, 80.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 14.95, 28.03, 16.55], z: [81.9, 83.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 14.95, 28.03, 16.55], z: [85.4, 87.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 14.95, 28.03, 16.55], z: [88.9, 90.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 14.95, 28.03, 16.55], z: [92.4, 94.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 14.95, 28.03, 16.55], z: [95.9, 97.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 14.95, 28.03, 16.55], z: [99.4, 101.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 14.95, 28.03, 16.55], z: [102.9, 104.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 14.95, 28.03, 16.55], z: [106.4, 108.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 14.95, 28.03, 16.55], z: [109.9, 111.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 14.95, 28.03, 16.55], z: [113.4, 115.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 14.95, 28.03, 16.55], z: [116.9, 118.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 14.95, 28.03, 16.55], z: [120.4, 122.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 14.95, 28.03, 16.55], z: [123.9, 125.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 14.95, 28.03, 16.55], z: [127.4, 129.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 14.95, 28.03, 16.55], z: [130.9, 132.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 14.95, 28.03, 16.55], z: [134.4, 136.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 14.95, 28.03, 16.55], z: [137.9, 139.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 14.95, 28.03, 16.55], z: [141.4, 143.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 14.95, 28.03, 16.55], z: [144.9, 146.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 14.95, 28.03, 16.55], z: [148.4, 150.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 14.95, 28.03, 16.55], z: [151.9, 153.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 14.95, 28.03, 16.55], z: [155.4, 157.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 14.95, 28.03, 16.55], z: [158.9, 160.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 14.95, 28.03, 16.55], z: [162.4, 164.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 14.95, 28.03, 16.55], z: [165.9, 167.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 14.95, 28.03, 16.55], z: [169.4, 171.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 18.95, 28.03, 20.55], z: [4.9, 6.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 18.95, 28.03, 20.55], z: [8.4, 10.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 18.95, 28.03, 20.55], z: [11.9, 13.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 18.95, 28.03, 20.55], z: [15.4, 17.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 18.95, 28.03, 20.55], z: [18.9, 20.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 18.95, 28.03, 20.55], z: [22.4, 24.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 18.95, 28.03, 20.55], z: [25.9, 27.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 18.95, 28.03, 20.55], z: [29.4, 31.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 18.95, 28.03, 20.55], z: [32.9, 34.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 18.95, 28.03, 20.55], z: [36.4, 38.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 18.95, 28.03, 20.55], z: [39.9, 41.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 18.95, 28.03, 20.55], z: [43.4, 45.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 18.95, 28.03, 20.55], z: [46.9, 48.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 18.95, 28.03, 20.55], z: [50.4, 52.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 18.95, 28.03, 20.55], z: [53.9, 55.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 18.95, 28.03, 20.55], z: [57.4, 59.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 18.95, 28.03, 20.55], z: [60.9, 62.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 18.95, 28.03, 20.55], z: [64.4, 66.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 18.95, 28.03, 20.55], z: [67.9, 69.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 18.95, 28.03, 20.55], z: [71.4, 73.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 18.95, 28.03, 20.55], z: [74.9, 76.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 18.95, 28.03, 20.55], z: [78.4, 80.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 18.95, 28.03, 20.55], z: [81.9, 83.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 18.95, 28.03, 20.55], z: [85.4, 87.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 18.95, 28.03, 20.55], z: [88.9, 90.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 18.95, 28.03, 20.55], z: [92.4, 94.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 18.95, 28.03, 20.55], z: [95.9, 97.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 18.95, 28.03, 20.55], z: [99.4, 101.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 18.95, 28.03, 20.55], z: [102.9, 104.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 18.95, 28.03, 20.55], z: [106.4, 108.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 18.95, 28.03, 20.55], z: [109.9, 111.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 18.95, 28.03, 20.55], z: [113.4, 115.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 18.95, 28.03, 20.55], z: [116.9, 118.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 18.95, 28.03, 20.55], z: [120.4, 122.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 18.95, 28.03, 20.55], z: [123.9, 125.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 18.95, 28.03, 20.55], z: [127.4, 129.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 18.95, 28.03, 20.55], z: [130.9, 132.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 18.95, 28.03, 20.55], z: [134.4, 136.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 18.95, 28.03, 20.55], z: [137.9, 139.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 18.95, 28.03, 20.55], z: [141.4, 143.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 18.95, 28.03, 20.55], z: [144.9, 146.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 18.95, 28.03, 20.55], z: [148.4, 150.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 18.95, 28.03, 20.55], z: [151.9, 153.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 18.95, 28.03, 20.55], z: [155.4, 157.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 18.95, 28.03, 20.55], z: [158.9, 160.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 18.95, 28.03, 20.55], z: [162.4, 164.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 18.95, 28.03, 20.55], z: [165.9, 167.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 18.95, 28.03, 20.55], z: [169.4, 171.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 22.95, 28.03, 24.55], z: [4.9, 6.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 22.95, 28.03, 24.55], z: [8.4, 10.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 22.95, 28.03, 24.55], z: [11.9, 13.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 22.95, 28.03, 24.55], z: [15.4, 17.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 22.95, 28.03, 24.55], z: [18.9, 20.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 22.95, 28.03, 24.55], z: [22.4, 24.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 22.95, 28.03, 24.55], z: [25.9, 27.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 22.95, 28.03, 24.55], z: [29.4, 31.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 22.95, 28.03, 24.55], z: [32.9, 34.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 22.95, 28.03, 24.55], z: [36.4, 38.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 22.95, 28.03, 24.55], z: [39.9, 41.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 22.95, 28.03, 24.55], z: [43.4, 45.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 22.95, 28.03, 24.55], z: [46.9, 48.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 22.95, 28.03, 24.55], z: [50.4, 52.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 22.95, 28.03, 24.55], z: [53.9, 55.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 22.95, 28.03, 24.55], z: [57.4, 59.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 22.95, 28.03, 24.55], z: [60.9, 62.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 22.95, 28.03, 24.55], z: [64.4, 66.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 22.95, 28.03, 24.55], z: [67.9, 69.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 22.95, 28.03, 24.55], z: [71.4, 73.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 22.95, 28.03, 24.55], z: [74.9, 76.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 22.95, 28.03, 24.55], z: [78.4, 80.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 22.95, 28.03, 24.55], z: [81.9, 83.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 22.95, 28.03, 24.55], z: [85.4, 87.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 22.95, 28.03, 24.55], z: [88.9, 90.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 22.95, 28.03, 24.55], z: [92.4, 94.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 22.95, 28.03, 24.55], z: [95.9, 97.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 22.95, 28.03, 24.55], z: [99.4, 101.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 22.95, 28.03, 24.55], z: [102.9, 104.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 22.95, 28.03, 24.55], z: [106.4, 108.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 22.95, 28.03, 24.55], z: [109.9, 111.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 22.95, 28.03, 24.55], z: [113.4, 115.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 22.95, 28.03, 24.55], z: [116.9, 118.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 22.95, 28.03, 24.55], z: [120.4, 122.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 22.95, 28.03, 24.55], z: [123.9, 125.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 22.95, 28.03, 24.55], z: [127.4, 129.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 22.95, 28.03, 24.55], z: [130.9, 132.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 22.95, 28.03, 24.55], z: [134.4, 136.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 22.95, 28.03, 24.55], z: [137.9, 139.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 22.95, 28.03, 24.55], z: [141.4, 143.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 22.95, 28.03, 24.55], z: [144.9, 146.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 22.95, 28.03, 24.55], z: [148.4, 150.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 22.95, 28.03, 24.55], z: [151.9, 153.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 22.95, 28.03, 24.55], z: [155.4, 157.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 22.95, 28.03, 24.55], z: [158.9, 160.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 22.95, 28.03, 24.55], z: [162.4, 164.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 22.95, 28.03, 24.55], z: [165.9, 167.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 22.95, 28.03, 24.55], z: [169.4, 171.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 26.95, 28.03, 28.55], z: [4.9, 6.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 26.95, 28.03, 28.55], z: [8.4, 10.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 26.95, 28.03, 28.55], z: [11.9, 13.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 26.95, 28.03, 28.55], z: [15.4, 17.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 26.95, 28.03, 28.55], z: [18.9, 20.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 26.95, 28.03, 28.55], z: [22.4, 24.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 26.95, 28.03, 28.55], z: [25.9, 27.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 26.95, 28.03, 28.55], z: [29.4, 31.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 26.95, 28.03, 28.55], z: [32.9, 34.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 26.95, 28.03, 28.55], z: [36.4, 38.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 26.95, 28.03, 28.55], z: [39.9, 41.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 26.95, 28.03, 28.55], z: [43.4, 45.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 26.95, 28.03, 28.55], z: [46.9, 48.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 26.95, 28.03, 28.55], z: [50.4, 52.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 26.95, 28.03, 28.55], z: [53.9, 55.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 26.95, 28.03, 28.55], z: [57.4, 59.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 26.95, 28.03, 28.55], z: [60.9, 62.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 26.95, 28.03, 28.55], z: [64.4, 66.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 26.95, 28.03, 28.55], z: [67.9, 69.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 26.95, 28.03, 28.55], z: [71.4, 73.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 26.95, 28.03, 28.55], z: [74.9, 76.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 26.95, 28.03, 28.55], z: [78.4, 80.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 26.95, 28.03, 28.55], z: [81.9, 83.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 26.95, 28.03, 28.55], z: [85.4, 87.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 26.95, 28.03, 28.55], z: [88.9, 90.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 26.95, 28.03, 28.55], z: [92.4, 94.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 26.95, 28.03, 28.55], z: [95.9, 97.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 26.95, 28.03, 28.55], z: [99.4, 101.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 26.95, 28.03, 28.55], z: [102.9, 104.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 26.95, 28.03, 28.55], z: [106.4, 108.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 26.95, 28.03, 28.55], z: [109.9, 111.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 26.95, 28.03, 28.55], z: [113.4, 115.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 26.95, 28.03, 28.55], z: [116.9, 118.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 26.95, 28.03, 28.55], z: [120.4, 122.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 26.95, 28.03, 28.55], z: [123.9, 125.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 26.95, 28.03, 28.55], z: [127.4, 129.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 26.95, 28.03, 28.55], z: [130.9, 132.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 26.95, 28.03, 28.55], z: [134.4, 136.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 26.95, 28.03, 28.55], z: [137.9, 139.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 26.95, 28.03, 28.55], z: [141.4, 143.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 26.95, 28.03, 28.55], z: [144.9, 146.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 26.95, 28.03, 28.55], z: [148.4, 150.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 26.95, 28.03, 28.55], z: [151.9, 153.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 26.95, 28.03, 28.55], z: [155.4, 157.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 26.95, 28.03, 28.55], z: [158.9, 160.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 26.95, 28.03, 28.55], z: [162.4, 164.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 26.95, 28.03, 28.55], z: [165.9, 167.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 26.95, 28.03, 28.55], z: [169.4, 171.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 30.95, 28.03, 32.55], z: [4.9, 6.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 30.95, 28.03, 32.55], z: [8.4, 10.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 30.95, 28.03, 32.55], z: [11.9, 13.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 30.95, 28.03, 32.55], z: [15.4, 17.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 30.95, 28.03, 32.55], z: [18.9, 20.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 30.95, 28.03, 32.55], z: [22.4, 24.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 30.95, 28.03, 32.55], z: [25.9, 27.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 30.95, 28.03, 32.55], z: [29.4, 31.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 30.95, 28.03, 32.55], z: [32.9, 34.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 30.95, 28.03, 32.55], z: [36.4, 38.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 30.95, 28.03, 32.55], z: [39.9, 41.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 30.95, 28.03, 32.55], z: [43.4, 45.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 30.95, 28.03, 32.55], z: [46.9, 48.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 30.95, 28.03, 32.55], z: [50.4, 52.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 30.95, 28.03, 32.55], z: [53.9, 55.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 30.95, 28.03, 32.55], z: [57.4, 59.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 30.95, 28.03, 32.55], z: [60.9, 62.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 30.95, 28.03, 32.55], z: [64.4, 66.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 30.95, 28.03, 32.55], z: [67.9, 69.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 30.95, 28.03, 32.55], z: [71.4, 73.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 30.95, 28.03, 32.55], z: [74.9, 76.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 30.95, 28.03, 32.55], z: [78.4, 80.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 30.95, 28.03, 32.55], z: [81.9, 83.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 30.95, 28.03, 32.55], z: [85.4, 87.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 30.95, 28.03, 32.55], z: [88.9, 90.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 30.95, 28.03, 32.55], z: [92.4, 94.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 30.95, 28.03, 32.55], z: [95.9, 97.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 30.95, 28.03, 32.55], z: [99.4, 101.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 30.95, 28.03, 32.55], z: [102.9, 104.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 30.95, 28.03, 32.55], z: [106.4, 108.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 30.95, 28.03, 32.55], z: [109.9, 111.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 30.95, 28.03, 32.55], z: [113.4, 115.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 30.95, 28.03, 32.55], z: [116.9, 118.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 30.95, 28.03, 32.55], z: [120.4, 122.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 30.95, 28.03, 32.55], z: [123.9, 125.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 30.95, 28.03, 32.55], z: [127.4, 129.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 30.95, 28.03, 32.55], z: [130.9, 132.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 30.95, 28.03, 32.55], z: [134.4, 136.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 30.95, 28.03, 32.55], z: [137.9, 139.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 30.95, 28.03, 32.55], z: [141.4, 143.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 30.95, 28.03, 32.55], z: [144.9, 146.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 30.95, 28.03, 32.55], z: [148.4, 150.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 30.95, 28.03, 32.55], z: [151.9, 153.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 30.95, 28.03, 32.55], z: [155.4, 157.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 30.95, 28.03, 32.55], z: [158.9, 160.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 30.95, 28.03, 32.55], z: [162.4, 164.0], material: glass_dark}
-  - {kind: block, rect: [28.0, 30.95, 28.03, 32.55], z: [165.9, 167.5], material: glass_dark}
-  - {kind: block, rect: [28.0, 30.95, 28.03, 32.55], z: [169.4, 171.0], material: glass_dark}
-  - {kind: block, rect: [29.5, 60.45, 29.53, 62.05], z: [4.9, 6.5], material: glass_dark}
-  - {kind: block, rect: [29.5, 60.45, 29.53, 62.05], z: [8.4, 10.0], material: glass_dark}
-  - {kind: block, rect: [29.5, 60.45, 29.53, 62.05], z: [11.9, 13.5], material: glass_dark}
-  - {kind: block, rect: [29.5, 64.45, 29.53, 66.05], z: [4.9, 6.5], material: glass_dark}
-  - {kind: block, rect: [29.5, 64.45, 29.53, 66.05], z: [8.4, 10.0], material: glass_dark}
-  - {kind: block, rect: [29.5, 64.45, 29.53, 66.05], z: [11.9, 13.5], material: glass_dark}
-  - {kind: block, rect: [29.5, 68.45, 29.53, 70.05], z: [4.9, 6.5], material: glass_dark}
-  - {kind: block, rect: [29.5, 68.45, 29.53, 70.05], z: [8.4, 10.0], material: glass_dark}
-  - {kind: block, rect: [29.5, 68.45, 29.53, 70.05], z: [11.9, 13.5], material: glass_dark}
-  - {kind: block, rect: [29.5, 72.45, 29.53, 74.05], z: [4.9, 6.5], material: glass_dark}
-  - {kind: block, rect: [29.5, 72.45, 29.53, 74.05], z: [8.4, 10.0], material: glass_dark}
-  - {kind: block, rect: [29.5, 72.45, 29.53, 74.05], z: [11.9, 13.5], material: glass_dark}
-  - {kind: block, rect: [29.5, 76.45, 29.53, 78.05], z: [4.9, 6.5], material: glass_dark}
-  - {kind: block, rect: [29.5, 76.45, 29.53, 78.05], z: [8.4, 10.0], material: glass_dark}
-  - {kind: block, rect: [29.5, 76.45, 29.53, 78.05], z: [11.9, 13.5], material: glass_dark}
-  - {kind: block, rect: [29.5, 80.45, 29.53, 82.05], z: [4.9, 6.5], material: glass_dark}
-  - {kind: block, rect: [29.5, 80.45, 29.53, 82.05], z: [8.4, 10.0], material: glass_dark}
-  - {kind: block, rect: [29.5, 80.45, 29.53, 82.05], z: [11.9, 13.5], material: glass_dark}
-  - {kind: block, rect: [29.5, 84.45, 29.53, 86.05], z: [4.9, 6.5], material: glass_dark}
-  - {kind: block, rect: [29.5, 84.45, 29.53, 86.05], z: [8.4, 10.0], material: glass_dark}
-  - {kind: block, rect: [29.5, 84.45, 29.53, 86.05], z: [11.9, 13.5], material: glass_dark}
-  - {kind: block, rect: [46.97, 3.45, 47.0, 5.05], z: [4.9, 6.5], material: glass_dark}
-  - {kind: block, rect: [46.97, 3.45, 47.0, 5.05], z: [8.4, 10.0], material: glass_dark}
-  - {kind: block, rect: [46.97, 3.45, 47.0, 5.05], z: [11.9, 13.5], material: glass_dark}
-  - {kind: block, rect: [46.97, 3.45, 47.0, 5.05], z: [15.4, 17.0], material: glass_dark}
-  - {kind: block, rect: [46.97, 7.45, 47.0, 9.05], z: [4.9, 6.5], material: glass_dark}
-  - {kind: block, rect: [46.97, 7.45, 47.0, 9.05], z: [8.4, 10.0], material: glass_dark}
-  - {kind: block, rect: [46.97, 7.45, 47.0, 9.05], z: [11.9, 13.5], material: glass_dark}
-  - {kind: block, rect: [46.97, 7.45, 47.0, 9.05], z: [15.4, 17.0], material: glass_dark}
-  - {kind: block, rect: [98.95, 6.5, 100.55, 6.53], z: [4.9, 6.5], material: glass_dark}
-  - {kind: block, rect: [98.95, 6.5, 100.55, 6.53], z: [8.4, 10.0], material: glass_dark}
-  - {kind: block, rect: [98.95, 6.5, 100.55, 6.53], z: [11.9, 13.5], material: glass_dark}
-  - {kind: block, rect: [98.95, 6.5, 100.55, 6.53], z: [15.4, 17.0], material: glass_dark}
-  - {kind: block, rect: [102.95, 6.5, 104.55, 6.53], z: [4.9, 6.5], material: glass_dark}
-  - {kind: block, rect: [102.95, 6.5, 104.55, 6.53], z: [8.4, 10.0], material: glass_dark}
-  - {kind: block, rect: [102.95, 6.5, 104.55, 6.53], z: [11.9, 13.5], material: glass_dark}
-  - {kind: block, rect: [102.95, 6.5, 104.55, 6.53], z: [15.4, 17.0], material: glass_dark}
-  - {kind: block, rect: [106.95, 6.5, 108.55, 6.53], z: [4.9, 6.5], material: glass_dark}
-  - {kind: block, rect: [106.95, 6.5, 108.55, 6.53], z: [8.4, 10.0], material: glass_dark}
-  - {kind: block, rect: [106.95, 6.5, 108.55, 6.53], z: [11.9, 13.5], material: glass_dark}
-  - {kind: block, rect: [106.95, 6.5, 108.55, 6.53], z: [15.4, 17.0], material: glass_dark}
-  - {kind: block, rect: [110.95, 6.5, 112.55, 6.53], z: [4.9, 6.5], material: glass_dark}
-  - {kind: block, rect: [110.95, 6.5, 112.55, 6.53], z: [8.4, 10.0], material: glass_dark}
-  - {kind: block, rect: [110.95, 6.5, 112.55, 6.53], z: [11.9, 13.5], material: glass_dark}
-  - {kind: block, rect: [110.95, 6.5, 112.55, 6.53], z: [15.4, 17.0], material: glass_dark}
-  - {kind: block, rect: [114.95, 6.5, 116.55, 6.53], z: [4.9, 6.5], material: glass_dark}
-  - {kind: block, rect: [114.95, 6.5, 116.55, 6.53], z: [8.4, 10.0], material: glass_dark}
-  - {kind: block, rect: [114.95, 6.5, 116.55, 6.53], z: [11.9, 13.5], material: glass_dark}
-  - {kind: block, rect: [114.95, 6.5, 116.55, 6.53], z: [15.4, 17.0], material: glass_dark}
-  - {kind: block, rect: [50.2, 12.5, 51.8, 12.53], z: [4.9, 6.5], material: glass_dark}
-  - {kind: block, rect: [50.2, 12.5, 51.8, 12.53], z: [8.4, 10.0], material: glass_dark}
-  - {kind: block, rect: [50.2, 12.5, 51.8, 12.53], z: [11.9, 13.5], material: glass_dark}
-  - {kind: block, rect: [50.2, 12.5, 51.8, 12.53], z: [15.4, 17.0], material: glass_dark}
-  - {kind: block, rect: [54.2, 12.5, 55.8, 12.53], z: [4.9, 6.5], material: glass_dark}
-  - {kind: block, rect: [54.2, 12.5, 55.8, 12.53], z: [8.4, 10.0], material: glass_dark}
-  - {kind: block, rect: [54.2, 12.5, 55.8, 12.53], z: [11.9, 13.5], material: glass_dark}
-  - {kind: block, rect: [54.2, 12.5, 55.8, 12.53], z: [15.4, 17.0], material: glass_dark}
-  - {kind: block, rect: [58.2, 12.5, 59.8, 12.53], z: [4.9, 6.5], material: glass_dark}
-  - {kind: block, rect: [58.2, 12.5, 59.8, 12.53], z: [8.4, 10.0], material: glass_dark}
-  - {kind: block, rect: [58.2, 12.5, 59.8, 12.53], z: [11.9, 13.5], material: glass_dark}
-  - {kind: block, rect: [58.2, 12.5, 59.8, 12.53], z: [15.4, 17.0], material: glass_dark}
-  - {kind: block, rect: [62.2, 12.5, 63.8, 12.53], z: [4.9, 6.5], material: glass_dark}
-  - {kind: block, rect: [62.2, 12.5, 63.8, 12.53], z: [8.4, 10.0], material: glass_dark}
-  - {kind: block, rect: [62.2, 12.5, 63.8, 12.53], z: [11.9, 13.5], material: glass_dark}
-  - {kind: block, rect: [62.2, 12.5, 63.8, 12.53], z: [15.4, 17.0], material: glass_dark}
-  - {kind: block, rect: [66.2, 12.5, 67.8, 12.53], z: [4.9, 6.5], material: glass_dark}
-  - {kind: block, rect: [66.2, 12.5, 67.8, 12.53], z: [8.4, 10.0], material: glass_dark}
-  - {kind: block, rect: [66.2, 12.5, 67.8, 12.53], z: [11.9, 13.5], material: glass_dark}
-  - {kind: block, rect: [66.2, 12.5, 67.8, 12.53], z: [15.4, 17.0], material: glass_dark}
-  - {kind: block, rect: [70.2, 12.5, 71.8, 12.53], z: [4.9, 6.5], material: glass_dark}
-  - {kind: block, rect: [70.2, 12.5, 71.8, 12.53], z: [8.4, 10.0], material: glass_dark}
-  - {kind: block, rect: [70.2, 12.5, 71.8, 12.53], z: [11.9, 13.5], material: glass_dark}
-  - {kind: block, rect: [70.2, 12.5, 71.8, 12.53], z: [15.4, 17.0], material: glass_dark}
-  - {kind: block, rect: [74.2, 12.5, 75.8, 12.53], z: [4.9, 6.5], material: glass_dark}
-  - {kind: block, rect: [74.2, 12.5, 75.8, 12.53], z: [8.4, 10.0], material: glass_dark}
-  - {kind: block, rect: [74.2, 12.5, 75.8, 12.53], z: [11.9, 13.5], material: glass_dark}
-  - {kind: block, rect: [74.2, 12.5, 75.8, 12.53], z: [15.4, 17.0], material: glass_dark}
-  - {kind: block, rect: [78.2, 12.5, 79.8, 12.53], z: [4.9, 6.5], material: glass_dark}
-  - {kind: block, rect: [78.2, 12.5, 79.8, 12.53], z: [8.4, 10.0], material: glass_dark}
-  - {kind: block, rect: [78.2, 12.5, 79.8, 12.53], z: [11.9, 13.5], material: glass_dark}
-  - {kind: block, rect: [78.2, 12.5, 79.8, 12.53], z: [15.4, 17.0], material: glass_dark}
-  - {kind: block, rect: [82.2, 12.5, 83.8, 12.53], z: [4.9, 6.5], material: glass_dark}
-  - {kind: block, rect: [82.2, 12.5, 83.8, 12.53], z: [8.4, 10.0], material: glass_dark}
-  - {kind: block, rect: [82.2, 12.5, 83.8, 12.53], z: [11.9, 13.5], material: glass_dark}
-  - {kind: block, rect: [82.2, 12.5, 83.8, 12.53], z: [15.4, 17.0], material: glass_dark}
-  - {kind: block, rect: [86.2, 12.5, 87.8, 12.53], z: [4.9, 6.5], material: glass_dark}
-  - {kind: block, rect: [86.2, 12.5, 87.8, 12.53], z: [8.4, 10.0], material: glass_dark}
-  - {kind: block, rect: [86.2, 12.5, 87.8, 12.53], z: [11.9, 13.5], material: glass_dark}
-  - {kind: block, rect: [86.2, 12.5, 87.8, 12.53], z: [15.4, 17.0], material: glass_dark}
-  - {kind: block, rect: [3.2, 35.5, 4.8, 35.53], z: [4.9, 6.5], material: glass_dark}
-  - {kind: block, rect: [3.2, 35.5, 4.8, 35.53], z: [8.4, 10.0], material: glass_dark}
-  - {kind: block, rect: [3.2, 35.5, 4.8, 35.53], z: [11.9, 13.5], material: glass_dark}
-  - {kind: block, rect: [3.2, 35.5, 4.8, 35.53], z: [15.4, 17.0], material: glass_dark}
-  - {kind: block, rect: [3.2, 35.5, 4.8, 35.53], z: [18.9, 20.5], material: glass_dark}
-  - {kind: block, rect: [3.2, 35.5, 4.8, 35.53], z: [22.4, 24.0], material: glass_dark}
-  - {kind: block, rect: [3.2, 35.5, 4.8, 35.53], z: [25.9, 27.5], material: glass_dark}
-  - {kind: block, rect: [3.2, 35.5, 4.8, 35.53], z: [29.4, 31.0], material: glass_dark}
-  - {kind: block, rect: [3.2, 35.5, 4.8, 35.53], z: [32.9, 34.5], material: glass_dark}
-  - {kind: block, rect: [3.2, 35.5, 4.8, 35.53], z: [36.4, 38.0], material: glass_dark}
-  - {kind: block, rect: [3.2, 35.5, 4.8, 35.53], z: [39.9, 41.5], material: glass_dark}
-  - {kind: block, rect: [3.2, 35.5, 4.8, 35.53], z: [43.4, 45.0], material: glass_dark}
-  - {kind: block, rect: [3.2, 35.5, 4.8, 35.53], z: [46.9, 48.5], material: glass_dark}
-  - {kind: block, rect: [3.2, 35.5, 4.8, 35.53], z: [50.4, 52.0], material: glass_dark}
-  - {kind: block, rect: [3.2, 35.5, 4.8, 35.53], z: [53.9, 55.5], material: glass_dark}
-  - {kind: block, rect: [3.2, 35.5, 4.8, 35.53], z: [57.4, 59.0], material: glass_dark}
-  - {kind: block, rect: [3.2, 35.5, 4.8, 35.53], z: [60.9, 62.5], material: glass_dark}
-  - {kind: block, rect: [3.2, 35.5, 4.8, 35.53], z: [64.4, 66.0], material: glass_dark}
-  - {kind: block, rect: [3.2, 35.5, 4.8, 35.53], z: [67.9, 69.5], material: glass_dark}
-  - {kind: block, rect: [3.2, 35.5, 4.8, 35.53], z: [71.4, 73.0], material: glass_dark}
-  - {kind: block, rect: [3.2, 35.5, 4.8, 35.53], z: [74.9, 76.5], material: glass_dark}
-  - {kind: block, rect: [3.2, 35.5, 4.8, 35.53], z: [78.4, 80.0], material: glass_dark}
-  - {kind: block, rect: [3.2, 35.5, 4.8, 35.53], z: [81.9, 83.5], material: glass_dark}
-  - {kind: block, rect: [3.2, 35.5, 4.8, 35.53], z: [85.4, 87.0], material: glass_dark}
-  - {kind: block, rect: [3.2, 35.5, 4.8, 35.53], z: [88.9, 90.5], material: glass_dark}
-  - {kind: block, rect: [3.2, 35.5, 4.8, 35.53], z: [92.4, 94.0], material: glass_dark}
-  - {kind: block, rect: [3.2, 35.5, 4.8, 35.53], z: [95.9, 97.5], material: glass_dark}
-  - {kind: block, rect: [3.2, 35.5, 4.8, 35.53], z: [99.4, 101.0], material: glass_dark}
-  - {kind: block, rect: [3.2, 35.5, 4.8, 35.53], z: [102.9, 104.5], material: glass_dark}
-  - {kind: block, rect: [3.2, 35.5, 4.8, 35.53], z: [106.4, 108.0], material: glass_dark}
-  - {kind: block, rect: [3.2, 35.5, 4.8, 35.53], z: [109.9, 111.5], material: glass_dark}
-  - {kind: block, rect: [3.2, 35.5, 4.8, 35.53], z: [113.4, 115.0], material: glass_dark}
-  - {kind: block, rect: [3.2, 35.5, 4.8, 35.53], z: [116.9, 118.5], material: glass_dark}
-  - {kind: block, rect: [3.2, 35.5, 4.8, 35.53], z: [120.4, 122.0], material: glass_dark}
-  - {kind: block, rect: [3.2, 35.5, 4.8, 35.53], z: [123.9, 125.5], material: glass_dark}
-  - {kind: block, rect: [3.2, 35.5, 4.8, 35.53], z: [127.4, 129.0], material: glass_dark}
-  - {kind: block, rect: [3.2, 35.5, 4.8, 35.53], z: [130.9, 132.5], material: glass_dark}
-  - {kind: block, rect: [3.2, 35.5, 4.8, 35.53], z: [134.4, 136.0], material: glass_dark}
-  - {kind: block, rect: [3.2, 35.5, 4.8, 35.53], z: [137.9, 139.5], material: glass_dark}
-  - {kind: block, rect: [3.2, 35.5, 4.8, 35.53], z: [141.4, 143.0], material: glass_dark}
-  - {kind: block, rect: [3.2, 35.5, 4.8, 35.53], z: [144.9, 146.5], material: glass_dark}
-  - {kind: block, rect: [3.2, 35.5, 4.8, 35.53], z: [148.4, 150.0], material: glass_dark}
-  - {kind: block, rect: [3.2, 35.5, 4.8, 35.53], z: [151.9, 153.5], material: glass_dark}
-  - {kind: block, rect: [3.2, 35.5, 4.8, 35.53], z: [155.4, 157.0], material: glass_dark}
-  - {kind: block, rect: [3.2, 35.5, 4.8, 35.53], z: [158.9, 160.5], material: glass_dark}
-  - {kind: block, rect: [3.2, 35.5, 4.8, 35.53], z: [162.4, 164.0], material: glass_dark}
-  - {kind: block, rect: [3.2, 35.5, 4.8, 35.53], z: [165.9, 167.5], material: glass_dark}
-  - {kind: block, rect: [3.2, 35.5, 4.8, 35.53], z: [169.4, 171.0], material: glass_dark}
-  - {kind: block, rect: [7.2, 35.5, 8.8, 35.53], z: [4.9, 6.5], material: glass_dark}
-  - {kind: block, rect: [7.2, 35.5, 8.8, 35.53], z: [8.4, 10.0], material: glass_dark}
-  - {kind: block, rect: [7.2, 35.5, 8.8, 35.53], z: [11.9, 13.5], material: glass_dark}
-  - {kind: block, rect: [7.2, 35.5, 8.8, 35.53], z: [15.4, 17.0], material: glass_dark}
-  - {kind: block, rect: [7.2, 35.5, 8.8, 35.53], z: [18.9, 20.5], material: glass_dark}
-  - {kind: block, rect: [7.2, 35.5, 8.8, 35.53], z: [22.4, 24.0], material: glass_dark}
-  - {kind: block, rect: [7.2, 35.5, 8.8, 35.53], z: [25.9, 27.5], material: glass_dark}
-  - {kind: block, rect: [7.2, 35.5, 8.8, 35.53], z: [29.4, 31.0], material: glass_dark}
-  - {kind: block, rect: [7.2, 35.5, 8.8, 35.53], z: [32.9, 34.5], material: glass_dark}
-  - {kind: block, rect: [7.2, 35.5, 8.8, 35.53], z: [36.4, 38.0], material: glass_dark}
-  - {kind: block, rect: [7.2, 35.5, 8.8, 35.53], z: [39.9, 41.5], material: glass_dark}
-  - {kind: block, rect: [7.2, 35.5, 8.8, 35.53], z: [43.4, 45.0], material: glass_dark}
-  - {kind: block, rect: [7.2, 35.5, 8.8, 35.53], z: [46.9, 48.5], material: glass_dark}
-  - {kind: block, rect: [7.2, 35.5, 8.8, 35.53], z: [50.4, 52.0], material: glass_dark}
-  - {kind: block, rect: [7.2, 35.5, 8.8, 35.53], z: [53.9, 55.5], material: glass_dark}
-  - {kind: block, rect: [7.2, 35.5, 8.8, 35.53], z: [57.4, 59.0], material: glass_dark}
-  - {kind: block, rect: [7.2, 35.5, 8.8, 35.53], z: [60.9, 62.5], material: glass_dark}
-  - {kind: block, rect: [7.2, 35.5, 8.8, 35.53], z: [64.4, 66.0], material: glass_dark}
-  - {kind: block, rect: [7.2, 35.5, 8.8, 35.53], z: [67.9, 69.5], material: glass_dark}
-  - {kind: block, rect: [7.2, 35.5, 8.8, 35.53], z: [71.4, 73.0], material: glass_dark}
-  - {kind: block, rect: [7.2, 35.5, 8.8, 35.53], z: [74.9, 76.5], material: glass_dark}
-  - {kind: block, rect: [7.2, 35.5, 8.8, 35.53], z: [78.4, 80.0], material: glass_dark}
-  - {kind: block, rect: [7.2, 35.5, 8.8, 35.53], z: [81.9, 83.5], material: glass_dark}
-  - {kind: block, rect: [7.2, 35.5, 8.8, 35.53], z: [85.4, 87.0], material: glass_dark}
-  - {kind: block, rect: [7.2, 35.5, 8.8, 35.53], z: [88.9, 90.5], material: glass_dark}
-  - {kind: block, rect: [7.2, 35.5, 8.8, 35.53], z: [92.4, 94.0], material: glass_dark}
-  - {kind: block, rect: [7.2, 35.5, 8.8, 35.53], z: [95.9, 97.5], material: glass_dark}
-  - {kind: block, rect: [7.2, 35.5, 8.8, 35.53], z: [99.4, 101.0], material: glass_dark}
-  - {kind: block, rect: [7.2, 35.5, 8.8, 35.53], z: [102.9, 104.5], material: glass_dark}
-  - {kind: block, rect: [7.2, 35.5, 8.8, 35.53], z: [106.4, 108.0], material: glass_dark}
-  - {kind: block, rect: [7.2, 35.5, 8.8, 35.53], z: [109.9, 111.5], material: glass_dark}
-  - {kind: block, rect: [7.2, 35.5, 8.8, 35.53], z: [113.4, 115.0], material: glass_dark}
-  - {kind: block, rect: [7.2, 35.5, 8.8, 35.53], z: [116.9, 118.5], material: glass_dark}
-  - {kind: block, rect: [7.2, 35.5, 8.8, 35.53], z: [120.4, 122.0], material: glass_dark}
-  - {kind: block, rect: [7.2, 35.5, 8.8, 35.53], z: [123.9, 125.5], material: glass_dark}
-  - {kind: block, rect: [7.2, 35.5, 8.8, 35.53], z: [127.4, 129.0], material: glass_dark}
-  - {kind: block, rect: [7.2, 35.5, 8.8, 35.53], z: [130.9, 132.5], material: glass_dark}
-  - {kind: block, rect: [7.2, 35.5, 8.8, 35.53], z: [134.4, 136.0], material: glass_dark}
-  - {kind: block, rect: [7.2, 35.5, 8.8, 35.53], z: [137.9, 139.5], material: glass_dark}
-  - {kind: block, rect: [7.2, 35.5, 8.8, 35.53], z: [141.4, 143.0], material: glass_dark}
-  - {kind: block, rect: [7.2, 35.5, 8.8, 35.53], z: [144.9, 146.5], material: glass_dark}
-  - {kind: block, rect: [7.2, 35.5, 8.8, 35.53], z: [148.4, 150.0], material: glass_dark}
-  - {kind: block, rect: [7.2, 35.5, 8.8, 35.53], z: [151.9, 153.5], material: glass_dark}
-  - {kind: block, rect: [7.2, 35.5, 8.8, 35.53], z: [155.4, 157.0], material: glass_dark}
-  - {kind: block, rect: [7.2, 35.5, 8.8, 35.53], z: [158.9, 160.5], material: glass_dark}
-  - {kind: block, rect: [7.2, 35.5, 8.8, 35.53], z: [162.4, 164.0], material: glass_dark}
-  - {kind: block, rect: [7.2, 35.5, 8.8, 35.53], z: [165.9, 167.5], material: glass_dark}
-  - {kind: block, rect: [7.2, 35.5, 8.8, 35.53], z: [169.4, 171.0], material: glass_dark}
-  - {kind: block, rect: [11.2, 35.5, 12.8, 35.53], z: [4.9, 6.5], material: glass_dark}
-  - {kind: block, rect: [11.2, 35.5, 12.8, 35.53], z: [8.4, 10.0], material: glass_dark}
-  - {kind: block, rect: [11.2, 35.5, 12.8, 35.53], z: [11.9, 13.5], material: glass_dark}
-  - {kind: block, rect: [11.2, 35.5, 12.8, 35.53], z: [15.4, 17.0], material: glass_dark}
-  - {kind: block, rect: [11.2, 35.5, 12.8, 35.53], z: [18.9, 20.5], material: glass_dark}
-  - {kind: block, rect: [11.2, 35.5, 12.8, 35.53], z: [22.4, 24.0], material: glass_dark}
-  - {kind: block, rect: [11.2, 35.5, 12.8, 35.53], z: [25.9, 27.5], material: glass_dark}
-  - {kind: block, rect: [11.2, 35.5, 12.8, 35.53], z: [29.4, 31.0], material: glass_dark}
-  - {kind: block, rect: [11.2, 35.5, 12.8, 35.53], z: [32.9, 34.5], material: glass_dark}
-  - {kind: block, rect: [11.2, 35.5, 12.8, 35.53], z: [36.4, 38.0], material: glass_dark}
-  - {kind: block, rect: [11.2, 35.5, 12.8, 35.53], z: [39.9, 41.5], material: glass_dark}
-  - {kind: block, rect: [11.2, 35.5, 12.8, 35.53], z: [43.4, 45.0], material: glass_dark}
-  - {kind: block, rect: [11.2, 35.5, 12.8, 35.53], z: [46.9, 48.5], material: glass_dark}
-  - {kind: block, rect: [11.2, 35.5, 12.8, 35.53], z: [50.4, 52.0], material: glass_dark}
-  - {kind: block, rect: [11.2, 35.5, 12.8, 35.53], z: [53.9, 55.5], material: glass_dark}
-  - {kind: block, rect: [11.2, 35.5, 12.8, 35.53], z: [57.4, 59.0], material: glass_dark}
-  - {kind: block, rect: [11.2, 35.5, 12.8, 35.53], z: [60.9, 62.5], material: glass_dark}
-  - {kind: block, rect: [11.2, 35.5, 12.8, 35.53], z: [64.4, 66.0], material: glass_dark}
-  - {kind: block, rect: [11.2, 35.5, 12.8, 35.53], z: [67.9, 69.5], material: glass_dark}
-  - {kind: block, rect: [11.2, 35.5, 12.8, 35.53], z: [71.4, 73.0], material: glass_dark}
-  - {kind: block, rect: [11.2, 35.5, 12.8, 35.53], z: [74.9, 76.5], material: glass_dark}
-  - {kind: block, rect: [11.2, 35.5, 12.8, 35.53], z: [78.4, 80.0], material: glass_dark}
-  - {kind: block, rect: [11.2, 35.5, 12.8, 35.53], z: [81.9, 83.5], material: glass_dark}
-  - {kind: block, rect: [11.2, 35.5, 12.8, 35.53], z: [85.4, 87.0], material: glass_dark}
-  - {kind: block, rect: [11.2, 35.5, 12.8, 35.53], z: [88.9, 90.5], material: glass_dark}
-  - {kind: block, rect: [11.2, 35.5, 12.8, 35.53], z: [92.4, 94.0], material: glass_dark}
-  - {kind: block, rect: [11.2, 35.5, 12.8, 35.53], z: [95.9, 97.5], material: glass_dark}
-  - {kind: block, rect: [11.2, 35.5, 12.8, 35.53], z: [99.4, 101.0], material: glass_dark}
-  - {kind: block, rect: [11.2, 35.5, 12.8, 35.53], z: [102.9, 104.5], material: glass_dark}
-  - {kind: block, rect: [11.2, 35.5, 12.8, 35.53], z: [106.4, 108.0], material: glass_dark}
-  - {kind: block, rect: [11.2, 35.5, 12.8, 35.53], z: [109.9, 111.5], material: glass_dark}
-  - {kind: block, rect: [11.2, 35.5, 12.8, 35.53], z: [113.4, 115.0], material: glass_dark}
-  - {kind: block, rect: [11.2, 35.5, 12.8, 35.53], z: [116.9, 118.5], material: glass_dark}
-  - {kind: block, rect: [11.2, 35.5, 12.8, 35.53], z: [120.4, 122.0], material: glass_dark}
-  - {kind: block, rect: [11.2, 35.5, 12.8, 35.53], z: [123.9, 125.5], material: glass_dark}
-  - {kind: block, rect: [11.2, 35.5, 12.8, 35.53], z: [127.4, 129.0], material: glass_dark}
-  - {kind: block, rect: [11.2, 35.5, 12.8, 35.53], z: [130.9, 132.5], material: glass_dark}
-  - {kind: block, rect: [11.2, 35.5, 12.8, 35.53], z: [134.4, 136.0], material: glass_dark}
-  - {kind: block, rect: [11.2, 35.5, 12.8, 35.53], z: [137.9, 139.5], material: glass_dark}
-  - {kind: block, rect: [11.2, 35.5, 12.8, 35.53], z: [141.4, 143.0], material: glass_dark}
-  - {kind: block, rect: [11.2, 35.5, 12.8, 35.53], z: [144.9, 146.5], material: glass_dark}
-  - {kind: block, rect: [11.2, 35.5, 12.8, 35.53], z: [148.4, 150.0], material: glass_dark}
-  - {kind: block, rect: [11.2, 35.5, 12.8, 35.53], z: [151.9, 153.5], material: glass_dark}
-  - {kind: block, rect: [11.2, 35.5, 12.8, 35.53], z: [155.4, 157.0], material: glass_dark}
-  - {kind: block, rect: [11.2, 35.5, 12.8, 35.53], z: [158.9, 160.5], material: glass_dark}
-  - {kind: block, rect: [11.2, 35.5, 12.8, 35.53], z: [162.4, 164.0], material: glass_dark}
-  - {kind: block, rect: [11.2, 35.5, 12.8, 35.53], z: [165.9, 167.5], material: glass_dark}
-  - {kind: block, rect: [11.2, 35.5, 12.8, 35.53], z: [169.4, 171.0], material: glass_dark}
-  - {kind: block, rect: [15.2, 35.5, 16.8, 35.53], z: [4.9, 6.5], material: glass_dark}
-  - {kind: block, rect: [15.2, 35.5, 16.8, 35.53], z: [8.4, 10.0], material: glass_dark}
-  - {kind: block, rect: [15.2, 35.5, 16.8, 35.53], z: [11.9, 13.5], material: glass_dark}
-  - {kind: block, rect: [15.2, 35.5, 16.8, 35.53], z: [15.4, 17.0], material: glass_dark}
-  - {kind: block, rect: [15.2, 35.5, 16.8, 35.53], z: [18.9, 20.5], material: glass_dark}
-  - {kind: block, rect: [15.2, 35.5, 16.8, 35.53], z: [22.4, 24.0], material: glass_dark}
-  - {kind: block, rect: [15.2, 35.5, 16.8, 35.53], z: [25.9, 27.5], material: glass_dark}
-  - {kind: block, rect: [15.2, 35.5, 16.8, 35.53], z: [29.4, 31.0], material: glass_dark}
-  - {kind: block, rect: [15.2, 35.5, 16.8, 35.53], z: [32.9, 34.5], material: glass_dark}
-  - {kind: block, rect: [15.2, 35.5, 16.8, 35.53], z: [36.4, 38.0], material: glass_dark}
-  - {kind: block, rect: [15.2, 35.5, 16.8, 35.53], z: [39.9, 41.5], material: glass_dark}
-  - {kind: block, rect: [15.2, 35.5, 16.8, 35.53], z: [43.4, 45.0], material: glass_dark}
-  - {kind: block, rect: [15.2, 35.5, 16.8, 35.53], z: [46.9, 48.5], material: glass_dark}
-  - {kind: block, rect: [15.2, 35.5, 16.8, 35.53], z: [50.4, 52.0], material: glass_dark}
-  - {kind: block, rect: [15.2, 35.5, 16.8, 35.53], z: [53.9, 55.5], material: glass_dark}
-  - {kind: block, rect: [15.2, 35.5, 16.8, 35.53], z: [57.4, 59.0], material: glass_dark}
-  - {kind: block, rect: [15.2, 35.5, 16.8, 35.53], z: [60.9, 62.5], material: glass_dark}
-  - {kind: block, rect: [15.2, 35.5, 16.8, 35.53], z: [64.4, 66.0], material: glass_dark}
-  - {kind: block, rect: [15.2, 35.5, 16.8, 35.53], z: [67.9, 69.5], material: glass_dark}
-  - {kind: block, rect: [15.2, 35.5, 16.8, 35.53], z: [71.4, 73.0], material: glass_dark}
-  - {kind: block, rect: [15.2, 35.5, 16.8, 35.53], z: [74.9, 76.5], material: glass_dark}
-  - {kind: block, rect: [15.2, 35.5, 16.8, 35.53], z: [78.4, 80.0], material: glass_dark}
-  - {kind: block, rect: [15.2, 35.5, 16.8, 35.53], z: [81.9, 83.5], material: glass_dark}
-  - {kind: block, rect: [15.2, 35.5, 16.8, 35.53], z: [85.4, 87.0], material: glass_dark}
-  - {kind: block, rect: [15.2, 35.5, 16.8, 35.53], z: [88.9, 90.5], material: glass_dark}
-  - {kind: block, rect: [15.2, 35.5, 16.8, 35.53], z: [92.4, 94.0], material: glass_dark}
-  - {kind: block, rect: [15.2, 35.5, 16.8, 35.53], z: [95.9, 97.5], material: glass_dark}
-  - {kind: block, rect: [15.2, 35.5, 16.8, 35.53], z: [99.4, 101.0], material: glass_dark}
-  - {kind: block, rect: [15.2, 35.5, 16.8, 35.53], z: [102.9, 104.5], material: glass_dark}
-  - {kind: block, rect: [15.2, 35.5, 16.8, 35.53], z: [106.4, 108.0], material: glass_dark}
-  - {kind: block, rect: [15.2, 35.5, 16.8, 35.53], z: [109.9, 111.5], material: glass_dark}
-  - {kind: block, rect: [15.2, 35.5, 16.8, 35.53], z: [113.4, 115.0], material: glass_dark}
-  - {kind: block, rect: [15.2, 35.5, 16.8, 35.53], z: [116.9, 118.5], material: glass_dark}
-  - {kind: block, rect: [15.2, 35.5, 16.8, 35.53], z: [120.4, 122.0], material: glass_dark}
-  - {kind: block, rect: [15.2, 35.5, 16.8, 35.53], z: [123.9, 125.5], material: glass_dark}
-  - {kind: block, rect: [15.2, 35.5, 16.8, 35.53], z: [127.4, 129.0], material: glass_dark}
-  - {kind: block, rect: [15.2, 35.5, 16.8, 35.53], z: [130.9, 132.5], material: glass_dark}
-  - {kind: block, rect: [15.2, 35.5, 16.8, 35.53], z: [134.4, 136.0], material: glass_dark}
-  - {kind: block, rect: [15.2, 35.5, 16.8, 35.53], z: [137.9, 139.5], material: glass_dark}
-  - {kind: block, rect: [15.2, 35.5, 16.8, 35.53], z: [141.4, 143.0], material: glass_dark}
-  - {kind: block, rect: [15.2, 35.5, 16.8, 35.53], z: [144.9, 146.5], material: glass_dark}
-  - {kind: block, rect: [15.2, 35.5, 16.8, 35.53], z: [148.4, 150.0], material: glass_dark}
-  - {kind: block, rect: [15.2, 35.5, 16.8, 35.53], z: [151.9, 153.5], material: glass_dark}
-  - {kind: block, rect: [15.2, 35.5, 16.8, 35.53], z: [155.4, 157.0], material: glass_dark}
-  - {kind: block, rect: [15.2, 35.5, 16.8, 35.53], z: [158.9, 160.5], material: glass_dark}
-  - {kind: block, rect: [15.2, 35.5, 16.8, 35.53], z: [162.4, 164.0], material: glass_dark}
-  - {kind: block, rect: [15.2, 35.5, 16.8, 35.53], z: [165.9, 167.5], material: glass_dark}
-  - {kind: block, rect: [15.2, 35.5, 16.8, 35.53], z: [169.4, 171.0], material: glass_dark}
-  - {kind: block, rect: [19.2, 35.5, 20.8, 35.53], z: [4.9, 6.5], material: glass_dark}
-  - {kind: block, rect: [19.2, 35.5, 20.8, 35.53], z: [8.4, 10.0], material: glass_dark}
-  - {kind: block, rect: [19.2, 35.5, 20.8, 35.53], z: [11.9, 13.5], material: glass_dark}
-  - {kind: block, rect: [19.2, 35.5, 20.8, 35.53], z: [15.4, 17.0], material: glass_dark}
-  - {kind: block, rect: [19.2, 35.5, 20.8, 35.53], z: [18.9, 20.5], material: glass_dark}
-  - {kind: block, rect: [19.2, 35.5, 20.8, 35.53], z: [22.4, 24.0], material: glass_dark}
-  - {kind: block, rect: [19.2, 35.5, 20.8, 35.53], z: [25.9, 27.5], material: glass_dark}
-  - {kind: block, rect: [19.2, 35.5, 20.8, 35.53], z: [29.4, 31.0], material: glass_dark}
-  - {kind: block, rect: [19.2, 35.5, 20.8, 35.53], z: [32.9, 34.5], material: glass_dark}
-  - {kind: block, rect: [19.2, 35.5, 20.8, 35.53], z: [36.4, 38.0], material: glass_dark}
-  - {kind: block, rect: [19.2, 35.5, 20.8, 35.53], z: [39.9, 41.5], material: glass_dark}
-  - {kind: block, rect: [19.2, 35.5, 20.8, 35.53], z: [43.4, 45.0], material: glass_dark}
-  - {kind: block, rect: [19.2, 35.5, 20.8, 35.53], z: [46.9, 48.5], material: glass_dark}
-  - {kind: block, rect: [19.2, 35.5, 20.8, 35.53], z: [50.4, 52.0], material: glass_dark}
-  - {kind: block, rect: [19.2, 35.5, 20.8, 35.53], z: [53.9, 55.5], material: glass_dark}
-  - {kind: block, rect: [19.2, 35.5, 20.8, 35.53], z: [57.4, 59.0], material: glass_dark}
-  - {kind: block, rect: [19.2, 35.5, 20.8, 35.53], z: [60.9, 62.5], material: glass_dark}
-  - {kind: block, rect: [19.2, 35.5, 20.8, 35.53], z: [64.4, 66.0], material: glass_dark}
-  - {kind: block, rect: [19.2, 35.5, 20.8, 35.53], z: [67.9, 69.5], material: glass_dark}
-  - {kind: block, rect: [19.2, 35.5, 20.8, 35.53], z: [71.4, 73.0], material: glass_dark}
-  - {kind: block, rect: [19.2, 35.5, 20.8, 35.53], z: [74.9, 76.5], material: glass_dark}
-  - {kind: block, rect: [19.2, 35.5, 20.8, 35.53], z: [78.4, 80.0], material: glass_dark}
-  - {kind: block, rect: [19.2, 35.5, 20.8, 35.53], z: [81.9, 83.5], material: glass_dark}
-  - {kind: block, rect: [19.2, 35.5, 20.8, 35.53], z: [85.4, 87.0], material: glass_dark}
-  - {kind: block, rect: [19.2, 35.5, 20.8, 35.53], z: [88.9, 90.5], material: glass_dark}
-  - {kind: block, rect: [19.2, 35.5, 20.8, 35.53], z: [92.4, 94.0], material: glass_dark}
-  - {kind: block, rect: [19.2, 35.5, 20.8, 35.53], z: [95.9, 97.5], material: glass_dark}
-  - {kind: block, rect: [19.2, 35.5, 20.8, 35.53], z: [99.4, 101.0], material: glass_dark}
-  - {kind: block, rect: [19.2, 35.5, 20.8, 35.53], z: [102.9, 104.5], material: glass_dark}
-  - {kind: block, rect: [19.2, 35.5, 20.8, 35.53], z: [106.4, 108.0], material: glass_dark}
-  - {kind: block, rect: [19.2, 35.5, 20.8, 35.53], z: [109.9, 111.5], material: glass_dark}
-  - {kind: block, rect: [19.2, 35.5, 20.8, 35.53], z: [113.4, 115.0], material: glass_dark}
-  - {kind: block, rect: [19.2, 35.5, 20.8, 35.53], z: [116.9, 118.5], material: glass_dark}
-  - {kind: block, rect: [19.2, 35.5, 20.8, 35.53], z: [120.4, 122.0], material: glass_dark}
-  - {kind: block, rect: [19.2, 35.5, 20.8, 35.53], z: [123.9, 125.5], material: glass_dark}
-  - {kind: block, rect: [19.2, 35.5, 20.8, 35.53], z: [127.4, 129.0], material: glass_dark}
-  - {kind: block, rect: [19.2, 35.5, 20.8, 35.53], z: [130.9, 132.5], material: glass_dark}
-  - {kind: block, rect: [19.2, 35.5, 20.8, 35.53], z: [134.4, 136.0], material: glass_dark}
-  - {kind: block, rect: [19.2, 35.5, 20.8, 35.53], z: [137.9, 139.5], material: glass_dark}
-  - {kind: block, rect: [19.2, 35.5, 20.8, 35.53], z: [141.4, 143.0], material: glass_dark}
-  - {kind: block, rect: [19.2, 35.5, 20.8, 35.53], z: [144.9, 146.5], material: glass_dark}
-  - {kind: block, rect: [19.2, 35.5, 20.8, 35.53], z: [148.4, 150.0], material: glass_dark}
-  - {kind: block, rect: [19.2, 35.5, 20.8, 35.53], z: [151.9, 153.5], material: glass_dark}
-  - {kind: block, rect: [19.2, 35.5, 20.8, 35.53], z: [155.4, 157.0], material: glass_dark}
-  - {kind: block, rect: [19.2, 35.5, 20.8, 35.53], z: [158.9, 160.5], material: glass_dark}
-  - {kind: block, rect: [19.2, 35.5, 20.8, 35.53], z: [162.4, 164.0], material: glass_dark}
-  - {kind: block, rect: [19.2, 35.5, 20.8, 35.53], z: [165.9, 167.5], material: glass_dark}
-  - {kind: block, rect: [19.2, 35.5, 20.8, 35.53], z: [169.4, 171.0], material: glass_dark}
-  - {kind: block, rect: [23.2, 35.5, 24.8, 35.53], z: [4.9, 6.5], material: glass_dark}
-  - {kind: block, rect: [23.2, 35.5, 24.8, 35.53], z: [8.4, 10.0], material: glass_dark}
-  - {kind: block, rect: [23.2, 35.5, 24.8, 35.53], z: [11.9, 13.5], material: glass_dark}
-  - {kind: block, rect: [23.2, 35.5, 24.8, 35.53], z: [15.4, 17.0], material: glass_dark}
-  - {kind: block, rect: [23.2, 35.5, 24.8, 35.53], z: [18.9, 20.5], material: glass_dark}
-  - {kind: block, rect: [23.2, 35.5, 24.8, 35.53], z: [22.4, 24.0], material: glass_dark}
-  - {kind: block, rect: [23.2, 35.5, 24.8, 35.53], z: [25.9, 27.5], material: glass_dark}
-  - {kind: block, rect: [23.2, 35.5, 24.8, 35.53], z: [29.4, 31.0], material: glass_dark}
-  - {kind: block, rect: [23.2, 35.5, 24.8, 35.53], z: [32.9, 34.5], material: glass_dark}
-  - {kind: block, rect: [23.2, 35.5, 24.8, 35.53], z: [36.4, 38.0], material: glass_dark}
-  - {kind: block, rect: [23.2, 35.5, 24.8, 35.53], z: [39.9, 41.5], material: glass_dark}
-  - {kind: block, rect: [23.2, 35.5, 24.8, 35.53], z: [43.4, 45.0], material: glass_dark}
-  - {kind: block, rect: [23.2, 35.5, 24.8, 35.53], z: [46.9, 48.5], material: glass_dark}
-  - {kind: block, rect: [23.2, 35.5, 24.8, 35.53], z: [50.4, 52.0], material: glass_dark}
-  - {kind: block, rect: [23.2, 35.5, 24.8, 35.53], z: [53.9, 55.5], material: glass_dark}
-  - {kind: block, rect: [23.2, 35.5, 24.8, 35.53], z: [57.4, 59.0], material: glass_dark}
-  - {kind: block, rect: [23.2, 35.5, 24.8, 35.53], z: [60.9, 62.5], material: glass_dark}
-  - {kind: block, rect: [23.2, 35.5, 24.8, 35.53], z: [64.4, 66.0], material: glass_dark}
-  - {kind: block, rect: [23.2, 35.5, 24.8, 35.53], z: [67.9, 69.5], material: glass_dark}
-  - {kind: block, rect: [23.2, 35.5, 24.8, 35.53], z: [71.4, 73.0], material: glass_dark}
-  - {kind: block, rect: [23.2, 35.5, 24.8, 35.53], z: [74.9, 76.5], material: glass_dark}
-  - {kind: block, rect: [23.2, 35.5, 24.8, 35.53], z: [78.4, 80.0], material: glass_dark}
-  - {kind: block, rect: [23.2, 35.5, 24.8, 35.53], z: [81.9, 83.5], material: glass_dark}
-  - {kind: block, rect: [23.2, 35.5, 24.8, 35.53], z: [85.4, 87.0], material: glass_dark}
-  - {kind: block, rect: [23.2, 35.5, 24.8, 35.53], z: [88.9, 90.5], material: glass_dark}
-  - {kind: block, rect: [23.2, 35.5, 24.8, 35.53], z: [92.4, 94.0], material: glass_dark}
-  - {kind: block, rect: [23.2, 35.5, 24.8, 35.53], z: [95.9, 97.5], material: glass_dark}
-  - {kind: block, rect: [23.2, 35.5, 24.8, 35.53], z: [99.4, 101.0], material: glass_dark}
-  - {kind: block, rect: [23.2, 35.5, 24.8, 35.53], z: [102.9, 104.5], material: glass_dark}
-  - {kind: block, rect: [23.2, 35.5, 24.8, 35.53], z: [106.4, 108.0], material: glass_dark}
-  - {kind: block, rect: [23.2, 35.5, 24.8, 35.53], z: [109.9, 111.5], material: glass_dark}
-  - {kind: block, rect: [23.2, 35.5, 24.8, 35.53], z: [113.4, 115.0], material: glass_dark}
-  - {kind: block, rect: [23.2, 35.5, 24.8, 35.53], z: [116.9, 118.5], material: glass_dark}
-  - {kind: block, rect: [23.2, 35.5, 24.8, 35.53], z: [120.4, 122.0], material: glass_dark}
-  - {kind: block, rect: [23.2, 35.5, 24.8, 35.53], z: [123.9, 125.5], material: glass_dark}
-  - {kind: block, rect: [23.2, 35.5, 24.8, 35.53], z: [127.4, 129.0], material: glass_dark}
-  - {kind: block, rect: [23.2, 35.5, 24.8, 35.53], z: [130.9, 132.5], material: glass_dark}
-  - {kind: block, rect: [23.2, 35.5, 24.8, 35.53], z: [134.4, 136.0], material: glass_dark}
-  - {kind: block, rect: [23.2, 35.5, 24.8, 35.53], z: [137.9, 139.5], material: glass_dark}
-  - {kind: block, rect: [23.2, 35.5, 24.8, 35.53], z: [141.4, 143.0], material: glass_dark}
-  - {kind: block, rect: [23.2, 35.5, 24.8, 35.53], z: [144.9, 146.5], material: glass_dark}
-  - {kind: block, rect: [23.2, 35.5, 24.8, 35.53], z: [148.4, 150.0], material: glass_dark}
-  - {kind: block, rect: [23.2, 35.5, 24.8, 35.53], z: [151.9, 153.5], material: glass_dark}
-  - {kind: block, rect: [23.2, 35.5, 24.8, 35.53], z: [155.4, 157.0], material: glass_dark}
-  - {kind: block, rect: [23.2, 35.5, 24.8, 35.53], z: [158.9, 160.5], material: glass_dark}
-  - {kind: block, rect: [23.2, 35.5, 24.8, 35.53], z: [162.4, 164.0], material: glass_dark}
-  - {kind: block, rect: [23.2, 35.5, 24.8, 35.53], z: [165.9, 167.5], material: glass_dark}
-  - {kind: block, rect: [23.2, 35.5, 24.8, 35.53], z: [169.4, 171.0], material: glass_dark}
-  - {kind: block, rect: [3.95, 56.47, 5.55, 56.5], z: [4.9, 6.5], material: glass_dark}
-  - {kind: block, rect: [3.95, 56.47, 5.55, 56.5], z: [8.4, 10.0], material: glass_dark}
-  - {kind: block, rect: [3.95, 56.47, 5.55, 56.5], z: [11.9, 13.5], material: glass_dark}
-  - {kind: block, rect: [7.95, 56.47, 9.55, 56.5], z: [4.9, 6.5], material: glass_dark}
-  - {kind: block, rect: [7.95, 56.47, 9.55, 56.5], z: [8.4, 10.0], material: glass_dark}
-  - {kind: block, rect: [7.95, 56.47, 9.55, 56.5], z: [11.9, 13.5], material: glass_dark}
-  - {kind: block, rect: [11.95, 56.47, 13.55, 56.5], z: [4.9, 6.5], material: glass_dark}
-  - {kind: block, rect: [11.95, 56.47, 13.55, 56.5], z: [8.4, 10.0], material: glass_dark}
-  - {kind: block, rect: [11.95, 56.47, 13.55, 56.5], z: [11.9, 13.5], material: glass_dark}
-  - {kind: block, rect: [15.95, 56.47, 17.55, 56.5], z: [4.9, 6.5], material: glass_dark}
-  - {kind: block, rect: [15.95, 56.47, 17.55, 56.5], z: [8.4, 10.0], material: glass_dark}
-  - {kind: block, rect: [15.95, 56.47, 17.55, 56.5], z: [11.9, 13.5], material: glass_dark}
-  - {kind: block, rect: [19.95, 56.47, 21.55, 56.5], z: [4.9, 6.5], material: glass_dark}
-  - {kind: block, rect: [19.95, 56.47, 21.55, 56.5], z: [8.4, 10.0], material: glass_dark}
-  - {kind: block, rect: [19.95, 56.47, 21.55, 56.5], z: [11.9, 13.5], material: glass_dark}
-  - {kind: block, rect: [23.95, 56.47, 25.55, 56.5], z: [4.9, 6.5], material: glass_dark}
-  - {kind: block, rect: [23.95, 56.47, 25.55, 56.5], z: [8.4, 10.0], material: glass_dark}
-  - {kind: block, rect: [23.95, 56.47, 25.55, 56.5], z: [11.9, 13.5], material: glass_dark}
-  - {kind: block, rect: [0.0, 0.0, 28.0, 35.5], z: [174.7, 175.0], material: 'rgb:0.3,0.3,0.32'}
-  - {kind: block, rect: [0.0, 56.5, 29.5, 90.0], z: [16.1, 16.4], material: 'rgb:0.3,0.3,0.32'}
-  - {kind: block, rect: [47.0, 0.0, 120.0, 6.5], z: [17.7, 18.0], material: 'rgb:0.3,0.3,0.32'}
-  - {kind: block, rect: [47.0, 6.5, 95.5, 8.0], z: [17.7, 18.0], material: 'rgb:0.3,0.3,0.32'}
-  - {kind: block, rect: [47.0, 8.0, 94.0, 9.0], z: [17.7, 18.0], material: 'rgb:0.3,0.3,0.32'}
-  - {kind: block, rect: [47.0, 9.0, 92.5, 10.5], z: [17.7, 18.0], material: 'rgb:0.3,0.3,0.32'}
-  - {kind: block, rect: [47.0, 10.5, 91.0, 12.5], z: [17.7, 18.0], material: 'rgb:0.3,0.3,0.32'}
-  items:
-  - [street_lamp_01, 32.5, 6.0, 0, 90]
-  - [street_lamp_01, 12.0, 38.0, 0, 180]
-  - [street_lamp_01, 16.0, 54.0, 0, 0]
-  - [street_lamp_01, 32.5, 70.0, 0, 90]
-  - [street_lamp_01, 44.5, 8.0, 0, -90]
-  - [street_lamp_01, 62.0, 19.5, 0, 180]
-  - [street_lamp_01, 98.0, 19.5, 0, 180]
-  - [street_lamp_01, 66.0, 38.0, 0, 0]
-  - [street_lamp_01, 100.0, 38.0, 0, 0]
-  - [covered_car, 34.1, 9.0, 0, 0]
-  - [covered_car, 42.9, 6.0, 0, 180]
-  - [covered_car, 34.1, 76.0, 0, 0]
-  - [covered_car, 42.9, 68.0, 0, 180]
-  - [covered_car, 72.0, 21.1, 0, 90]
-  - [covered_car, 106.0, 21.1, 0, 90]
-  - [covered_car, 88.0, 36.4, 0, -90]
-  - [covered_car, 14.0, 39.6, 0, 90]
-  - [painted_wooden_bench, 70.0, 63.0, 0, 180]
-  - [painted_wooden_bench, 82.0, 63.0, 0, 180]
-  - [painted_wooden_bench, 70.0, 77.0, 0, 0]
-  - [painted_wooden_bench, 82.0, 77.0, 0, 0]
-  - [metal_trash_can, 64.5, 63.0, 0, 180]
-  - [metal_trash_can, 87.5, 77.0, 0, 0]
-  - [quiver_tree_01, 60.0, 56.0, 0.45, 20]
-  - [quiver_tree_01, 92.0, 56.0, 0.45, 140]
-  - [quiver_tree_01, 60.0, 80.0, 0.45, 260]
-  - [quiver_tree_01, 92.0, 80.0, 0.45, 70]
+  - {name: carew_tower, start: [0.15, 0], end: [0.15, 35.5], height_m: 175, thickness_m: 0.3, material: brick}
+  - {name: hoarding, start: [0, 35.47], end: [0, 56.53], height_m: 2, thickness_m: 0.06, material: corrugated_iron, color: [0.75, 0.76, 0.78, 1], posts_m: 2.5}
+  - {name: osm_42758451, start: [0.15, 56.5], end: [0.15, 90], height_m: 16.4, thickness_m: 0.3, material: painted_plaster}
+  - {name: carew_tower_2, start: [27.85, 0], end: [27.85, 35.5], height_m: 175, thickness_m: 0.3, material: brick}
+  - {name: osm_42758451_2, start: [29.35, 56.5], end: [29.35, 90], height_m: 16.4, thickness_m: 0.3, material: painted_plaster}
+  - {name: osm_46128564, start: [47.15, 0], end: [47.15, 12.5], height_m: 18, thickness_m: 0.3, material: concrete_block}
+  - {name: osm_46128564_2, start: [90.85, 10.5], end: [90.85, 12.5], height_m: 18, thickness_m: 0.3, material: concrete_block}
+  - {name: osm_46128564_3, start: [92.35, 9], end: [92.35, 10.5], height_m: 18, thickness_m: 0.3, material: concrete_block}
+  - {name: osm_46128564_4, start: [93.85, 8], end: [93.85, 9], height_m: 18, thickness_m: 0.3, material: concrete_block}
+  - {name: osm_46128564_5, start: [95.35, 6.5], end: [95.35, 8], height_m: 18, thickness_m: 0.3, material: concrete_block}
+  - {name: osm_46128564_6, start: [119.85, 0], end: [119.85, 6.5], height_m: 18, thickness_m: 0.3, material: concrete_block}
+  - {name: hoarding_2, start: [120, 6.47], end: [120, 90.03], height_m: 2, thickness_m: 0.06, material: corrugated_iron, color: [0.75, 0.76, 0.78, 1], posts_m: 2.5}
+  - {name: carew_tower_3, start: [0, 0.15], end: [28, 0.15], height_m: 175, thickness_m: 0.3, material: brick}
+  - {name: hoarding_3, start: [27.97, 0], end: [47.03, 0], height_m: 2, thickness_m: 0.06, material: corrugated_iron, color: [0.75, 0.76, 0.78, 1], posts_m: 2.5}
+  - {name: osm_46128564_7, start: [47, 0.15], end: [120, 0.15], height_m: 18, thickness_m: 0.3, material: concrete_block}
+  - {name: osm_46128564_8, start: [95.5, 6.35], end: [120, 6.35], height_m: 18, thickness_m: 0.3, material: concrete_block}
+  - {name: osm_46128564_9, start: [94, 7.85], end: [95.5, 7.85], height_m: 18, thickness_m: 0.3, material: concrete_block}
+  - {name: osm_46128564_10, start: [92.5, 8.85], end: [94, 8.85], height_m: 18, thickness_m: 0.3, material: concrete_block}
+  - {name: osm_46128564_11, start: [91, 10.35], end: [92.5, 10.35], height_m: 18, thickness_m: 0.3, material: concrete_block}
+  - {name: osm_46128564_12, start: [47, 12.35], end: [91, 12.35], height_m: 18, thickness_m: 0.3, material: concrete_block}
+  - {name: carew_tower_4, start: [0, 35.35], end: [28, 35.35], height_m: 175, thickness_m: 0.3, material: brick}
+  - {name: osm_42758451_3, start: [0, 56.65], end: [29.5, 56.65], height_m: 16.4, thickness_m: 0.3, material: painted_plaster}
+  - {name: osm_42758451_4, start: [0, 89.85], end: [29.5, 89.85], height_m: 16.4, thickness_m: 0.3, material: painted_plaster}
+  - {name: hoarding_4, start: [29.47, 90], end: [120.03, 90], height_m: 2, thickness_m: 0.06, material: corrugated_iron, color: [0.75, 0.76, 0.78, 1], posts_m: 2.5}
+  openings:
+  - {name: carew_door, at: [27.85, 25], width_m: 1.8, height_m: 2.6, fill: 'rgb:0.68,0.58,0.35', frame: 'rgb:0.9,0.88,0.82'}
+  - {name: foundry_door_e, at: [29.35, 74], width_m: 1.8, height_m: 2.6, fill: 'rgb:0.35,0.35,0.37', frame: 'rgb:0.58,0.58,0.6'}
+  - {name: westin_door_w, at: [47.15, 6], width_m: 1.8, height_m: 2.6, fill: 'rgb:0.35,0.35,0.37', frame: 'rgb:0.58,0.58,0.6'}
+  - {name: westin_door, at: [70, 12.35], width_m: 1.8, height_m: 2.6, fill: 'rgb:0.35,0.35,0.37', frame: 'rgb:0.58,0.58,0.6'}
+  - {name: carew_door_n, at: [14, 35.35], width_m: 1.8, height_m: 2.6, fill: 'rgb:0.68,0.58,0.35', frame: 'rgb:0.9,0.88,0.82'}
+  - {name: foundry_door, at: [15, 56.65], width_m: 1.8, height_m: 2.6, fill: 'rgb:0.35,0.35,0.37', frame: 'rgb:0.58,0.58,0.6'}
+  - {name: window, at: [27.85, 3.75], width_m: 2.8, height_m: 2.9, sill_m: 0.45, panes: 2, fill: glass_tinted, frame: 'rgb:0.9,0.88,0.82'}
+  - {name: window_2, at: [27.85, 7.75], width_m: 2.8, height_m: 2.9, sill_m: 0.45, panes: 2, fill: glass_tinted, frame: 'rgb:0.9,0.88,0.82'}
+  - {name: window_3, at: [27.85, 11.75], width_m: 2.8, height_m: 2.9, sill_m: 0.45, panes: 2, fill: glass_tinted, frame: 'rgb:0.9,0.88,0.82'}
+  - {name: window_4, at: [27.85, 15.75], width_m: 2.8, height_m: 2.9, sill_m: 0.45, panes: 2, fill: glass_tinted, frame: 'rgb:0.9,0.88,0.82'}
+  - {name: window_5, at: [27.85, 19.75], width_m: 2.8, height_m: 2.9, sill_m: 0.45, panes: 2, fill: glass_tinted, frame: 'rgb:0.9,0.88,0.82'}
+  - {name: window_6, at: [27.85, 27.75], width_m: 2.8, height_m: 2.9, sill_m: 0.45, panes: 2, fill: glass_tinted, frame: 'rgb:0.9,0.88,0.82'}
+  - {name: window_7, at: [27.85, 31.75], width_m: 2.8, height_m: 2.9, sill_m: 0.45, panes: 2, fill: glass_tinted, frame: 'rgb:0.9,0.88,0.82'}
+  - {name: window_8, at: [29.35, 61.25], width_m: 2.8, height_m: 2.9, sill_m: 0.45, panes: 2, fill: glass_tinted, frame: 'rgb:0.58,0.58,0.6'}
+  - {name: window_9, at: [29.35, 65.25], width_m: 2.8, height_m: 2.9, sill_m: 0.45, panes: 2, fill: glass_tinted, frame: 'rgb:0.58,0.58,0.6'}
+  - {name: window_10, at: [29.35, 69.25], width_m: 2.8, height_m: 2.9, sill_m: 0.45, panes: 2, fill: glass_tinted, frame: 'rgb:0.58,0.58,0.6'}
+  - {name: window_11, at: [29.35, 77.25], width_m: 2.8, height_m: 2.9, sill_m: 0.45, panes: 2, fill: glass_tinted, frame: 'rgb:0.58,0.58,0.6'}
+  - {name: window_12, at: [29.35, 81.25], width_m: 2.8, height_m: 2.9, sill_m: 0.45, panes: 2, fill: glass_tinted, frame: 'rgb:0.58,0.58,0.6'}
+  - {name: window_13, at: [29.35, 85.25], width_m: 2.8, height_m: 2.9, sill_m: 0.45, panes: 2, fill: glass_tinted, frame: 'rgb:0.58,0.58,0.6'}
+  - {name: window_14, at: [99.75, 6.35], width_m: 2.8, height_m: 2.9, sill_m: 0.45, panes: 2, fill: glass_tinted, frame: 'rgb:0.58,0.58,0.6'}
+  - {name: window_15, at: [103.75, 6.35], width_m: 2.8, height_m: 2.9, sill_m: 0.45, panes: 2, fill: glass_tinted, frame: 'rgb:0.58,0.58,0.6'}
+  - {name: window_16, at: [107.75, 6.35], width_m: 2.8, height_m: 2.9, sill_m: 0.45, panes: 2, fill: glass_tinted, frame: 'rgb:0.58,0.58,0.6'}
+  - {name: window_17, at: [111.75, 6.35], width_m: 2.8, height_m: 2.9, sill_m: 0.45, panes: 2, fill: glass_tinted, frame: 'rgb:0.58,0.58,0.6'}
+  - {name: window_18, at: [115.75, 6.35], width_m: 2.8, height_m: 2.9, sill_m: 0.45, panes: 2, fill: glass_tinted, frame: 'rgb:0.58,0.58,0.6'}
+  - {name: window_19, at: [51, 12.35], width_m: 2.8, height_m: 2.9, sill_m: 0.45, panes: 2, fill: glass_tinted, frame: 'rgb:0.58,0.58,0.6'}
+  - {name: window_20, at: [55, 12.35], width_m: 2.8, height_m: 2.9, sill_m: 0.45, panes: 2, fill: glass_tinted, frame: 'rgb:0.58,0.58,0.6'}
+  - {name: window_21, at: [59, 12.35], width_m: 2.8, height_m: 2.9, sill_m: 0.45, panes: 2, fill: glass_tinted, frame: 'rgb:0.58,0.58,0.6'}
+  - {name: window_22, at: [63, 12.35], width_m: 2.8, height_m: 2.9, sill_m: 0.45, panes: 2, fill: glass_tinted, frame: 'rgb:0.58,0.58,0.6'}
+  - {name: window_23, at: [67, 12.35], width_m: 2.8, height_m: 2.9, sill_m: 0.45, panes: 2, fill: glass_tinted, frame: 'rgb:0.58,0.58,0.6'}
+  - {name: window_24, at: [75, 12.35], width_m: 2.8, height_m: 2.9, sill_m: 0.45, panes: 2, fill: glass_tinted, frame: 'rgb:0.58,0.58,0.6'}
+  - {name: window_25, at: [79, 12.35], width_m: 2.8, height_m: 2.9, sill_m: 0.45, panes: 2, fill: glass_tinted, frame: 'rgb:0.58,0.58,0.6'}
+  - {name: window_26, at: [83, 12.35], width_m: 2.8, height_m: 2.9, sill_m: 0.45, panes: 2, fill: glass_tinted, frame: 'rgb:0.58,0.58,0.6'}
+  - {name: window_27, at: [87, 12.35], width_m: 2.8, height_m: 2.9, sill_m: 0.45, panes: 2, fill: glass_tinted, frame: 'rgb:0.58,0.58,0.6'}
+  - {name: window_28, at: [4, 35.35], width_m: 2.8, height_m: 2.9, sill_m: 0.45, panes: 2, fill: glass_tinted, frame: 'rgb:0.9,0.88,0.82'}
+  - {name: window_29, at: [8, 35.35], width_m: 2.8, height_m: 2.9, sill_m: 0.45, panes: 2, fill: glass_tinted, frame: 'rgb:0.9,0.88,0.82'}
+  - {name: window_30, at: [20, 35.35], width_m: 2.8, height_m: 2.9, sill_m: 0.45, panes: 2, fill: glass_tinted, frame: 'rgb:0.9,0.88,0.82'}
+  - {name: window_31, at: [24, 35.35], width_m: 2.8, height_m: 2.9, sill_m: 0.45, panes: 2, fill: glass_tinted, frame: 'rgb:0.9,0.88,0.82'}
+  - {name: window_32, at: [4.75, 56.65], width_m: 2.8, height_m: 2.9, sill_m: 0.45, panes: 2, fill: glass_tinted, frame: 'rgb:0.58,0.58,0.6'}
+  - {name: window_33, at: [8.75, 56.65], width_m: 2.8, height_m: 2.9, sill_m: 0.45, panes: 2, fill: glass_tinted, frame: 'rgb:0.58,0.58,0.6'}
+  - {name: window_34, at: [20.75, 56.65], width_m: 2.8, height_m: 2.9, sill_m: 0.45, panes: 2, fill: glass_tinted, frame: 'rgb:0.58,0.58,0.6'}
+  - {name: window_35, at: [24.75, 56.65], width_m: 2.8, height_m: 2.9, sill_m: 0.45, panes: 2, fill: glass_tinted, frame: 'rgb:0.58,0.58,0.6'}
+  props:
+  # laid on the ground, each over those before it: paving, paint and mats
+  - {name: paving, pos: [30.5, 17.75, 0], size: [5, 35.5, 0.0025], material: concrete_pavement, visual_only: true}
+  - {name: paving_2, pos: [45.5, 6.25, 0], size: [3, 12.5, 0.0025], material: concrete_pavement, visual_only: true}
+  - {name: paving_3, pos: [107.75, 7.25, 0], size: [24.5, 1.5, 0.0025], material: concrete_pavement, visual_only: true}
+  - {name: paving_4, pos: [107, 8.5, 0], size: [26, 1, 0.0025], material: concrete_pavement, visual_only: true}
+  - {name: paving_5, pos: [106.25, 9.75, 0], size: [27.5, 1.5, 0.0025], material: concrete_pavement, visual_only: true}
+  - {name: paving_6, pos: [105.5, 11.5, 0], size: [29, 2, 0.0025], material: concrete_pavement, visual_only: true}
+  - {name: paving_7, pos: [82, 16.25, 0], size: [76, 7.5, 0.0025], material: concrete_pavement, visual_only: true}
+  - {name: paving_8, pos: [16.5, 37, 0], size: [33, 3, 0.0025], material: concrete_pavement, visual_only: true}
+  - {name: paving_9, pos: [82, 43.75, 0], size: [76, 12.5, 0.0025], material: concrete_pavement, visual_only: true}
+  - {name: paving_10, pos: [84.5, 50.25, 0], size: [71, 0.5, 0.0025], material: concrete_pavement, visual_only: true}
+  - {name: paving_11, pos: [90.5, 50.75, 0], size: [59, 0.5, 0.0025], material: concrete_pavement, visual_only: true}
+  - {name: paving_12, pos: [96.5, 51.25, 0], size: [47, 0.5, 0.0025], material: concrete_pavement, visual_only: true}
+  - {name: paving_13, pos: [102.75, 51.75, 0], size: [34.5, 0.5, 0.0025], material: concrete_pavement, visual_only: true}
+  - {name: paving_14, pos: [108.75, 52.25, 0], size: [22.5, 0.5, 0.0025], material: concrete_pavement, visual_only: true}
+  - {name: paving_15, pos: [114, 58.5, 0], size: [12, 12, 0.0025], material: concrete_pavement, visual_only: true}
+  - {name: paving_16, pos: [16.5, 55, 0], size: [33, 3, 0.0025], material: concrete_pavement, visual_only: true}
+  - {name: paving_17, pos: [31.25, 73.25, 0], size: [3.5, 33.5, 0.0025], material: concrete_pavement, visual_only: true}
+  - {name: paving_18, pos: [113.75, 77.25, 0], size: [12.5, 25.5, 0.0025], material: concrete_pavement, visual_only: true}
+  - {name: paving_19, pos: [46.5, 50.25, 0], size: [5, 0.5, 0.0025], material: concrete_worn, visual_only: true}
+  - {name: paving_20, pos: [52.5, 50.75, 0], size: [17, 0.5, 0.0025], material: concrete_worn, visual_only: true}
+  - {name: paving_21, pos: [58.5, 51.25, 0], size: [29, 0.5, 0.0025], material: concrete_worn, visual_only: true}
+  - {name: paving_22, pos: [64.75, 51.75, 0], size: [41.5, 0.5, 0.0025], material: concrete_worn, visual_only: true}
+  - {name: paving_23, pos: [70.75, 52.25, 0], size: [53.5, 0.5, 0.0025], material: concrete_worn, visual_only: true}
+  - {name: paving_24, pos: [76, 58.5, 0], size: [64, 12, 0.0025], material: concrete_worn, visual_only: true}
+  - {name: paving_25, pos: [75.75, 77.25, 0], size: [63.5, 25.5, 0.0025], material: concrete_worn, visual_only: true}
+  - {name: paint, pos: [32.9, 19.25, 0], size: [0.2, 38.5, 0.003], material: 'rgb:0.81,0.81,0.8', visual_only: true}
+  - {name: paint_2, pos: [32.9, 71.75, 0], size: [0.2, 36.5, 0.003], material: 'rgb:0.81,0.81,0.8', visual_only: true}
+  - {name: paint_3, pos: [44.1, 10, 0], size: [0.2, 20, 0.003], material: 'rgb:0.81,0.81,0.8', visual_only: true}
+  - {name: paint_4, pos: [44.1, 63.75, 0], size: [0.2, 52.5, 0.003], material: 'rgb:0.81,0.81,0.8', visual_only: true}
+  - {name: paint_5, pos: [82, 19.9, 0], size: [76, 0.2, 0.003], material: 'rgb:0.81,0.81,0.8', visual_only: true}
+  - {name: paint_6, pos: [16.5, 38.4, 0], size: [33, 0.2, 0.003], material: 'rgb:0.81,0.81,0.8', visual_only: true}
+  - {name: paint_7, pos: [82, 37.6, 0], size: [76, 0.2, 0.003], material: 'rgb:0.81,0.81,0.8', visual_only: true}
+  - {name: paint_8, pos: [16.5, 53.6, 0], size: [33, 0.2, 0.003], material: 'rgb:0.81,0.81,0.8', visual_only: true}
+  - {name: paint_9, pos: [33.75, 55, 0], size: [0.5, 3, 0.004], material: 'rgb:0.95,0.95,0.93', visual_only: true}
+  - {name: paint_10, pos: [34.75, 55, 0], size: [0.5, 3, 0.004], material: 'rgb:0.95,0.95,0.93', visual_only: true}
+  - {name: paint_11, pos: [35.75, 55, 0], size: [0.5, 3, 0.004], material: 'rgb:0.95,0.95,0.93', visual_only: true}
+  - {name: paint_12, pos: [36.75, 55, 0], size: [0.5, 3, 0.004], material: 'rgb:0.95,0.95,0.93', visual_only: true}
+  - {name: paint_13, pos: [37.75, 55, 0], size: [0.5, 3, 0.004], material: 'rgb:0.95,0.95,0.93', visual_only: true}
+  - {name: paint_14, pos: [38.75, 55, 0], size: [0.5, 3, 0.004], material: 'rgb:0.95,0.95,0.93', visual_only: true}
+  - {name: paint_15, pos: [39.75, 55, 0], size: [0.5, 3, 0.004], material: 'rgb:0.95,0.95,0.93', visual_only: true}
+  - {name: paint_16, pos: [40.75, 55, 0], size: [0.5, 3, 0.004], material: 'rgb:0.95,0.95,0.93', visual_only: true}
+  - {name: paint_17, pos: [41.75, 55, 0], size: [0.5, 3, 0.004], material: 'rgb:0.95,0.95,0.93', visual_only: true}
+  - {name: paint_18, pos: [42.75, 55, 0], size: [0.5, 3, 0.004], material: 'rgb:0.95,0.95,0.93', visual_only: true}
+  - {name: paint_19, pos: [43.75, 55, 0], size: [0.5, 3, 0.004], material: 'rgb:0.95,0.95,0.93', visual_only: true}
+  - {name: paint_20, pos: [33.75, 18, 0], size: [0.5, 3, 0.004], material: 'rgb:0.95,0.95,0.93', visual_only: true}
+  - {name: paint_21, pos: [34.75, 18, 0], size: [0.5, 3, 0.004], material: 'rgb:0.95,0.95,0.93', visual_only: true}
+  - {name: paint_22, pos: [35.75, 18, 0], size: [0.5, 3, 0.004], material: 'rgb:0.95,0.95,0.93', visual_only: true}
+  - {name: paint_23, pos: [36.75, 18, 0], size: [0.5, 3, 0.004], material: 'rgb:0.95,0.95,0.93', visual_only: true}
+  - {name: paint_24, pos: [37.75, 18, 0], size: [0.5, 3, 0.004], material: 'rgb:0.95,0.95,0.93', visual_only: true}
+  - {name: paint_25, pos: [38.75, 18, 0], size: [0.5, 3, 0.004], material: 'rgb:0.95,0.95,0.93', visual_only: true}
+  - {name: paint_26, pos: [39.75, 18, 0], size: [0.5, 3, 0.004], material: 'rgb:0.95,0.95,0.93', visual_only: true}
+  - {name: paint_27, pos: [40.75, 18, 0], size: [0.5, 3, 0.004], material: 'rgb:0.95,0.95,0.93', visual_only: true}
+  - {name: paint_28, pos: [41.75, 18, 0], size: [0.5, 3, 0.004], material: 'rgb:0.95,0.95,0.93', visual_only: true}
+  - {name: paint_29, pos: [42.75, 18, 0], size: [0.5, 3, 0.004], material: 'rgb:0.95,0.95,0.93', visual_only: true}
+  - {name: paint_30, pos: [43.75, 18, 0], size: [0.5, 3, 0.004], material: 'rgb:0.95,0.95,0.93', visual_only: true}
+  - {name: paint_31, pos: [46, 20.75, 0], size: [3, 0.5, 0.004], material: 'rgb:0.95,0.95,0.93', visual_only: true}
+  - {name: paint_32, pos: [46, 21.75, 0], size: [3, 0.5, 0.004], material: 'rgb:0.95,0.95,0.93', visual_only: true}
+  - {name: paint_33, pos: [46, 22.75, 0], size: [3, 0.5, 0.004], material: 'rgb:0.95,0.95,0.93', visual_only: true}
+  - {name: paint_34, pos: [46, 23.75, 0], size: [3, 0.5, 0.004], material: 'rgb:0.95,0.95,0.93', visual_only: true}
+  - {name: paint_35, pos: [46, 24.75, 0], size: [3, 0.5, 0.004], material: 'rgb:0.95,0.95,0.93', visual_only: true}
+  - {name: paint_36, pos: [46, 25.75, 0], size: [3, 0.5, 0.004], material: 'rgb:0.95,0.95,0.93', visual_only: true}
+  - {name: paint_37, pos: [46, 26.75, 0], size: [3, 0.5, 0.004], material: 'rgb:0.95,0.95,0.93', visual_only: true}
+  - {name: paint_38, pos: [46, 27.75, 0], size: [3, 0.5, 0.004], material: 'rgb:0.95,0.95,0.93', visual_only: true}
+  - {name: paint_39, pos: [46, 28.75, 0], size: [3, 0.5, 0.004], material: 'rgb:0.95,0.95,0.93', visual_only: true}
+  - {name: paint_40, pos: [46, 29.75, 0], size: [3, 0.5, 0.004], material: 'rgb:0.95,0.95,0.93', visual_only: true}
+  - {name: paint_41, pos: [46, 30.75, 0], size: [3, 0.5, 0.004], material: 'rgb:0.95,0.95,0.93', visual_only: true}
+  - {name: paint_42, pos: [46, 31.75, 0], size: [3, 0.5, 0.004], material: 'rgb:0.95,0.95,0.93', visual_only: true}
+  - {name: paint_43, pos: [46, 32.75, 0], size: [3, 0.5, 0.004], material: 'rgb:0.95,0.95,0.93', visual_only: true}
+  - {name: paint_44, pos: [46, 33.75, 0], size: [3, 0.5, 0.004], material: 'rgb:0.95,0.95,0.93', visual_only: true}
+  - {name: paint_45, pos: [46, 34.75, 0], size: [3, 0.5, 0.004], material: 'rgb:0.95,0.95,0.93', visual_only: true}
+  - {name: paint_46, pos: [46, 35.75, 0], size: [3, 0.5, 0.004], material: 'rgb:0.95,0.95,0.93', visual_only: true}
+  - {name: paint_47, pos: [46, 36.75, 0], size: [3, 0.5, 0.004], material: 'rgb:0.95,0.95,0.93', visual_only: true}
+  - {name: paint_48, pos: [31, 39.25, 0], size: [3, 0.5, 0.004], material: 'rgb:0.95,0.95,0.93', visual_only: true}
+  - {name: paint_49, pos: [31, 40.25, 0], size: [3, 0.5, 0.004], material: 'rgb:0.95,0.95,0.93', visual_only: true}
+  - {name: paint_50, pos: [31, 41.25, 0], size: [3, 0.5, 0.004], material: 'rgb:0.95,0.95,0.93', visual_only: true}
+  - {name: paint_51, pos: [31, 42.25, 0], size: [3, 0.5, 0.004], material: 'rgb:0.95,0.95,0.93', visual_only: true}
+  - {name: paint_52, pos: [31, 43.25, 0], size: [3, 0.5, 0.004], material: 'rgb:0.95,0.95,0.93', visual_only: true}
+  - {name: paint_53, pos: [31, 44.25, 0], size: [3, 0.5, 0.004], material: 'rgb:0.95,0.95,0.93', visual_only: true}
+  - {name: paint_54, pos: [31, 45.25, 0], size: [3, 0.5, 0.004], material: 'rgb:0.95,0.95,0.93', visual_only: true}
+  - {name: paint_55, pos: [31, 46.25, 0], size: [3, 0.5, 0.004], material: 'rgb:0.95,0.95,0.93', visual_only: true}
+  - {name: paint_56, pos: [31, 47.25, 0], size: [3, 0.5, 0.004], material: 'rgb:0.95,0.95,0.93', visual_only: true}
+  - {name: paint_57, pos: [31, 48.25, 0], size: [3, 0.5, 0.004], material: 'rgb:0.95,0.95,0.93', visual_only: true}
+  - {name: paint_58, pos: [31, 49.25, 0], size: [3, 0.5, 0.004], material: 'rgb:0.95,0.95,0.93', visual_only: true}
+  - {name: paint_59, pos: [31, 50.25, 0], size: [3, 0.5, 0.004], material: 'rgb:0.95,0.95,0.93', visual_only: true}
+  - {name: paint_60, pos: [31, 51.25, 0], size: [3, 0.5, 0.004], material: 'rgb:0.95,0.95,0.93', visual_only: true}
+  - {name: paint_61, pos: [31, 52.25, 0], size: [3, 0.5, 0.004], material: 'rgb:0.95,0.95,0.93', visual_only: true}
+  - {name: paint_62, pos: [31, 53.25, 0], size: [3, 0.5, 0.004], material: 'rgb:0.95,0.95,0.93', visual_only: true}
+  - {name: paint_63, pos: [53.5, 28.75, 0], size: [3, 0.12, 0.004], material: 'rgb:0.95,0.95,0.93', visual_only: true}
+  - {name: paint_64, pos: [59.5, 28.75, 0], size: [3, 0.12, 0.004], material: 'rgb:0.95,0.95,0.93', visual_only: true}
+  - {name: paint_65, pos: [65.5, 28.75, 0], size: [3, 0.12, 0.004], material: 'rgb:0.95,0.95,0.93', visual_only: true}
+  - {name: paint_66, pos: [71.5, 28.75, 0], size: [3, 0.12, 0.004], material: 'rgb:0.95,0.95,0.93', visual_only: true}
+  - {name: paint_67, pos: [77.5, 28.75, 0], size: [3, 0.12, 0.004], material: 'rgb:0.95,0.95,0.93', visual_only: true}
+  - {name: paint_68, pos: [83.5, 28.75, 0], size: [3, 0.12, 0.004], material: 'rgb:0.95,0.95,0.93', visual_only: true}
+  - {name: paint_69, pos: [89.5, 28.75, 0], size: [3, 0.12, 0.004], material: 'rgb:0.95,0.95,0.93', visual_only: true}
+  - {name: paint_70, pos: [95.5, 28.75, 0], size: [3, 0.12, 0.004], material: 'rgb:0.95,0.95,0.93', visual_only: true}
+  - {name: paint_71, pos: [101.5, 28.75, 0], size: [3, 0.12, 0.004], material: 'rgb:0.95,0.95,0.93', visual_only: true}
+  - {name: paint_72, pos: [107.5, 28.75, 0], size: [3, 0.12, 0.004], material: 'rgb:0.95,0.95,0.93', visual_only: true}
+  - {name: paint_73, pos: [113.5, 28.75, 0], size: [3, 0.12, 0.004], material: 'rgb:0.95,0.95,0.93', visual_only: true}
+  - {name: paint_74, pos: [38.5, 3, 0], size: [0.12, 3, 0.004], material: 'rgb:0.95,0.95,0.93', visual_only: true}
+  - {name: paint_75, pos: [38.5, 9, 0], size: [0.12, 3, 0.004], material: 'rgb:0.95,0.95,0.93', visual_only: true}
+  - {name: paint_76, pos: [38.5, 63, 0], size: [0.12, 3, 0.004], material: 'rgb:0.95,0.95,0.93', visual_only: true}
+  - {name: paint_77, pos: [38.5, 69, 0], size: [0.12, 3, 0.004], material: 'rgb:0.95,0.95,0.93', visual_only: true}
+  - {name: paint_78, pos: [38.5, 75, 0], size: [0.12, 3, 0.004], material: 'rgb:0.95,0.95,0.93', visual_only: true}
+  - {name: paint_79, pos: [38.5, 81, 0], size: [0.12, 3, 0.004], material: 'rgb:0.95,0.95,0.93', visual_only: true}
+  - {name: paint_80, pos: [38.5, 87, 0], size: [0.12, 3, 0.004], material: 'rgb:0.95,0.95,0.93', visual_only: true}
+  - {name: paint_81, pos: [3, 46, 0], size: [3, 0.12, 0.004], material: 'rgb:0.95,0.95,0.93', visual_only: true}
+  - {name: paint_82, pos: [9, 46, 0], size: [3, 0.12, 0.004], material: 'rgb:0.95,0.95,0.93', visual_only: true}
+  - {name: paint_83, pos: [15, 46, 0], size: [3, 0.12, 0.004], material: 'rgb:0.95,0.95,0.93', visual_only: true}
+  - {name: paint_84, pos: [21, 46, 0], size: [3, 0.12, 0.004], material: 'rgb:0.95,0.95,0.93', visual_only: true}
+  - {name: paint_85, pos: [27, 46, 0], size: [3, 0.12, 0.004], material: 'rgb:0.95,0.95,0.93', visual_only: true}
+  - {name: block, pos: [76, 66.2, 0], size: [8, 0.4, 0.55], material: 'rgb:0.77,0.75,0.74'}
+  - {name: block_2, pos: [76, 73.8, 0], size: [8, 0.4, 0.55], material: 'rgb:0.77,0.75,0.74'}
+  - {name: block_3, pos: [72.2, 70, 0], size: [0.4, 7.2, 0.55], material: 'rgb:0.77,0.75,0.74'}
+  - {name: block_4, pos: [79.8, 70, 0], size: [0.4, 7.2, 0.55], material: 'rgb:0.77,0.75,0.74'}
+  - {name: block_5, pos: [76, 70, 0], size: [7.2, 7.2, 0.35], material: 'rgb:0.48,0.61,0.65'}
+  - {name: block_6, pos: [76, 70, 0.35], size: [2.6, 2.6, 1.85], material: 'rgb:0.77,0.75,0.74'}
+  - {name: block_7, pos: [76, 70, 2.2], size: [1.2, 1.2, 3.8], material: 'rgb:0.58,0.51,0.38'}
+  - {name: block_8, pos: [76, 70, 6], size: [0.8, 0.8, 1.8], material: 'rgb:0.58,0.51,0.38'}
+  - {name: block_9, pos: [60, 56, 0], size: [1, 1, 0.45], material: 'rgb:0.8,0.8,0.79'}
+  - {name: block_10, pos: [92, 56, 0], size: [1, 1, 0.45], material: 'rgb:0.8,0.8,0.79'}
+  - {name: block_11, pos: [60, 80, 0], size: [1, 1, 0.45], material: 'rgb:0.8,0.8,0.79'}
+  - {name: block_12, pos: [92, 80, 0], size: [1, 1, 0.45], material: 'rgb:0.8,0.8,0.79'}
+  - {name: block_13, pos: [32.6, 38.1, 0], size: [0.08, 0.08, 3.3], material: 'rgb:0.46,0.46,0.48'}
+  - {name: block_14, pos: [44.4, 19.7, 0], size: [0.08, 0.08, 3.3], material: 'rgb:0.46,0.46,0.48'}
+  - {name: block_15, pos: [28.015, 3.75, 4.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_16, pos: [28.015, 3.75, 8.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_17, pos: [28.015, 3.75, 11.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_18, pos: [28.015, 3.75, 15.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_19, pos: [28.015, 3.75, 18.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_20, pos: [28.015, 3.75, 22.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_21, pos: [28.015, 3.75, 25.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_22, pos: [28.015, 3.75, 29.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_23, pos: [28.015, 3.75, 32.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_24, pos: [28.015, 3.75, 36.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_25, pos: [28.015, 3.75, 39.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_26, pos: [28.015, 3.75, 43.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_27, pos: [28.015, 3.75, 46.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_28, pos: [28.015, 3.75, 50.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_29, pos: [28.015, 3.75, 53.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_30, pos: [28.015, 3.75, 57.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_31, pos: [28.015, 3.75, 60.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_32, pos: [28.015, 3.75, 64.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_33, pos: [28.015, 3.75, 67.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_34, pos: [28.015, 3.75, 71.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_35, pos: [28.015, 3.75, 74.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_36, pos: [28.015, 3.75, 78.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_37, pos: [28.015, 3.75, 81.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_38, pos: [28.015, 3.75, 85.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_39, pos: [28.015, 3.75, 88.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_40, pos: [28.015, 3.75, 92.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_41, pos: [28.015, 3.75, 95.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_42, pos: [28.015, 3.75, 99.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_43, pos: [28.015, 3.75, 102.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_44, pos: [28.015, 3.75, 106.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_45, pos: [28.015, 3.75, 109.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_46, pos: [28.015, 3.75, 113.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_47, pos: [28.015, 3.75, 116.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_48, pos: [28.015, 3.75, 120.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_49, pos: [28.015, 3.75, 123.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_50, pos: [28.015, 3.75, 127.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_51, pos: [28.015, 3.75, 130.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_52, pos: [28.015, 3.75, 134.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_53, pos: [28.015, 3.75, 137.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_54, pos: [28.015, 3.75, 141.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_55, pos: [28.015, 3.75, 144.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_56, pos: [28.015, 3.75, 148.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_57, pos: [28.015, 3.75, 151.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_58, pos: [28.015, 3.75, 155.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_59, pos: [28.015, 3.75, 158.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_60, pos: [28.015, 3.75, 162.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_61, pos: [28.015, 3.75, 165.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_62, pos: [28.015, 3.75, 169.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_63, pos: [28.015, 7.75, 4.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_64, pos: [28.015, 7.75, 8.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_65, pos: [28.015, 7.75, 11.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_66, pos: [28.015, 7.75, 15.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_67, pos: [28.015, 7.75, 18.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_68, pos: [28.015, 7.75, 22.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_69, pos: [28.015, 7.75, 25.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_70, pos: [28.015, 7.75, 29.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_71, pos: [28.015, 7.75, 32.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_72, pos: [28.015, 7.75, 36.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_73, pos: [28.015, 7.75, 39.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_74, pos: [28.015, 7.75, 43.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_75, pos: [28.015, 7.75, 46.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_76, pos: [28.015, 7.75, 50.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_77, pos: [28.015, 7.75, 53.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_78, pos: [28.015, 7.75, 57.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_79, pos: [28.015, 7.75, 60.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_80, pos: [28.015, 7.75, 64.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_81, pos: [28.015, 7.75, 67.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_82, pos: [28.015, 7.75, 71.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_83, pos: [28.015, 7.75, 74.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_84, pos: [28.015, 7.75, 78.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_85, pos: [28.015, 7.75, 81.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_86, pos: [28.015, 7.75, 85.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_87, pos: [28.015, 7.75, 88.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_88, pos: [28.015, 7.75, 92.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_89, pos: [28.015, 7.75, 95.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_90, pos: [28.015, 7.75, 99.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_91, pos: [28.015, 7.75, 102.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_92, pos: [28.015, 7.75, 106.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_93, pos: [28.015, 7.75, 109.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_94, pos: [28.015, 7.75, 113.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_95, pos: [28.015, 7.75, 116.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_96, pos: [28.015, 7.75, 120.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_97, pos: [28.015, 7.75, 123.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_98, pos: [28.015, 7.75, 127.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_99, pos: [28.015, 7.75, 130.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_100, pos: [28.015, 7.75, 134.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_101, pos: [28.015, 7.75, 137.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_102, pos: [28.015, 7.75, 141.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_103, pos: [28.015, 7.75, 144.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_104, pos: [28.015, 7.75, 148.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_105, pos: [28.015, 7.75, 151.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_106, pos: [28.015, 7.75, 155.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_107, pos: [28.015, 7.75, 158.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_108, pos: [28.015, 7.75, 162.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_109, pos: [28.015, 7.75, 165.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_110, pos: [28.015, 7.75, 169.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_111, pos: [28.015, 11.75, 4.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_112, pos: [28.015, 11.75, 8.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_113, pos: [28.015, 11.75, 11.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_114, pos: [28.015, 11.75, 15.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_115, pos: [28.015, 11.75, 18.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_116, pos: [28.015, 11.75, 22.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_117, pos: [28.015, 11.75, 25.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_118, pos: [28.015, 11.75, 29.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_119, pos: [28.015, 11.75, 32.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_120, pos: [28.015, 11.75, 36.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_121, pos: [28.015, 11.75, 39.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_122, pos: [28.015, 11.75, 43.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_123, pos: [28.015, 11.75, 46.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_124, pos: [28.015, 11.75, 50.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_125, pos: [28.015, 11.75, 53.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_126, pos: [28.015, 11.75, 57.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_127, pos: [28.015, 11.75, 60.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_128, pos: [28.015, 11.75, 64.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_129, pos: [28.015, 11.75, 67.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_130, pos: [28.015, 11.75, 71.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_131, pos: [28.015, 11.75, 74.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_132, pos: [28.015, 11.75, 78.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_133, pos: [28.015, 11.75, 81.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_134, pos: [28.015, 11.75, 85.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_135, pos: [28.015, 11.75, 88.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_136, pos: [28.015, 11.75, 92.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_137, pos: [28.015, 11.75, 95.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_138, pos: [28.015, 11.75, 99.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_139, pos: [28.015, 11.75, 102.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_140, pos: [28.015, 11.75, 106.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_141, pos: [28.015, 11.75, 109.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_142, pos: [28.015, 11.75, 113.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_143, pos: [28.015, 11.75, 116.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_144, pos: [28.015, 11.75, 120.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_145, pos: [28.015, 11.75, 123.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_146, pos: [28.015, 11.75, 127.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_147, pos: [28.015, 11.75, 130.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_148, pos: [28.015, 11.75, 134.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_149, pos: [28.015, 11.75, 137.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_150, pos: [28.015, 11.75, 141.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_151, pos: [28.015, 11.75, 144.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_152, pos: [28.015, 11.75, 148.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_153, pos: [28.015, 11.75, 151.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_154, pos: [28.015, 11.75, 155.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_155, pos: [28.015, 11.75, 158.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_156, pos: [28.015, 11.75, 162.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_157, pos: [28.015, 11.75, 165.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_158, pos: [28.015, 11.75, 169.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_159, pos: [28.015, 15.75, 4.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_160, pos: [28.015, 15.75, 8.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_161, pos: [28.015, 15.75, 11.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_162, pos: [28.015, 15.75, 15.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_163, pos: [28.015, 15.75, 18.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_164, pos: [28.015, 15.75, 22.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_165, pos: [28.015, 15.75, 25.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_166, pos: [28.015, 15.75, 29.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_167, pos: [28.015, 15.75, 32.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_168, pos: [28.015, 15.75, 36.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_169, pos: [28.015, 15.75, 39.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_170, pos: [28.015, 15.75, 43.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_171, pos: [28.015, 15.75, 46.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_172, pos: [28.015, 15.75, 50.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_173, pos: [28.015, 15.75, 53.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_174, pos: [28.015, 15.75, 57.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_175, pos: [28.015, 15.75, 60.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_176, pos: [28.015, 15.75, 64.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_177, pos: [28.015, 15.75, 67.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_178, pos: [28.015, 15.75, 71.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_179, pos: [28.015, 15.75, 74.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_180, pos: [28.015, 15.75, 78.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_181, pos: [28.015, 15.75, 81.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_182, pos: [28.015, 15.75, 85.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_183, pos: [28.015, 15.75, 88.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_184, pos: [28.015, 15.75, 92.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_185, pos: [28.015, 15.75, 95.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_186, pos: [28.015, 15.75, 99.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_187, pos: [28.015, 15.75, 102.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_188, pos: [28.015, 15.75, 106.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_189, pos: [28.015, 15.75, 109.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_190, pos: [28.015, 15.75, 113.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_191, pos: [28.015, 15.75, 116.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_192, pos: [28.015, 15.75, 120.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_193, pos: [28.015, 15.75, 123.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_194, pos: [28.015, 15.75, 127.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_195, pos: [28.015, 15.75, 130.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_196, pos: [28.015, 15.75, 134.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_197, pos: [28.015, 15.75, 137.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_198, pos: [28.015, 15.75, 141.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_199, pos: [28.015, 15.75, 144.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_200, pos: [28.015, 15.75, 148.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_201, pos: [28.015, 15.75, 151.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_202, pos: [28.015, 15.75, 155.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_203, pos: [28.015, 15.75, 158.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_204, pos: [28.015, 15.75, 162.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_205, pos: [28.015, 15.75, 165.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_206, pos: [28.015, 15.75, 169.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_207, pos: [28.015, 19.75, 4.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_208, pos: [28.015, 19.75, 8.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_209, pos: [28.015, 19.75, 11.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_210, pos: [28.015, 19.75, 15.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_211, pos: [28.015, 19.75, 18.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_212, pos: [28.015, 19.75, 22.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_213, pos: [28.015, 19.75, 25.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_214, pos: [28.015, 19.75, 29.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_215, pos: [28.015, 19.75, 32.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_216, pos: [28.015, 19.75, 36.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_217, pos: [28.015, 19.75, 39.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_218, pos: [28.015, 19.75, 43.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_219, pos: [28.015, 19.75, 46.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_220, pos: [28.015, 19.75, 50.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_221, pos: [28.015, 19.75, 53.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_222, pos: [28.015, 19.75, 57.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_223, pos: [28.015, 19.75, 60.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_224, pos: [28.015, 19.75, 64.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_225, pos: [28.015, 19.75, 67.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_226, pos: [28.015, 19.75, 71.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_227, pos: [28.015, 19.75, 74.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_228, pos: [28.015, 19.75, 78.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_229, pos: [28.015, 19.75, 81.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_230, pos: [28.015, 19.75, 85.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_231, pos: [28.015, 19.75, 88.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_232, pos: [28.015, 19.75, 92.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_233, pos: [28.015, 19.75, 95.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_234, pos: [28.015, 19.75, 99.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_235, pos: [28.015, 19.75, 102.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_236, pos: [28.015, 19.75, 106.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_237, pos: [28.015, 19.75, 109.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_238, pos: [28.015, 19.75, 113.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_239, pos: [28.015, 19.75, 116.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_240, pos: [28.015, 19.75, 120.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_241, pos: [28.015, 19.75, 123.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_242, pos: [28.015, 19.75, 127.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_243, pos: [28.015, 19.75, 130.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_244, pos: [28.015, 19.75, 134.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_245, pos: [28.015, 19.75, 137.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_246, pos: [28.015, 19.75, 141.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_247, pos: [28.015, 19.75, 144.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_248, pos: [28.015, 19.75, 148.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_249, pos: [28.015, 19.75, 151.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_250, pos: [28.015, 19.75, 155.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_251, pos: [28.015, 19.75, 158.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_252, pos: [28.015, 19.75, 162.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_253, pos: [28.015, 19.75, 165.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_254, pos: [28.015, 19.75, 169.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_255, pos: [28.015, 23.75, 4.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_256, pos: [28.015, 23.75, 8.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_257, pos: [28.015, 23.75, 11.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_258, pos: [28.015, 23.75, 15.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_259, pos: [28.015, 23.75, 18.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_260, pos: [28.015, 23.75, 22.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_261, pos: [28.015, 23.75, 25.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_262, pos: [28.015, 23.75, 29.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_263, pos: [28.015, 23.75, 32.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_264, pos: [28.015, 23.75, 36.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_265, pos: [28.015, 23.75, 39.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_266, pos: [28.015, 23.75, 43.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_267, pos: [28.015, 23.75, 46.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_268, pos: [28.015, 23.75, 50.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_269, pos: [28.015, 23.75, 53.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_270, pos: [28.015, 23.75, 57.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_271, pos: [28.015, 23.75, 60.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_272, pos: [28.015, 23.75, 64.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_273, pos: [28.015, 23.75, 67.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_274, pos: [28.015, 23.75, 71.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_275, pos: [28.015, 23.75, 74.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_276, pos: [28.015, 23.75, 78.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_277, pos: [28.015, 23.75, 81.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_278, pos: [28.015, 23.75, 85.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_279, pos: [28.015, 23.75, 88.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_280, pos: [28.015, 23.75, 92.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_281, pos: [28.015, 23.75, 95.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_282, pos: [28.015, 23.75, 99.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_283, pos: [28.015, 23.75, 102.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_284, pos: [28.015, 23.75, 106.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_285, pos: [28.015, 23.75, 109.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_286, pos: [28.015, 23.75, 113.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_287, pos: [28.015, 23.75, 116.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_288, pos: [28.015, 23.75, 120.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_289, pos: [28.015, 23.75, 123.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_290, pos: [28.015, 23.75, 127.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_291, pos: [28.015, 23.75, 130.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_292, pos: [28.015, 23.75, 134.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_293, pos: [28.015, 23.75, 137.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_294, pos: [28.015, 23.75, 141.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_295, pos: [28.015, 23.75, 144.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_296, pos: [28.015, 23.75, 148.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_297, pos: [28.015, 23.75, 151.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_298, pos: [28.015, 23.75, 155.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_299, pos: [28.015, 23.75, 158.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_300, pos: [28.015, 23.75, 162.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_301, pos: [28.015, 23.75, 165.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_302, pos: [28.015, 23.75, 169.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_303, pos: [28.015, 27.75, 4.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_304, pos: [28.015, 27.75, 8.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_305, pos: [28.015, 27.75, 11.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_306, pos: [28.015, 27.75, 15.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_307, pos: [28.015, 27.75, 18.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_308, pos: [28.015, 27.75, 22.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_309, pos: [28.015, 27.75, 25.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_310, pos: [28.015, 27.75, 29.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_311, pos: [28.015, 27.75, 32.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_312, pos: [28.015, 27.75, 36.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_313, pos: [28.015, 27.75, 39.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_314, pos: [28.015, 27.75, 43.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_315, pos: [28.015, 27.75, 46.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_316, pos: [28.015, 27.75, 50.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_317, pos: [28.015, 27.75, 53.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_318, pos: [28.015, 27.75, 57.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_319, pos: [28.015, 27.75, 60.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_320, pos: [28.015, 27.75, 64.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_321, pos: [28.015, 27.75, 67.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_322, pos: [28.015, 27.75, 71.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_323, pos: [28.015, 27.75, 74.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_324, pos: [28.015, 27.75, 78.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_325, pos: [28.015, 27.75, 81.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_326, pos: [28.015, 27.75, 85.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_327, pos: [28.015, 27.75, 88.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_328, pos: [28.015, 27.75, 92.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_329, pos: [28.015, 27.75, 95.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_330, pos: [28.015, 27.75, 99.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_331, pos: [28.015, 27.75, 102.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_332, pos: [28.015, 27.75, 106.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_333, pos: [28.015, 27.75, 109.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_334, pos: [28.015, 27.75, 113.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_335, pos: [28.015, 27.75, 116.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_336, pos: [28.015, 27.75, 120.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_337, pos: [28.015, 27.75, 123.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_338, pos: [28.015, 27.75, 127.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_339, pos: [28.015, 27.75, 130.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_340, pos: [28.015, 27.75, 134.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_341, pos: [28.015, 27.75, 137.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_342, pos: [28.015, 27.75, 141.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_343, pos: [28.015, 27.75, 144.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_344, pos: [28.015, 27.75, 148.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_345, pos: [28.015, 27.75, 151.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_346, pos: [28.015, 27.75, 155.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_347, pos: [28.015, 27.75, 158.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_348, pos: [28.015, 27.75, 162.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_349, pos: [28.015, 27.75, 165.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_350, pos: [28.015, 27.75, 169.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_351, pos: [28.015, 31.75, 4.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_352, pos: [28.015, 31.75, 8.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_353, pos: [28.015, 31.75, 11.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_354, pos: [28.015, 31.75, 15.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_355, pos: [28.015, 31.75, 18.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_356, pos: [28.015, 31.75, 22.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_357, pos: [28.015, 31.75, 25.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_358, pos: [28.015, 31.75, 29.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_359, pos: [28.015, 31.75, 32.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_360, pos: [28.015, 31.75, 36.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_361, pos: [28.015, 31.75, 39.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_362, pos: [28.015, 31.75, 43.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_363, pos: [28.015, 31.75, 46.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_364, pos: [28.015, 31.75, 50.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_365, pos: [28.015, 31.75, 53.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_366, pos: [28.015, 31.75, 57.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_367, pos: [28.015, 31.75, 60.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_368, pos: [28.015, 31.75, 64.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_369, pos: [28.015, 31.75, 67.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_370, pos: [28.015, 31.75, 71.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_371, pos: [28.015, 31.75, 74.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_372, pos: [28.015, 31.75, 78.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_373, pos: [28.015, 31.75, 81.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_374, pos: [28.015, 31.75, 85.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_375, pos: [28.015, 31.75, 88.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_376, pos: [28.015, 31.75, 92.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_377, pos: [28.015, 31.75, 95.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_378, pos: [28.015, 31.75, 99.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_379, pos: [28.015, 31.75, 102.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_380, pos: [28.015, 31.75, 106.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_381, pos: [28.015, 31.75, 109.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_382, pos: [28.015, 31.75, 113.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_383, pos: [28.015, 31.75, 116.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_384, pos: [28.015, 31.75, 120.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_385, pos: [28.015, 31.75, 123.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_386, pos: [28.015, 31.75, 127.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_387, pos: [28.015, 31.75, 130.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_388, pos: [28.015, 31.75, 134.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_389, pos: [28.015, 31.75, 137.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_390, pos: [28.015, 31.75, 141.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_391, pos: [28.015, 31.75, 144.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_392, pos: [28.015, 31.75, 148.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_393, pos: [28.015, 31.75, 151.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_394, pos: [28.015, 31.75, 155.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_395, pos: [28.015, 31.75, 158.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_396, pos: [28.015, 31.75, 162.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_397, pos: [28.015, 31.75, 165.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_398, pos: [28.015, 31.75, 169.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_399, pos: [29.515, 61.25, 4.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_400, pos: [29.515, 61.25, 8.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_401, pos: [29.515, 61.25, 11.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_402, pos: [29.515, 65.25, 4.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_403, pos: [29.515, 65.25, 8.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_404, pos: [29.515, 65.25, 11.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_405, pos: [29.515, 69.25, 4.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_406, pos: [29.515, 69.25, 8.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_407, pos: [29.515, 69.25, 11.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_408, pos: [29.515, 73.25, 4.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_409, pos: [29.515, 73.25, 8.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_410, pos: [29.515, 73.25, 11.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_411, pos: [29.515, 77.25, 4.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_412, pos: [29.515, 77.25, 8.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_413, pos: [29.515, 77.25, 11.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_414, pos: [29.515, 81.25, 4.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_415, pos: [29.515, 81.25, 8.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_416, pos: [29.515, 81.25, 11.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_417, pos: [29.515, 85.25, 4.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_418, pos: [29.515, 85.25, 8.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_419, pos: [29.515, 85.25, 11.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_420, pos: [46.985, 4.25, 4.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_421, pos: [46.985, 4.25, 8.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_422, pos: [46.985, 4.25, 11.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_423, pos: [46.985, 4.25, 15.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_424, pos: [46.985, 8.25, 4.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_425, pos: [46.985, 8.25, 8.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_426, pos: [46.985, 8.25, 11.9], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_427, pos: [46.985, 8.25, 15.4], size: [0.03, 1.6, 1.6], material: glass_tinted}
+  - {name: block_428, pos: [99.75, 6.515, 4.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_429, pos: [99.75, 6.515, 8.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_430, pos: [99.75, 6.515, 11.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_431, pos: [99.75, 6.515, 15.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_432, pos: [103.75, 6.515, 4.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_433, pos: [103.75, 6.515, 8.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_434, pos: [103.75, 6.515, 11.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_435, pos: [103.75, 6.515, 15.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_436, pos: [107.75, 6.515, 4.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_437, pos: [107.75, 6.515, 8.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_438, pos: [107.75, 6.515, 11.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_439, pos: [107.75, 6.515, 15.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_440, pos: [111.75, 6.515, 4.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_441, pos: [111.75, 6.515, 8.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_442, pos: [111.75, 6.515, 11.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_443, pos: [111.75, 6.515, 15.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_444, pos: [115.75, 6.515, 4.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_445, pos: [115.75, 6.515, 8.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_446, pos: [115.75, 6.515, 11.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_447, pos: [115.75, 6.515, 15.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_448, pos: [51, 12.515, 4.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_449, pos: [51, 12.515, 8.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_450, pos: [51, 12.515, 11.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_451, pos: [51, 12.515, 15.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_452, pos: [55, 12.515, 4.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_453, pos: [55, 12.515, 8.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_454, pos: [55, 12.515, 11.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_455, pos: [55, 12.515, 15.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_456, pos: [59, 12.515, 4.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_457, pos: [59, 12.515, 8.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_458, pos: [59, 12.515, 11.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_459, pos: [59, 12.515, 15.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_460, pos: [63, 12.515, 4.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_461, pos: [63, 12.515, 8.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_462, pos: [63, 12.515, 11.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_463, pos: [63, 12.515, 15.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_464, pos: [67, 12.515, 4.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_465, pos: [67, 12.515, 8.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_466, pos: [67, 12.515, 11.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_467, pos: [67, 12.515, 15.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_468, pos: [71, 12.515, 4.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_469, pos: [71, 12.515, 8.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_470, pos: [71, 12.515, 11.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_471, pos: [71, 12.515, 15.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_472, pos: [75, 12.515, 4.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_473, pos: [75, 12.515, 8.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_474, pos: [75, 12.515, 11.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_475, pos: [75, 12.515, 15.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_476, pos: [79, 12.515, 4.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_477, pos: [79, 12.515, 8.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_478, pos: [79, 12.515, 11.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_479, pos: [79, 12.515, 15.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_480, pos: [83, 12.515, 4.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_481, pos: [83, 12.515, 8.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_482, pos: [83, 12.515, 11.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_483, pos: [83, 12.515, 15.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_484, pos: [87, 12.515, 4.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_485, pos: [87, 12.515, 8.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_486, pos: [87, 12.515, 11.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_487, pos: [87, 12.515, 15.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_488, pos: [4, 35.515, 4.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_489, pos: [4, 35.515, 8.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_490, pos: [4, 35.515, 11.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_491, pos: [4, 35.515, 15.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_492, pos: [4, 35.515, 18.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_493, pos: [4, 35.515, 22.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_494, pos: [4, 35.515, 25.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_495, pos: [4, 35.515, 29.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_496, pos: [4, 35.515, 32.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_497, pos: [4, 35.515, 36.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_498, pos: [4, 35.515, 39.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_499, pos: [4, 35.515, 43.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_500, pos: [4, 35.515, 46.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_501, pos: [4, 35.515, 50.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_502, pos: [4, 35.515, 53.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_503, pos: [4, 35.515, 57.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_504, pos: [4, 35.515, 60.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_505, pos: [4, 35.515, 64.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_506, pos: [4, 35.515, 67.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_507, pos: [4, 35.515, 71.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_508, pos: [4, 35.515, 74.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_509, pos: [4, 35.515, 78.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_510, pos: [4, 35.515, 81.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_511, pos: [4, 35.515, 85.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_512, pos: [4, 35.515, 88.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_513, pos: [4, 35.515, 92.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_514, pos: [4, 35.515, 95.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_515, pos: [4, 35.515, 99.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_516, pos: [4, 35.515, 102.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_517, pos: [4, 35.515, 106.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_518, pos: [4, 35.515, 109.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_519, pos: [4, 35.515, 113.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_520, pos: [4, 35.515, 116.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_521, pos: [4, 35.515, 120.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_522, pos: [4, 35.515, 123.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_523, pos: [4, 35.515, 127.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_524, pos: [4, 35.515, 130.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_525, pos: [4, 35.515, 134.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_526, pos: [4, 35.515, 137.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_527, pos: [4, 35.515, 141.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_528, pos: [4, 35.515, 144.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_529, pos: [4, 35.515, 148.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_530, pos: [4, 35.515, 151.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_531, pos: [4, 35.515, 155.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_532, pos: [4, 35.515, 158.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_533, pos: [4, 35.515, 162.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_534, pos: [4, 35.515, 165.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_535, pos: [4, 35.515, 169.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_536, pos: [8, 35.515, 4.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_537, pos: [8, 35.515, 8.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_538, pos: [8, 35.515, 11.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_539, pos: [8, 35.515, 15.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_540, pos: [8, 35.515, 18.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_541, pos: [8, 35.515, 22.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_542, pos: [8, 35.515, 25.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_543, pos: [8, 35.515, 29.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_544, pos: [8, 35.515, 32.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_545, pos: [8, 35.515, 36.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_546, pos: [8, 35.515, 39.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_547, pos: [8, 35.515, 43.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_548, pos: [8, 35.515, 46.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_549, pos: [8, 35.515, 50.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_550, pos: [8, 35.515, 53.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_551, pos: [8, 35.515, 57.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_552, pos: [8, 35.515, 60.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_553, pos: [8, 35.515, 64.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_554, pos: [8, 35.515, 67.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_555, pos: [8, 35.515, 71.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_556, pos: [8, 35.515, 74.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_557, pos: [8, 35.515, 78.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_558, pos: [8, 35.515, 81.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_559, pos: [8, 35.515, 85.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_560, pos: [8, 35.515, 88.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_561, pos: [8, 35.515, 92.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_562, pos: [8, 35.515, 95.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_563, pos: [8, 35.515, 99.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_564, pos: [8, 35.515, 102.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_565, pos: [8, 35.515, 106.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_566, pos: [8, 35.515, 109.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_567, pos: [8, 35.515, 113.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_568, pos: [8, 35.515, 116.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_569, pos: [8, 35.515, 120.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_570, pos: [8, 35.515, 123.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_571, pos: [8, 35.515, 127.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_572, pos: [8, 35.515, 130.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_573, pos: [8, 35.515, 134.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_574, pos: [8, 35.515, 137.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_575, pos: [8, 35.515, 141.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_576, pos: [8, 35.515, 144.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_577, pos: [8, 35.515, 148.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_578, pos: [8, 35.515, 151.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_579, pos: [8, 35.515, 155.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_580, pos: [8, 35.515, 158.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_581, pos: [8, 35.515, 162.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_582, pos: [8, 35.515, 165.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_583, pos: [8, 35.515, 169.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_584, pos: [12, 35.515, 4.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_585, pos: [12, 35.515, 8.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_586, pos: [12, 35.515, 11.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_587, pos: [12, 35.515, 15.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_588, pos: [12, 35.515, 18.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_589, pos: [12, 35.515, 22.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_590, pos: [12, 35.515, 25.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_591, pos: [12, 35.515, 29.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_592, pos: [12, 35.515, 32.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_593, pos: [12, 35.515, 36.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_594, pos: [12, 35.515, 39.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_595, pos: [12, 35.515, 43.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_596, pos: [12, 35.515, 46.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_597, pos: [12, 35.515, 50.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_598, pos: [12, 35.515, 53.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_599, pos: [12, 35.515, 57.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_600, pos: [12, 35.515, 60.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_601, pos: [12, 35.515, 64.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_602, pos: [12, 35.515, 67.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_603, pos: [12, 35.515, 71.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_604, pos: [12, 35.515, 74.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_605, pos: [12, 35.515, 78.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_606, pos: [12, 35.515, 81.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_607, pos: [12, 35.515, 85.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_608, pos: [12, 35.515, 88.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_609, pos: [12, 35.515, 92.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_610, pos: [12, 35.515, 95.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_611, pos: [12, 35.515, 99.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_612, pos: [12, 35.515, 102.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_613, pos: [12, 35.515, 106.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_614, pos: [12, 35.515, 109.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_615, pos: [12, 35.515, 113.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_616, pos: [12, 35.515, 116.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_617, pos: [12, 35.515, 120.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_618, pos: [12, 35.515, 123.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_619, pos: [12, 35.515, 127.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_620, pos: [12, 35.515, 130.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_621, pos: [12, 35.515, 134.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_622, pos: [12, 35.515, 137.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_623, pos: [12, 35.515, 141.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_624, pos: [12, 35.515, 144.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_625, pos: [12, 35.515, 148.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_626, pos: [12, 35.515, 151.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_627, pos: [12, 35.515, 155.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_628, pos: [12, 35.515, 158.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_629, pos: [12, 35.515, 162.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_630, pos: [12, 35.515, 165.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_631, pos: [12, 35.515, 169.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_632, pos: [16, 35.515, 4.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_633, pos: [16, 35.515, 8.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_634, pos: [16, 35.515, 11.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_635, pos: [16, 35.515, 15.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_636, pos: [16, 35.515, 18.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_637, pos: [16, 35.515, 22.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_638, pos: [16, 35.515, 25.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_639, pos: [16, 35.515, 29.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_640, pos: [16, 35.515, 32.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_641, pos: [16, 35.515, 36.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_642, pos: [16, 35.515, 39.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_643, pos: [16, 35.515, 43.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_644, pos: [16, 35.515, 46.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_645, pos: [16, 35.515, 50.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_646, pos: [16, 35.515, 53.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_647, pos: [16, 35.515, 57.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_648, pos: [16, 35.515, 60.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_649, pos: [16, 35.515, 64.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_650, pos: [16, 35.515, 67.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_651, pos: [16, 35.515, 71.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_652, pos: [16, 35.515, 74.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_653, pos: [16, 35.515, 78.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_654, pos: [16, 35.515, 81.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_655, pos: [16, 35.515, 85.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_656, pos: [16, 35.515, 88.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_657, pos: [16, 35.515, 92.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_658, pos: [16, 35.515, 95.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_659, pos: [16, 35.515, 99.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_660, pos: [16, 35.515, 102.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_661, pos: [16, 35.515, 106.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_662, pos: [16, 35.515, 109.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_663, pos: [16, 35.515, 113.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_664, pos: [16, 35.515, 116.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_665, pos: [16, 35.515, 120.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_666, pos: [16, 35.515, 123.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_667, pos: [16, 35.515, 127.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_668, pos: [16, 35.515, 130.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_669, pos: [16, 35.515, 134.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_670, pos: [16, 35.515, 137.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_671, pos: [16, 35.515, 141.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_672, pos: [16, 35.515, 144.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_673, pos: [16, 35.515, 148.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_674, pos: [16, 35.515, 151.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_675, pos: [16, 35.515, 155.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_676, pos: [16, 35.515, 158.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_677, pos: [16, 35.515, 162.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_678, pos: [16, 35.515, 165.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_679, pos: [16, 35.515, 169.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_680, pos: [20, 35.515, 4.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_681, pos: [20, 35.515, 8.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_682, pos: [20, 35.515, 11.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_683, pos: [20, 35.515, 15.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_684, pos: [20, 35.515, 18.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_685, pos: [20, 35.515, 22.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_686, pos: [20, 35.515, 25.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_687, pos: [20, 35.515, 29.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_688, pos: [20, 35.515, 32.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_689, pos: [20, 35.515, 36.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_690, pos: [20, 35.515, 39.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_691, pos: [20, 35.515, 43.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_692, pos: [20, 35.515, 46.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_693, pos: [20, 35.515, 50.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_694, pos: [20, 35.515, 53.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_695, pos: [20, 35.515, 57.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_696, pos: [20, 35.515, 60.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_697, pos: [20, 35.515, 64.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_698, pos: [20, 35.515, 67.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_699, pos: [20, 35.515, 71.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_700, pos: [20, 35.515, 74.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_701, pos: [20, 35.515, 78.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_702, pos: [20, 35.515, 81.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_703, pos: [20, 35.515, 85.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_704, pos: [20, 35.515, 88.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_705, pos: [20, 35.515, 92.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_706, pos: [20, 35.515, 95.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_707, pos: [20, 35.515, 99.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_708, pos: [20, 35.515, 102.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_709, pos: [20, 35.515, 106.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_710, pos: [20, 35.515, 109.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_711, pos: [20, 35.515, 113.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_712, pos: [20, 35.515, 116.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_713, pos: [20, 35.515, 120.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_714, pos: [20, 35.515, 123.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_715, pos: [20, 35.515, 127.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_716, pos: [20, 35.515, 130.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_717, pos: [20, 35.515, 134.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_718, pos: [20, 35.515, 137.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_719, pos: [20, 35.515, 141.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_720, pos: [20, 35.515, 144.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_721, pos: [20, 35.515, 148.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_722, pos: [20, 35.515, 151.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_723, pos: [20, 35.515, 155.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_724, pos: [20, 35.515, 158.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_725, pos: [20, 35.515, 162.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_726, pos: [20, 35.515, 165.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_727, pos: [20, 35.515, 169.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_728, pos: [24, 35.515, 4.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_729, pos: [24, 35.515, 8.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_730, pos: [24, 35.515, 11.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_731, pos: [24, 35.515, 15.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_732, pos: [24, 35.515, 18.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_733, pos: [24, 35.515, 22.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_734, pos: [24, 35.515, 25.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_735, pos: [24, 35.515, 29.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_736, pos: [24, 35.515, 32.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_737, pos: [24, 35.515, 36.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_738, pos: [24, 35.515, 39.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_739, pos: [24, 35.515, 43.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_740, pos: [24, 35.515, 46.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_741, pos: [24, 35.515, 50.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_742, pos: [24, 35.515, 53.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_743, pos: [24, 35.515, 57.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_744, pos: [24, 35.515, 60.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_745, pos: [24, 35.515, 64.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_746, pos: [24, 35.515, 67.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_747, pos: [24, 35.515, 71.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_748, pos: [24, 35.515, 74.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_749, pos: [24, 35.515, 78.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_750, pos: [24, 35.515, 81.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_751, pos: [24, 35.515, 85.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_752, pos: [24, 35.515, 88.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_753, pos: [24, 35.515, 92.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_754, pos: [24, 35.515, 95.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_755, pos: [24, 35.515, 99.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_756, pos: [24, 35.515, 102.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_757, pos: [24, 35.515, 106.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_758, pos: [24, 35.515, 109.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_759, pos: [24, 35.515, 113.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_760, pos: [24, 35.515, 116.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_761, pos: [24, 35.515, 120.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_762, pos: [24, 35.515, 123.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_763, pos: [24, 35.515, 127.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_764, pos: [24, 35.515, 130.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_765, pos: [24, 35.515, 134.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_766, pos: [24, 35.515, 137.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_767, pos: [24, 35.515, 141.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_768, pos: [24, 35.515, 144.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_769, pos: [24, 35.515, 148.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_770, pos: [24, 35.515, 151.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_771, pos: [24, 35.515, 155.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_772, pos: [24, 35.515, 158.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_773, pos: [24, 35.515, 162.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_774, pos: [24, 35.515, 165.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_775, pos: [24, 35.515, 169.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_776, pos: [4.75, 56.485, 4.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_777, pos: [4.75, 56.485, 8.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_778, pos: [4.75, 56.485, 11.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_779, pos: [8.75, 56.485, 4.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_780, pos: [8.75, 56.485, 8.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_781, pos: [8.75, 56.485, 11.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_782, pos: [12.75, 56.485, 4.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_783, pos: [12.75, 56.485, 8.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_784, pos: [12.75, 56.485, 11.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_785, pos: [16.75, 56.485, 4.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_786, pos: [16.75, 56.485, 8.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_787, pos: [16.75, 56.485, 11.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_788, pos: [20.75, 56.485, 4.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_789, pos: [20.75, 56.485, 8.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_790, pos: [20.75, 56.485, 11.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_791, pos: [24.75, 56.485, 4.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_792, pos: [24.75, 56.485, 8.4], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_793, pos: [24.75, 56.485, 11.9], size: [1.6, 0.03, 1.6], material: glass_tinted}
+  - {name: block_794, pos: [14, 17.75, 174.7], size: [28, 35.5, 0.3], material: 'rgb:0.58,0.58,0.6'}
+  - {name: block_795, pos: [14.75, 73.25, 16.1], size: [29.5, 33.5, 0.3], material: 'rgb:0.58,0.58,0.6'}
+  - {name: block_796, pos: [83.5, 3.25, 17.7], size: [73, 6.5, 0.3], material: 'rgb:0.58,0.58,0.6'}
+  - {name: block_797, pos: [71.25, 7.25, 17.7], size: [48.5, 1.5, 0.3], material: 'rgb:0.58,0.58,0.6'}
+  - {name: block_798, pos: [70.5, 8.5, 17.7], size: [47, 1, 0.3], material: 'rgb:0.58,0.58,0.6'}
+  - {name: block_799, pos: [69.75, 9.75, 17.7], size: [45.5, 1.5, 0.3], material: 'rgb:0.58,0.58,0.6'}
+  - {name: block_800, pos: [69, 11.5, 17.7], size: [44, 2, 0.3], material: 'rgb:0.58,0.58,0.6'}
+  - {name: street_lamp_01, asset: street_lamp_01, pos: [32.5, 6, 0], yaw: 1.5708}
+  - {name: street_lamp_01_2, asset: street_lamp_01, pos: [12, 38, 0], yaw: 3.1416}
+  - {name: street_lamp_01_3, asset: street_lamp_01, pos: [16, 54, 0]}
+  - {name: street_lamp_01_4, asset: street_lamp_01, pos: [32.5, 70, 0], yaw: 1.5708}
+  - {name: street_lamp_01_5, asset: street_lamp_01, pos: [44.5, 8, 0], yaw: -1.5708}
+  - {name: street_lamp_01_6, asset: street_lamp_01, pos: [62, 19.5, 0], yaw: 3.1416}
+  - {name: street_lamp_01_7, asset: street_lamp_01, pos: [98, 19.5, 0], yaw: 3.1416}
+  - {name: street_lamp_01_8, asset: street_lamp_01, pos: [66, 38, 0]}
+  - {name: street_lamp_01_9, asset: street_lamp_01, pos: [100, 38, 0]}
+  - {name: covered_car, asset: covered_car, pos: [34.1, 9, 0]}
+  - {name: covered_car_2, asset: covered_car, pos: [42.9, 6, 0], yaw: 3.1416}
+  - {name: covered_car_3, asset: covered_car, pos: [34.1, 76, 0]}
+  - {name: covered_car_4, asset: covered_car, pos: [42.9, 68, 0], yaw: 3.1416}
+  - {name: covered_car_5, asset: covered_car, pos: [72, 21.1, 0], yaw: 1.5708}
+  - {name: covered_car_6, asset: covered_car, pos: [106, 21.1, 0], yaw: 1.5708}
+  - {name: covered_car_7, asset: covered_car, pos: [88, 36.4, 0], yaw: -1.5708}
+  - {name: covered_car_8, asset: covered_car, pos: [14, 39.6, 0], yaw: 1.5708}
+  - {name: painted_wooden_bench, asset: painted_wooden_bench, pos: [70, 63, 0], yaw: 3.1416}
+  - {name: painted_wooden_bench_2, asset: painted_wooden_bench, pos: [82, 63, 0], yaw: 3.1416}
+  - {name: painted_wooden_bench_3, asset: painted_wooden_bench, pos: [70, 77, 0]}
+  - {name: painted_wooden_bench_4, asset: painted_wooden_bench, pos: [82, 77, 0]}
+  - {name: metal_trash_can, asset: metal_trash_can, pos: [64.5, 63, 0], yaw: 3.1416}
+  - {name: metal_trash_can_2, asset: metal_trash_can, pos: [87.5, 77, 0]}
+  - {name: quiver_tree_01, asset: quiver_tree_01, pos: [60, 56, 0.45], yaw: 0.3491}
+  - {name: quiver_tree_01_2, asset: quiver_tree_01, pos: [92, 56, 0.45], yaw: 2.4435}
+  - {name: quiver_tree_01_3, asset: quiver_tree_01, pos: [60, 80, 0.45], yaw: 4.5379}
+  - {name: quiver_tree_01_4, asset: quiver_tree_01, pos: [92, 80, 0.45], yaw: 1.2217}
+  - {name: sign_fountain_square, pos: [76, 68.68, 1.1], size: [2.3, 0.06, 0.4], text: FOUNTAIN SQUARE, color: [0.77, 0.75, 0.74, 1], ink: [0.58, 0.51, 0.38], visual_only: true}
+  - {name: sign_carew_tower, pos: [28.2, 25, 3.1], yaw: 1.5708, size: [4, 0.06, 0.6], text: CAREW TOWER, color: [0.48, 0.42, 0.31, 1], ink: [0.95, 0.9, 0.7], visual_only: true}
+  - {name: sign_vine_st, pos: [32.6, 38.1, 2.89], yaw: 1.5708, size: [0.9, 0.06, 0.22], text: VINE ST, color: [0.25, 0.63, 0.42, 1], ink: [1.0, 1.0, 1.0], visual_only: true}
+  - {name: sign_vine_st_2, pos: [32.6, 38.1, 2.89], yaw: -1.5708, size: [0.9, 0.06, 0.22], text: VINE ST, color: [0.25, 0.63, 0.42, 1], ink: [1.0, 1.0, 1.0], visual_only: true}
+  - {name: sign_w_5th_st, pos: [32.6, 38.1, 2.59], size: [0.9, 0.06, 0.22], text: W 5TH ST, color: [0.25, 0.63, 0.42, 1], ink: [1.0, 1.0, 1.0], visual_only: true}
+  - {name: sign_w_5th_st_2, pos: [32.6, 38.1, 2.59], yaw: 3.1416, size: [0.9, 0.06, 0.22], text: W 5TH ST, color: [0.25, 0.63, 0.42, 1], ink: [1.0, 1.0, 1.0], visual_only: true}
+  - {name: sign_vine_st_3, pos: [44.4, 19.7, 2.89], yaw: 1.5708, size: [0.9, 0.06, 0.22], text: VINE ST, color: [0.25, 0.63, 0.42, 1], ink: [1.0, 1.0, 1.0], visual_only: true}
+  - {name: sign_vine_st_4, pos: [44.4, 19.7, 2.89], yaw: -1.5708, size: [0.9, 0.06, 0.22], text: VINE ST, color: [0.25, 0.63, 0.42, 1], ink: [1.0, 1.0, 1.0], visual_only: true}
+  - {name: sign_e_5th_st, pos: [44.4, 19.7, 2.59], size: [0.9, 0.06, 0.22], text: E 5TH ST, color: [0.25, 0.63, 0.42, 1], ink: [1.0, 1.0, 1.0], visual_only: true}
+  - {name: sign_e_5th_st_2, pos: [44.4, 19.7, 2.59], yaw: 3.1416, size: [0.9, 0.06, 0.22], text: E 5TH ST, color: [0.25, 0.63, 0.42, 1], ink: [1.0, 1.0, 1.0], visual_only: true}
+  # the city beyond the hoardings
+  - {name: beyond, pos: [55, 45, -0.23], size: [560, 560, 0.1], color: [0.57, 0.58, 0.61, 1], roughness: 0.92, metallic: 0.02, visual_only: true}
+  - {name: tower_0, pos: [-28, 148, -0.2], size: [20, 18, 26], color: [0.62, 0.47, 0.41, 1], roughness: 0.85, metallic: 0.02, visual_only: true}
+  - {name: tower_1, pos: [2, 158, -0.2], size: [22, 20, 38], color: [0.68, 0.66, 0.63, 1], roughness: 0.82, metallic: 0.04, visual_only: true}
+  - {name: tower_1_crown, pos: [2, 158, 37.7], size: [14.08, 12.8, 6.84], color: [0.48, 0.53, 0.58, 1], roughness: 0.34, metallic: 0.44, visual_only: true}
+  - {name: tower_2, pos: [34, 168, -0.2], size: [24, 20, 52], color: [0.33, 0.44, 0.55, 1], roughness: 0.16, metallic: 0.58, visual_only: true}
+  - {name: tower_2_crown, pos: [34, 168, 51.7], size: [15.36, 12.8, 9.36], color: [0.68, 0.66, 0.63, 1], roughness: 0.82, metallic: 0.04, visual_only: true}
+  - {name: tower_3, pos: [68, 156, -0.2], size: [20, 18, 32], color: [0.48, 0.53, 0.58, 1], roughness: 0.34, metallic: 0.44, visual_only: true}
+  - {name: tower_4, pos: [98, 164, -0.2], size: [22, 20, 44], color: [0.68, 0.66, 0.63, 1], roughness: 0.82, metallic: 0.04, visual_only: true}
+  - {name: tower_4_crown, pos: [98, 164, 43.7], size: [14.08, 12.8, 7.92], color: [0.48, 0.53, 0.58, 1], roughness: 0.34, metallic: 0.44, visual_only: true}
+  - {name: tower_5, pos: [134, 152, -0.2], size: [20, 18, 28], color: [0.62, 0.47, 0.41, 1], roughness: 0.85, metallic: 0.02, visual_only: true}
+  - {name: tower_6, pos: [54, 196, -0.2], size: [26, 22, 58], color: [0.48, 0.53, 0.58, 1], roughness: 0.34, metallic: 0.44, visual_only: true}
+  - {name: tower_6_crown, pos: [54, 196, 57.7], size: [16.64, 14.08, 10.44], color: [0.33, 0.44, 0.55, 1], roughness: 0.16, metallic: 0.58, visual_only: true}
+  - {name: tower_7, pos: [118, 192, -0.2], size: [24, 22, 48], color: [0.33, 0.44, 0.55, 1], roughness: 0.16, metallic: 0.58, visual_only: true}
+  - {name: tower_7_crown, pos: [118, 192, 47.7], size: [15.36, 14.08, 8.64], color: [0.68, 0.66, 0.63, 1], roughness: 0.82, metallic: 0.04, visual_only: true}
+  - {name: tower_8, pos: [178, 92, -0.2], size: [22, 22, 36], color: [0.33, 0.44, 0.55, 1], roughness: 0.16, metallic: 0.58, visual_only: true}
+  - {name: tower_8_crown, pos: [178, 92, 35.7], size: [14.08, 14.08, 6.48], color: [0.68, 0.66, 0.63, 1], roughness: 0.82, metallic: 0.04, visual_only: true}
+  - {name: tower_9, pos: [186, 56, -0.2], size: [24, 22, 48], color: [0.68, 0.66, 0.63, 1], roughness: 0.82, metallic: 0.04, visual_only: true}
+  - {name: tower_9_crown, pos: [186, 56, 47.7], size: [15.36, 14.08, 8.64], color: [0.48, 0.53, 0.58, 1], roughness: 0.34, metallic: 0.44, visual_only: true}
+  - {name: tower_10, pos: [176, 18, -0.2], size: [20, 22, 30], color: [0.48, 0.53, 0.58, 1], roughness: 0.34, metallic: 0.44, visual_only: true}
+  - {name: tower_11, pos: [184, -18, -0.2], size: [22, 22, 40], color: [0.33, 0.44, 0.55, 1], roughness: 0.16, metallic: 0.58, visual_only: true}
+  - {name: tower_11_crown, pos: [184, -18, 39.7], size: [14.08, 14.08, 7.2], color: [0.68, 0.66, 0.63, 1], roughness: 0.82, metallic: 0.04, visual_only: true}
+  - {name: tower_12, pos: [214, 38, -0.2], size: [26, 26, 54], color: [0.48, 0.53, 0.58, 1], roughness: 0.34, metallic: 0.44, visual_only: true}
+  - {name: tower_12_crown, pos: [214, 38, 53.7], size: [16.64, 16.64, 9.72], color: [0.33, 0.44, 0.55, 1], roughness: 0.16, metallic: 0.58, visual_only: true}
+  - {name: tower_13, pos: [-58, 96, -0.2], size: [20, 22, 30], color: [0.62, 0.47, 0.41, 1], roughness: 0.85, metallic: 0.02, visual_only: true}
+  - {name: tower_14, pos: [-66, 58, -0.2], size: [22, 22, 46], color: [0.33, 0.44, 0.55, 1], roughness: 0.16, metallic: 0.58, visual_only: true}
+  - {name: tower_14_crown, pos: [-66, 58, 45.7], size: [14.08, 14.08, 8.28], color: [0.68, 0.66, 0.63, 1], roughness: 0.82, metallic: 0.04, visual_only: true}
+  - {name: tower_15, pos: [-60, 18, -0.2], size: [22, 22, 36], color: [0.68, 0.66, 0.63, 1], roughness: 0.82, metallic: 0.04, visual_only: true}
+  - {name: tower_15_crown, pos: [-60, 18, 35.7], size: [14.08, 14.08, 6.48], color: [0.48, 0.53, 0.58, 1], roughness: 0.34, metallic: 0.44, visual_only: true}
+  - {name: tower_16, pos: [-68, -20, -0.2], size: [22, 22, 32], color: [0.48, 0.53, 0.58, 1], roughness: 0.34, metallic: 0.44, visual_only: true}
+  - {name: tower_17, pos: [-94, 42, -0.2], size: [26, 24, 54], color: [0.33, 0.44, 0.55, 1], roughness: 0.16, metallic: 0.58, visual_only: true}
+  - {name: tower_17_crown, pos: [-94, 42, 53.7], size: [16.64, 15.36, 9.72], color: [0.68, 0.66, 0.63, 1], roughness: 0.82, metallic: 0.04, visual_only: true}
+  - {name: tower_18, pos: [-4, -62, -0.2], size: [22, 20, 34], color: [0.68, 0.66, 0.63, 1], roughness: 0.82, metallic: 0.04, visual_only: true}
+  - {name: tower_18_crown, pos: [-4, -62, 33.7], size: [14.08, 12.8, 6.12], color: [0.48, 0.53, 0.58, 1], roughness: 0.34, metallic: 0.44, visual_only: true}
+  - {name: tower_19, pos: [36, -68, -0.2], size: [24, 20, 48], color: [0.33, 0.44, 0.55, 1], roughness: 0.16, metallic: 0.58, visual_only: true}
+  - {name: tower_19_crown, pos: [36, -68, 47.7], size: [15.36, 12.8, 8.64], color: [0.68, 0.66, 0.63, 1], roughness: 0.82, metallic: 0.04, visual_only: true}
+  - {name: tower_20, pos: [76, -64, -0.2], size: [22, 20, 38], color: [0.48, 0.53, 0.58, 1], roughness: 0.34, metallic: 0.44, visual_only: true}
+  - {name: tower_20_crown, pos: [76, -64, 37.7], size: [14.08, 12.8, 6.84], color: [0.33, 0.44, 0.55, 1], roughness: 0.16, metallic: 0.58, visual_only: true}
+  - {name: tower_21, pos: [116, -60, -0.2], size: [20, 20, 28], color: [0.62, 0.47, 0.41, 1], roughness: 0.85, metallic: 0.02, visual_only: true}

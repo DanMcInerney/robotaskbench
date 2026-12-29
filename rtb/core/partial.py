@@ -1,26 +1,20 @@
-"""Accurate universal partial scoring, hierarchical leaf breakdowns & weighted milestones (`rtb/core/partial.py`).
-
-Engine-free (zero MuJoCo/Blender imports). Gives EVERY task:
-1. Transparent per-leaf breakdown (`progress`, `peak_progress`, `satisfied`, `first_satisfied_t`, `margin`)
-2. Peak progress (`peak_progress`) & time-weighted Progress AUC (`progress_auc`) across the episode
-3. Optional declarative weighted `milestones:` (each with any RTB check expression, `weight > 0`, and
-   `latch: bool = True`), enabling crystal-clear multi-stage partial credit on complex manipulation and
-   long-horizon tasks while preserving strict ungameability (inaction = 0.0, partial <= PARTIAL_MAX).
-"""
+"""How far a task got: one number, each part of its check, and weighted milestones. Standing still earns nothing."""
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from .checks import SHORT_OF_DONE, Check, State, claim_basis, compile_check, compile_claim_basis
-from .checks.stl import _collect_leaves, describe_leaf
+from .checks import (SHORT_OF_DONE, Check, State, claim_basis, compile_check, compile_claim_basis, entities_in, leaf_args,
+                     named_objects)
+from .checks.stl import labelled, margin
 from .world import WorldMap
 
 
 class MilestoneSpec(BaseModel):
-    """One declarative weighted milestone for accurate multi-stage partial credit on a Case."""
+    """A part of the way that earns partial credit: any check, with its weight."""
 
     model_config = ConfigDict(extra="forbid")
     name: str
@@ -29,189 +23,138 @@ class MilestoneSpec(BaseModel):
     latch: bool = True
 
 
-class _TrackedLeaf:
-    __slots__ = ("label", "check", "peak", "satisfied", "first_t", "last_progress", "last_margin")
-
-    def __init__(self, label: str, check: Check):
-        self.label = label
-        self.check = check
-        self.peak: float = 0.0
-        self.satisfied: bool = False
-        self.first_t: float | None = None
-        self.last_progress: float = 0.0
-        self.last_margin: float = -1.0
+GRIP_S = 0.5  # a hand has gripped a thing once it has held it this long, and has not just knocked it
+TOUCHED = 0.5  # what a touch earns on the way to a grip, as `held` counts it
+IN_PLACE = 2 / 3  # what a thing earns that is where it belongs but not left there: two of an object's three steps
 
 
-class _TrackedMilestone:
-    __slots__ = ("spec", "check", "basis", "achieved", "achieved_t", "last_credit", "peak_credit")
+def _wanted(check):
+    """A check without what it wants not to be: that asks nothing to be put down."""
+    if isinstance(check, dict):
+        return {k: _wanted(v) for k, v in check.items() if k not in ("not", "never")}
+    return [_wanted(v) for v in check] if isinstance(check, list) else check
 
-    def __init__(self, spec: MilestoneSpec, check: Check, basis: Check):
-        self.spec = spec
-        self.check = check
-        self.basis = basis  # its condition: the check less its last hold (`claim_basis`), or the check itself
-        self.achieved: bool = False
-        self.achieved_t: float | None = None
-        self.last_credit: float = 0.0
-        self.peak_credit: float = 0.0
+
+def in_earnest(check: dict, success: dict, objects, robots) -> tuple[list[dict], float]:
+    """What a milestone's check must find besides before it is done, and what it earns until then. A thing it wants
+    somewhere must be at rest and let go; one it wants gripped, held for GRIP_S; an answer must follow the look.
+    Milestones latch, so without this a mug still in the gripper, a blow or a guess would be paid for good."""
+    wants = _wanted(check)
+    placed = {e for leaf in ("inside", "on_top") for e in entities_in(wants, leaf)} & set(objects)
+    for each in leaf_args(wants, "each"):
+        if leaf_args(each, "inside") or leaf_args(each, "on_top"):
+            placed |= named_objects({"each": each}, objects)
+    placed -= set(entities_in(wants, "held"))  # brought there in the hand
+    asks = [{"at_rest": {"entity": e}} for e in sorted(placed)]
+    asks += [{"not": {"contact": {"a": by, "b": e}}} for e in sorted(placed) for by in robots]
+    looks = ([{"then": [{"in_view": look}, {"answered": {}}]} for look in leaf_args(success, "in_view")]
+             if leaf_args(check, "answered") else [])
+    grips = [{"held_for": {"seconds": GRIP_S, "check": check}}] if "held" in check else []
+    return asks + looks + grips, 0.0 if looks else TOUCHED if grips else IN_PLACE
+
+
+@dataclass
+class _Leaf:
+    check: Check
+    peak: float = 0.0
+    first_t: float | None = None
+    progress: float = 0.0
+
+
+@dataclass
+class _Milestone:
+    spec: MilestoneSpec
+    check: Check
+    basis: Check  # the check without its last hold (`claim_basis`)
+    earnest: list[Check]
+    until_then: float
+    achieved_t: float | None = None
+    credit: float = 0.0
+    peak_credit: float = 0.0
 
 
 class PartialScoreTracker:
-    """Tracks continuous per-leaf progress, peak progress, Progress AUC, and optional weighted milestones."""
-
-    def __init__(
-        self,
-        milestones: list[MilestoneSpec],
-        success_check: Check,
-        world: WorldMap,
-        ctx: dict[str, Any],
-    ):
+    def __init__(self, milestones: list[MilestoneSpec], success_check: Check, world: WorldMap, ctx: dict[str, Any],
+                 success: dict[str, Any]):
         self.success_check = success_check
-        self._milestones: list[_TrackedMilestone] = []
+        self._milestones: list[_Milestone] = []
         for m in milestones:
             check = compile_check(m.check, world, ctx)
-            held = claim_basis(m.check) != m.check  # it ends in a hold, which is time and earns nothing
-            self._milestones.append(_TrackedMilestone(
-                m, check, compile_claim_basis(m.check, world, ctx) if held else check))
-        raw_leaves: list[Check] = []
-        _collect_leaves(success_check, raw_leaves)
-        counts: dict[str, int] = {}
-        self._leaves: list[_TrackedLeaf] = []
-        for leaf in raw_leaves:
-            base = describe_leaf(leaf)
-            counts[base] = counts.get(base, 0) + 1
-            label = base if counts[base] == 1 else f"{base}#{counts[base]}"
-            self._leaves.append(_TrackedLeaf(label, leaf))
-
-        self.peak_progress: float = 0.0
-        self._auc_num: float = 0.0
-        self._auc_den: float = 0.0
-
-    @property
-    def has_milestones(self) -> bool:
-        return bool(self._milestones)
+            held = claim_basis(m.check) != m.check  # it ends in a hold, whose time earns nothing
+            asks, until_then = in_earnest(m.check, success, ctx.get("objects", {}), ctx.get("offsets", ()))
+            self._milestones.append(_Milestone(m, check, compile_claim_basis(m.check, world, ctx) if held else check,
+                                               [compile_check(a, world, ctx) for a in asks], until_then))
+        self._leaves = {name: _Leaf(leaf) for name, leaf in labelled(success_check).items()}
+        self.last: State | None = None
+        self.peak_progress = 0.0
+        self._auc_num = self._auc_den = 0.0
 
     def update(self, s: State, dt: float, moved: bool, met: bool) -> None:
-        """One tick, after the referee evaluated the success tree on `s`: `moved` is whether the robot has moved, and
-        `met` whether the goal's condition has held at some tick up to this one (`progress`)."""
-        # 1. Update declared milestones (each compiled against the shared referee ctx!)
-        for tm in self._milestones:
-            ok = bool(tm.check(s))
-            there = ok if tm.basis is tm.check else bool(tm.basis(s))  # all it lacks, if anything, is its hold's time
-            # Never latch a milestone before the robot has actually moved (ungameability: DoNothing/twitch = 0.0).
-            if ok and moved and tm.check.start_value is not None and not tm.achieved:
-                tm.achieved = True
-                tm.achieved_t = round(s.t, 3)
-            if not moved:
-                credit = 0.0
-            elif tm.spec.latch and tm.achieved:
-                credit = 1.0
-            elif ok:
-                credit = 1.0
-            else:  # not holding: its check's progress, and short of full unless its condition holds (the goal's rule)
-                p = tm.check.progress(s)
-                credit = float(min(1.0 if there else SHORT_OF_DONE, max(0.0, p))) if p is not None else 0.0
-            tm.last_credit = credit
-            if credit > tm.peak_credit:
-                tm.peak_credit = credit
+        """One tick, once the referee has evaluated `s`. `moved`, `met`: the robot has moved, the goal's condition has
+        held."""
+        self.last = s
+        for m in self._milestones:
+            ok = bool(m.check(s))
+            there = ok if m.basis is m.check else bool(m.basis(s))  # it lacks at most its hold's time
+            earnest = all([ask(s) for ask in m.earnest])  # every one each tick, so that their timers run
+            most = 1.0 if earnest else m.until_then
+            ok = ok and earnest
+            if not moved:  # doing nothing earns nothing
+                continue
+            if ok and m.check.start_value is not None and m.achieved_t is None:
+                m.achieved_t = round(s.t, 3)
+            if ok or m.spec.latch and m.achieved_t is not None:
+                m.credit = 1.0
+            else:  # short of full unless its condition holds, as for the goal
+                m.credit = float(min(1.0 if there else SHORT_OF_DONE, most, max(0.0, m.check.progress(s) or 0.0)))
+            m.peak_credit = max(m.peak_credit, m.credit)
 
-        # 2. Observe per-leaf progress & margins from the already-evaluated success tree
-        for tl in self._leaves:
-            sat = bool(tl.check.now)
-            if sat and tl.first_t is None:
-                tl.first_t = round(s.t, 3)
-            tl.satisfied = sat
-            try:
-                tl.last_margin = round(float(tl.check.margin(s)), 4)
-            except (KeyError, ValueError, TypeError):
-                tl.last_margin = -1.0
-            if not moved:
-                prog = 0.0
-            else:
-                raw_p = tl.check.progress(s)
-                if raw_p is None:
-                    prog = 1.0 if sat else 0.0
-                else:
-                    prog = float(min(1.0, max(0.0, raw_p)))
-            tl.last_progress = prog
-            if prog > tl.peak:
-                tl.peak = prog
+        for leaf in self._leaves.values():
+            if leaf.check.now and leaf.first_t is None:
+                leaf.first_t = round(s.t, 3)
+            if moved:
+                p = leaf.check.progress(s)
+                leaf.progress = float(leaf.check.now is True) if p is None else float(min(1.0, max(0.0, p)))
+                leaf.peak = max(leaf.peak, leaf.progress)
 
-        # 3. Track overall continuous progress peak & AUC
         cur = self.progress(s, moved, met)
-        if cur > self.peak_progress:
-            self.peak_progress = cur
-        if dt > 0.0:
-            self._auc_num += cur * dt
-            self._auc_den += dt
+        self.peak_progress = max(self.peak_progress, cur)
+        self._auc_num += cur * dt
+        self._auc_den += dt
 
     def progress(self, s: State, moved: bool, met: bool) -> float:
-        """How far the task got in the state `s` the last tick left, in [0, 1]: the weighted credit of its milestones
-        where the case declares them, else the success check's own progress. The one number the score, the peak, the
-        AUC, the gym's reward and a replay read. 0 until the robot has moved, and for a check that does not hold and
-        earns nothing (every part kept from the start, or only deciding).
+        """How far the task got in the state `s` that the last tick left, 0 to 1: its milestones' weighted credit, or
+        the success check's own progress where it has none. Everything that reads a progress reads this.
 
-        Full while the success check holds: the goal's own check is the verdict, whichever milestones the way to it
-        skipped and whatever its parts earn. Otherwise full only once the goal's condition has been met (`met`: the
-        goal less its last hold, whose time earns nothing, held at some tick). Milestones are the author's guess at
-        the way there and can each be credited at a different time, and the parts of a goal that earn can be complete
-        while a part that only decides is not, so without it a run reads as finished that never was: such a run came
-        close, which is SHORT_OF_DONE."""
+        It is 0 until the robot has moved, and 1 while the success check holds. Else it can be full only once the goal's
+        condition has been met: a part that earns nothing may still be missing, and then it is SHORT_OF_DONE."""
         if not moved:
             return 0.0
         if self.success_check.now:
             return 1.0
         if self._milestones:
-            earned = self.milestone_progress(moved=True) or 0.0
+            total = sum(m.spec.weight for m in self._milestones)
+            earned = float(min(1.0, sum(m.spec.weight * m.credit for m in self._milestones) / total))
         else:
-            own = self.success_check.progress(s)
-            earned = 0.0 if own is None else float(min(1.0, max(0.0, own)))
+            earned = float(min(1.0, max(0.0, self.success_check.progress(s) or 0.0)))
         return earned if met else min(earned, SHORT_OF_DONE)
 
-    def milestone_progress(self, moved: bool) -> float | None:
-        """Exact normalized weighted milestone progress in [0, 1], or None when no milestones are declared."""
-        if not self._milestones:
-            return None
-        if not moved:
-            return 0.0
-        w_sum = sum(tm.spec.weight for tm in self._milestones)
-        if w_sum <= 0.0:
-            return 0.0
-        earned = sum(tm.spec.weight * tm.last_credit for tm in self._milestones)
-        return float(min(1.0, max(0.0, earned / w_sum)))
-
     def summary(self, final_progress: float, moved: bool) -> dict[str, Any]:
-        """The breakdown a result keeps. `final_progress` is the progress the score was made from, the referee's to
-        say (a success is full progress whichever milestones its way skipped), and the peak is never under it."""
-        auc = (self._auc_num / self._auc_den) if (self._auc_den > 0.0 and moved) else 0.0
+        """The breakdown that a result keeps. `final_progress` is what the score was made from."""
         out: dict[str, Any] = {
             "method": "milestones" if self._milestones else "check_tree",
             "final_progress": round(float(final_progress), 4),
-            "peak_progress": round(float(max(self.peak_progress if moved else 0.0, final_progress)), 4),
-            "progress_auc": round(float(auc), 4),
-            "leaves": [
-                {
-                    "name": tl.label,
-                    "progress": round(tl.last_progress, 4),
-                    "peak_progress": round(tl.peak, 4),
-                    "satisfied": tl.satisfied,
-                    "first_satisfied_t": tl.first_t,
-                    "margin": tl.last_margin,
-                }
-                for tl in self._leaves
-            ],
+            "peak_progress": round(float(max(self.peak_progress, final_progress)), 4),
+            "progress_auc": round(self._auc_num / self._auc_den if self._auc_den else 0.0, 4),
+            "leaves": [{"name": name, "progress": round(leaf.progress, 4), "peak_progress": round(leaf.peak, 4),
+                        "satisfied": bool(leaf.check.now), "first_satisfied_t": leaf.first_t,
+                        "margin": -1.0 if self.last is None else margin(leaf.check, self.last)}
+                       for name, leaf in self._leaves.items()],
         }
         if self._milestones:
-            w_sum = sum(tm.spec.weight for tm in self._milestones)
-            out["milestones"] = [
-                {
-                    "name": tm.spec.name,
-                    "weight": round(tm.spec.weight / w_sum, 4),
-                    "credit": round(tm.last_credit, 4),
-                    "peak_credit": round(tm.peak_credit, 4),
-                    "achieved": tm.achieved,
-                    "achieved_t": tm.achieved_t,
-                    "latch": tm.spec.latch,
-                }
-                for tm in self._milestones
-            ]
+            total = sum(m.spec.weight for m in self._milestones)
+            out["milestones"] = [{"name": m.spec.name, "weight": round(m.spec.weight / total, 4),
+                                  "credit": round(m.credit, 4), "peak_credit": round(m.peak_credit, 4),
+                                  "achieved": m.achieved_t is not None, "achieved_t": m.achieved_t,
+                                  "latch": m.spec.latch} for m in self._milestones]
         return out

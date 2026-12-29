@@ -1,0 +1,5 @@
+cmake_minimum_required(VERSION 3.8)
+project(camera_ros)
+find_package(ament_cmake REQUIRED)
+install(PROGRAMS camera_node DESTINATION lib/${PROJECT_NAME})
+ament_package()

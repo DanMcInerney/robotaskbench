@@ -1,4 +1,4 @@
-"""The host build: the Burger's firmware as a 32-bit Linux program, from the
+"""The host build: the Burger's firmware as a 32-bit Linux program (research/2026-11-02/turtlebot3.md §3.2), from the
 ARM reference build's own compile commands (armbuild.py's units.json).
 
     python3 hostbuild.py --arm ARM --rtb RTB --out OUT [-j 8] [--debug-info] [--objects-only]
@@ -6,9 +6,8 @@ ARM reference build's own compile commands (armbuild.py's units.json).
 ARM is armbuild.py's output, its sources still at the paths its commands name; RTB is firmware/opencr/, with RTB's
 files every robot's program shares in firmware/common/ beside it. Each unit the Arduino builder compiles becomes what
 fileset.py says: kept units compile from the same command with the same defines and include path, except
-- the ARM flags (-mcpu, -mthumb, -mfloat-abi, -mfpu, -nostdlib, -g) give way to the host's: the Crazyflie's
-  HOST_FLAGS (firmware/crazyflie/tools/hostbuild.py, read from there, not copied: the board's ABI where i686's
-  differs, SSE arithmetic, contraction off) and OPENCR_FLAGS below;
+- the ARM flags (-mcpu, -mthumb, -mfloat-abi, -mfpu, -nostdlib, -g) give way to the host's, HOST_FLAGS below
+  (the board's ABI where i686's differs, SSE arithmetic, contraction off);
 - abi/ comes first on the include path and abi/stdint.h and abi/newlib.h are forced into every compile: newlib's
   type identities and the declarations kept code takes from newlib's headers (abi/stdint.h says why);
 - CMSIS's core headers (the variant's bsp/opencr/include/) are copied to OUT/cmsis with RTB's port/cmsis_gcc.h in
@@ -19,17 +18,16 @@ glibc's and libstdc++'s headers): a header that typedefs a fixed-width type its 
 not linked.
 The link keeps ROBOTIS's order (the objects, then core.a's members, as --whole-archive takes them), collects garbage as
 the board's does, and puts the program's text at 0x10000000, clear of the STM32's flash at 0x08000000, which the port
-maps (port/boot.c). The libm is glibc's. --objects-only stops after the
+maps (port/boot.c). The libm is glibc's (D3 is not built for the OpenCR: B0.md §1). --objects-only stops after the
 compiles (surface.py measures them).
 report.json records the build: the units by kind, each object, the failures, the compilers (`gcc --version`'s and
 `g++ --version`'s first lines: the stage's Ubuntu packages, unpinned until the stage's image is pinned by digest),
-the effective host flags (`flags`: the Crazyflie's HOST_FLAGS as this build uses them, OPENCR_FLAGS, RTB_WARNINGS),
+the effective host flags (`flags`: HOST_FLAGS as this build uses them, OPENCR_FLAGS, RTB_WARNINGS),
 and the ARM build's compiler and fused multiply-adds by function (`arm`, from units.json)."""
 
 from __future__ import annotations
 
 import argparse
-import ast
 import json
 import os
 import shlex
@@ -42,26 +40,33 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import fileset  # noqa: E402
 
-CRAZYFLIE_HOSTBUILD = "../crazyflie/tools/hostbuild.py"  # from RTB (firmware/opencr/)
 ARM_FLAG_PREFIXES = ("-mcpu=", "-mfloat-abi=", "-mfpu=")
 ARM_FLAGS = {"-mthumb", "-nostdlib", "-g", "-c", "-MMD"}
-# The OpenCR's own, beyond the Crazyflie's (B0): Ubuntu's GCC hardens by default (PIE, the stack protector, fortified
-# string calls) and the board has none of it
+HOST_FLAGS = [
+    "-O2",
+    "-g0",
+    "-msse2",
+    "-mfpmath=sse",
+    "-ffp-contract=off",
+    "-malign-data=abi",
+    "-fno-strict-aliasing",
+    "-fno-math-errno",
+    # The board's ABI where i686's default differs (B0; arm-none-eabi-readelf -A, arm-none-eabi-gcc -dM): plain char is
+    # unsigned (__CHAR_UNSIGNED__), an enum takes the smallest type that holds it (Tag_ABI_enum_size: small), and
+    # 64-bit members align to 8 in structs (Tag_ABI_align_needed: 8-byte). With these every struct has the ARM's size
+    # and offsets; calls into libc (varargs, lldiv) are unaffected (B0's ABI probe)
+    "-funsigned-char",
+    "-fshort-enums",
+    "-malign-double",
+    "-Werror=implicit-function-declaration",
+    "-fno-fp-int-builtin-inexact",  # every math call stays a call into libm: no inline SSE2 floorf
+]
+# Ubuntu's GCC hardens by default (PIE, the stack protector, fortified string calls) and the board has none of it
 OPENCR_FLAGS = ["-m32", "-fno-pie", "-fno-stack-protector", "-U_FORTIFY_SOURCE"]
 RTB_WARNINGS = ["-Wall", "-Werror"]
 CMSIS_DIR = "board/variants/OpenCR/bsp/opencr/include"
 TEXT_SEGMENT = "0x10000000"
 EXE = "opencr-rtb"
-
-
-def crazyflie_host_flags(rtb: Path) -> list[str]:
-    """PR 1's HOST_FLAGS, a literal list in its hostbuild.py, read without importing it (its modules share names with
-    this directory's)"""
-    path = (rtb / CRAZYFLIE_HOSTBUILD).resolve()
-    for node in ast.parse(path.read_text()).body:
-        if isinstance(node, ast.Assign) and any(getattr(t, "id", "") == "HOST_FLAGS" for t in node.targets):
-            return list(ast.literal_eval(node.value))
-    sys.exit(f"hostbuild.py: {path} defines no literal HOST_FLAGS")
 
 
 def split_command(cmd: list[str]) -> tuple[str, list[str], list[str]]:
@@ -132,7 +137,7 @@ def main() -> None:
     a = ap.parse_args()
     arm, rtb, out = a.arm.resolve(), a.rtb.resolve(), a.out.resolve()
     (out / "obj").mkdir(parents=True, exist_ok=True)
-    host = crazyflie_host_flags(rtb)
+    host = list(HOST_FLAGS)
     if a.debug_info:
         host[host.index("-g0")] = "-g"
     arm_build = json.loads((arm / "units.json").read_text())

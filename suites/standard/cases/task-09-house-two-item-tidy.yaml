@@ -1,6 +1,4 @@
 id: task-09-house-two-item-tidy
-engine: mujoco
-physics: calibrated
 world: house
 robot:
   name: stretch3
@@ -11,10 +9,10 @@ robot:
       depth: true
 objects:
 - name: red_cup
-  shape: cylinder
+  shape: cup
   size:
-  - 0.032
-  - 0.045
+  - 0.05
+  - 0.07
   colour:
   - 0.85
   - 0.16
@@ -29,6 +27,7 @@ objects:
   - 25.0
 - name: carton
   shape: box
+  material: cardboard
   size:
   - 0.18
   - 0.18
@@ -60,8 +59,9 @@ realism:
 safety:
   near_miss_m: 0.55
 tasks:
-- say: 'Step 1/2 (Hello Robot Stretch 3, RGB-D + LiDAR): Pick up the red cup in the living/dining
-    area and deliver it cleanly into the kitchen without touching the resident.'
+- say: >-
+    Step 1/2 (Hello Robot Stretch 3, RGB-D + LiDAR): A red cup is standing on the floor of the living room or
+    the dining room. Pick it up, set it down in the kitchen and let go of it, without touching the resident.
   category: carry
   limit_s: 230.0
   hold_s: 2.0
@@ -77,13 +77,14 @@ tasks:
     - at_rest:
         entity: red_cup
   milestones:
-  - name: leave_mat
+  - name: reach_cup
     weight: 0.15
     check:
-      not:
-        inside:
-          entity: robot
-          region: mat
+      near:
+        a: robot
+        b: red_cup
+        d: 1.0
+        xy: true
   - name: grasp_cup
     weight: 0.35
     latch: true
@@ -97,10 +98,12 @@ tasks:
       inside:
         entity: red_cup
         region: kitchen
-- say: 'Step 2/2: Move the cardboard carton to the front door, release it cleanly, then return
-    and park on the charging mat.'
+- say: >-
+    Step 2/2: Find the cardboard carton and move it to the front door, at the end of the entrance hall,
+    which is beyond the living room: right in front of the door, no more than a metre from it. Let go of it, then drive back to the orange charging mat in
+    the dining room, where you started, and park on it.
   category: carry
-  limit_s: 230.0
+  limit_s: 300.0
   hold_s: 2.0
   success:
     all:

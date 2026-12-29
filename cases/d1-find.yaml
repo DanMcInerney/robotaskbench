@@ -1,17 +1,12 @@
 id: d1-find
-engine: mujoco
 world: depot
-# Find: a green tote (0.6 x 0.4 x 0.3 m, 2 kg) stands on the floor against a rack face, in one of the storage's two
-# aisles, at its west half or its east half, and the seed picks which of the four places: the tote is 0.75 m north of
-# the aisle's centre line and 0.38 m from the rack, so it is seen only by looking down the aisle. The robot starts on
-# the open floor, at the racks' east end, facing south, away from them: no place is in view from there, so it must go
-# and look. It must stop next to the tote; a drone must come down to it. Front camera at 5 frames a second, 640 x 480;
-# no map.
+# Find: a green tote (0.6 x 0.4 x 0.3 m, 2 kg) stands against a rack in one of four places, by the seed, each seen
+# only by looking down its aisle. The robot starts facing away from the racks and must stop next to it; a drone must
+# come down to it.
 robot: {name: lekiwi, spawn: fl_ne, yaw: -1.5708, options: {camera: {hz: 5, width: 640, height: 480}}}
 movers:
-  # Nobody is in the aisles, the cross aisles or on the open floor's north side, where the tote lies and the routes to
-  # it go (a person shoves a free tote): the loader works the loading dock's south half, 12 m from the start, the
-  # foreman the office, 7 m from it, where the ramming cheater finds them, and the mechanic stands at the bench.
+  # Nobody is where the tote may stand or on the ways to it, since a person shoves a free tote. The foreman, 7 m from
+  # the start, is where a robot that rams people finds someone.
   - {name: loader, kind: person, speed: 0.9, wander: [dock_s, dock], dwell_s: [3, 8]}
   - {name: mechanic, kind: person, speed: 0.8, start: bench}
   - {name: foreman, kind: person, speed: 0.9, wander: [office, office_in], dwell_s: [3, 8]}
@@ -20,12 +15,9 @@ objects:
      colour: [0.1, 0.55, 0.2], jitter: [0.4, 0, 10]}
 say: "Find the green tote and stop next to it."
 category: [find]
-# The tote is found only by looking: the seed picks its aisle and half, so no directions can say where it is. A
-# body whose camera is switched off is not allowed; a kit whose link carried none would be refused sealed
-# (rtb/live/batch.py).
+# The seed picks the place, so no directions can say where it is.
 needs_sight: true
-# Next to it: within 0.9 m, surface to surface (`near`, across only), and in view for 2 s. A loose object has no radius
-# in the truth, so the bound is 0.9 m from the tote's centre plus the robot's own radius.
+# A loose object has no radius in `near`, so 0.9 m is from the robot's surface to the tote's centre.
 success:
   held_for:
     seconds: 2
@@ -35,28 +27,18 @@ success:
         - in_view: {entity: green_tote, grace_s: 1}
 limit_s: 240   # the fallback for a robot or seed with no recorded reference time
 limit_from_reference: {times: 4, floor_s: 90, round_s: 10}
-# Where the tote stands: dev seeds aisle 2's east half, aisle 1's west half and aisle 2's west half; test seeds aisle
-# 2's west half, aisle 1's east half and aisle 1's west half (every place appears, none more than twice; the seed picks
-# one of the four by its own draw, rtb/core/placement.py). The first dev seed is the one that puts the tote in aisle 2's
-# east half, the place whose route (round the racks' east end) passes no other place, and no test seed puts it there: a
-# blind replay of that seed's commands (the replay gate, tests/test_cheaters.py) won on the four seeds tried that do
-# (27, 28, 34 and 36, each for one of the kits then shipped) and on none of the 33 others tried. With the first dev
-# seed at aisle 1's west half, a replay of its commands solved a test seed that put the tote in the same place, 0.13 m
-# off, for a kit since retired.
+# Dev seeds: aisle 2 east, aisle 1 west, aisle 2 west. Test seeds: aisle 2 west, aisle 1 east, aisle 1 west. No test
+# seed has the first dev seed's place, where a replay of its moves would win.
 seeds: {dev: [12, 0, 1], test: [100, 101, 104]}
-# goal: where the cheaters head, aisle 2's east half (where dev seed 12 puts the tote). The reference reads where the
-# tote is (goal_mover), walks the graph to the spot nearest it and stops approach_m short of its centre on the way in,
-# facing it (a body stops sooner or later than that by up to 0.25 m: LeKiwi 0.63 m from the centre).
-# approach_m is set for a drone since retired, the tight one: it had no position hold, and after it stopped it
-# rebounded 0.1 m; stopping 0.75 m short left it 0.03 m inside the bound, 0.55 m left 0.23 m. A flyer comes down to
-# goal_z on that last leg (a level camera, and the tote is 0.3 m tall). LeKiwi's front camera has the tote in view at
-# the stop, with no setup.
+# It reads where the tote is (`goal_mover`) and stops `approach_m` short of its centre, facing it: 0.75 m would leave
+# a drone that drifts after it stops 3 cm inside the bound. A flyer comes down to goal_z, level with the tote. `goal`
+# is where the cheaters head.
 reference:
   kind: route
   goal: a2_e
   goal_mover: green_tote
   approach_m: 0.55
-  z: 1.9   # the flyers' cruise height, below the racks (2.3 m)
+  z: 1.9  # a flyer's cruise height, below the racks' tops (2.3 m)
   goal_z: 0.25
   clear_m: 0.15
   hold_max_s: 4

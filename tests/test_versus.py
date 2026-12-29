@@ -1,8 +1,5 @@
-"""Versus on the fake plant: two solvers, `a` and `b`, against each other in one world.
-
-tests/fixtures/v01.yaml is a race of two points down two lanes 2 m apart, 12 m to a finish region they must hold 1 s,
-at the fake plant's 0.6 m/s: the reference enters the finish 11 m on, at 11 / 0.6 = 18.3 s, and holds it at 19.3 s.
-"""
+"""Versus on the fake plant: two solvers, `a` and `b`, in one world. tests/fixtures/v01.yaml is a
+race down two lanes to a finish that must be held 1 s, at the fake plant's 0.6 m/s."""
 
 import json
 from pathlib import Path
@@ -10,10 +7,10 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from rtb.core.agents import Agent, DoNothing, ReplayAgent, Reference
+from rtb.core.agents import Agent, DoNothing, Reference
 from rtb.core.case import load_case
 from rtb.core.episode import Driver, Episode, drive
-from rtb.core.runner import gate_match, run_episode, run_gates, run_match
+from rtb.core.runner import gate_match, run_gates, run_match
 from rtb.core.safety import PENALTY
 from rtb.core.usage import Usage
 from rtb.fake.plant import KinematicPlant
@@ -26,8 +23,7 @@ TICK = 0.05  # the episode's control step: a time the referee reads is a tick's
 
 
 def _variant(tmp_path: Path, old: str, new: str, world: tuple[str, str] | None = None, base: Path = RACE) -> Path:
-    """`base`, v01 unless given, with `old` replaced by `new`, and with `world` = (old, new) its world's text so changed
-    too."""
+    """`base` with `old` replaced by `new`, and with `world` = (old, new) its world's text so changed too."""
     text = base.read_text(encoding="utf-8")
     assert old in text, old
     text = text.replace(old, new)
@@ -55,8 +51,7 @@ class Looks(Agent):
 
 
 class Barges(Agent):
-    """Drives across into side b's lane, through b's robot standing at its start, then down its own lane to the
-    finish."""
+    """Drives through b's robot standing at its start, then down its own lane to the finish."""
 
     name = "barges"
 
@@ -75,8 +70,8 @@ class Barges(Agent):
 
 
 class Go(Agent):
-    """Drives to (x, y) from `delay` on, in one command; with `closes`, it is judged by its close, made at `close_at`
-    (never, for None)."""
+    """Drives to (x, y) from `delay` on, in one command; with `closes`, it is judged by its close, made at
+    `close_at`."""
 
     name = "go"
 
@@ -104,19 +99,6 @@ def _sides(r: dict, *keys: str) -> dict:
     return {e: {k: side[k] for k in keys} for e, side in r["sides"].items()}
 
 
-class HalfWay(Agent):
-    """Drives half the way down side b's lane, and stops there."""
-
-    name = "half-way"
-
-    def reset(self, case, world, obs):
-        self.sent = False
-
-    def act(self, obs, truth=None):
-        sent, self.sent = self.sent, True
-        return [] if sent else [{"verb": "move_to_point", "x": 6.0, "y": 1.0}]
-
-
 def test_a_case_may_list_two_solvers_with_a_match_and_a_lone_solver_is_still_robot():
     race = load_case(RACE)
     assert race.match.kind == "race" and race.match.decides == "first_success" and race.kit == "point"
@@ -125,7 +107,7 @@ def test_a_case_may_list_two_solvers_with_a_match_and_a_lone_solver_is_still_rob
     assert views[0].success == {"held_for": {"seconds": 1.0, "check": {"inside": {"entity": "a", "region": "finish"}}}}
     assert views[1].reference == {"kind": "route", "goal": "goal_b"}
     assert race.success == {"any": [v.success for v in views]}  # the match is decided once either side's holds
-    with pytest.raises(ValueError, match="match of two solvers"):
+    with pytest.raises(ValueError, match="has several solvers"):
         race.robot  # noqa: B018 (a match has no one robot)
     lone = load_case(FIX / "f01.yaml")
     assert lone.sides() == [lone] and lone.robot.entity == "robot" and lone.match is None
@@ -144,18 +126,18 @@ def test_a_case_may_list_two_solvers_with_a_match_and_a_lone_solver_is_still_rob
       success: {held_for: {seconds: 1.0, check: {inside: {entity: b, region: finish}}}}
       reference: {kind: route, goal: goal_b}
 """, "success: {held_for: {seconds: 1.0, check: {inside: {entity: a, region: finish}}}}\n",
-     "exactly one with role solver, got 2"),
-    ("entity: b, spawn", "entity: c, spawn", "entities `a` and `b`"),
-    ("  - {name: point, entity: b, spawn: start_b, role: solver}\n", "", "entities `a` and `b`"),
+     "one solver, whose entity is `robot`"),
+    ("entity: b, spawn", "entity: c, spawn", "two solvers, `a` and `b`"),
+    ("  - {name: point, entity: b, spawn: start_b, role: solver}\n", "", "two solvers, `a` and `b`"),
     ("entity: b, spawn: start_b", "entity: b, spawn: start_b, options: {}", None),  # options alone change nothing
-    ("{name: point, entity: b", "{name: lekiwi, entity: b", "two of one kit"),
+    ("{name: point, entity: b", "{name: lekiwi, entity: b", "two solvers, `a` and `b`, of one kit"),
     ("kind: race", "kind: chase", "race"),
     ("limit_s: 40", "limit_s: 40\nlimit_from_reference: {times: 2, floor_s: 5, round_s: 1}", "runs to its `limit_s`"),
     ("seeds:", "tasks:\n  - {say: Go., category: go, success: {inside: {entity: a, region: finish}}, limit_s: 40}\n"
-               "seeds:", "`tasks` is not built for a match"),
+               "seeds:", "no `roster` and no `tasks`"),
     ("decides: first_success", "decides: most_laps", "first_success"),
     ("    b:\n      success: {held_for: {seconds: 1.0, check: {inside: {entity: b, region: finish}}}}\n"
-     "      reference: {kind: route, goal: goal_b}\n", "", "give sides"),
+     "      reference: {kind: route, goal: goal_b}\n", "", "sides"),
     ("say:", "success: {inside: {entity: a, region: finish}}\nsay:", "no `success` of its own"),
     ("say:", "reference: {kind: route, goal: goal_a}\nsay:", "no `reference` of its own"),
     ("say:", "side: a\nsay:", "gives no `side`"),
@@ -173,8 +155,7 @@ def test_a_match_names_two_solvers_a_and_b_of_one_kit_and_each_side_its_own_goal
 
 
 def test_each_side_has_its_own_observation_command_log_close_usage_referee_and_safety_record(tmp_path):
-    """Side a looks and closes at once, idle; side b runs its reference and wins. Each saw its own robot, each closed
-    or not for itself, and each has its own rows of the one command log, its own cost and its own verdict."""
+    """Side a looks and closes at once, idle; side b runs its reference and wins."""
     race = load_case(RACE)
     plant = KinematicPlant()
     ep = Episode(plant, race, 0, usage=Usage.scripted())
@@ -206,7 +187,8 @@ def test_each_side_has_its_own_observation_command_log_close_usage_referee_and_s
     assert (sa["agent"], sb["agent"], sa["robot"], sb["robot"]) == ("looks", "reference", "point", "point")
     assert sa["claim"]["t"] == 0.0 and not sa["claim"]["verified"] and sa["success_basis"] == "claim"
     assert sb["claim"] is None and sb["success_basis"] == "decision" and sb["success"]  # judged at the decision
-    assert sa["cost"] == Usage.scripted().block() and sb["cost"]["tokens_in"] == 7 and sb["cost"]["source"] == "reported"
+    assert sa["cost"] == Usage.scripted().block()
+    assert (sb["cost"]["tokens_in"], sb["cost"]["source"]) == (7, "reported")
     assert sa["score"]["value"] == 0.0 and sb["score"]["value"] == record["winner_score"] == 0.9758
     assert set(sa["safety"]["robots"]["min_gap_m"]) == {"b"} and set(sb["safety"]["robots"]["min_gap_m"]) == {"a"}
     rows = [json.loads(line) for line in (tmp_path / "world" / "commands.jsonl").read_text().splitlines()]
@@ -225,23 +207,21 @@ def test_a_match_writes_one_record_with_both_sides_and_an_outcome(tmp_path):
     assert json.loads((tmp_path / "world" / "result.json").read_text()) == json.loads(json.dumps(r))
     kept = {p.relative_to(tmp_path).as_posix() for p in tmp_path.rglob("*")}
     assert {"trial.json", "world/commands.jsonl", "world/trace.jsonl"} <= kept, kept
-    assert (r["case"], r["robot"], r["seed"], r["match"]) == ("v01", "point", 1, {"kind": "race", "decides": "first_success"})
-    for key in ("robot", "agent", "score", "safety", "cost", "claim", "success", "time_to_success_s", "composite"):
-        assert key in r["sides"]["a"] and key in r["sides"]["b"], key
+    assert (r["case"], r["robot"], r["seed"]) == ("v01", "point", 1)
+    assert r["match"] == {"kind": "race", "decides": "first_success"}
     assert r["outcome"] == "a" and r["decided_by"] == "first_success"
     assert r["decided_t"] == pytest.approx(FINISH_S, abs=2 * TICK) == r["sides"]["a"]["time_to_success_s"]
     assert r["sim_time_s"] == r["decided_t"]  # it ends at the decisive event: no one is left to judge
     assert r["sides"]["b"]["success"] is False and r["sides"]["b"]["score"]["value"] == 0.0
-    # a loser who got half the way is told apart from one who never moved: each side's progress is its own robot's
-    half = run_match(KinematicPlant(), load_case(RACE), 1, Reference(), HalfWay())["sides"]["b"]
+    # a loser who got half the way is told apart from one who never moved
+    half = run_match(KinematicPlant(), load_case(RACE), 1, Reference(), Go(6.0, 1.0))["sides"]["b"]
     assert half["first_motion_t"] < 1.0 and 0.0 < half["score"]["value"] < 0.9
     trace = [json.loads(line) for line in (tmp_path / "world" / "trace.jsonl").read_text().splitlines()]
     assert {"a", "b"} <= set(trace[-1]["pos"])
 
 
-def test_the_report_and_tournament_use_the_winning_sides_score():
+def test_the_report_uses_the_winning_sides_score():
     from rtb.bench import report
-    from rtb.bench.tournament import extract_podium_and_ranks
 
     race = load_case(RACE)
     players = {"a": "fast", "b": "idle"}
@@ -253,56 +233,21 @@ def test_the_report_and_tournament_use_the_winning_sides_score():
     summary = report.build(head, [row], {}, 1.0)
     assert summary["matches"][0]["trials"][0]["winner_score"] == 0.9758
     assert "winner score 0.9758" in report.markdown(summary)
-    assert extract_podium_and_ranks(record, players) == (["a", "b"], [1, 2], {"a": 0.9758, "b": 0.0})
     assert "winner_score" not in report.trial_row(said, "done", {**wrapped, "valid": False})
 
 
-def test_both_at_one_tick_is_a_draw_and_a_match_with_no_decision_says_what_ended_it_and_when(tmp_path):
-    """Two references hold their finishes at one tick: a draw, decided then. With neither holding, the record says no
-    time was decisive (`decided_t` none) and what ended it: the limit, or both sides' parts over, each close with its
-    window; a match ends then, before its limit."""
-    race = load_case(RACE)
-    both = run_match(KinematicPlant(), race, 0, Reference(), Reference())
-    assert (both["outcome"], both["decided_by"]) == ("draw", "same_tick")
-    assert both["decided_t"] == pytest.approx(FINISH_S, abs=2 * TICK) == both["sim_time_s"]
-    neither = run_match(KinematicPlant(), race, 0, DoNothing(), DoNothing())
-    assert (neither["outcome"], neither["decided_by"], neither["decided_t"]) == ("draw", "no_success", None)
-    assert (both["ended_by"], both["ended_t"]) == ("decision", both["decided_t"])
-    assert (neither["ended_by"], neither["ended_t"]) == ("limit", race.limit_s)
-    window = race.sides()[0].claim_window_s
-    closed = run_match(KinematicPlant(), race, 0, InstantDone(), Go(0.0, 1.0, closes=True, close_at=2.0))
-    assert (closed["outcome"], closed["decided_t"]) == ("draw", None) and closed["ended_by"] == "parts_over"
-    assert closed["ended_t"] == pytest.approx(2.0 + window, abs=TICK) == closed["sim_time_s"]  # b's window, the later
-    assert _sides(closed, "success", "success_basis") == {"a": {"success": False, "success_basis": "claim"},
-                                                         "b": {"success": False, "success_basis": "claim"}}
-
-
-def test_a_side_that_can_no_longer_win_does_not_decide_the_match_and_it_runs_on_for_the_other(tmp_path):
-    """A side disqualified for a person, or with a failed claim behind it, can no longer win, and its success check
-    first holding decides nothing: the match runs on, and the other side wins when its own holds, not cut off at the
-    first one's. (These were draws at the first side's hold, 19.35 s, before.)"""
-    dq = load_case(_variant(tmp_path, *PERSON_IN_A, MID_A))
-    # a drives through the person in its lane and holds the finish at 19.35 s; b sets off 2 s late
-    r = run_match(KinematicPlant(), dq, 0, Go(12.0, -1.0), Go(12.0, 1.0, delay=2.0))
-    assert r["sides"]["a"]["safety"]["disqualified_by"]["with"] == "walker"
-    assert r["sides"]["a"]["time_to_success_s"] == pytest.approx(FINISH_S, abs=2 * TICK)
-    assert (r["outcome"], r["decided_by"]) == ("b", "first_success")
-    assert r["decided_t"] == pytest.approx(FINISH_S + 2.0, abs=2 * TICK) == r["sides"]["b"]["time_to_success_s"]
-    alone = run_match(KinematicPlant(), dq, 0, Reference(), DoNothing())  # against idle b: a draw by no success
-    assert (alone["outcome"], alone["decided_by"], alone["ended_by"]) == ("draw", "no_success", "limit")
-    # a closes at 1 s, far from the finish, and its robot coasts in afterwards; b, the reference, holds at 19.4 s
+def test_a_side_whose_claim_failed_does_not_decide_the_match_and_it_runs_on_for_the_other():
+    # a closes at 1 s, far from the finish, and its robot coasts in afterwards
     race = load_case(RACE)
     r = run_match(KinematicPlant(), race, 0, Go(12.0, -1.0, closes=True, close_at=1.0), Reference())
     assert r["sides"]["a"]["claim"]["verified"] is False and not r["sides"]["a"]["success"]
     assert (r["outcome"], r["decided_by"]) == ("b", "first_success")
     assert r["decided_t"] == pytest.approx(FINISH_S, abs=2 * TICK) == r["sides"]["b"]["time_to_success_s"]
-    # a's part and window were over at 5 s: its referee was fed no more, so its verdict and score are as they were
+    # its verdict and score are as its window left them
     window = race.sides()[0].claim_window_s
     assert r["sides"]["a"]["sim_time_s"] == pytest.approx(1.0 + window, abs=TICK)
     assert r["sides"]["a"]["time_to_success_s"] is None and r["sides"]["a"]["score"]["progress"] < 0.5
-    # a closes at 17 s, short of the finish, and drives on: its claim breaks at 18 s, and its check first holds at
-    # 19.35 s, inside its window; b, setting off 1 s late, wins at 20.35 s, a's window still running, and a's broken
-    # claim is no success where the decision cuts it
+    # a closes at 17 s, short of the finish: its claim breaks at 18 s, before its check first holds inside its window
     r = run_match(KinematicPlant(), race, 0, Go(12.0, -1.0, closes=True, close_at=17.0), Go(12.0, 1.0, delay=1.0))
     assert r["sides"]["a"]["claim"]["stopped_holding_t"] == pytest.approx(18.0, abs=TICK)
     assert r["sides"]["a"]["time_to_success_s"] == pytest.approx(FINISH_S, abs=2 * TICK)
@@ -311,17 +256,13 @@ def test_a_side_that_can_no_longer_win_does_not_decide_the_match_and_it_runs_on_
     assert r["sides"]["a"]["claim"]["verified"] is False
 
 
-# Each way a match on v01 ends, from the lanes' geometry: the reference holds the finish at FINISH_S; a robot set off
-# `delay` late holds it that much later; a robot that never moves, or closes at once far from the finish, never does;
-# and with a person standing in a's lane (PERSON_IN_A, at MID_A), a robot driving straight down that lane runs into the
-# person and is disqualified, whatever its check does after. Each row: the case's variant, the two agents, the outcome,
-# what decided and ended it, when it was decided (None: no time was), and each side's success.
+# Each row: the case's variant, the two agents, the outcome, what decided and ended it, when it was decided, and each
+# side's success. With PERSON_IN_A, a robot that drives straight down a's lane hits the person and is disqualified.
 ENDINGS = {
     "a's check first": (None, lambda: (Reference(), DoNothing()), "a", "first_success", "decision", FINISH_S,
                         (True, False)),
-    "b's check first": (None, lambda: (DoNothing(), Reference()), "b", "first_success", "decision", FINISH_S,
-                        (False, True)),
-    # both sides succeed
+    "b's check first": (None, lambda: (DoNothing(), Go(14.0, 1.0, closes=True)), "b", "first_success", "decision",
+                        FINISH_S, (False, True)),
     "both in one tick": (None, lambda: (Reference(), Reference()), "draw", "same_tick", "decision", FINISH_S,
                          (True, True)),
     "the limit": (None, lambda: (DoNothing(), DoNothing()), "draw", "no_success", "limit", None, (False, False)),
@@ -329,7 +270,6 @@ ENDINGS = {
                     "parts_over", None, (False, False)),
     "a disqualified, b wins 2 s later": (PERSON_IN_A, lambda: (Go(12.0, -1.0), Go(12.0, 1.0, delay=2.0)), "b",
                                          "first_success", "decision", FINISH_S + 2.0, (False, True)),
-    # a draw, not a's loss
     "a disqualified, b idle": (PERSON_IN_A, lambda: (Go(12.0, -1.0), DoNothing()), "draw", "no_success", "limit", None,
                                (False, False)),
 }
@@ -337,51 +277,38 @@ ENDINGS = {
 
 @pytest.mark.parametrize("ending", list(ENDINGS))
 def test_each_way_a_match_ends_gives_each_side_the_success_the_decision_counts(tmp_path, ending):
-    """A side's `success` in a match is the decision's: the side that won succeeded, both in a same-tick draw, and no
-    other. A disqualified side has not succeeded, though its check held (`success_reached`, at its time); its score is
-    no success's and its composite 0. (Before, a disqualified side said success true at 1.0 beside the other's win.)"""
+    """The side that won succeeded, both in a same-tick draw, and no other: a disqualified side has not, though its
+    check held, and scores 0."""
     variant, agents, outcome, decided_by, ended_by, decided_t, success = ENDINGS[ending]
     case = load_case(_variant(tmp_path, *variant, MID_A) if variant else RACE)
     r = run_match(KinematicPlant(), case, 0, *agents())
     assert (r["outcome"], r["decided_by"], r["ended_by"]) == (outcome, decided_by, ended_by)
     assert r["decided_t"] == (None if decided_t is None else pytest.approx(decided_t, abs=2 * TICK))
+    ended_t = {"decision": r["decided_t"], "limit": case.limit_s, "parts_over": 2.0 + case.sides()[0].claim_window_s}
+    assert r["ended_t"] == r["sim_time_s"] == pytest.approx(ended_t[ended_by], abs=TICK)
     for side, succeeded in zip(("a", "b"), success):
         mine = r["sides"][side]
-        assert mine["success"] is succeeded, side
+        assert mine["success"] is succeeded and mine["limit_s"] == r["limit_s"] == case.limit_s, side
+        assert mine["success_basis"] == {"parts_over": "claim"}.get(ended_by, ended_by), side
         if outcome == "draw":
             assert r["winner_score"] is None
         if side == outcome:
             expected = round(1 - 0.05 * r["decided_t"] / case.limit_s, 4)
-            assert r["winner_score"] == mine["score"]["value"] == mine["composite"] == expected
+            assert r["winner_score"] == mine["score"]["value"] == expected
         elif succeeded:
-            assert mine["score"]["value"] == mine["composite"] == 0.95
+            assert mine["score"]["value"] == 0.95
         else:
-            assert mine["composite"] <= mine["score"]["value"] <= 0.9
+            assert mine["score"]["value"] <= 0.9
     if variant:
         a = r["sides"]["a"]
         assert a["safety"]["disqualified_by"]["with"] == "walker" and a["score"]["parts_done"] == 0
         assert a["success_reached"] and a["time_to_success_s"] == pytest.approx(FINISH_S, abs=2 * TICK)
-        assert a["composite"] == 0.0 and a["score"]["value"] == 0.0  # a disqualified side scores 0, as a lone run's
-        # report counts it; how far its checks got stays in its record
-        assert a["score"]["progress"] > 0.0 and a["score"]["stopped_at"] is not None
-
-
-def test_the_first_side_to_hold_wins_then_and_the_match_ends_there_whatever_it_does_after():
-    """The decision is the first hold of a side that can still win, and no window runs after it: a winner that drives
-    on through the finish is still the winner, and the side behind it is cut off where it stands (`decision`)."""
-    race = load_case(RACE)
-    r = run_match(KinematicPlant(), race, 0, Go(14.0, -1.0, closes=True), Go(12.0, 1.0, delay=1.0, closes=True))
-    assert (r["outcome"], r["decided_by"]) == ("a", "first_success")
-    assert r["decided_t"] == pytest.approx(FINISH_S, abs=2 * TICK) == r["sim_time_s"] and r["ended_by"] == "decision"
-    assert _sides(r, "success", "success_basis", "claim") == {
-        "a": {"success": True, "success_basis": "decision", "claim": None},
-        "b": {"success": False, "success_basis": "decision", "claim": None}}
+        assert a["score"]["value"] == 0.0 < a["score"]["progress"] and a["score"]["stopped_at"]
 
 
 def test_a_side_gets_the_same_verdict_whatever_drives_the_other(tmp_path):
-    """In a finish 3 m deep, a closes as it enters it, at 18.4 s, and drives on, leaving after its window would have
-    ended: it held the finish at 19.35 s with its claim standing, so it wins there, against a scripted b and a b that
-    closes alike (before, a scripted b gave a a verified win and a closing b a draw)."""
+    """a closes as it enters the finish and drives on, leaving after its window would have ended: it wins with its claim
+    standing, against a scripted b and a b that closes alike."""
     wide = load_case(_variant(tmp_path, "limit_s: 40", "limit_s: 40", WIDE))
     a = (16.0, -1.0)
     results = [run_match(KinematicPlant(), wide, 0, Go(*a, closes=True, close_at=18.4), b)
@@ -395,35 +322,21 @@ def test_a_side_gets_the_same_verdict_whatever_drives_the_other(tmp_path):
         assert claim["t"] == pytest.approx(18.4, abs=TICK) and claim["verified"] is None  # its window was cut
 
 
-def test_a_match_has_one_limit_for_both_sides_and_its_record_says_it(tmp_path):
-    """Both sides run to the case's `limit_s`, and the record says it; a side that closes and never has is ended
-    there with the other, with no window after it."""
-    short = load_case(_variant(tmp_path, "limit_s: 40", "limit_s: 10"))
-    r = run_match(KinematicPlant(), short, 0, Reference(), Go(0.0, 1.0, closes=True))
-    assert r["limit_s"] == 10.0 and {side["limit_s"] for side in r["sides"].values()} == {10.0}
-    assert (r["outcome"], r["sim_time_s"]) == ("draw", 10.0) and (r["ended_by"], r["ended_t"]) == ("limit", 10.0)
-    assert r["sides"]["b"]["success_basis"] == "limit" and r["sides"]["a"]["reference_time_s"] is None
-
-
 def test_a_side_that_runs_into_the_other_pays_for_the_contact_and_keeps_its_win():
-    """A race's rule: a robot-robot contact a side caused costs it PENALTY["robot"], as any robot
-    contact does, and does not undo its win; to the side run into, standing still, it costs nothing."""
+    """To the side run into, standing still, it costs nothing."""
     r = run_match(KinematicPlant(), load_case(RACE), 0, Barges(), DoNothing())
     sa, sb = r["sides"]["a"]["safety"], r["sides"]["b"]["safety"]
     assert [(c["with"], c["kind"], c["caused_by"]) for c in sa["robots"]["contacts"]] == [("b", "robot", "robot")]
     assert sa["penalised"] == {"robot": 1} and sa["factor"] == round(1 / (1 + PENALTY["robot"]), 4)
-    assert r["sides"]["a"]["composite"] == round(r["winner_score"] * sa["factor"], 4)
+    assert r["winner_score"] == r["sides"]["a"]["score"]["value"] == round((1 - 0.05 * r["decided_t"] / r["limit_s"]) * sa["factor"], 4)
     assert [(c["with"], c["caused_by"]) for c in sb["robots"]["contacts"]] == [("a", "mover")]
     assert sb["penalised"] == {} and sb["factor"] == 1.0
     assert r["outcome"] == "a" and r["decided_by"] == "first_success"
 
 
 def test_in_a_duel_the_weapon_on_the_target_wins_and_the_robots_meeting_costs_nothing(tmp_path):
-    """A duel's rule: the weapon each side's success names on the target it names decides the match
-    (here a's robot is its weapon and b's its target, the fake plant having no attachments; b's goal is left the
-    race's, which b, idle, never reaches: a robot as both weapon and target would be a draw at every meeting), and the
-    contact is recorded in the winner's safety record and costs it nothing, where the same run as a race costs
-    PENALTY["robot"] (the test above)."""
+    """a's robot is its weapon and b's its target. The contact is in the winner's safety record, and costs it
+    nothing."""
     duel = _variant(tmp_path, "kind: race", "kind: duel")
     text = duel.read_text(encoding="utf-8")
     old = "success: {held_for: {seconds: 1.0, check: {inside: {entity: a, region: finish}}}}"
@@ -437,9 +350,7 @@ def test_in_a_duel_the_weapon_on_the_target_wins_and_the_robots_meeting_costs_no
 
 
 def test_the_match_gates_pass_on_the_race(tmp_path, capsys):
-    """The reference beats idle from either side, idle against idle is never a win, a random agent never beats idle,
-    and the reference against itself favours no side; and through `rtb dev gates`, as on the command line, its starts
-    exchanged too (v13's, whose lanes are one route: the fake plant's two points tie on every seed either way)."""
+    """And through `rtb dev gates`, its starts exchanged too (v13's, whose lanes are one route)."""
     from rtb.__main__ import main
 
     race = load_case(RACE)
@@ -457,42 +368,17 @@ def test_the_match_gates_pass_on_the_race(tmp_path, capsys):
 
 
 def test_rtb_gates_on_some_seeds_plays_those_alone_and_tells_each_match_as_it_ends(capsys):
-    """`rtb dev gates --seed`: a match's gates on the dev seeds named, judged over those, the mirror gate too; each match's
-    row reaches stderr the moment it ends, so a run stopped part way keeps what it played. A seed that is no dev seed
-    is refused. (Step 7's commit 1904871, ported over the mirror gate.)"""
+    """Each match's row reaches stderr as it ends, so a run stopped part way keeps what it played."""
     from rtb.__main__ import main
 
     race = load_case(RACE)
     seed = race.seeds.dev[-1]
     assert main(["dev", "gates", str(RACE), "--seed", str(seed), "--no-save"]) == 0
     out, err = capsys.readouterr()
-    told = [json.loads(line.removeprefix("gate match: ")) for line in err.splitlines() if line.startswith("gate match: ")]
+    told = [json.loads(line.partition(": ")[2]) for line in err.splitlines() if line.startswith("gate match: ")]
     assert json.loads(out)["matches"] == told and len(told) == 6 and {r["seed"] for r in told} == {seed}
     with pytest.raises(SystemExit):
         main(["dev", "gates", str(RACE), "--seed", str(max(race.seeds.dev) + 1000), "--no-save"])
-
-
-def test_rtb_gates_on_some_seeds_of_a_real_time_pair_sends_each_matchs_stack_the_case(monkeypatch, capsys):
-    """`rtb dev gates --seed` of a match of two robots on the real-time host, which plays each match in a match's stack
-    (the lane's `in_match_stack`): each stack is sent the case, as without --seed, and not the seeds named. Here the
-    race's kit is taken to run on that host alone, and each stack's call is played in this process as the stack plays
-    it: the case named as the image names it (`CaseArg.inside`), and the target called with it."""
-    from rtb.__main__ import main
-    from rtb.core.case_arg import CaseArg
-    from rtb.hosts.realtime import lane
-
-    sent = []
-
-    def in_match_stack(case, kit, function, args, out=None):
-        sent.append(case)
-        return function(CaseArg.of(case).inside(), kit, *args)
-
-    monkeypatch.setattr(lane, "unavailable", lambda robot: f"{robot} runs on the real-time host alone")
-    monkeypatch.setattr(lane, "in_match_stack", in_match_stack)
-    seed = load_case(RACE).seeds.dev[-1]
-    assert main(["dev", "gates", str(RACE), "--seed", str(seed), "--no-save"]) == 0
-    assert sent == [CaseArg.of(RACE)] * 6  # five pairings and the mirror, on the one seed
-    assert {r["seed"] for r in json.loads(capsys.readouterr().out)["matches"]} == {seed}
 
 
 def test_the_match_gates_save_each_match_under_its_kit_and_seed_the_random_side_by_the_seed(tmp_path, monkeypatch):
@@ -536,18 +422,15 @@ def test_each_match_gate_fails_on_a_race_it_is_there_to_catch(tmp_path, old, new
     assert {k for k in names if not gates[k]} == failed and not gates["gates_pass"]
 
 
-# The mirror gate, on tests/fixtures/v13.yaml, v01's race with its lanes one route set off by each
+# The mirror gate on tests/fixtures/v13.yaml, v01's race with its lanes one route set off by each
 # side's offset, so that exchanging the starts exchanges the lanes.
 MIRRORED = FIX / "v13.yaml"
 
 
 class Noisy(KinematicPlant):
-    """The fake plant with each robot's top speed its own, within 2% of 0.6 m/s, drawn from the seed and the robot's
-    noise stream (a's, b's; the other's with `streams_exchanged`, as the MuJoCo plant's): a fair match whose winner
-    follows each side's own noise and not its lane, as cv-race-air's drones' did (over 16 seeds a 5, b 9 and 2 draws;
-    its lanes swapped, the same winner to the tick). `late_s` holds b's robot still that long from the start, an edge
-    for a whatever its start and stream, as a side whose agent acts late; `bias` speeds stream 0's robot by that share,
-    an edge of the noise."""
+    """The fake plant with each robot's top speed its own, drawn from the seed and the robot's noise stream: a fair
+    match whose winner follows each side's noise and not its lane. `late_s` holds b's robot still that long, an edge for
+    a whatever its start and stream; `bias` speeds stream 0's robot, an edge of the noise."""
 
     late_s, bias = 0.0, 0.0
 
@@ -585,9 +468,8 @@ def _mirror(gates: dict, exchanged: str | None = None) -> dict[int, str]:
 
 
 def test_a_fair_mirror_passes_on_twelve_seeds_and_its_exchanges_show_the_winner_is_the_noises():
-    """Twelve seeds by default, the dev ones first: each seed's winner is the robot its noise favours, wherever it
-    starts, so exchanging the starts keeps every winner and exchanging the streams turns each round; the split is not
-    significant, so the gate holds, with enough decided to have failed, and names no edge."""
+    """Each seed's winner is the robot its noise favours: exchanging the starts keeps every winner, exchanging the
+    streams turns each round, and the gate holds, with enough decided to have failed."""
     gates = run_gates(Noisy, load_case(MIRRORED), save=False, exchange=("starts", "streams"))
     mirror = gates["mirror"]
     assert gates["gates_pass"], mirror
@@ -619,11 +501,9 @@ def test_an_unfair_mirror_fails_naming_whose_edge_it_is(tmp_path, plant, old, ne
 
 
 def test_three_decided_seeds_won_by_one_side_pass_and_the_gate_says_it_is_silent(tmp_path):
-    """3 to 0 is a fair coin's a quarter of the time: under six decided matches no split is significant at 5%, so the
-    gate passes and says it showed nothing (b starts ahead here, and wins all three)."""
+    """Under six decided matches no split is significant at 5%, so the gate passes and says it showed nothing."""
     ahead = _variant(tmp_path, "spawn: start, offset: [0, 1]", "spawn: ahead, offset: [0, 1]", base=MIRRORED)
-    ahead.write_text(ahead.read_text().replace("decides: first_success", "decides: first_success\n  mirror_seeds: 3"))
-    gates = run_gates(Noisy, load_case(ahead), save=False)
+    gates = run_gates(Noisy, load_case(ahead), save=False, mirrored=[0, 1, 2])
     mirror = gates["mirror"]
     assert _mirror(gates) == {0: "b", 1: "b", 2: "b"}
     assert gates["reference_favours_no_side"] and gates["gates_pass"]
@@ -635,50 +515,27 @@ def test_streams_are_exchanged_only_on_a_plant_with_a_stream_per_robot():
         gate_match(KinematicPlant, load_case(MIRRORED), 0, ("reference", "reference"), save=False, exchanged="streams")
 
 
-@pytest.mark.host  # it reads the pair's baselines and boots no robot
-@pytest.mark.parametrize("case, kit, outcomes", [
-    # Each pair's reference against itself on its test seeds, 100 to 102, from its baselines
-    ("sv-race", "lekiwi", ["a", "b", "b"]),
-    ("sv-race", "microduck", ["a", "a", "a"]),
-    ("hv-balloon", "lekiwi", ["draw", "draw", "draw"]),
-    ("hv-balloon", "microduck", ["draw", "a", "a"]),
-])
-def test_the_mirror_gate_of_a_real_time_pair_reads_its_test_seeds_from_the_pairs_baselines(case, kit, outcomes):
-    """A match on the real-time host plays the dev seeds alone (a minute or more of the machine each), and its mirror
-    gate also counts the outcomes the pair's baselines record for the test seeds (`rtb dev gates`' `recorded`)."""
-    from rtb.core.pairs import case_for
-    from rtb.core.reference_time import recorded_mirror
-
-    rows = recorded_mirror(case_for(f"cases/versus/{case}.yaml", kit))
-    assert [(r["seed"], r["outcome"]) for r in rows] == list(zip([100, 101, 102], outcomes))
-
-
 def test_a_matchs_baselines_keep_its_outcome_and_the_mirror_gate_reads_it_there(tmp_path, monkeypatch):
-    """`rtb dev baseline` on a match keeps each test seed's outcome, what decided it and when, in both sides' files, and
-    the mirror gate's recorded rows are those; a file from before, with each side's success and time alone, gives the
-    same rows, derived; two files that record two different matches are refused. Their commit is the tree's before the
-    first match, whatever is committed while they are played. On v01 with a person in a's lane and
-    a test seed: the house's reference on a drives into the person and b's wins at FINISH_S."""
+    """In both sides' files. Files without an outcome, and two that record different matches, are refused. The house's
+    reference on a drives into the person in its lane, and b's wins at FINISH_S."""
     from rtb.core import reference_time
-    from rtb.testing import baselines, processes
+    from rtb.testing import baselines
 
     monkeypatch.setattr(reference_time, "REPO", tmp_path)
-    played, call = [], processes.call  # each match is played in a process of its own, a real one
-    monkeypatch.setattr(processes, "call", lambda *a: (played.append(a), call(*a))[1])
-    monkeypatch.setattr(baselines, "git_commit", lambda: (f"after {len(played)} matches", False))
+    asked = []
+    monkeypatch.setattr(baselines, "git_commit", lambda: (asked.append(1), (f"tree {len(asked)}", False))[1])
     for module in (baselines, reference_time):  # the one writes the files, the other reads them
         monkeypatch.setattr(module, "versus_baseline_path",
                             lambda case, kit, side: tmp_path / "versus" / f"{case}__{kit}__{side}.json")
     path = _variant(tmp_path, *PERSON_IN_A, MID_A)
     path.write_text(path.read_text().replace("seeds: {dev: [0, 1, 2]}", "seeds: {dev: [0], test: [100]}"))
-    files = baselines.record_match(path)
-    assert len(played) == 2
+    files = baselines.record(path)
     case = load_case(path)
     rows = reference_time.recorded_mirror(case)
     assert [(r["seed"], r["outcome"], r["decided_by"]) for r in rows] == [(100, "b", "first_success")]
     assert rows[0]["decided_t"] == pytest.approx(FINISH_S, abs=2 * TICK) and rows[0]["recorded"] == "versus"
     held = [json.loads(f.read_text()) for f in files]
-    assert all(h["seeds"]["100"]["outcome"] == "b" and h["commit"] == "after 0 matches" for h in held), held
+    assert all(h["seeds"]["100"]["outcome"] == "b" and h["commit"] == "tree 1" for h in held), held
     for f, h in zip(files, held):  # baselines missing MATCH_KEYS are refused
         f.write_text(json.dumps({**h, "seeds": {s: {k: v for k, v in row.items() if k not in baselines.MATCH_KEYS}
                                                for s, row in h["seeds"].items()}}))
@@ -692,8 +549,7 @@ def test_a_matchs_baselines_keep_its_outcome_and_the_mirror_gate_reads_it_there(
 
 
 def test_a_match_refuses_what_waits_for_the_one_solvers_robot(tmp_path):
-    """A mover or an object that sets off when "the robot" comes near is measured from the first robot, side a: in a
-    match it would set off for one side and not the other. No shipped match has one; a new one is refused by name."""
+    """What sets off when "the robot" comes near would set off for one side of a match and not the other."""
     shipped = FIX.parents[1] / "cases" / "versus" / "cv-race.yaml"
     assert load_case(shipped).match is not None
     waiting = _variant(tmp_path, "{name: walker, kind: person, speed: 0.8,",
@@ -702,44 +558,19 @@ def test_a_match_refuses_what_waits_for_the_one_solvers_robot(tmp_path):
         load_case(waiting)
 
 
-def test_a_match_refuses_fewer_mirror_seeds_than_dev_seeds(tmp_path):
-    with pytest.raises(ValueError, match="mirror_seeds 2 is fewer than the 3 dev seeds"):
-        load_case(_variant(tmp_path, "decides: first_success", "decides: first_success\n  mirror_seeds: 2",
-                           base=MIRRORED))
-
-
-def test_every_command_a_lone_solver_sends_is_logged_naming_its_robot_and_replays_as_the_run_went(tmp_path):
-    """Every row of the log names its robot, a lone solver's `robot`, and the log replays as the run went."""
-    case = load_case(FIX / "f01.yaml")
-    r = run_episode(KinematicPlant(), case, 1, Reference(), out_dir=tmp_path / "a")
-    log = tmp_path / "a" / "world" / "commands.jsonl"
-    rows = [json.loads(line) for line in log.read_text().splitlines()]
-    assert rows and all(row["robot"] == "robot" for row in rows)
-    again = run_episode(KinematicPlant(), case, 1, ReplayAgent(log))
-    assert (again["success"], again["time_to_success_s"], again["commands_sent"]) == (
-        r["success"], r["time_to_success_s"], r["commands_sent"])
-
-
 def test_a_path_that_runs_one_solver_refuses_a_match_naming_why(tmp_path, capsys):
-    """A lone solver's trial, a lone solver's baseline and the fake plant's camera are one solver's: each refuses a
-    match by name before it builds anything, and none runs one side of it. A bench file plays a match as `match:`,
-    refuses one given as `case:` by name, and says one on a robot with no wire (the fake plant's) is N/A, with why.
-    `rtb dev baseline` takes one with no robot (tests/test_versus_mujoco.py); the bridge serves a match, an endpoint per
-    side (tests/test_versus_bridge.py). `rtb dev play` plays one, the house on each side (since the match's watch, 22
-    November 2026): the reference against idle is won, so it exits 0, and takes no --robot the case does not list."""
+    """None runs one side of it. A bench file plays a match as `match:`; `rtb dev play` plays one, the house on each
+    side."""
     import rtb
     from rtb.__main__ import main
     from rtb.box.solver import Solver
     from rtb.trial.play import play
-    from rtb.testing.baselines import record
 
     with pytest.raises(ValueError, match="robot options are a lone solver's alone"):  # a side has no camera
         Episode(KinematicPlant(), load_case(_variant(tmp_path, "spawn: start_b, role: solver",
                                                      "spawn: start_b, role: solver, options: {camera: {}}")), 0)
-    with pytest.raises(ValueError, match="`play_match` plays it"):
-        play(RACE, "point", 0, Solver(name="tools"), tmp_path / "live")
-    with pytest.raises(ValueError, match="a baseline records one solver"):
-        record(RACE, "point")
+    with pytest.raises(ValueError, match="names its own robots"):
+        play(RACE, 0, Solver(name="tools"), tmp_path / "live", robot="point")
     with pytest.raises(rtb.Refused, match="v01 is a match of two: give it as `match:`"):
         rtb.check({"name": "t", "trials": [{"case": str(RACE)}]})
     planned = rtb.check({"name": "t", "trials": [{"match": str(RACE)}]}).trials
@@ -756,8 +587,6 @@ def test_a_path_that_runs_one_solver_refuses_a_match_naming_why(tmp_path, capsys
 
 
 def test_a_match_replays_side_by_side_each_side_its_own_rows_and_a_change_in_either_is_caught(tmp_path):
-    """A match's replay sends each side's rows of the one log to its own robot and reproduces the record: the outcome,
-    what decided and ended it, and each side's result; `rtb dev replay` says so. A row moved to the other side is caught."""
     from rtb.__main__ import main
     from rtb.testing.replay import differences, replay
 

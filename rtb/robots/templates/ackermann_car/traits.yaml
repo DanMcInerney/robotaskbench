@@ -1,0 +1,8 @@
+name: ackermann_car
+root_body: chassis
+footprint_radius_m: 0.275
+height_m: 0.18
+mass_kg: 4.76
+locomotion: {kind: ackermann, max_speed_mps: 2.5, max_yaw_rate_rad_s: 1.8, wheelbase_m: 0.32, track_m: 0.29, max_steer_rad: 0.55, wheel_radius_m: 0.055}
+sensors:
+- {name: front, kind: camera, hz: 5, body: chassis}

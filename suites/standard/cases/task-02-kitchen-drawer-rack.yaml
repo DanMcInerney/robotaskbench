@@ -1,11 +1,10 @@
 id: task-02-kitchen-drawer-rack
-engine: mujoco
-physics: calibrated
 world: suites/standard/worlds/kitchen_counter.yaml
-say: You are operating an SO-101 kitchen counter arm with a degraded, noisy 320x240
-  webcam. Pull open the utensil drawer on your right at least 8 cm, stow the yellow
-  cutlery block inside the drawer bay, and place the blue ceramic mug upright in the
-  drying rack on your left.
+say: >-
+  You are operating an SO-101 kitchen counter arm with a degraded, noisy, low-resolution webcam. Pull the
+  utensil drawer on your right open at least 8 cm and leave it open, stow the yellow cutlery block inside it,
+  and stand the blue ceramic mug upright in the drying rack, the blue tray on your left. Let go of both when
+  they are in place.
 category:
 - place
 limit_s: 340.0
@@ -16,8 +15,8 @@ robot:
   yaw: 1.5708
   options:
     camera:
-      width: 320
-      height: 240
+      width: 240  # the arm's own picture is upright, 480 x 640: half of it each way
+      height: 320
       quality: 26
       noise_std: 14.0
       blur_radius: 0.8
@@ -25,6 +24,7 @@ robot:
 objects:
 - name: cutlery_block
   shape: box
+  material: steel_smooth
   size:
   - 0.024
   - 0.024
@@ -42,7 +42,7 @@ objects:
   - 0.015
   - 25.0
 - name: ceramic_mug
-  shape: cylinder
+  shape: cup
   size:
   - 0.028
   - 0.042

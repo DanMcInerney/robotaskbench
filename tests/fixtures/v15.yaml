@@ -1,9 +1,6 @@
 id: v15
-engine: mujoco
 world: street
-# sv-race's start for a Microduck pair, each with its head camera as the kit gives it with no option of the case's,
-# for the sealed match on the real-time host that shows the pair sealed
-# (tests/test_versus_seal_realtime_microduck.py). The two stand 0.6 m apart at the bakery's door, facing it.
+# sv-race's start for two Microducks, each with its own head camera: 0.6 m apart at the bakery's door, facing it.
 robots:
   - {name: microduck, entity: a, spawn: bakery_door, offset: [-0.3, 0.0], yaw: -1.5708}
   - {name: microduck, entity: b, spawn: bakery_door, offset: [0.3, 0.0], yaw: -1.5708}

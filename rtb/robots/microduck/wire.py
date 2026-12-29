@@ -1,23 +1,15 @@
-"""The Microduck's own link: the maker's WebRTC
-session and HTTP console, which `mediad` serves on the robot's network. A solver reaches the robot as an owner on the
-same Wi-Fi does, with a stock WebRTC client in its own computer (aiortc, docker/agent.Dockerfile), and has no shell on
-the robot.
-
-What answers is Pollen's code, unmodified, in the robot's own container (rtb/robots/microduck/kit.py): `mediad` binds
-0.0.0.0, libnice gathers the container's own interfaces, and the ICE candidates are the robot's real address, so nothing
-is rewritten. The world carries nothing (`RealtimeWire`), and the link carries the head camera's video. At the episode's
-end the seal cuts the robot's network, and `robotd`, with no more twists, stops the robot itself 500 ms after the last,
-as on a robot whose client has gone.
-"""
+"""The Microduck's link: the maker's WebRTC session and HTTP console, which `mediad` serves on the robot's network, for
+a stock WebRTC client. The solver has no shell on the robot. When the network is cut at the episode's end, `robotd`
+stops the robot itself 500 ms after the last twist."""
 
 from __future__ import annotations
 
 from rtb.hosts.realtime.kit import RealtimeWire
-from rtb.kits.wire import WIFI, WIFI_TOLERANCE, KitLink
+from rtb.kits.wire import WIFI, KitLink
 
 from .kit import REALTIME
 
-SIGNALLING_PORT, CONSOLE_PORT = 8443, 8080  # mediad's defaults (read)
+SIGNALLING_PORT, CONSOLE_PORT = 8443, 8080  # mediad's defaults
 
 ABOUT = ("The robot is on your network at the address in the environment variable ROBOT_HOST: a Pollen Robotics "
          "Microduck (beta) running Pollen's own daemons 0.18.3. You have no shell on it. Its API is what its own "
@@ -33,7 +25,9 @@ ABOUT = ("The robot is on your network at the address in the environment variabl
          "aiortc: `RTCConfiguration(iceServers=[])`, since there is no internet here; your candidates go in the "
          "answer; "
          "and each of the robot's is `candidate_from_sdp(line.split(\":\", 1)[1])` with its `sdpMid` set from the "
-         "offer's `a=mid:` lines. `endSession` ends a session; there is one consumer at a time.\n"
+         "offer's `a=mid:` lines. aiortc keeps every picture that nobody takes from the video track, about 40 MB of them a "
+         "second, even of a track you stopped: read them all, or give the track to its `MediaBlackhole`. "
+         "`endSession` ends a session; there is one consumer at a time.\n"
          "The session: one H.264 video track, 1280 x 720 at 30 frames a second, from the head camera, and a data "
          "channel, `control`, which the robot creates, so accept it (aiortc's `datachannel` event, which comes with "
          "the channel open already: its `open` event does not come after it). On it each message is one JSON-RPC 2.0 "
@@ -43,7 +37,7 @@ ABOUT = ("The robot is on your network at the address in the environment variabl
          "notifications (joints, imu, odom: its position and yaw from where it was switched on, move, safety, policy); "
          "`robot.health`; `robot.init`, which powers the joints and takes them to the home pose in 2 s, the robot "
          "still lying back on its seat as it was set down, where `robot.state` says fallen; `robot.enable` {on: true}, "
-         "which starts the policy, and only then does it stand up (give it about 3 s) and walk; `robot.move` "
+         "which starts the policy, and only then does it stand up (give it about 3 s; it can end up facing another way) and walk; `robot.move` "
          "{vx, vy, vyaw}, in m/s and rad/s, a notification "
          "(no id) to send at 20 to 50 Hz, since the robot stops 500 ms after the last (here the walking policy makes "
          "about 0.1 m/s of a 0.3 m/s command, 0.2 of 0.4, 0.32 of 0.6, 0.41 of 0.8 and 0.49 of 1.0, stands still at "
@@ -59,11 +53,9 @@ ABOUT = ("The robot is on your network at the address in the environment variabl
 
 
 class Wire(RealtimeWire):
-    """The robot's address (the module's text)."""
 
     def address(self) -> dict:
         return {"WebRTC signalling (WebSocket)": f"{self.host}:{SIGNALLING_PORT}", "console (HTTP)": f"{self.host}:{CONSOLE_PORT}"}
 
 
-KIT_LINK = KitLink(wire=Wire, about=lambda options, look: ABOUT, realtime=REALTIME, radio=WIFI, camera_on_link=True,
-                   camera_stream=None, tolerance=WIFI_TOLERANCE, task_bands_s={}, port_of=None)
+KIT_LINK = KitLink(wire=Wire, about=lambda options: ABOUT, realtime=REALTIME, radio=WIFI)

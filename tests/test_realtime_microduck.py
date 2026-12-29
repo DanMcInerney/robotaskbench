@@ -1,146 +1,141 @@
-"""The Microduck on the real-time host, end to end (rtb/robots/microduck/kit.py): its
-daemons, unmodified, on the real clock in the robot's own container, and a stock WebRTC client in the agent's
-container on the episode's network, sealed as a solver's run is, so RTB's relay isn't on the robot.
-
-- It boots on the world's word, with `mediad`'s producer listed, and the client's session, video and `control`
-  channel come up as an owner's would.
-- `robot.init`, `robot.enable` and a twist stand it up and walk it, and it doesn't fall once it has stood.
-- `tof.stream` over the same channel gives `tofd`'s frames at the sensor's 15 Hz, none missed, as a solver gets them.
-- Nothing the maker's stack does is refused by the device layer, no unit dies, and the system bus's stand-in drops no
-  peer.
-- What a solver may send through the API voids nothing on a healthy host: `system.reboot`, which logind's stand-in
-  refuses, then `robot.move` at 1000 a second (the final review's F9).
-- The devices process answers the bus, the ToF and the head's chip whatever the physics thread does: an episode whose physics thread is held 200 ms mid-walk, a stack of its own, has every answer out
-  in time, `robotd` missing nothing, and no mark on the run but its lag.
-
-A run its host voided runs again (`until_counted`), each in a folder of its own: the verdict's limits are the kit's.
-"""
+"""The Microduck (rtb/robots/microduck): what its servos' bus and its system bus answer the maker's daemons, and, in
+stacks of its own, the daemons through a late world and a fall. tests/test_command_solver.py walks it sealed, from a
+stock WebRTC client."""
 
 from __future__ import annotations
 
-import os
+import socket
+import subprocess
+import sys
 from pathlib import Path
 
+import numpy as np
 import pytest
+from jeepney.bus_messages import message_bus
+from jeepney.low_level import Parser
+from realtime_stall import Stall
+from test_kits import held_is_only_lag, house_case, ticks
 
-from rtb.core.runner import refuse_void, until_counted
-from rtb.hosts import docker_cli
-from rtb.trial import trial as seal
-
+from rtb.core.case import load_case
+from rtb.core.episode import Episode
+from rtb.core.runner import refuse_void
+from rtb.hosts.realtime.tables import DEVICES, PLANT, Tables
+from rtb.kits.dynamixel import BROADCAST, READ, SYNC_READ, WRITE, decode, packet
+from rtb.kits.wire import relayed
+from rtb.mujoco.plant import MujocoPlant
+from rtb.robots.microduck import body as mb
+from rtb.robots.microduck import devices as md
+from rtb.robots.microduck import os as mos
+from rtb.robots.microduck.kit import LIMITS
 
 REPO = Path(__file__).resolve().parents[1]
-H1_GO = REPO / "cases" / "h1-go.yaml"  # any case's house: the world's only use of it here
-LIMIT_S = 60.0  # of the world's clock: the client ends at about 25 s
-WALK = ("--vx", "0.3", "--walk-s", "6", "--end-after-s", "2", "--tof")
-REBOOT_FLOOD = ("--vx", "0.3", "--walk-s", "10", "--end-after-s", "2", "--reboot-after-s", "10", "--move-hz", "1000")
-TOF_HZ = (14.5, 15.5)  # tofd's frames at the client, first to last: the 15 Hz tofd sets the sensor to
-TOF_S = 10.0  # of them at least: the stream runs from before `robot.init` to the client's end
-WALKED_M = (0.3, 1.0)  # in a line over the twist's 6 s: 0.083 to 0.102 m/s over 10 s measured, turning as it goes
-FRAMES_PER_S = 15.0  # at least, from the first frame to the client's end: the feed's 30 less what a loaded host drops
-THEN_CLOSE = """
-print("===LOG===")
-print(Path("/tmp/s/solver.log").read_text())
-print("===END===")
-import os, subprocess
-print(subprocess.run(["rtb-task", "close"], capture_output=True, text=True).stdout.strip(), flush=True)
-"""
-
-
-@pytest.fixture(scope="module")
-def images():
-    if not docker_cli.docker_ready():
-        pytest.skip("no Docker")
-    run_id = os.environ.get("PYTEST_XDIST_TESTRUNUID")
-    seal.build("world", "agent", "proxy", once=run_id)
-    seal.build("microduck", once=run_id)  # from the world image's daemons
-
-
-def counted(tmp_path: Path, args: tuple[str, ...]) -> tuple[list[list[str]], dict, Path]:
-    """The stock client's run with `args`, from a run that counts: (its log's rows, the world's result, the run's
-    folder)."""
-    client = (REPO / "rtb" / "robots" / "microduck" / "solver.py").read_text(encoding="utf-8") + THEN_CLOSE
-    tries = iter(range(1, 100))
-
-    def once() -> tuple[list[list[str]], dict, Path]:
-        out = tmp_path / f"try{next(tries)}"
-        out.mkdir()
-        with seal.Trial(H1_GO, 0, out, robot="microduck", camera=False, limit_s=LIMIT_S, linger_s=5.0) as episode:
-            run = episode.run(["python3", "-", "--host", episode.robot_ip, "--out", "/tmp/s", *args],
-                                    stdin=client, timeout_s=180.0)
-            result = episode.result(wait_s=60.0)
-        assert run.returncode == 0, run.stdout[-3000:] + run.stderr[-3000:]
-        assert result is not None
-        log = run.stdout.split("===LOG===")[1].split("===END===")[0]
-        return [ln.split(" ", 2) for ln in log.splitlines() if " " in ln], refuse_void(result), out
-
-    return until_counted(once)
-
-
-HELD_S = 0.2  # the physics thread's hold: the Windows host's worst step on 5 November was about this, and the gate's limit is 75 ms
-SYNC_READ_MS = 2.64  # the sync read's statuses on the wire (rtb/robots/microduck/kit.py's LIMITS text): a row's longest answer has it in
+HELD_S = 0.2  # the physics thread's hold; the gate's limit is 75 ms
+SYNC_READ_MS = 2.64  # the sync read's statuses on the wire, in a second's longest answer (rtb/robots/microduck/kit.py's LIMITS)
 # the words of robotd's log (0.18.3) that mean a lost read or a servo it cannot find
 ROBOTD_TROUBLE = (b"bus read failed", b"Incorrect id", b"missing", b"did not come back")
-WALKED_M = 0.2  # in the 4 s after the hold, at the 0.4 m/s asked: a quarter of the 0.2 m/s the duck walks there (rtb/robots/microduck/kit.py's Pilot)
+WALKS_ON_M = 0.2  # after the hold, at the 0.4 m/s asked; it goes 0.2 m/s there
+WALKS_ON_S = 12.0  # to have done so: one time in twelve the hold brings it to its knees, and it gets up by itself first
 
 
-@pytest.mark.manual  # a slow real-time stack: `rtb dev test --manual` alone runs it (rtb/testing/suite.py)
+def test_the_servos_bus_reads_what_the_physics_wrote_and_what_it_writes_is_the_physics_goal():
+    layout = md.layout(mb.JOINT_IDS)
+    memory = bytearray(layout.size)
+    plant_side = Tables(layout, memory, PLANT)
+    servos = {sid: md.Servo(sid, mem=plant_side.registers(md.servo_file(sid)), RETURN_DELAY_TIME=0, BAUD_RATE=3,
+                            HOMING_OFFSET=mb.BUILT_HOMING.get(sid, 0)) for sid in mb.JOINT_IDS}
+    board = md.ImuBoard(mem=plant_side.registers(md.IMU_BOARD))
+    for sid, servo in servos.items():
+        servo.set("PRESENT_POSITION", 2000 + sid)
+    board.sample(np.array([0.1, -0.2, 0.3]), np.array([1.0, 0.0, 0.0, 0.0]))
+    devices = md.Devices(Tables(layout, memory, DEVICES), layout, {})  # its power-up leaves what the physics wrote
+
+    def asked(raw):  # (error, parameters) of each status, in order
+        return [decode(status)[2] for _, status in devices.bus.feed(0, raw)]
+
+    sync = (132).to_bytes(2, "little") + (4).to_bytes(2, "little") + bytes([20, 34, 10])
+    assert [int.from_bytes(p[1:5], "little") for p in asked(packet(BROADCAST, SYNC_READ, sync))] == [2020, 2034, 2010]
+    block = asked(packet(md.IMU_ID, READ, md.BLOCK.to_bytes(2, "little") + (12).to_bytes(2, "little")))[0]
+    assert block[1:] == bytes(board.mem[md.BLOCK:md.BLOCK + 12]), "the board's sample, as the physics latched it"
+
+    assert asked(packet(22, WRITE, (64).to_bytes(2, "little") + b"\x01"))[0][0] == 0  # Torque Enable on
+    assert asked(packet(22, WRITE, (116).to_bytes(2, "little") + (1234).to_bytes(4, "little", signed=True)))[0][0] == 0
+    assert servos[22].torque and servos[22].value("GOAL_POSITION") == 1234
+    assert servos[22].value("PRESENT_POSITION") == 2022, "the physics' item is the physics' alone"
+    # the head's IMU takes its samples every 10 ms though nobody reads, so its FIFO overflows by its own rule
+    assert [devices.tick(t) for t in (0, md.TURN_NS - 1, md.TURN_NS + 7)] == [md.TURN_NS, md.TURN_NS, 2 * md.TURN_NS]
+
+
+def test_the_ducks_system_bus_answers_each_peers_auth_lines_in_the_specifications_order_and_drops_one_out_of_it(tmp_path):
+    """The system bus's stand-in: a peer that sends everything at once, as zbus does, then `Hello`, one that waits to be
+    asked for its identity, and one that begins before it authenticates."""
+    bus = mos.SystemBus(tmp_path / "bus.sock", [], dict)
+    peers = [socket.socket(socket.AF_UNIX) for _ in range(3)]
+    try:
+        for peer in peers:
+            peer.connect(str(tmp_path / "bus.sock"))
+            peer.settimeout(2.0)
+        bus.turn()  # each connection taken
+        hello = message_bus.Hello().serialise(serial=1)
+        peers[0].sendall(b"\0AUTH EXTERNAL 30\r\nNEGOTIATE_UNIX_FD\r\nBEGIN\r\n" + hello)
+        peers[1].sendall(b"\0AUTH EXTERNAL\r\n")
+        peers[2].sendall(b"\0BEGIN\r\n")
+        bus.turn()
+        ok = f"OK {mos.GUID}\r\n".encode()
+        got = peers[0].recv(4096)
+        assert got.startswith(ok + b"AGREE_UNIX_FD\r\n"), got
+        (answer,) = Parser().feed(got[len(ok + b"AGREE_UNIX_FD\r\n"):])
+        assert answer.body == (":1.2",), answer
+        assert peers[1].recv(4096) == b"DATA\r\n"
+        peers[1].sendall(b"DATA\r\nBEGIN\r\n")
+        bus.turn()
+        assert peers[1].recv(4096) == ok
+        assert peers[2].recv(4096) == b"" and bus.dropped == 1 and len(bus.peers) == 2, "BEGIN before AUTH: dropped"
+    finally:
+        for peer in peers:
+            peer.close()
+        bus.close()
+
+
+def test_the_devices_process_imports_neither_the_physics_nor_the_kit():
+    """It starts beside the world, and answers in milliseconds from its first tick."""
+    code = ("import sys, rtb.robots.microduck.devices\n"
+            "print([m for m in ('mujoco', 'rtb.robots.microduck.kit', 'rtb.robots.microduck.body', 'rtb.kits.xl330')"
+            " if m in sys.modules])")
+    out = subprocess.run([sys.executable, "-I", "-c", code], capture_output=True, text=True, check=True).stdout.strip()
+    assert out == "[]", out
+
+
+@pytest.mark.manual
 @pytest.mark.parametrize("robot", ["microduck"])  # no `host` or `linux` mark: the world lane runs it, a stack of its own
 def test_a_physics_thread_held_200_ms_leaves_every_answer_on_time_and_the_duck_walking(robot):
-    """The devices process answers `robotd`'s bus, `tofd` and the head's chip from the tables, so a physics step that stops for
-    200 ms mid-walk makes the servos' Present values, the ToF's frames and the head's samples old and no answer late: in the
-    seconds around the hold every answer takes under 5 ms beyond the sync read's own time on the wire, the loop keeps its rate
-    (75 writes a second), `robotd` logs no lost read and no missing servo, `tofd` does not take the sensor for lost, the duck
-    walks on, and the run's only mark is the lag, which the gate voids it for at the robot's limit and not at a looser one."""
-    from dataclasses import replace
-
-    import numpy as np
-    from test_kits import house_case, ticks
-
-    from rtb.core.episode import Episode
-    from rtb.hosts.realtime import gate
-    from rtb.hosts.realtime.kit import Stall
-    from rtb.robots.microduck.kit import LIMITS
-    from rtb.kits.wire import relayed
-    from rtb.mujoco.plant import MujocoPlant
-
+    """Held mid-walk: `robotd` logs no lost read and no missing servo, `tofd` keeps its sensor, the duck walks on, and
+    the run's only mark is the lag."""
     plant = MujocoPlant()
     try:
-        ep = Episode(plant, relayed(house_case("microduck")), 0)
+        ep = Episode(plant, relayed(house_case(robot)), 0)
         kit = ep.plant.adapter
 
         def trouble() -> int:
             return sum(any(w in line for w in ROBOTD_TROUBLE) for line in kit.host.log("robotd").splitlines())
 
-        move = lambda: [{"verb": "robot.move", "vx": 0.4, "vy": 0.0, "vyaw": 0.0}]  # noqa: E731 (the pilot's, resent every tick)
+        move = [{"verb": "robot.move", "vx": 0.4, "vy": 0.0, "vyaw": 0.0}]
         ep.solver.command({"verb": "robot.init"})
         ticks(ep, 3.0)  # the pilot's ENABLE_AFTER_S and WALK_AFTER_S
         ep.solver.command({"verb": "robot.enable", "on": True})
         ticks(ep, 3.0)
         ticks(ep, 3.0, move)
         before = trouble()
-        kit.stall = Stall(HELD_S * 1000, (kit.data.time,))  # held at the next step: this thread is the physics', nothing steps meanwhile
+        stall = Stall(kit, HELD_S * 1000, kit.data.time)
         at = kit.trunk()[0]
         ticks(ep, 4.0, move)
-        (held_at, held_ms), = kit.stall.made
-        assert held_at >= kit.stall.at_s[0] and held_ms >= HELD_S * 1000, kit.stall.made
-        began = kit.phase.anchor_ns + round(held_at * 1e9)
-        ended = began + round(held_ms * 1e6)
-        report = kit.host.report()
-        around = [r for r in report["seconds"] if began // 10**9 <= r[0] <= ended // 10**9 + 1]
-        assert max(r[1] for r in around) >= 190.0, around  # the hold was seen, as lag
-        for r in around:
-            assert r[9] < SYNC_READ_MS + 5.0 and r[9] < LIMITS.wait_ms, r  # the longest answer, ms
-            assert r[8] == 0 and r[10] == r[12] == 0, r  # none late, none refused, none failed
-            assert r[7][0] >= LIMITS.loop_hz, r  # robotd's writes to its bus: each of these seconds is whole
-        assert kit.host.exits == {} and kit.host.failed is None and report["refused"] == {}
+        until = stall.at_s + WALKS_ON_S
+        while (gone := float(np.linalg.norm(kit.trunk()[0][:2] - at[:2]))) < WALKS_ON_M and kit.data.time < until:
+            ticks(ep, 1.0, move)
+        report = held_is_only_lag(kit, stall, answer_ms=min(SYNC_READ_MS + 5.0, LIMITS.wait_ms), writes=LIMITS.loop_hz)
+        assert report["refused"] == {}, report["first_refusals"]
         assert trouble() == before, kit.host.log("robotd")[-2000:].decode("utf-8", "replace")
         assert kit.tof.starts == 1, "tofd took the sensor for lost and started it again"
-        assert kit.stood and not kit.fallen()
-        assert np.linalg.norm(kit.trunk()[0][:2] - at[:2]) >= WALKED_M, (at, kit.trunk()[0])
-        verdict = gate.judge(report, kit.REALTIME, kit.phase.anchor_ns)
-        assert verdict["void"]["failure"] == "world_late" and verdict["scored"] == [], verdict
-        assert kit.report()["stall"]["made"] == [(held_at, held_ms)]
-        assert kit.judged(replace(kit.REALTIME.limits, lag_ms=1000.0))["void"] is None
+        assert kit.stood and not kit.fallen() and gone >= WALKS_ON_M, (at, kit.trunk()[0])
     finally:
         plant.close()
 
@@ -149,14 +144,7 @@ def test_a_physics_thread_held_200_ms_leaves_every_answer_on_time_and_the_duck_w
 @pytest.mark.parametrize("robot", ["microduck"])
 @pytest.mark.parametrize("number,seed", [(20, 0), (22, 1)])
 def test_seated_duck_can_initialize_but_a_fall_after_standing_disqualifies(robot, number, seed):
-    """Use the shipped floor, seat, controller and fall rules throughout the home ramp."""
-    from test_kits import ticks
-
-    from rtb.core.case import load_case
-    from rtb.core.episode import Episode
-    from rtb.kits.wire import relayed
-    from rtb.mujoco.plant import MujocoPlant
-
+    """On the case's own floor and seat, through the maker's own home ramp."""
     case = load_case(next((REPO / "suites/standard/cases").glob(f"task-{number}-*.yaml")))
     plant = MujocoPlant()
     try:

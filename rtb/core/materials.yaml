@@ -1,0 +1,198 @@
+# Every material, by name, for a world's `material:` fields and an object's: how it looks, how it grips and what a laser
+# gets back. A new one is a line under `materials`.
+#
+# contacts: what touches. mu, torsion, roll: its friction against a plain matt surface. soft_s: how long a contact takes to
+# give (0.008 hard, 0.016 rubber, 0.026 a rug). roughness, metallic: its look on an object that says only this.
+contacts:
+  pla_plastic:      {mu: 0.28, torsion: 0.003, roll: 0.0006, soft_s: 0.008, roughness: 0.38, metallic: 0.02}         # Rigid 3D-printed PLA/PETG/ABS (SO-101 jaws, printed grippers)
+  rubber_grip:      {mu: 0.85, torsion: 0.018, roll: 0.004, soft_s: 0.016, roughness: 0.82, metallic: 0.02}          # High-friction silicone/elastomer gripper pads (B601, Stretch 3, FR3, ALOHA)
+  rubber_tire:      {mu: 0.8, torsion: 0.012, roll: 0.003, soft_s: 0.014, roughness: 0.78, metallic: 0.02}           # Vulcanized rubber drive tires and quadruped/biped feet
+  omni_roller:      {mu: 0.5, torsion: 0.004, roll: 0.0012, soft_s: 0.01, roughness: 0.55, metallic: 0.03}           # Hard TPU/nylon omniwheel rollers (LeKiwi 3-wheel holonomic base)
+  steel_smooth:     {mu: 0.24, torsion: 0.002, roll: 0.0005, soft_s: 0.007, roughness: 0.12, metallic: 0.94}         # Polished stainless steel, chrome, smooth metal cutlery handles
+  metal_brushed:    {mu: 0.36, torsion: 0.004, roll: 0.0008, soft_s: 0.008, roughness: 0.28, metallic: 0.8}          # Brushed/anodized/painted metal, tin cans, hardware
+  ceramic_glossy:   {mu: 0.3, torsion: 0.003, roll: 0.0007, soft_s: 0.008, roughness: 0.16, metallic: 0.05}          # Glazed ceramic mugs/cups, glossy floor tiles, polished marble, glass
+  wood:             {mu: 0.45, torsion: 0.006, roll: 0.0012, soft_s: 0.01, roughness: 0.44, metallic: 0.02}          # Finished hardwood/parquet/laminate floors, wooden tables and blocks
+  cardboard:        {mu: 0.48, torsion: 0.006, roll: 0.0015, soft_s: 0.012, roughness: 0.82, metallic: 0}            # Corrugated cardboard cartons, parcels, kraft paper
+  plastic_matte:    {mu: 0.42, torsion: 0.005, roll: 0.001, soft_s: 0.01, roughness: 0.46, metallic: 0.05}           # Matte injection-molded plastic, totes, crates, trays, linoleum, epoxy floor
+  fabric_rug:       {mu: 0.78, torsion: 0.016, roll: 0.005, soft_s: 0.026, roughness: 0.88, metallic: 0}             # Woven area rugs, carpet, upholstery fabric (high grip + high rolling drag)
+  concrete_asphalt: {mu: 0.72, torsion: 0.01, roll: 0.0025, soft_s: 0.009, roughness: 0.8, metallic: 0}              # Concrete slabs, pavements, asphalt roads, brick, gravel
+
+# Friction belongs to two materials, not one: [sliding, torsion, roll] of each two that touch. Others get the geometric mean
+# of their own.
+pairs:
+  pla_plastic:
+    steel_smooth:     [0.17, 0.002, 0.0005]
+    ceramic_glossy:   [0.2, 0.0025, 0.0006]
+    metal_brushed:    [0.25, 0.0032, 0.0008]
+    pla_plastic:      [0.24, 0.003, 0.0006]
+    plastic_matte:    [0.3, 0.004, 0.0008]
+    wood:             [0.34, 0.0045, 0.001]
+    cardboard:        [0.38, 0.005, 0.0012]
+    fabric_rug:       [0.5, 0.008, 0.0025]
+    rubber_grip:      [0.62, 0.01, 0.0025]
+    concrete_asphalt: [0.42, 0.005, 0.0012]
+  rubber_grip:
+    steel_smooth:     [0.68, 0.015, 0.004]
+    ceramic_glossy:   [0.72, 0.016, 0.0042]
+    metal_brushed:    [0.78, 0.017, 0.0045]
+    plastic_matte:    [0.82, 0.018, 0.0045]
+    wood:             [0.86, 0.02, 0.005]
+    cardboard:        [0.84, 0.018, 0.005]
+    fabric_rug:       [0.95, 0.022, 0.006]
+    rubber_grip:      [1.05, 0.025, 0.006]
+    concrete_asphalt: [0.95, 0.02, 0.005]
+  rubber_tire:
+    ceramic_glossy:   [0.55, 0.008, 0.002]
+    wood:             [0.74, 0.011, 0.0025]
+    plastic_matte:    [0.66, 0.01, 0.0022]
+    concrete_asphalt: [0.9, 0.014, 0.003]
+    fabric_rug:       [0.92, 0.018, 0.0055]
+    metal_brushed:    [0.65, 0.009, 0.002]
+    steel_smooth:     [0.45, 0.006, 0.0015]
+    rubber_grip:      [0.95, 0.018, 0.004]
+  omni_roller:
+    ceramic_glossy:   [0.32, 0.003, 0.0008]
+    wood:             [0.48, 0.0045, 0.0012]
+    plastic_matte:    [0.44, 0.004, 0.001]
+    concrete_asphalt: [0.62, 0.006, 0.0018]
+    fabric_rug:       [0.72, 0.009, 0.0035]
+    metal_brushed:    [0.38, 0.0035, 0.001]
+    steel_smooth:     [0.24, 0.0025, 0.0006]
+    rubber_grip:      [0.68, 0.008, 0.0025]
+  steel_smooth:
+    steel_smooth:     [0.18, 0.002, 0.0005]
+    ceramic_glossy:   [0.22, 0.0022, 0.0006]
+    wood:             [0.32, 0.0035, 0.0008]
+    plastic_matte:    [0.26, 0.003, 0.0007]
+    metal_brushed:    [0.26, 0.003, 0.0007]
+    fabric_rug:       [0.52, 0.008, 0.0025]
+    concrete_asphalt: [0.42, 0.005, 0.0012]
+  metal_brushed:
+    ceramic_glossy:   [0.28, 0.0035, 0.0008]
+    wood:             [0.38, 0.005, 0.0012]
+    plastic_matte:    [0.34, 0.0045, 0.001]
+    metal_brushed:    [0.36, 0.0045, 0.001]
+    fabric_rug:       [0.6, 0.01, 0.003]
+    concrete_asphalt: [0.5, 0.007, 0.0018]
+  ceramic_glossy:
+    ceramic_glossy:   [0.26, 0.003, 0.0007]
+    wood:             [0.36, 0.0045, 0.001]
+    plastic_matte:    [0.32, 0.004, 0.0009]
+    fabric_rug:       [0.62, 0.011, 0.0032]
+    concrete_asphalt: [0.52, 0.007, 0.0018]
+  cardboard:
+    ceramic_glossy:   [0.32, 0.004, 0.001]
+    wood:             [0.42, 0.0055, 0.0014]
+    plastic_matte:    [0.38, 0.005, 0.0012]
+    concrete_asphalt: [0.56, 0.008, 0.002]
+    fabric_rug:       [0.68, 0.012, 0.0035]
+    cardboard:        [0.48, 0.006, 0.0015]
+  wood:
+    wood:             [0.4, 0.0055, 0.0012]
+    plastic_matte:    [0.36, 0.005, 0.001]
+    fabric_rug:       [0.65, 0.012, 0.0035]
+    concrete_asphalt: [0.55, 0.008, 0.002]
+  plastic_matte:
+    plastic_matte:    [0.34, 0.0045, 0.001]
+    fabric_rug:       [0.62, 0.011, 0.0032]
+    concrete_asphalt: [0.52, 0.007, 0.0018]
+
+# Rolling resistance: the drag of a wheel as a share of the weight on it.
+rolling:
+  omni_roller: {ceramic_glossy: 0.012, wood: 0.016, plastic_matte: 0.018, concrete_asphalt: 0.028, fabric_rug: 0.075, rubber_grip: 0.032, metal_brushed: 0.014, steel_smooth: 0.01}
+  rubber_tire: {ceramic_glossy: 0.01, wood: 0.012, plastic_matte: 0.014, concrete_asphalt: 0.018, fabric_rug: 0.045, rubber_grip: 0.024, metal_brushed: 0.012, steel_smooth: 0.01}
+
+# The average colour (sRGB) of each texture of Poly Haven's: what a laser meets, and the look where it isn't downloaded.
+textures:
+  anti_slip_concrete: [0.44, 0.39, 0.34]
+  clay_plaster: [0.45, 0.35, 0.23]
+  clean_asphalt: [0.27, 0.27, 0.28]
+  concrete_block_wall: [0.27, 0.24, 0.2]
+  concrete_floor_worn_001: [0.34, 0.34, 0.33]
+  concrete_pavement: [0.5, 0.46, 0.4]
+  corrugated_iron: [0.67, 0.7, 0.68]
+  corrugated_iron_02: [0.35, 0.35, 0.32]
+  fabric_pattern_05: [0.57, 0.58, 0.51]
+  fabric_pattern_07: [0.62, 0.42, 0.39]
+  floor_tiles_06: [0.49, 0.45, 0.43]
+  floor_tiles_08: [0.54, 0.46, 0.39]
+  floral_jacquard: [0.26, 0.25, 0.27]
+  herringbone_parquet: [0.58, 0.44, 0.3]
+  interior_tiles: [0.67, 0.6, 0.52]
+  kitchen_wood: [0.44, 0.37, 0.29]
+  laminate_floor_02: [0.61, 0.5, 0.39]
+  marble_01: [0.7, 0.62, 0.48]
+  oak_veneer_01: [0.63, 0.5, 0.34]
+  old_linoleum_flooring_01: [0.69, 0.52, 0.32]
+  painted_concrete: [0.31, 0.43, 0.32]
+  painted_metal_shutter: [0.5, 0.52, 0.53]
+  painted_plaster_wall: [0.67, 0.64, 0.63]
+  plank_flooring_02: [0.61, 0.4, 0.08]
+  rectangular_parquet: [0.47, 0.36, 0.2]
+  red_bricks_04: [0.39, 0.24, 0.14]
+  red_plaster_weathered: [0.58, 0.41, 0.32]
+  square_floor: [0.28, 0.28, 0.28]
+  white_plaster_02: [0.56, 0.53, 0.48]
+  white_stucco: [0.84, 0.83, 0.81]
+
+# touch: the contact it is. texture, tile_m: a texture of Poly Haven's and the width of one tile of it. colour: its colour, or
+# the texture's tint; with `tinted`, what it is put on gives its own. laser: [shine, albedo], 0 to 1.
+materials:
+  floor_tile: {touch: ceramic_glossy, texture: floor_tiles_06, tile_m: 1.5, colour: [0.95, 0.94, 0.92], roughness: 0.36, laser: [0.5, 0.7]}
+  floor_tile_light: {touch: ceramic_glossy, texture: floor_tiles_08, tile_m: 1.6, colour: [0.95, 0.96, 0.97], roughness: 0.32, laser: [0.5, 0.6]}
+  ceramic_tile: {touch: ceramic_glossy, texture: interior_tiles, tile_m: 1.2, colour: [0.94, 0.96, 0.98], roughness: 0.22, laser: [0.55, 0.65]}
+  herringbone_oak: {touch: wood, texture: herringbone_parquet, tile_m: 1.6, colour: [0.96, 0.94, 0.91], roughness: 0.42, laser: [0.3, 0.4]}
+  wood_parquet: {touch: wood, texture: rectangular_parquet, tile_m: 1.6, colour: [0.95, 0.93, 0.9], roughness: 0.44, laser: [0.3, 0.4]}
+  wood_plank: {touch: wood, texture: plank_flooring_02, tile_m: 1.8, colour: [0.96, 0.94, 0.9], roughness: 0.46, laser: [0.1, 0.4]}
+  laminate_wood: {touch: wood, texture: laminate_floor_02, tile_m: 2, colour: [0.96, 0.95, 0.94], roughness: 0.46, laser: [0.25, 0.45]}
+  linoleum: {touch: plastic_matte, texture: old_linoleum_flooring_01, tile_m: 1.8, colour: [0.94, 0.96, 0.97], roughness: 0.34, laser: [0.35, 0.5]}
+  square_tile: {touch: plastic_matte, texture: square_floor, tile_m: 1.5, colour: [0.95, 0.95, 0.95], roughness: 0.38, laser: [0.3, 0.5]}
+  slate_tile: {touch: concrete_asphalt, texture: floor_tiles_06, tile_m: 1.35, colour: [0.44, 0.43, 0.41], tinted: true, roughness: 0.44}
+  marble: {touch: ceramic_glossy, texture: marble_01, tile_m: 1.1, colour: [0.95, 0.96, 0.98], roughness: 0.16}
+  concrete_worn: {touch: concrete_asphalt, texture: concrete_floor_worn_001, tile_m: 2.2, colour: [0.92, 0.94, 0.96], roughness: 0.62, laser: [0.05, 0.4]}
+  concrete_pavement: {touch: concrete_asphalt, texture: concrete_pavement, tile_m: 2.8, colour: [0.94, 0.92, 0.89], roughness: 0.82, laser: [0.05, 0.4]}
+  anti_slip_concrete: {touch: concrete_asphalt, texture: anti_slip_concrete, tile_m: 1.6, colour: [0.93, 0.93, 0.91], roughness: 0.78, laser: [0.05, 0.4]}
+  concrete_block: {touch: concrete_asphalt, texture: concrete_block_wall, tile_m: 2, colour: [0.92, 0.92, 0.9], roughness: 0.84}
+  painted_concrete: {touch: plastic_matte, texture: painted_concrete, tile_m: 2.2, colour: [0.9, 0.91, 0.92], roughness: 0.72, laser: [0.15, 0.5]}
+  asphalt: {touch: concrete_asphalt, texture: clean_asphalt, tile_m: 2.6, colour: [0.95, 0.95, 0.95], roughness: 0.86, laser: [0.05, 0.3]}
+  gravel: {touch: concrete_asphalt, texture: concrete_floor_worn_001, tile_m: 1.8, colour: [0.76, 0.7, 0.62], roughness: 0.92, laser: [0.05, 0.3]}
+  white_stucco: {touch: concrete_asphalt, texture: white_stucco, tile_m: 2.2, colour: [0.96, 0.96, 0.95], roughness: 0.66}
+  white_plaster: {touch: concrete_asphalt, texture: white_stucco, tile_m: 2, colour: [0.98, 0.96, 0.92], roughness: 0.68}
+  stone_plaster: {touch: concrete_asphalt, texture: white_plaster_02, tile_m: 2.2, colour: [0.95, 0.94, 0.92], roughness: 0.76}
+  painted_plaster: {touch: concrete_asphalt, texture: painted_plaster_wall, tile_m: 2.2, colour: [0.86, 0.88, 0.9], roughness: 0.72}
+  clay_plaster: {touch: concrete_asphalt, texture: clay_plaster, tile_m: 2, colour: [0.95, 0.91, 0.85], roughness: 0.76}
+  brick: {touch: concrete_asphalt, texture: red_bricks_04, tile_m: 2, colour: [0.96, 0.94, 0.92], roughness: 0.84}
+  weathered_plaster: {touch: concrete_asphalt, texture: red_plaster_weathered, tile_m: 2.2, colour: [0.94, 0.9, 0.88], roughness: 0.8}
+  paint: {touch: concrete_asphalt, colour: [0.93, 0.92, 0.9], tinted: true, roughness: 0.85}
+  oak_wood: {touch: wood, texture: oak_veneer_01, tile_m: 1.1, colour: [0.96, 0.95, 0.93], roughness: 0.36}
+  kitchen_wood: {touch: wood, texture: kitchen_wood, tile_m: 1, colour: [0.95, 0.93, 0.9], roughness: 0.34}
+  dark_walnut: {touch: wood, texture: kitchen_wood, tile_m: 0.82, colour: [0.26, 0.19, 0.14], tinted: true, roughness: 0.28}
+  walnut_wood: {touch: wood, texture: oak_veneer_01, tile_m: 0.9, colour: [0.34, 0.25, 0.18], tinted: true, roughness: 0.3}
+  wood_trim: {touch: wood, colour: [0.93, 0.91, 0.87], tinted: true, roughness: 0.44}
+  corrugated_iron: {touch: metal_brushed, texture: corrugated_iron, tile_m: 1.8, colour: [0.28, 0.48, 0.72], tinted: true, roughness: 0.42, metallic: 0.55}
+  metal_shutter: {touch: metal_brushed, texture: painted_metal_shutter, tile_m: 1.8, colour: [0.82, 0.84, 0.86], roughness: 0.44, metallic: 0.52}
+  stainless_steel: {touch: steel_smooth, colour: [0.78, 0.8, 0.83], roughness: 0.22, metallic: 0.9}
+  brushed_steel: {touch: metal_brushed, colour: [0.64, 0.67, 0.71], roughness: 0.3, metallic: 0.84}
+  dark_steel: {touch: metal_brushed, colour: [0.22, 0.24, 0.28], roughness: 0.34, metallic: 0.78}
+  chrome: {touch: steel_smooth, colour: [0.88, 0.9, 0.93], roughness: 0.08, metallic: 0.96}
+  anodized_black: {touch: metal_brushed, colour: [0.14, 0.15, 0.17], roughness: 0.3, metallic: 0.65}
+  painted_metal: {touch: metal_brushed, colour: [0.76, 0.22, 0.18], tinted: true, roughness: 0.28, metallic: 0.48}
+  fabric_linen: {touch: fabric_rug, texture: fabric_pattern_05, tile_m: 0.9, colour: [0.94, 0.96, 0.98], tinted: true, roughness: 0.84, laser: [0, 0.35]}
+  fabric_dark: {touch: fabric_rug, texture: fabric_pattern_07, tile_m: 0.9, colour: [0.85, 0.86, 0.88], tinted: true, roughness: 0.86, laser: [0, 0.35]}
+  esd_mat: {touch: plastic_matte, texture: oak_veneer_01, tile_m: 1.4, colour: [0.42, 0.52, 0.64], roughness: 0.52}
+  teal_mat: {touch: rubber_grip, colour: [0.08, 0.27, 0.33], roughness: 0.72, metallic: 0.02}
+  linen_placemat: {touch: fabric_rug, texture: fabric_pattern_05, tile_m: 0.5, colour: [0.14, 0.32, 0.38], tinted: true, roughness: 0.82}
+  ivory_resin: {touch: plastic_matte, colour: [0.86, 0.81, 0.71], roughness: 0.32, metallic: 0.04}
+  glossy_ceramic: {touch: ceramic_glossy, colour: [0.92, 0.93, 0.95], tinted: true, roughness: 0.14, metallic: 0.04}
+  matte_plastic: {touch: plastic_matte, colour: [0.55, 0.58, 0.62], tinted: true, roughness: 0.48, metallic: 0.04}
+  rubber: {touch: rubber_grip, colour: [0.16, 0.17, 0.18], tinted: true, roughness: 0.82, metallic: 0.02}
+  glass_clear: {touch: ceramic_glossy, colour: [0.76, 0.86, 0.94, 0.28], roughness: 0.05, metallic: 0.1}
+  glass_tinted: {touch: ceramic_glossy, colour: [0.14, 0.22, 0.3], roughness: 0.06, metallic: 0.58}
+  safety_orange: {touch: plastic_matte, colour: [0.94, 0.38, 0.08], roughness: 0.32, metallic: 0.12}
+  safety_yellow: {touch: plastic_matte, colour: [0.95, 0.78, 0.12], roughness: 0.38, metallic: 0.08}
+  grass: {touch: fabric_rug, texture: concrete_floor_worn_001, tile_m: 2.4, colour: [0.34, 0.52, 0.26], roughness: 0.92, laser: [0.05, 0.3]}
+  emissive_screen: {touch: ceramic_glossy, colour: [0.16, 0.88, 0.44], tinted: true, roughness: 0.12, metallic: 0.05, emission: 0.45}
+  daylight: {touch: ceramic_glossy, colour: [0.88, 0.94, 0.99], roughness: 0.08, metallic: 0.05, emission: 0.85}
+  led_panel: {touch: ceramic_glossy, colour: [0.98, 0.99, 1], tinted: true, roughness: 0.2, emission: 0.55}
+  floral_jacquard: {touch: fabric_rug, texture: floral_jacquard, tile_m: 1.6, colour: [1, 1, 1], roughness: 0.55, laser: [0, 0.4]}
+  corrugated_iron_02: {touch: metal_brushed, texture: corrugated_iron_02, tile_m: 1.6, colour: [1, 1, 1], roughness: 0.55}

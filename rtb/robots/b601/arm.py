@@ -1,21 +1,4 @@
-"""The reBot B601-DM's arm on its own: its kinematics and its statics, for its pilot (privileged) and its kit.
-
-One MuJoCo model of the arm alone (`b601.body.b601_spec`, compiled once a process), on a scratch `MjData` of each
-`Arm`: nothing here touches a scene's simulation. The kit gives the pose its base is bolted at (`Arm(base_pos,
-base_yaw)`), and every point and direction here is in the world.
-
-- `solve`: joint angles that put a site at a pose: the hand's `grasp` with the fingers pointing down and the jaws
-  closing across a heading (`hand_down`, a pick or a put), or the wrist camera's `lens` looking at a point
-  (`looking_at`). Damped least squares on MuJoCo's Jacobians, from where the arm is and from a few arm shapes turned
-  toward the point, within LeRobot's soft limits and the joints' own less `MARGIN`. None where no start reaches it,
-  and at once for a point beyond the arm's reach (`reach`).
-- `gravity`: the torque each joint's motor must give to hold the arm still at q, with a payload in the hand. LeRobot's
-  MIT command is a spring and a damper about the goal, with no torque of its own (rtb/robots/b601/body.py), so the arm
-  sags by that torque over kp; a goal past q by as much holds it at q.
-- `limp`: where the arm comes to rest from its sit-down pose (the model's zero) with its motors off, as it is at
-  power-on: the wrist falls under the gripper and the camera until the palm lies on the forearm, and the fingers stay
-  shut.
-"""
+"""The B601-DM's kinematics and statics, for its pilot (privileged) and its kit, in the world's axes."""
 
 from __future__ import annotations
 
@@ -31,32 +14,27 @@ MARGIN = 0.02  # rad kept from each joint's limit
 IK_ITERS, IK_LAMBDA, IK_W = 200, 0.02, 0.25  # DLS iterations, damping, metres per radian of orientation error
 IK_POS_TOL, IK_ROT_TOL = 0.001, 0.02  # m, rad
 STEP_MAX = 0.25  # rad: the most a joint moves in one iteration
-# Arm shapes the solver starts from besides where the arm is (degrees: lift, elbow, wrist flex), the pan turned toward
-# the point: the upper arm from raised to leaning out, the forearm from folded to out, the hand down
+# arm shapes the solver also starts from (degrees: lift, elbow, wrist flex), the pan turned toward the point
 SHAPES = ((-110.0, -80.0, 70.0), (-130.0, -60.0, 60.0), (-90.0, -100.0, 80.0), (-120.0, -100.0, 40.0),
           (-100.0, -60.0, 30.0), (-140.0, -40.0, 80.0))
-LIMP_S = 2.0  # how long the arm is let settle from its sit-down pose (`limp`): it is still by 1.5 s
-G = 9.81
+LIMP_S = 2.0  # how long the arm is let settle (`limp`): it is still by 1.5 s
 
 
 @functools.lru_cache(maxsize=1)
 def _model() -> mujoco.MjModel:
-    """The arm alone, compiled once a process: its base at the origin, nothing else in the world."""
     return b601_spec().compile()
 
 
 def hand_down(yaw: float) -> np.ndarray:
-    """The hand's frame (`grasp`'s: x out of the hand, y the jaws' axis) pointing straight down, the jaws closing along
-    the heading `yaw` (rad): what a pick or a put from above asks."""
+    """`grasp`'s frame (x out of the hand, y the jaws' axis) straight down, the jaws closing along `yaw` (rad)."""
     x = np.array([0.0, 0.0, -1.0])
     y = np.array([math.cos(yaw), math.sin(yaw), 0.0])
     return np.stack([x, y, np.cross(x, y)], axis=1)
 
 
 def looking_at(lens: np.ndarray, target: np.ndarray, away: np.ndarray) -> np.ndarray:
-    """The camera's frame (`lens`'s: x along its axis, z up in its picture) at `lens` looking at `target`, its picture
-    upright: up as near the world's up as the axis leaves it, or, looking straight down, toward `away` (a horizontal
-    direction: the picture's top is the far side)."""
+    """`lens`'s frame (x along its axis, z up in its picture) at `lens` looking at `target`. Up is the world's as near
+    as the axis allows, or toward `away` (horizontal) when it looks straight down."""
     f = np.asarray(target, float) - np.asarray(lens, float)
     f /= np.linalg.norm(f)
     up = np.array([0.0, 0.0, 1.0])
@@ -88,30 +66,23 @@ class Arm:
         self.sites = {name: m.site(name).id for name in ("grasp", "lens")}
         mujoco.mj_kinematics(m, self.data)
         self.shoulder = self.data.xanchor[joints[1].id].copy()  # in the base's frame
-        # the farthest the hand reaches from the shoulder: the links joint to joint, and the wrist to the hand point
         points = [self.data.xanchor[j.id] for j in joints[1:4]] + [self.data.site_xpos[self.sites["grasp"]]]
         self.reach = float(sum(np.linalg.norm(b - a) for a, b in zip(points, points[1:])))
 
-    # ---------------------------------------------------------------- frames
     def local(self, p) -> np.ndarray:
-        """A world point in the base's frame."""
         return self.rot.T @ (np.asarray(p, dtype=float) - self.base)
 
     def world(self, p) -> np.ndarray:
-        """A point in the base's frame in the world."""
         return self.base + self.rot @ np.asarray(p, dtype=float)
 
     def pose(self, q, site: str = "grasp") -> tuple[np.ndarray, np.ndarray]:
-        """Where the site is with the joints at q, and its frame, in the world."""
         d = self.data
         d.qpos[self.jq] = q
         mujoco.mj_kinematics(self.model, d)
         return self.world(d.site_xpos[self.sites[site]]), self.rot @ d.site_xmat[self.sites[site]].reshape(3, 3)
 
-    # ---------------------------------------------------------------- inverse kinematics
     def solve(self, site: str, p, frame: np.ndarray, q_now) -> np.ndarray | None:
-        """Joint angles that put `site` at the world point `p` with the world frame `frame` (its columns the site's x,
-        y and z), the one nearest `q_now` of those the starts reach; None where none does."""
+        """The joint angles nearest to `q_now` that put `site` at `p` with `frame` (its columns x, y and z), or None."""
         p_local, frame_local = self.local(p), self.rot.T @ frame
         if site == "grasp" and float(np.linalg.norm(p_local - self.shoulder)) > self.reach + IK_POS_TOL:
             return None
@@ -130,6 +101,7 @@ class Arm:
         return [np.clip(np.array([pan, *np.radians(shape), 0.0, 0.0]), self.lo, self.hi) for shape in SHAPES]
 
     def _dls(self, q, site: int, p: np.ndarray, frame: np.ndarray) -> tuple[np.ndarray, bool]:
+        """Damped least squares on MuJoCo's Jacobians."""
         m, d = self.model, self.data
         q = np.clip(np.array(q, dtype=float), self.lo, self.hi)
         jp, jr = np.zeros((3, m.nv)), np.zeros((3, m.nv))
@@ -152,9 +124,8 @@ class Arm:
             q = np.clip(q + dq, self.lo, self.hi)
         return q, False
 
-    # ---------------------------------------------------------------- statics
-    def gravity(self, q, payload_kg: float = 0.0) -> np.ndarray:
-        """The torque each joint's motor gives to hold the arm still at q (N m), with `payload_kg` at the hand."""
+    def gravity(self, q) -> np.ndarray:
+        """The torque that holds the arm still at `q` (N m)."""
         m, d = self.model, self.data
         d.qpos[self.jq] = q
         d.qvel[:] = 0.0
@@ -162,26 +133,17 @@ class Arm:
         mujoco.mj_comPos(m, d)
         bias = np.zeros(m.nv)
         mujoco.mj_rne(m, d, 0, bias)
-        tau = bias[self.jd].copy()
-        if payload_kg:
-            jp = np.zeros((3, m.nv))
-            mujoco.mj_jacSite(m, d, jp, None, self.sites["grasp"])
-            tau += jp[:, self.jd].T @ np.array([0.0, 0.0, payload_kg * G])
-        return tau
+        return bias[self.jd]
 
-    def holding(self, q, payload_kg: float = 0.0) -> np.ndarray:
-        """The goals that hold the joints at q: q, and past it by the torque gravity asks over each motor's kp."""
-        return np.asarray(q, dtype=float) + self.gravity(q, payload_kg) / self.kp
+    def holding(self, q) -> np.ndarray:
+        """The goals that hold the joints at `q`: MIT mode's spring sags by the torque over kp."""
+        return np.asarray(q, dtype=float) + self.gravity(q) / self.kp
 
 
 @functools.lru_cache(maxsize=1)
 def limp() -> tuple[np.ndarray, np.ndarray]:
-    """The six joints and the two fingers where the arm settles from its sit-down pose (the model's zero) with its motors
-    off (rtb/robots/b601/body.py's actuators, limp until a command), on a board flush with its base, as a station's
-    surface and a table's top are: the arm at power-on, its fingers resting on the board. (Settled over nothing, they
-    hung 9 mm below the base, inside any board it is bolted to.)"""
+    """The six joints and the two fingers where the arm settles with its motors off, on a board flush with its base."""
     spec = b601_spec()
-    # a world's board: the model's own defaults collide with nothing
     spec.worldbody.add_geom(type=mujoco.mjtGeom.mjGEOM_PLANE, size=[1.0, 1.0, 0.1], contype=1, conaffinity=1)
     m = spec.compile()
     d = mujoco.MjData(m)

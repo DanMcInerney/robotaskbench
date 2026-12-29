@@ -1,8 +1,5 @@
 """The package as a user installs it (`uvx --from PATH rtb`, a wheel; rtb/core/root.py): the wheel built from this
-checkout, put on a path of its own and run from a folder that is no checkout, finds its tree laid out under RTB_HOME
-with everything the images are built from, each base's name as this checkout names it (a registry's is found by it),
-reads its cases by their place in the repository, and reports its tree fingerprint. Its own Python can't be synced to a tree's
-lock, so `rtb setup` has no client libraries to add to it and `rtb doctor` fails no machine for lacking one."""
+checkout runs from a folder that is no checkout, with its tree laid out under RTB_HOME."""
 
 from __future__ import annotations
 
@@ -16,13 +13,15 @@ from pathlib import Path
 
 import pytest
 
+from rtb.core.case_arg import IN_IMAGE
 from rtb.install import images
 
 ROOT = Path(__file__).resolve().parents[1]
-pytestmark = pytest.mark.contract
 
 
 def test_an_installed_wheel_lays_out_its_tree_and_runs_from_any_folder(tmp_path):
+    """Everything the images are built from is there, and each base has the name that this checkout gives it. Its
+    Python can't be synced to a tree's lock, so `rtb setup` adds no client libraries and `rtb doctor` asks for none."""
     if shutil.which("uv") is None:
         pytest.skip("no uv to build the wheel with")
     built = subprocess.run(["uv", "build", "--wheel", "--out-dir", str(tmp_path / "wheel"), str(ROOT)],
@@ -39,7 +38,7 @@ def test_an_installed_wheel_lays_out_its_tree_and_runs_from_any_folder(tmp_path)
                "from rtb.core.provenance import stamp\nprint('FINGERPRINT', stamp()['tree_fingerprint'])\n"
                "import json, sys\nfrom rtb.install import doctor, images, setup\n"
                "print('BASES', json.dumps({name: images.base_ref(name) for name in images.INPUTS}))\n"
-               "sys.modules['cflib'] = None\n"  # as where nothing installed it
+               "sys.modules['mavsdk'] = None\n"  # as where nothing installed it
                "print('STEPS', json.dumps([step.name for step in setup.steps()]))\n"
                "print('SDKS', json.dumps([line.state for line in doctor.sdks()]))\n")
     ran = subprocess.run([sys.executable, "-c", program], cwd=tmp_path / "elsewhere", capture_output=True, text=True,
@@ -52,10 +51,11 @@ def test_an_installed_wheel_lays_out_its_tree_and_runs_from_any_folder(tmp_path)
     tree = Path(tree)
     assert installed == "True" and tree.parent == tmp_path / "home", said
     assert said["CHECK"] == "0" and "b is sound: 6 lone trials (its hash" in ran.stdout, ran.stdout + ran.stderr
-    assert said["RUN"] == "2" and "the solver's image rtb-no-such-image is not on this machine" in ran.stderr, ran.stderr
+    assert said["RUN"] == "2" and "the solver's image rtb-no-such-image isn't on this machine" in ran.stderr, ran.stderr
     layers = [(ROOT / "docker" / "tree.Dockerfile").read_text(), *map(images.robot_layer, images.COMPUTERS)]
     copied = [s for text in layers for s in re.findall(r"^COPY (?!--)(\S+) ", text, re.MULTILINE)]
     assert copied and all((tree / source).exists() for source in copied), [s for s in copied if not (tree / s).exists()]
+    assert set(IN_IMAGE) <= set(re.findall(r"^COPY (\S+) /rtb/", layers[0].split("AS world\n")[0], re.MULTILINE))
     hashed = {path for name, paths in images.INPUTS.items() for path in (f"docker/{name}.Dockerfile", *paths)}
     assert [p for p in sorted(hashed - set(images.UNHASHED)) if not (tree / p).exists()] == []
     assert (tree / ".dockerignore").is_file()  # what a build from the tree leaves out

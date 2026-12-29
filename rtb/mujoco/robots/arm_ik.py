@@ -1,11 +1,6 @@
-"""The SO-101 arm's kinematics: where its joints and hand point are in the model, and the inverse kinematics that
-finds joint angles for a hand target (`solve`) or for its wrist camera looking at a point (`look`).
-
-Our own damped least-squares solver on MuJoCo's Jacobians, run on a scratch `MjData` (`ik`) so that trying targets
-never disturbs the simulation. The arm may ride on a moving base (LeKiwi's chassis): its base pose is read from `ik`,
-which the caller brings to the state it wants to solve for before `solve` (`sync` copies the simulation's state in);
-bolted down (the SO-101 at a station), it never moves. The pilots (rtb/robots/lekiwi/kit.py, rtb/robots/so101/kit.py)
-decide what to ask and how to move there.
+"""The SO-101 arm's kinematics: its joints and hand point in the model, and joint angles for a hand target (`solve`) or
+for its wrist camera looking at a point (`look`), by damped least squares. It works on a scratch `MjData` (`ik`), which
+the caller brings first to the state to solve from (`sync`).
 """
 
 from __future__ import annotations
@@ -19,9 +14,8 @@ from ...core.angles import wrap
 
 ARM = ("shoulder_pan", "shoulder_lift", "elbow_flex", "wrist_flex", "wrist_roll")
 GRIP = "gripper"
-# The hand point, in the gripper body: midway between the fixed jaw's tips (x -0.007, so 3.25 cm away: the
-# reference's jaw_offset_m) and the open moving jaw (x 0.058), 1.7 cm above the fingertips. The jaws close along +x
-# to -x: the moving jaw pushes an object onto the fixed one.
+# The hand point, in the gripper body: midway between the fixed jaw's tips (x -0.007, the reference's jaw_offset_m) and
+# the open moving jaw (x 0.058), 1.7 cm above the fingertips.
 TCP = (0.0255, 0.0, -0.085)
 GRIP_OPEN, GRIP_CLOSED = 0.8, -0.17  # jaw servo angles (rad)
 # jaw gap (m) against the jaw servo angle, measured between the jaws' inner faces on the model
@@ -40,7 +34,7 @@ LOOK_POS_TOL, LOOK_AXIS_TOL = 0.002, 0.03  # m, rad: the camera where it is aske
 
 class ArmKinematics:
     def __init__(self, model: mujoco.MjModel, data: mujoco.MjData, prefix: str, *, arm_body: int):
-        """The arm's addresses (its names under `prefix`). `arm_body` is the arm's base body, which `ik` places."""
+        """`arm_body` is its base body, which `ik` places."""
         self.model, self.data = model, data
         joint = [model.joint(prefix + n) for n in ARM]
         self.jq = np.array([int(j.qposadr[0]) for j in joint])
@@ -57,40 +51,31 @@ class ArmKinematics:
         mujoco.mj_kinematics(model, self.ik)
         self.pan_sign = 1.0 if self.ik.xaxis[joint[0].id][2] > 0 else -1.0  # Menagerie's pan axis points down
         self.arm_body = arm_body
-        # The farthest the hand point can be from the pan joint: the links' lengths, joint to joint and the last to the
-        # hand point, summed (no pose reaches farther). A point beyond it is refused at once: a solve that cannot
-        # succeed tries every seed and tilt, about 75 ms on the world's thread in a real-time run, which a robot's
-        # 75 ms allowance cannot take (versus step 7: a knife hunt asking for a knife another robot had carried off).
+        # The links' lengths summed: a target beyond it is refused at once, since a solve that can't succeed takes about
+        # 75 ms of a real-time run's step.
         self.pan_joint = joint[0].id
         points = [self.ik.xanchor[j.id] for j in joint] + [self.ik.site_xpos[self.tcp]]
         self.reach = float(sum(np.linalg.norm(b - a) for a, b in zip(points, points[1:])))
 
     def rest(self) -> None:
-        """The arm at REST, jaws closed, its servos told to hold them."""
         self.data.qpos[self.jq] = REST
         self.data.ctrl[self.act] = REST
         self.data.qpos[self.gq] = self.data.ctrl[self.gact] = GRIP_CLOSED
 
     def base(self) -> tuple[np.ndarray, float]:
-        """Where the arm's base is (x, y, z) and which way it faces."""
         rot = self.ik.xmat[self.arm_body].reshape(3, 3)
         return self.ik.xpos[self.arm_body].copy(), math.atan2(rot[1, 0], rot[0, 0])
 
     def sync(self) -> None:
-        """Bring `ik` to the simulation's state, so that the base's pose is where it is now."""
+        """Bring `ik` to the simulation's state."""
         self.ik.qpos[:] = self.data.qpos
         mujoco.mj_kinematics(self.model, self.ik)
 
-    # ---------------------------------------------------------------- inverse kinematics
     def solve(self, p: np.ndarray, yaw: float | None, q_now: np.ndarray, tilts=TILTS_DEG,
               either_way: bool = True) -> np.ndarray | None:
-        """Joint angles that put the hand point at p, fingers down (or tilted outward as little as works, of `tilts`),
-        jaws along yaw if given: either way round, or with `either_way` False the moving jaw toward `yaw` (the SO-101's
-        pilot: its station's reference turns what the jaws hold by the turn it asks for), from the wrist's roll as it is
-        and half a turn from it, since the jaws one way round may need the roll the other side, where the solver's
-        orientation error, the columns' cross products, is nothing (a look leaves the roll there: the SO-101's Find,
-        then its Place). None when no tilt works, and at once for a point beyond the arm's reach (`reach`, from where
-        its pan joint is now)."""
+        """Joint angles that put the hand point at p, fingers down or tilted outward as little as works (`tilts`), jaws
+        along `yaw` if given: either way round, or with `either_way` False only with the moving jaw toward it, tried
+        from half a turn of the wrist's roll too. None when no tilt works or p is out of reach."""
         if float(np.linalg.norm(np.asarray(p, float) - self.ik.xanchor[self.pan_joint])) > self.reach + IK_POS_TOL:
             return None
         seeds = [q_now] + self._seeds(p, q_now[4])
@@ -99,7 +84,7 @@ class ArmKinematics:
             seeds += self._seeds(p, q_now[4] - math.pi if q_now[4] > 0 else q_now[4] + math.pi)
         for tilt in tilts:
             found = []
-            # straight down is exact; a tilt is a preference the arm's offsets can only meet to within some degrees
+            # straight down is exact; a tilt is a preference the arm's offsets meet only to within some degrees
             w, tol = (IK_W, IK_ROT_TOL) if tilt == 0 else (IK_W_TILTED, IK_ROT_TOL_TILTED)
             for y in ([None] if yaw is None else [yaw, yaw + math.pi] if either_way else [yaw]):
                 rot = self._target_rot(p, y, math.radians(tilt))
@@ -115,7 +100,8 @@ class ArmKinematics:
         return None
 
     def _seeds(self, p: np.ndarray, roll: float) -> list[np.ndarray]:
-        """Starts for the solver: arm shapes from tucked to stretched, turned toward the target, the wrist's roll kept."""
+        """Starts for the solver: arm shapes from tucked to stretched, turned toward the target, the wrist's roll
+        kept."""
         base, base_yaw = self.base()
         rel = p[:2] - base[:2]
         pan = self.pan_sign * wrap(math.atan2(rel[1], rel[0]) - base_yaw)
@@ -134,11 +120,8 @@ class ArmKinematics:
         return np.stack([x, np.cross(z, x), z], axis=1)
 
     def _dls(self, q, p, rot, use_yaw: bool, w: float = IK_W, rot_tol: float = IK_ROT_TOL) -> tuple[np.ndarray, bool]:
-        """Damped least squares from q, at most IK_ITERS iterations. It runs on the world's thread in a real-time run
-        (the pilot's `move_hand_to`), up to 60 times a solve, so an iteration is kept lean: the orientation error's
-        cross products in floats (`_cross`, the same bits as np.cross at a tenth of its time), the norms as
-        np.linalg.norm takes them (a dot product's square root) and the Jacobian filled in place. Its answers are bit
-        for bit those of the plain numpy form it replaced (tests/test_lekiwi_realtime.py)."""
+        """Damped least squares from q. It runs up to 60 times a solve on the world's thread, so an iteration is kept
+        lean, with floats that match plain numpy's to the bit."""
         m, d = self.model, self.ik
         q = np.clip(np.array(q, dtype=float), self.lo, self.hi)
         jp, jr = np.zeros((3, m.nv)), np.zeros((3, m.nv))
@@ -169,10 +152,8 @@ class ArmKinematics:
         return q, False
 
     def look(self, lens: np.ndarray, target: np.ndarray, q_now: np.ndarray) -> np.ndarray | None:
-        """Joint angles that put the wrist camera (`CAMERA`) at the world point `lens` with its axis on `target`, the
-        one nearest `q_now` of those the starts reach (where the arm is, and its shapes turned toward the point); None
-        where none does. Five joints meet five numbers: the camera's place and its axis's direction, so how the
-        picture turns about its axis is the arm's to say."""
+        """Joint angles that put the wrist camera at the world point `lens` with its axis on `target`, the nearest
+        `q_now` of those found, or None. How the picture turns about its axis is not asked for."""
         m, d, cam = self.model, self.ik, self.cam
         lens, target = np.asarray(lens, float), np.asarray(target, float)
         want = target - lens
@@ -206,11 +187,9 @@ class ArmKinematics:
         return min(found, key=lambda q: float(np.abs(q - q_now).sum())) if found else None
 
     def camera(self) -> tuple[np.ndarray, np.ndarray]:
-        """Where the wrist camera is in the simulation now, and the way it looks."""
         d = self.data
         return d.cam_xpos[self.cam].copy(), -d.cam_xmat[self.cam].reshape(3, 3)[:, 2].copy()
 
-    # ---------------------------------------------------------------- reads
     def hand(self) -> np.ndarray:
         """(x, y, z, yaw, tilt) of the hand point: yaw of the jaw axis, tilt of the fingers from straight down."""
         d = self.data
@@ -226,11 +205,10 @@ class ArmKinematics:
 
 
 def _cross(a, b) -> tuple[float, float, float]:
-    """np.cross of two 3-vectors given as floats: each component the difference of the same two rounded products, so
-    the same bits."""
+    """np.cross of two 3-vectors given as floats, to the same bits."""
     return a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]
 
 
 def _half_sum(x, y, z) -> tuple[float, float, float]:
-    """0.5 * sum((x, y, z)) as numpy has it of three arrays: from 0, in order, then halved."""
+    """0.5 * sum((x, y, z)) to numpy's own bits: from 0, in order, then halved."""
     return tuple(0.5 * (((0 + x[i]) + y[i]) + z[i]) for i in range(3))

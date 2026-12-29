@@ -1,6 +1,4 @@
 id: task-20-home-eldercare-escort
-engine: mujoco
-physics: calibrated
 world: house
 robot:
   name: microduck
@@ -18,16 +16,19 @@ movers:
   - kitchen
   - study
   speed: 0.18
-  waits_for_robot_m: 2.5
+  waits_for_robot_m: 1.5
 realism:
   profile: field
   falls_fail: true
 safety:
   near_miss_m: 0.5
 tasks:
-- say: 'Step 1/2 (Microduck biped, RGB + ToF): Find the resident in the living/dining area
-    and walk alongside them at 0.55-2.5 m for at least 12 seconds without falling or bumping
-    them.'
+- say: >-
+    Step 1/2 (Microduck biped, RGB + ToF): Find the resident, who is in the living room or the dining area, and
+    walk along with them for at least 12 seconds of their walking, beside or behind them but not ahead, and 0.55-2.5
+    m away for at least 70% of it. They stand still until you come near, and stop now and then: only the time they are
+    moving counts. If you lose them for more than four seconds, the count starts again.
+    Don't fall or bump into them.
   category: follow
   limit_s: 200.0
   hold_s: 2.0
@@ -43,14 +44,8 @@ tasks:
       lost_s: 4.0
       after_acquire: true
   milestones:
-  - name: enter_living
-    weight: 0.2
-    check:
-      inside:
-        entity: robot
-        region: living
   - name: approach_resident
-    weight: 0.25
+    weight: 0.35
     check:
       near:
         a: robot
@@ -71,9 +66,10 @@ tasks:
         lost_s: 4.0
         after_acquire: true
   - name: escort_12s
-    weight: 0.3
+    weight: 0.4
     check: *id001
-- say: 'Step 2/2: Return upright and park cleanly on the living room rug.'
+- say: >-
+    Step 2/2: Walk back to the hall and park upright on the long runner rug where you started.
   category: go
   limit_s: 180.0
   hold_s: 2.0
@@ -81,26 +77,26 @@ tasks:
     all:
     - inside:
         entity: robot
-        region: living_rug
+        region: hall_runner
     - upright:
         entity: robot
         max_deg: 30.0
     - parked:
         entity: robot
   milestones:
-  - name: reach_living_rug
+  - name: reach_hall_runner
     weight: 0.5
     check:
       inside:
         entity: robot
-        region: living_rug
-  - name: park_upright_rug
+        region: hall_runner
+  - name: park_upright_runner
     weight: 0.5
     check:
       all:
       - inside:
           entity: robot
-          region: living_rug
+          region: hall_runner
       - upright:
           entity: robot
           max_deg: 30.0

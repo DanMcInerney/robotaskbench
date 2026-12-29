@@ -1,0 +1,61 @@
+<mujoco model="microros_esp32_car">
+  <compiler angle="radian"/>
+  <option timestep="0.002" integrator="implicitfast" cone="elliptic" iterations="50"/>
+  <asset>
+    <material name="m_pla_shell" rgba="0.80 0.82 0.80 1" roughness="0.46" metallic="0.04"/>
+    <material name="m_pla_deck" rgba="0.72 0.75 0.74 1" roughness="0.44" metallic="0.05"/>
+    <material name="m_tire_rubber" rgba="0.11 0.11 0.12 1" roughness="0.86" metallic="0.02"/>
+    <material name="m_wheel_hub" rgba="0.74 0.76 0.80 1" roughness="0.24" metallic="0.86"/>
+    <material name="m_lidar_teal" rgba="0.09 0.34 0.32 1" roughness="0.32" metallic="0.42"/>
+    <material name="m_lidar_cap" rgba="0.88 0.90 0.92 1" roughness="0.18" metallic="0.72"/>
+    <material name="m_cam_black" rgba="0.10 0.11 0.13 1" roughness="0.36" metallic="0.18"/>
+    <material name="m_cam_lens" rgba="0.04 0.06 0.12 1" roughness="0.06" metallic="0.65"/>
+    <material name="m_esp32_pcb" rgba="0.10 0.42 0.18 1" roughness="0.38" metallic="0.14"/>
+  </asset>
+  <worldbody>
+    <body name="chassis" pos="0 0 0.052">
+      <freejoint name="root"/>
+      <!-- Compact 3D-printed light-grey rectangular 4WD micro-ROS ESP32 chassis -->
+      <geom name="body_lower" type="box" pos="0 0 0.004" size="0.105 0.078 0.022" mass="0.85" material="m_pla_shell"/>
+      <geom name="body_upper" type="box" pos="-0.008 0 0.036" size="0.072 0.072 0.016" mass="0.22" material="m_pla_deck"/>
+      <!-- Subtle ESP32 green PCB peeking out the rear-right side -->
+      <geom name="esp32_pcb" type="box" pos="-0.02 -0.074 0.032" size="0.042 0.008 0.018" mass="0.03" contype="0" conaffinity="0" material="m_esp32_pcb"/>
+      <!-- Spinning 2D LiDAR turret on top deck -->
+      <geom name="lidar_base" type="cylinder" pos="-0.015 0 0.074" size="0.032 0.022" mass="0.14" contype="0" conaffinity="0" material="m_lidar_teal"/>
+      <geom name="lidar_cap" type="cylinder" pos="-0.015 0 0.098" size="0.029 0.004" mass="0.02" contype="0" conaffinity="0" material="m_lidar_cap"/>
+      <!-- Inclined white camera ramp + upward-tilted (+17.5 deg) black ESP32/USB wide-angle camera module -->
+      <geom name="cam_wedge" type="box" pos="0.048 0 0.056" euler="0 -0.305 0" size="0.024 0.032 0.010" mass="0.02" contype="0" conaffinity="0" material="m_pla_shell"/>
+      <geom name="cam_housing" type="box" pos="0.052 0 0.076" euler="0 -0.305 0" size="0.014 0.028 0.016" mass="0.03" contype="0" conaffinity="0" material="m_cam_black"/>
+      <geom name="cam_lens" type="cylinder" pos="0.066 0 0.080" euler="0 1.265 0" size="0.009 0.006" mass="0.01" contype="0" conaffinity="0" material="m_cam_lens"/>
+      <site name="imu_site" pos="0 0 0.02" size="0.008"/>
+      <camera name="front" pos="0.055 0 0.082" xyaxes="0 -1 0 -0.3007 0 0.9537" fovy="68"/>
+      <!-- 4WD rubber wheels with metallic silver hubs -->
+      <body name="wheel_fl" pos="0.066 0.098 -0.020">
+        <joint name="wheel_left_front_j" type="hinge" axis="0 1 0" damping="0.06" armature="0.008"/>
+        <geom name="tire_fl" type="cylinder" size="0.032 0.014" euler="1.5708 0 0" mass="0.06" friction="0.45 0.003 0.0001" material="m_tire_rubber"/>
+        <geom name="hub_fl" type="cylinder" size="0.016 0.015" euler="1.5708 0 0" mass="0.01" contype="0" conaffinity="0" material="m_wheel_hub"/>
+      </body>
+      <body name="wheel_rl" pos="-0.066 0.098 -0.020">
+        <joint name="wheel_left_rear_j" type="hinge" axis="0 1 0" damping="0.06" armature="0.008"/>
+        <geom name="tire_rl" type="cylinder" size="0.032 0.014" euler="1.5708 0 0" mass="0.06" friction="0.75 0.003 0.0001" material="m_tire_rubber"/>
+        <geom name="hub_rl" type="cylinder" size="0.016 0.015" euler="1.5708 0 0" mass="0.01" contype="0" conaffinity="0" material="m_wheel_hub"/>
+      </body>
+      <body name="wheel_fr" pos="0.066 -0.098 -0.020">
+        <joint name="wheel_right_front_j" type="hinge" axis="0 1 0" damping="0.06" armature="0.008"/>
+        <geom name="tire_fr" type="cylinder" size="0.032 0.014" euler="1.5708 0 0" mass="0.06" friction="0.45 0.003 0.0001" material="m_tire_rubber"/>
+        <geom name="hub_fr" type="cylinder" size="0.016 0.015" euler="1.5708 0 0" mass="0.01" contype="0" conaffinity="0" material="m_wheel_hub"/>
+      </body>
+      <body name="wheel_rr" pos="-0.066 -0.098 -0.020">
+        <joint name="wheel_right_rear_j" type="hinge" axis="0 1 0" damping="0.06" armature="0.008"/>
+        <geom name="tire_rr" type="cylinder" size="0.032 0.014" euler="1.5708 0 0" mass="0.06" friction="0.75 0.003 0.0001" material="m_tire_rubber"/>
+        <geom name="hub_rr" type="cylinder" size="0.016 0.015" euler="1.5708 0 0" mass="0.01" contype="0" conaffinity="0" material="m_wheel_hub"/>
+      </body>
+    </body>
+  </worldbody>
+  <actuator>
+    <velocity name="wheel_left_front" joint="wheel_left_front_j" kv="0.45" forcerange="-2.0 2.0" ctrlrange="-22 22"/>
+    <velocity name="wheel_left_rear" joint="wheel_left_rear_j" kv="0.45" forcerange="-2.0 2.0" ctrlrange="-22 22"/>
+    <velocity name="wheel_right_front" joint="wheel_right_front_j" kv="0.45" forcerange="-2.0 2.0" ctrlrange="-22 22"/>
+    <velocity name="wheel_right_rear" joint="wheel_right_rear_j" kv="0.45" forcerange="-2.0 2.0" ctrlrange="-22 22"/>
+  </actuator>
+</mujoco>

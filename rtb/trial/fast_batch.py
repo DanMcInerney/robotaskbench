@@ -21,6 +21,7 @@ from ..core.case import Case
 from ..core.runner import run_episode
 from ..exits import Refused
 from ..fake.plant import KinematicPlant
+from .step_locked import agent_for, fidelity
 
 
 @dataclass(frozen=True)
@@ -34,34 +35,9 @@ class BatchJob:
     meta: dict[str, Any] | None = None
 
 
-class _NamedAgentFactory:
-    """Top-level picklable agent factory so `run_fast_batch(..., backend="process")` scales across CPU cores."""
-
-    def __init__(self, spec: str) -> None:
-        self.spec = spec.strip()
-
-    def __call__(self, _job: BatchJob | None = None) -> Agent:
-        from ..core.runner import local_agent
-
-        spec = self.spec
-        if spec.startswith("openpi://"):
-            from ..integrations.vla import OpenPIClient
-
-            return OpenPIClient(spec)
-        if spec.startswith("lerobot://"):
-            from ..integrations.vla import LeRobotPolicyClient
-
-            return LeRobotPolicyClient(spec)
-        if spec.startswith(("policy://", "http://", "https://")):
-            from .step_locked import StepLockedPolicyClient
-
-            return StepLockedPolicyClient(spec)
-        return local_agent(spec, house="auto")
-
-
 def make_agent_factory(solver: str | None = None) -> Callable[[], Agent]:
-    """Build a picklable agent factory from `auto`, `house`, `reference`, `still`, `policy://`, `openpi://`, or `lerobot://`."""
-    return _NamedAgentFactory("auto" if solver is None else solver)
+    """What makes each job's agent, for a solver's name (rtb/trial/step_locked.py's `agent_for`)."""
+    return partial(agent_for, solver)
 
 
 def _run_one(
@@ -85,11 +61,7 @@ def _run_one(
             raise ValueError("camera sweeps require a MuJoCo robot")
         ag = agent_factory(job)
         res = run_episode(plant, job.case, job.seed, ag, clock="fast", control_dt=control_dt, counted=True)
-        rep = plant.report() if (getattr(plant, "adapters", None) and hasattr(plant, "report")) else {}
-        is_proxy = any(
-            getattr(ad, "_direct_dev_proxy", False) or getattr(ad, "_direct_dev_kit", False)
-            for ad in (getattr(plant, "adapters", None) or {}).values()
-        )
+        rep = {} if fake else plant.report()
         return {
             **({} if fake else plant.measurements(rep)),
             "id": job.id,
@@ -105,7 +77,7 @@ def _run_one(
             "limit_s": res.get("limit_s"),
             "wall_s": round(time.perf_counter() - t0, 4),
             "safety_factor": float((res.get("safety") or {}).get("factor", 1.0)),
-            "sim_fidelity_mode": "direct_dev_physics" if is_proxy else "native",
+            "sim_fidelity_mode": fidelity(plant),
             "realism_engine": rep.get("realism_engine"),
             "partial": res.get("partial"),
             "stl": res.get("stl"),
@@ -212,6 +184,24 @@ def run_fast_batch(
     report["tuning"] = dict(sample_size=len(sample), serial_s=serial["wall_s"], candidates=measurements,
                             elapsed_s=round(time.perf_counter() - start, 3), **_compare_sample(serial, report))
     return report
+
+
+def render(found: dict[str, Any], case: Case) -> str:
+    lines = []
+    if tune := found.get("tuning"):
+        lines.append(f"Compared {tune['sample_size']} seeds per setting. Total including tuning {tune['elapsed_s']}s.")
+        for tried in tune["candidates"]:
+            if tried["mismatched_trials"] or tried["errors"]:
+                fields = ", ".join(f"{k} ({v})" for k, v in tried["changed_fields"].items())
+                lines.append(f"Rejected {tried['workers']} workers. {tried['mismatched_trials']}/{tune['sample_size']} "
+                             f"trials differed starting at {tried['first_mismatch']}. Changes by field were {fields}.")
+    lines.append(f"sweep {case.id} ({case.robot.name}), development only, {found['passed']}/{found['count']} passed, "
+                 f"{found['errors']} errors, mean_score={found['mean_score']}, "
+                 f"mean_peak={found['mean_peak_progress']}, {found['trials_per_s']} trials/s, "
+                 f"{found['aggregate_rtf']}x RTF ({found['workers']} workers, {found['backend']}, {found['wall_s']}s wall)")
+    if found["errors"]:
+        lines.append("the first error: " + next(row["error"] for row in found["trials"] if row.get("failed")))
+    return "\n".join(lines)
 
 
 def _compare_sample(serial, batch):

@@ -1,13 +1,8 @@
-"""A robot kit's datasheet: what the real product is, senses and accepts, as its maker documents it.
+"""A robot kit's datasheet: what the real product is, senses and accepts, as its maker documents it. It checks every
+command an agent sends and writes what the agent is told of the robot.
 
-A sheet is engine-neutral: no MuJoCo here. It is the one description that
-- validates every command an agent sends (`Sheet.check`), with the reason a refusal gives;
-- writes the agent's datasheet (`datasheet`, in the prompt) and the robot tools' text (`command_help`,
-  `observe_help`), so the agent learns the robot the way a developer of the real one would.
-
-Every number carries its evidence: **V** = vendor page, docs or source read; **A** = third-party or
-search only; **M** = memory or RTB's own assumption where the maker publishes nothing. `Sheet.notes` say plainly where
-RTB's emulation differs from the product.
+Every number carries its evidence: V = the maker's page, docs or source, read; A = third-party or search only; M =
+memory, or RTB's assumption where the maker publishes nothing.
 """
 
 from __future__ import annotations
@@ -16,18 +11,9 @@ import math
 from dataclasses import dataclass, field
 from typing import Any
 
-from ..mujoco.lens import DoubleSphere
 
-REQUIRED = object()  # an Arg default: the command is refused without it
+REQUIRED = object()  # an Arg's default: the command is refused without it
 LEVELS = ("velocity", "move", "action", "joint", "autonomy", "system")
-LEVEL_NOTES = {
-    "velocity": "continuous velocity or stick commands",
-    "move": "relative moves the firmware carries out (a distance, an angle)",
-    "action": "goals the robot's own controller carries out and reports on",
-    "joint": "joint or servo targets",
-    "autonomy": "the vendor's own navigation, docking or obstacle avoidance",
-    "system": "modes, streams, settings and resets",
-}
 
 
 @dataclass(frozen=True)
@@ -39,7 +25,7 @@ class Arg:
     hi: float | None = None
     default: Any = REQUIRED
     choices: tuple = ()
-    clamp: bool = False  # out of range is clipped, as the product does, instead of refused
+    clamp: bool = False  # out of range is clipped, as the product does, not refused
     doc: str = ""
 
     def describe(self) -> str:
@@ -63,13 +49,12 @@ class Command:
     level: str
     args: tuple[Arg, ...] = ()
     doc: str = ""
-    emulated: bool = True  # False: listed because the product has it, refused because RTB does not emulate it yet
+    emulated: bool = True  # False: the product has it and RTB doesn't, so it is refused
     ev: str = "V"
-    sealed_doc: str = ""  # what a sealed agent is told instead, where `doc` is true only of the robot tools
 
     @property
     def handler(self) -> str:
-        """The kit's method that runs it: `on_<name>`, a query's `?` written `_q` (`battery?` is `on_battery_q`)."""
+        """The kit's method that runs it: `battery?` is `on_battery_q`."""
         return "on_" + self.name.replace("?", "_q")
 
     def signature(self) -> str:
@@ -78,87 +63,76 @@ class Command:
 
 @dataclass(frozen=True)
 class Sensor:
-    """A sensor the product carries. `tools`: what it senses reaches the agent through `observe` (its state or a
-    camera); False for a sensor only the product's link carries (the TurtleBot3's, on its ROS 2 topics), which the
-    datasheet names only to an agent on that link."""
     name: str
     kind: str
     spec: str  # what the maker's sheet says
     rate_hz: float | None = None
     emulation: str = ""  # how RTB produces it, noise included
     ev: str = "V"
-    tools: bool = True
 
 
 @dataclass(frozen=True)
 class StateField:
-    """One item of what `observe` reports, under `state`. `wire`: the product's own link carries it too, so a sealed
-    agent is told of it; False for an item only the robot tools have (the Crazyflie's `param`, which cflib's
-    param.get_value returns itself). `tools`: `observe` reports it; False for an item only the product's link carries
-    (the TurtleBot3's /odom, which its robot computer publishes over ROS 2)."""
+    """What the robot reports of itself on its own link."""
     name: str
     doc: str
     unit: str = ""
     rate_hz: float | None = None
-    wire: bool = True
-    tools: bool = True
 
 
 @dataclass(frozen=True)
 class Camera:
-    """A camera the product carries. `fovy_deg` is the vertical field of view as rendered; `real` the maker's stream.
-    The mount is in the frame of body `link` (x forward, z up); `pitch_deg` negative looks down. A camera after the
-    first may instead be one of the body model's own cameras (`model_camera`, an MJCF `<camera>`, unprefixed), posed
-    as the model poses it: LeKiwi's wrist camera is Menagerie's SO-101 `wrist_cam`. Such a camera's picture may be
-    turned by the product's driver (`rotate`, degrees clockwise: LeRobot turns LeKiwi's wrist camera's 90); its width,
-    height and field are then the turned picture's, as the agent gets it, and it is drawn as its sensor sees it.
-
-    How frames reach the agent: `stamped` says whether each carries the time it was taken (`t`, as a
-    ROS image's header does); a raw video stream has none, so by default it does not. `latency_s` is how old a frame is
-    by the time the agent can read it: it is served only once it is that old (the newest frame at least that old).
-    A product's cameras are drawn together, at one rate, so the first camera's stamp and latency hold for them all.
-
-    That rate is the case's (its robot option `camera`'s `hz`), unless the first camera sets `hz`: the new pictures a
-    second its product is shown at in every case, which a robot swapped into a case takes in place of the case's
-    (`Case.with_robot`). The Microduck's is 30, the rate its own stream sends.
-
-    With `look: calibrated`, `real_hz` is required. The first camera uses its calibrated lens where
-    available, and `real_calibrated` describes that image to the solver when it differs from `real`.
-    """
+    """A camera on body `link` (x forward, z up). All are drawn with the first, at its `latency_s` and `hz`.
+    The field and size are of the picture as the agent gets it."""
     name: str
-    real: str
-    fovy_deg: float
+    real: str  # the maker's stream
+    fovy_deg: float  # vertical
     link: str
     pos: tuple[float, float, float]
-    pitch_deg: float = 0.0
+    pitch_deg: float = 0.0  # negative looks down
     width: int = 640
     height: int = 480
     ev: str = "V"
-    stamped: bool = False
-    latency_s: float = 0.0
-    model_camera: str = ""
-    rotate: int = 0
-    hz: float | None = None  # the product's own rate, in every case (the class's text); None: the case's
-    real_hz: float | None = None  # the product's own rate, under look calibrated (the class's text); None: it states none
-    lens: DoubleSphere | None = None  # the maker's calibration of its lens, drawn under look calibrated; None: a pinhole
-    real_calibrated: str = ""  # its line under look calibrated, where `real` describes basic's drawing; empty: `real`
+    latency_s: float = 0.0  # how old a frame is when the agent can first read it
+    model_camera: str = ""  # an MJCF `<camera>` of the body's model, posed as the model has it, instead of a mount
+    rotate: int = 0  # degrees clockwise, as the product's driver turns the picture its sensor sees
+    hz: float | None = None  # the product's own rate, in every case; None: the case's
+    depth_m: tuple[float, float] | None = None  # its depth's range, where the case turns it on
+    # at the start, if a person could measure it: m ahead of the robot's middle, m over the floor, degrees down
+    stands: tuple[float, float, float] | None = None
+
+    def size(self, option: dict) -> tuple[int, int]:
+        """The picture's size by a case's `option`. One of another shape keeps its number of pixels in this one's."""
+        w, h = int(option.get("width", self.width)), int(option.get("height", self.height))
+        if w * self.height != h * self.width:
+            rows = math.sqrt(w * h * self.height / self.width)
+            w, h = round(rows * self.width / self.height), round(rows)
+        return w, h
+
+    def drawn(self) -> str:
+        """What a person would find by measuring and calibrating it."""
+        focal = self.height / 2 / math.tan(math.radians(self.fovy_deg) / 2)
+        across = math.degrees(2 * math.atan(self.width / 2 / focal))
+        where = ""
+        if self.stands is not None:
+            ahead, up, down = self.stands
+            where = (f"it stands {ahead:.2f} m ahead of the robot's middle and {up:.2f} m over the floor as the robot starts, looking "
+                     + (f"{down:.0f} degrees below level; " if down else "level; "))
+        return (f"; {where}its lens here has no distortion and sees {across:.0f} x {round(self.fovy_deg, 1):g} degrees, a focal length of "
+                f"{focal / self.width:.3f} times a picture's width")
 
 
 @dataclass(frozen=True)
 class Pace:
-    """How long this body's scripted reference takes over a way along the map: `start_s + length / speed_mps`,
-    `leg_s` for each straight leg of the way after the first, `dock_s` more for a Dock, and `find_s` more for a Find,
-    with a flyer's descent to the thing. Fitted from the body's recorded runs (tests/baselines/), not read from the
-    maker's sheet: it sets the time limit of a task with no recorded run (rtb/core/estimate.py), and no agent is told
-    it."""
+    """How long this body's scripted reference takes over a way, fitted from its recorded runs (tests/baselines/). It
+    sets the time limit of a task with no recorded run (rtb/core/estimate.py), and no agent is told it."""
 
-    start_s: float  # what a task costs besides its length: setting off, the first turn, the check's hold
+    start_s: float  # setting off, the first turn, the check's hold
     speed_mps: float
-    dock_s: float = 0.0  # what a Dock costs more (a flyer's landing)
-    leg_s: float = 0.0  # what each straight leg after the first costs: the reference stops at a waypoint and turns
-    find_s: float = 0.0  # what a Find costs more: it slows to a stop beside its thing, where a Go is timed in passing
-    # what the fitted time is multiplied by, so that the estimate errs long: no recorded task of the body took longer
-    # than its estimate, with headroom for the next recording (`rtb dev pace` works it out)
+    dock_s: float = 0.0  # a Dock's extra: a flyer's landing
+    leg_s: float = 0.0  # each straight leg's after the first: it stops at a waypoint and turns
+    find_s: float = 0.0  # a Find's extra: it stops beside its thing, or descends to it
+    # so that no recorded task took longer than its estimate (`rtb dev pace`)
     margin: float = 1.0
 
 
@@ -176,12 +150,11 @@ class Sheet:
     capabilities: frozenset[str]
     commands: tuple[Command, ...]
     sensors: tuple[Sensor, ...]
-    state: tuple[StateField, ...]
+    state: tuple[StateField, ...] = ()
     cameras: tuple[Camera, ...] = ()
     notes: tuple[str, ...] = ()  # where the emulation differs from the product
     sources: tuple[str, ...] = ()
-    # None: a task of this body with no recorded run keeps its case's `limit_s`
-    pace: Pace | None = None
+    pace: Pace | None = None  # None: a task with no recorded run keeps its case's `limit_s`
     by_name: dict = field(init=False, repr=False, compare=False)
 
     def __post_init__(self):
@@ -192,14 +165,12 @@ class Sheet:
         if len(self.by_name) != len(self.commands):
             raise ValueError(f"{self.id}: two commands share a name")
 
-    # ---------------------------------------------------------------- commands
     @property
     def levels(self) -> tuple[str, ...]:
         return tuple(lv for lv in LEVELS if any(c.level == lv for c in self.commands))
 
     def allowed(self, levels: list[str] | None) -> set[str]:
-        """The command levels a case's `levels` option allows: all the sheet has when it gives none (None). An empty
-        list, which would leave the robot no command, and a level that is none of LEVELS are refused."""
+        """The levels a case's option allows, the sheet's if None. An empty list, which leaves none, is refused."""
         if levels is None:
             return set(self.levels)
         if not levels or set(levels) - set(LEVELS):
@@ -207,7 +178,7 @@ class Sheet:
         return set(levels)
 
     def check(self, cmd: Any, levels: set[str] | None = None) -> tuple[str | None, dict]:
-        """(why the command is refused, or None; its arguments with defaults filled in and types made right)."""
+        """(why the command is refused, or None; its arguments, typed and with the defaults filled in)."""
         if not isinstance(cmd, dict):
             return f"a command is a mapping with a 'verb', got {type(cmd).__name__}", {}
         name = cmd.get("verb")
@@ -236,76 +207,35 @@ class Sheet:
             out[a.name] = value
         return None, out
 
-    # ---------------------------------------------------------------- text
-    def command_help(self, levels: set[str] | None = None) -> str:
-        """The robot tools' `command` text: one line per command the agent may send."""
-        lines = [f"Send one {self.product} command: verb is the command's name, args its arguments "
-                 "(units and ranges as below). Returns ok, or the reason the robot refused it."]
-        for c in self.commands:
-            if not c.emulated or (levels is not None and c.level not in levels):
-                continue
-            args = "; ".join(a.describe() for a in c.args) or "no arguments"
-            lines.append(f"{c.name} [{c.level}]: {c.doc} Args: {args}.")
-        return "\n".join(lines)
-
-    def observe_help(self) -> str:
-        cams = ", ".join(c.name for c in self.cameras)
-        shown = ", ".join(f.name for f in self.state if f.tools) or "empty: the robot reports only on its own link"
-        text = (f"The {self.product}'s state as its SDK reports it: t (s since switch-on) and `state` ({shown}); see "
-                "the datasheet for units.")
-        if cams:
-            text += (f" With a camera streaming ({cams}), also its latest image; image=false skips it."
-                     if len(self.cameras) == 1 else
-                     f" With its cameras streaming ({cams}), also their latest images, in that order, taken together; "
-                     "image=false skips them.")
-        return text
-
-    def datasheet(self, levels: set[str] | None = None, tools: bool = True, camera_hz: float | None = None,
-                  look: str = "basic") -> str:
-        """What a developer of the real robot has: the product, its body, sensors, commands and state. `tools`: the
-        commands are sent through the `command` tool and the state read with `observe`; without, both go through the
-        product's own client (a sealed agent, which has neither tool), so no line names them. Each mode lists only the
-        sensors and the state its agent gets, and a heading with nothing under it is left out. `camera_hz`: how many
-        new pictures a second the simulation serves (`served_hz`, from the case), which each camera's line states
-        beside the maker's rate, with how old a picture is when it arrives: the camera's `latency_s`, or more where
-        the renderer takes longer to draw it (each run's result gives the renderer's: `plant.camera`). `look`: the
-        case's, under which each camera's line is its `real_calibrated` where it has one."""
+    def datasheet(self, levels: set[str] | None = None, camera_hz: float | None = None) -> str:
+        """What a developer of the real robot has. `camera_hz` is how many new pictures a second the simulation
+        serves."""
         lines = [f"## Datasheet: {self.maker} {self.product}", "", f"- Interface: {self.interface}",
                  f"- Body: {self.body}", f"- Position: {self.pose}"]
-        sensors = [s for s in self.sensors if s.tools or not tools]
-        if sensors:
+        if self.sensors:
             lines += ["", "Sensors:"]
             lines += [f"- {s.name} ({s.kind}): {s.spec}" + (f"; {s.rate_hz:g} Hz" if s.rate_hz else "")
-                      for s in sensors]
+                      for s in self.sensors]
         if self.cameras:
             lines += ["", "Cameras:"]
-            late = self.cameras[0].latency_s  # the cameras are drawn together: the first one's holds for all
+            late = self.cameras[0].latency_s
             served = (f"; in this simulation, a new picture {camera_hz:g} times a second, arriving "
                       + (f"at least {late:g} s after it is taken, as rendering allows" if late
                          else "as soon after it is taken as rendering allows")) if camera_hz else ""
-            lines += [f"- {c.name}: {c.real_calibrated if look == 'calibrated' and c.real_calibrated else c.real}{served}"
-                      for c in self.cameras]
-        lines += ["", "Commands (`command` tool; verb = the command, args = its arguments):" if tools
-                  else "Commands (sent through the product's own link, with its own client):"]
+            lines += [f"- {c.name}: {c.real}{c.drawn()}{served}" for c in self.cameras]
+        lines += ["", "Commands (sent through the product's own link, with its own client):"]
         for c in self.commands:
             if not c.emulated or (levels is not None and c.level not in levels):
                 continue
-            lines.append(f"- {c.name} [{c.level}]: {c.doc if tools else c.sealed_doc or c.doc}")
+            lines.append(f"- {c.name} [{c.level}]: {c.doc}")
             lines += [f"  - {a.describe()}" for a in c.args]
-        state = [f for f in self.state if (f.tools if tools else f.wire)]
-        if state:
-            lines += ["", "State (`observe`, under `state`):" if tools
-                      else "State (what the robot reports on its link, by the SDK's own names):"]
+        if self.state:
+            lines += ["", "State (what the robot reports on its link, by the SDK's own names):"]
             lines += [f"- {f.name}" + (f" ({f.unit})" if f.unit else "") + f": {f.doc.rstrip('.')}"
-                      + (f"; {f.rate_hz:g} Hz" if f.rate_hz else "") for f in state]
+                      + (f"; {f.rate_hz:g} Hz" if f.rate_hz else "") for f in self.state]
         if self.notes:
             lines += ["", "Simulation notes:"] + [f"- {n}" for n in self.notes]
         return "\n".join(lines)
-
-    def status(self, levels: set[str] | None = None) -> dict:
-        return {"robot": self.id, "product": f"{self.maker} {self.product}",
-                "commands": [c.name for c in self.commands
-                             if c.emulated and (levels is None or c.level in levels)]}
 
 
 def _num(x) -> str:
@@ -327,7 +257,7 @@ def _coerce(a: Arg, v: Any) -> tuple[Any, str | None]:
         return None, f"{a.name} must be a number ({a.describe()})"
     try:
         finite = math.isfinite(v)
-    except OverflowError:  # a whole number beyond any float
+    except OverflowError:
         finite = False
     if not finite:
         return None, f"{a.name} must be finite"

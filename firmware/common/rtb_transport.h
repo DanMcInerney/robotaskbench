@@ -1,17 +1,13 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
  *
  * The per-tick transport between a firmware program built for the PC and the world that steps it: one shared memory
- * region, two wake-ups and a sequence handshake. Nothing here knows a robot's records: the Crazyflie's are firmware/crazyflie/bsp/exchange.h, laid out in
- * the region by its bsp/exchange.c, so the next firmware in the loop (the TurtleBot3's OpenCR) takes this file as it
- * is. Its failures end the program through rtb_fatal (rtb_fatal.h), which the program defines.
+ * region, two wake-ups and a sequence handshake. Nothing here knows a robot's records: the OpenCR's are firmware/opencr/bsp/exchange.h, laid out in the region by its
+ * bsp/exchange.c. Its failures end the program through rtb_fatal (rtb_fatal.h), which the program defines.
  *
- * Command line, the world's choice of transport:
- * - Linux: --exchange-fd M --go-fd G --done-fd D: an inherited memfd holding the region and two eventfds (Python
- *   3.12's os.memfd_create and os.eventfd);
- * - Windows: --exchange NAME: a file mapping NAME and auto-reset events NAME.go and NAME.done in the session's
- *   Local\ namespace, created by the world before it starts the program.
- * With neither, the program runs standalone, with no world. On Linux, --spin-us N (opt-in, default 0) has the program
- * spin up to N µs on the world's next sequence number before it blocks on go (rtb_transport.c's text).
+ * Command line: --exchange-fd M --go-fd G --done-fd D, an inherited memfd holding the region and two eventfds (Python
+ * 3.12's os.memfd_create and os.eventfd). Without them the program runs standalone, with no world. --spin-us N
+ * (opt-in, default 0) has the program spin up to N µs on the world's next sequence number before it blocks on go
+ * (rtb_transport.c's text).
  *
  * The handshake, for each record pair: the world writes its record, then the record's sequence number last (a release
  * store), and signals go; the program waits for that number (an acquire load), runs, writes its answer, its sequence

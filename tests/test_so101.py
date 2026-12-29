@@ -1,21 +1,5 @@
-"""The SO-101's kit (rtb/robots/so101/kit.py) on a bare table, LeRobot's follower and RTB's relay played in this
-process (tests/so101_follower.py): what the arm does as the real one does under LeRobot, and its pilot's verbs through
-`send_action` alone. Its picks and puts are the stations' cases' (tests/test_stations.py).
-
-- At power-on the servos are off: the arm lies limp where its owner set it down (the kit's `limp`), its gripper on the
-  board against the shoulder, and stays there with no program. LeRobot's `connect` and the relay's first hold keep it
-  where it lay, every servo holding.
-- `look_at` puts the wrist camera over the point, looking at it, so that the point is at the middle of the picture:
-  from the limp arm (by REST, the elbow unfolded first) and from where a look left it.
-- `move_hand_to` turns the moving jaw toward the yaw asked, the fingers down, also when the wrist's roll goes half a
-  turn for it.
-- A point out of the arm's reach is refused: never `arrived`, the arm held where it was. A base's verbs raise: the arm
-  is bolted down.
-- On the real clock (a kit with a host) a move's joints are solved off the world's thread, the arm held and not arrived
-  meanwhile, and the move then made ends where the same move solved at once does.
-"""
-
-from __future__ import annotations
+"""The SO-101's kit on a bare table, with LeRobot's follower and RTB's relay played in this process (so101_follower.py):
+what the arm does under LeRobot, and its pilot's verbs through `send_action` alone. Its picks are test_stations.py's."""
 
 import math
 import threading
@@ -27,6 +11,7 @@ import pytest
 from so101_follower import HeldKit
 
 from rtb.kits import sts3215
+from rtb.kits.arm_pilot import Planning, Refused
 from rtb.robots.so101 import kit as so101
 
 TOP = 0.75  # the table's top, where the arm is bolted
@@ -37,9 +22,8 @@ YAW_DEG, TILT_DEG = 5.0, 3.0  # the jaws' heading from the one asked, and the fi
 
 
 class Run:
-    """The arm bolted at the origin of a table's top, facing +x, stepped as the plant steps it (the follower's loop
-    with the servos' every physics step), its pilot every 20 ms; LeRobot's follower connected unless `connect` is
-    False. The test gives the verbs (`ask`)."""
+    """The arm bolted at the origin of a table's top, facing +x, stepped as the plant steps it, its pilot every 20 ms;
+    LeRobot's follower connected unless `connect` is False. The test gives the verbs (`ask`)."""
 
     def __init__(self, connect: bool = True):
         spec = mujoco.MjSpec()
@@ -54,7 +38,7 @@ class Run:
         if connect:
             self.kit.start(None, 0)
         self.t = 0.0
-        quiet = SimpleNamespace(name="test", privileged=True, pace=1.0, reset=lambda *a: None,
+        quiet = SimpleNamespace(name="test", privileged=True, pace=1.0, unsafe=False, reset=lambda *a: None,
                                 act=lambda obs, truth=None: [])
         self.pilot = so101.Pilot(quiet, SimpleNamespace(body=lambda e: self.kit, truth=self.truth))
         self.pilot.reset(SimpleNamespace(robot=SimpleNamespace(entity="robot", name="so101", options={})), None,
@@ -135,22 +119,21 @@ def test_a_point_out_of_reach_is_refused_never_arrived_and_a_base_verb_raises(ru
     held = run.kit.joints()
     run.ask(verb="move_hand_to", x=0.60, y=0.0, z=TOP + 0.02)  # 60 cm out: the arm reaches about 45
     run.run(2.0)
-    assert isinstance(run.pilot.goal, so101.Refused) and not run.arrived()
+    assert isinstance(run.pilot.goal, Refused) and not run.arrived()
     assert np.degrees(np.abs(run.kit.joints() - held)).max() < HOLD_DEG  # held where it was
     for verb in ("move_to_point", "rotate", "move_by_speed"):
-        with pytest.raises(ValueError, match="bolted to its station"):
+        with pytest.raises(ValueError, match="cannot carry it"):
             run.ask(verb=verb, x=1.0, y=0.0)
 
 
 def test_on_the_real_clock_a_move_is_solved_off_the_worlds_thread_and_ends_where_one_solved_at_once_does(monkeypatch):
-    """A pick's way down at a station's reach, the slowest of the IK's work (each centimetre's point tries every start
-    at the tilt that fails before the one that works), given in process and then on the real clock."""
+    """A pick's way down at a station's reach, the slowest of the IK's work. Meanwhile the arm holds and has not
+    arrived."""
     above, down = (0.32, -0.10, TOP + 0.08), (0.32, -0.10, TOP + 0.02)
     ended = {}
     for clock in ("in process", "real"):
         if clock == "real":
-            host = SimpleNamespace(close=lambda: None)  # a stack's world's kit has one
-            monkeypatch.setattr(HeldKit, "host", property(lambda kit: host))
+            monkeypatch.setattr(HeldKit, "host", SimpleNamespace(close=lambda: None))
         r = Run()
         try:
             solved_on = set()
@@ -165,7 +148,7 @@ def test_on_the_real_clock_a_move_is_solved_off_the_worlds_thread_and_ends_where
                 r.ask(verb="move_hand_to", x=point[0], y=point[1], z=point[2], line=line)
                 if clock == "real":
                     goal = r.pilot.goal
-                    assert isinstance(goal, so101.ArmPlanning) and not r.arrived(), goal
+                    assert isinstance(goal, Planning) and not r.arrived(), goal
                     goal.plan.result()  # the world goes on meanwhile: here it waits, so the run's ticks are the same
                 r.run(8.0, until_arrived=True)
                 assert r.arrived(), (clock, point, r.pilot.goal)

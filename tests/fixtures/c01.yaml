@@ -1,11 +1,7 @@
 id: c01
-engine: mujoco
 world: house
-# The start state of RTB's recordings of itself (`rtb dev record`, `rtb dev conform`; tests/test_conform.py,
-# tests/recordings/): the robot in the living room's open middle facing east, nobody about (a mover would make two runs
-# of the same commands differ), and no camera (nothing renders in the tests; a swapped robot keeps the option). The
-# interface scripts move it a little, within 1 m. Its check is never the point: a recording is judged by what the
-# robot answers, and the hold after a close is none, so a replay ends at once.
+# The least a trial can be, for the tests that need any: nobody about, no camera, no hold after a close. Its check is
+# never the point.
 robot: {name: lekiwi, spawn: living, yaw: 0, options: {camera: false}}
 say: "Stay in the living room."
 category: [go]

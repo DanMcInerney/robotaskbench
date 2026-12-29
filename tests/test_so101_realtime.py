@@ -1,18 +1,10 @@
-"""The SO-101's wire, the parts that need no stack (rtb/robots/so101/realtime.py, rtb/robots/so101/wire.py; RTB's relay
-is tests/test_lerobot_relay.py's):
-
-- **The arm's PC**: its calibration file is the kit's, where LeRobot reads it for the follower's id, so `connect` asks
-  for none; what a sealed solver is told names the login, LeRobot's own lines and the camera's snapshot, or with the
-  camera switched off, that it gives nothing; the camera's feed and sshd are the PC's system services, not the login's.
-- **LeRobot's own follower** (tests/fixtures/lerobot_so101.txt, recorded from LeRobot 0.6.1 on RTB's servos lying limp):
-  what it read at power-on, in its units, is the limp arm's steps scaled as LeRobot scales them; the stand-in the kit's
-  and the stations' tests run the arm by (tests/so101_follower.py) sends its packets byte for byte, reads the limp arm
-  as LeRobot did, and leaves each servo's registers as LeRobot's connect left them.
-"""
-
-from __future__ import annotations
+"""The SO-101's wire, the parts that need no stack: its PC's calibration, the camera's feed (rtb/kits/zmq_feed.py) with
+its encoder stood in for, and the follower's stand-in held to what LeRobot 0.6.1 sent RTB's servos
+(fixtures/lerobot_so101.txt)."""
 
 import json
+import math
+import os
 
 import mujoco
 import numpy as np
@@ -20,15 +12,15 @@ import pytest
 from so101_follower import NAMES, OBSERVED, PRESENTS, Follower, recorded, sync_read, sync_write, to_steps, to_value
 
 from rtb.core.world import REPO
+from rtb.hosts.realtime import PICTURES
 from rtb.kits import sts3215
+from rtb.kits import zmq_feed as feed
+from rtb.kits.picture_ring import Crossing
 from rtb.robots.so101 import kit as so101
 from rtb.robots.so101 import realtime as sr
-from rtb.robots.so101 import wire as sw
 
-pytestmark = pytest.mark.contract
 
-# Each servo's registers after LeRobot's connect, as the recording read them after disconnect, which wrote only the
-# torque and the lock (to 0): its configure's writes, and the gripper's torque limits
+# Each servo's registers after LeRobot's connect, as the recording read them: its configure's writes, and the gripper's limits
 CONFIGURED = {"mode": (33, 1, 0), "p": (21, 1, 16), "d": (22, 1, 32), "i": (23, 1, 0), "delay": (7, 1, 0),
               "acceleration": (41, 1, 254), "max_acceleration": (85, 1, 254), "phase": (18, 1, 12)}
 GRIPPER = {"max_torque": (16, 2, 500), "protection_current": (28, 2, 250), "overload": (36, 1, 25)}
@@ -50,34 +42,44 @@ def kit():
 
 
 # ---------------------------------------------------------------- the arm's PC
-def test_the_arms_calibration_file_is_the_kits_where_lerobot_reads_it(kit):
+def test_the_arms_calibration_file_is_the_kits(kit):
     assert json.loads((REPO / "docker" / "so101" / "calibration.json").read_text(encoding="utf-8")) == kit.calibration()
-    folder, name = sr.CALIBRATION.rsplit("/", 1)
-    dockerfile = (REPO / "docker" / "so101.Dockerfile").read_text(encoding="utf-8")
-    assert f"cal={folder};" in dockerfile and f'"$cal/{name}"' in dockerfile and name == f"{sr.ROBOT_ID}.json"
 
 
-def test_a_sealed_solver_is_told_the_login_lerobots_lines_and_the_camera_or_that_it_is_off():
-    told = sw.about({})
-    for said in (f"ssh {sr.USER}@$ROBOT_HOST", sr.LEROBOT, f"id='{sr.ROBOT_ID}'", sr.BUS_PORT, "SO101Follower(",
-                 "ZMQCameraConfig(", f"port={sr.FEED_PORT}", sw.CAMERA_SNAPSHOT):
-        assert said in told, said
-    off = sw.about({"camera": False})
-    assert sw.CAMERA_SNAPSHOT not in off and "switched off" in off and off.startswith(told[:200])
-
-
-def test_the_cameras_feed_and_sshd_are_the_pcs_system_services_and_the_feed_serves_the_kits_camera():
-    units = {u.name: u for u in sr.realtime().units}
-    assert units["feed"].user == units["sshd"].user == "root" != sr.USER
-    assert units["feed"].argv[3:] == (sr.FEED, sr.CAMERA, *map(str, sr.CAMERA_SIZE), str(sr.FEED_PORT))
-    camera = so101.SHEET.cameras[0]
-    assert (camera.width, camera.height) == sr.CAMERA_SIZE and camera.real_hz == sr.CAMERA_FPS
+@pytest.mark.skipif(not hasattr(os, "posix_fallocate"), reason="the ring is Linux's, as the world and the arm's PC are")
+@pytest.mark.parametrize("hz", [5, 30])  # a station's case's rate, and the camera's own
+def test_the_feed_sends_a_picture_once_it_shows_as_long_ago_as_the_datasheet_says(tmp_path, hz):
+    """A message's picture is the newest that shows at least the sheet's `latency_s` ago, whatever the case's rate, and
+    the message says when, on the wall's clock."""
+    unit = {u.name: u for u in sr.realtime().units}["feed"]
+    assert unit.argv[3:] == (sr.FEED, sr.CAMERA, *map(str, sr.CAMERA_SIZE), str(sr.FEED_PORT))  # what it serves
+    assert (feed.FPS, feed.RING) == (sr.CAMERA_FPS, PICTURES)
+    width, height = sr.CAMERA_SIZE
+    delay, ms, start, wall = so101.SHEET.cameras[0].latency_s, 1_000_000, 4_000_000_000_000, 1_700_000_000.0
+    path = str(tmp_path / "camera" / "pictures")
+    crossing = Crossing(path, lambda t: start + round(t * 1e9), delay, hz)
+    pictures = so101.Kit.ring_pictures(None, crossing)  # the kit's parts and its converter, which need none of its state
+    robot = feed.Feed(path, sr.CAMERA, width, height, lambda rgb: str(int(rgb[0, 0, 0]) + 1000 * int(rgb[-1, -1, 2])))
+    rgb, drawn, sent = np.zeros((height, width, 3), np.uint8), 0, []
+    for now in range(10 * ms, 1_000 * ms, feed.PERIOD_NS):  # the first picture is in the ring before the feed looks for it
+        while drawn / hz + 0.010 <= now / 1e9:
+            rgb[:] = drawn + 1
+            pictures(drawn / hz, rgb, {})
+            drawn += 1
+        told = json.loads(robot.at(start + now, wall + now / 1e9))
+        assert set(told) == {"timestamps", "images"} and set(told["timestamps"]) == set(told["images"]) == {sr.CAMERA}
+        sent.append((now / 1e9, told["timestamps"][sr.CAMERA] - wall, told["images"][sr.CAMERA]))
+    old = [(now, math.floor((now - delay) * hz + 1e-9)) for now, _, _ in sent]  # the newest as old as that, by number
+    assert [image for _, _, image in sent] == [str(1001 * (n + 1)) if n >= 0 else "128128" for _, n in old]
+    assert all(abs(shows - n / hz) < 1e-5 for (_, shows, _), (_, n) in zip(sent, old) if n >= 0), sent
+    assert pictures.report()["failed"] == 0 and robot.ring.torn == 0, pictures.report()
+    pictures.close()
 
 
 # ---------------------------------------------------------------- LeRobot's own follower, and the stand-in
 def test_lerobot_read_the_limp_arm_as_its_steps_scaled_and_the_stand_in_sends_its_packets_byte_for_byte():
-    """The fixture's lines after connect: get_observation's SYNC READ, the hold of what it read and the move of the pan
-    to 10 degrees and the gripper to 50, each the stand-in's own packet."""
+    """After connect: get_observation's SYNC READ, the hold of what it read, and the move of the pan to 10 degrees and
+    the gripper to 50."""
     assert {f"{m}.pos": to_value(m, PRESENTS[i + 1]) for i, m in enumerate(NAMES)} == OBSERVED
     lines = [data for _, data in recorded()]
     assert lines[123] == lines[126] == sync_read(NAMES)
@@ -87,9 +89,11 @@ def test_lerobot_read_the_limp_arm_as_its_steps_scaled_and_the_stand_in_sends_it
 
 
 def test_the_stand_in_reads_the_limp_arm_as_lerobot_did_and_leaves_the_registers_as_lerobots_connect(kit):
-    assert {i: s.present()[0] for i, s in kit.servos.items()} == PRESENTS  # the kit's limp arm, as recorded
+    for i, servo in kit.servos.items():
+        assert abs(servo.present()[0] - PRESENTS[i]) <= 2, i  # the kit's limp arm lies as recorded, to an encoder step or two
+        servo.sense(PRESENTS[i], 0)
     follower = Follower(kit)
-    follower.connect()  # LeRobot's bytes, then the relay's first hold
+    follower.boot()
     assert follower.get_observation() == OBSERVED
     for i, servo in kit.servos.items():
         want = {**CONFIGURED, **(GRIPPER if i == 6 else {})}

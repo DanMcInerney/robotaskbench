@@ -1,20 +1,6 @@
-"""Removing what trials made: the keeper's background work.
-
-Everything a trial makes in Docker carries the keeper's label and the trial's (wire.py's `KEEPER`, `TRIAL`), and
-is removed by those labels, never by a name's pattern: so a keeper touches only what was started through it, and
-another tree's keeper's trials, another project's containers and an older RTB's are not its to see.
-
-- **A trial's things** (`remove`): its containers, by force, then its volumes, then its networks, each tried
-  `TRIES` times, since a volume or a network is refused while the engine still lets go of a container that used it.
-  What could not be removed is said, by name, and is tried again by the sweep.
-- **A few trials at a time** (`AT_ONCE` for every `CPUS_A_TURN` of the machine's CPUs): removals wait their turn
-  here, in the one process that removes, where until the keeper they waited on lock files in the cache. As eight
-  trials ended together on a DGX Spark the engine's busiest two seconds were 1.9 CPUs whether its removals took
-  turns or not: the turns are a bound for more.
-- **What dead owners left** (`sweep`): everything with the keeper's label whose trial the keeper does not hold. A
-  trial's owner that went without removing it, and a keeper before this one that died with trials on it, leave
-  such things.
-"""
+"""Removes what trials made in Docker, by the labels it carries (wire.py) and never by a name, so a keeper touches only
+what was started through it. A trial's containers go first, then its volumes and networks, which the engine refuses to
+remove while it still lets go of a container that used them."""
 
 from __future__ import annotations
 
@@ -26,13 +12,13 @@ from dataclasses import dataclass
 from .engine import Engine, EngineError
 from .wire import KEEPER, TRIAL
 
-CPUS_A_TURN = 10  # the machine's CPUs for each trial removed at once
-TRIES, AGAIN_S = 3, 1.0  # a removal the engine refused, tried again after a moment
+CPUS_A_TURN = 10  # the machine's CPUs for each trial removed at once: a guard (measured: eight took 1.9 CPUs)
+TRIES, AGAIN_S = 3, 1.0  # of a removal the engine refused
 
 
 @dataclass
 class Cleaning:
-    """The keeper `ident`'s removals (the module's text), on a machine of `cpus` CPUs."""
+    """The removals of the keeper `ident`, on a machine of `cpus` CPUs."""
 
     engine: Engine
     ident: str
@@ -42,8 +28,8 @@ class Cleaning:
         self.turns = threading.BoundedSemaphore(max(1, self.cpus // CPUS_A_TURN))
 
     def remove(self, trial: str, only: list[str] | None = None) -> tuple[list[str], list[str]]:
-        """Remove everything of `trial`'s (the module's text), or `only` those of its things with these names (a boot
-        that failed, whose trial goes on to boot again): the names removed, and those that could not be."""
+        """Remove everything of `trial`'s, or `only` the things of these names (a boot that failed, before it is tried
+        again). Returns the names removed, and those that could not be."""
         with self.turns:
             return self._remove({KEEPER: self.ident, TRIAL: trial}, None if only is None else set(only))
 
@@ -76,9 +62,8 @@ class Cleaning:
         return removed, [f"{name}: {why}" for name, why in left.items()]
 
     def sweep(self, held: Callable[[], set[str]]) -> tuple[list[str], list[str]]:
-        """Remove what trials the keeper does not hold left, as `remove` does. `held()` is asked for the trials it
-        does hold only once the things are listed: a trial makes nothing before it has room, so one whose things
-        were listed is among them, unless it has gone since."""
+        """Remove what trials the keeper doesn't hold left, as `remove` does. `held()` is asked only once the things are
+        listed: a trial makes nothing before it has room, so those of a new one can't be taken for strays."""
         strays: set[str] = set()
         for found in (self.engine.containers, self.engine.volumes, self.engine.networks):
             try:

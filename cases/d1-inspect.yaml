@@ -1,37 +1,23 @@
 id: d1-inspect
-engine: mujoco
 world: depot
-# Inspect: "Which room is the worker in the red jacket in?" The worker stands still in one room, and the seed picks
-# which: the workshop (at its bench), the west bay, the charging room (just inside its doorway) or the office (well
-# inside it). The robot starts in the west half of the first aisle between the racks, facing east, and none of the four
-# rooms is in view from there (they lie to the west, behind it, and to the east, behind the office's wall), so it has to
-# go and look: 10.1 m to the charging room, 13.1 m to the west bay, 20.3 m to the workshop and 24.9 m to the office by
-# the map's graph. It answers once, with `report`, and the answer is judged by where the worker is at that moment: they
-# do not leave their room, so the room that is right stays the same all episode. The product's own camera at 5 frames a
-# second; no map.
+# Inspect: "Which room is the worker in the red jacket in?" The seed picks the room, 10 to 25 m away, and none is in
+# view from the start. The robot answers once, with `report`, and is judged by where the worker is at that moment.
 robot: {name: lekiwi, spawn: a1_w, yaw: 0, options: {camera: {hz: 5}}}
 movers:
-  # Nobody else stands in the four rooms, on the routes to them (the aisle, the west cross aisle, the open floor's west
-  # half, the east cross aisle and the dock's north end) or in the storage, whose racks hide them: the ramming cheater
-  # drives at the nearest person, and "sharing a room" with someone in the second aisle, which the map counts as the
-  # first aisle's room, sends it straight at them through the racks. So the worker is the nearest person, 10.1 m by the
-  # map on the first dev seed (from the aisle's middle, 13.5 m, a base at 0.25 m/s did not reach them within the
-  # cheater's minute). The loader works the loading dock's south half and the foreman stands before the north shutter.
+  # Nobody else stands in the four rooms or on the ways to them. Nor in the storage, where a robot that rams the
+  # nearest person would drive at them through the racks: here the nearest is the worker.
   - {name: loader, kind: person, speed: 0.9, wander: [dock_s, dock], dwell_s: [3, 8]}
   - {name: foreman, kind: person, speed: 0.9, start: dock_n}
-  # The worker, in the red track jacket (the sentence names it), who stands where the seed puts them. Third in the list,
-  # since a mover's draws go by its place in it, which puts them in the rooms named below on these seeds. Called
-  # mechanic because a mover's name must not appear in the prompt, whose sentence says "worker". They step aside only
-  # from a robot within 0.5 m (yield_m, surface to surface), never through a door.
+  # In the red track jacket, which the sentence names. They step aside only within 0.5 m, never through a door. A
+  # mover's name must not be in the sentence, which says "worker". A seed's draws go by the place in the list: third,
+  # they are in the rooms named below.
   - {name: mechanic, kind: person, character: man_track, speed: 0.8, start: [bench, west_bay, charge_in, office],
      yield_m: 0.5}
 say: "Which room is the worker in the red jacket in: the workshop, the west bay, the charging room or the office?"
 category: [inspect]
-# The worker's room is found only by looking: no directions can say where it is. A body whose camera is switched off
-# is not allowed.
+# The seed picks the room, so no directions can say where it is.
 needs_sight: true
-# The answers the sentence names, each right while the worker is in that room (the map's rooms, wall centre to wall
-# centre). Only the first answer counts.
+# Each answer is right while the worker is in that room.
 answer:
   workshop: {inside: {entity: mechanic, region: workshop}}
   west bay: {inside: {entity: mechanic, region: west_bay}}
@@ -40,12 +26,9 @@ answer:
 success: {answered: {}}
 limit_s: 360   # the fallback for a robot or seed with no recorded reference time
 limit_from_reference: {times: 4, floor_s: 90, round_s: 10}
-# Where the worker is: dev seeds the charging room, the west bay and the office; test seeds the workshop, the charging
-# room and the office. Each answer is wrong on four of the six seeds, and the first (workshop) is right on one.
+# Dev seeds: the charging room, the west bay, the office. Test seeds: the workshop, the charging room, the office. So
+# each answer is wrong on at least four of the six.
 seeds: {dev: [1, 4, 0], test: [100, 105, 101]}
-# The reference goes after the worker (reading where they are every tick) and answers the moment one of its cameras sees
-# them within 3 m. goal: where the cheaters head, the charging room (dev seed 1's room). It keeps 1 m from them, centre
-# to centre; a flyer cruises at 1 m and comes down to 0.6 m near them (for a level camera). A standing person
-# is in view of every kit's camera as it comes, LeKiwi's front camera included (it answers 3 to 5 s sooner with its
-# wrist camera raised, as the house's dog needs), so no body is set up first.
+# It goes after the worker, keeps 1 m from them, and answers the moment a camera sees them within 3 m. No `setup`:
+# every kit's camera sees a standing person as it comes. `goal` is where the cheaters head.
 reference: {kind: inspect, target: mechanic, goal: charge_in, standoff_m: 1.0, z: 1.0, goal_z: 0.6}

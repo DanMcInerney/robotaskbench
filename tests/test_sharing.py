@@ -1,215 +1,208 @@
-"""Tests for 1:1 Python builder API (`rtb.Bench`, `rtb.Mission`, `rtb.Task`, `rtb.Scene`, `rtb.Arena`, `rtb.Robot`),
-portable `.rtb` bundle export/unpack/verification, `rtb freeze`, and pinned remote refs (`gh:`, `hf:`, `https://`)."""
+"""A benchmark of one's own goes to another machine in one file (rtb/share.py) with all that it names, or is named by
+where it lies on the web."""
 
 from __future__ import annotations
 
+import io
 import json
-import tarfile
+import shutil
 from pathlib import Path
 
 import pytest
 import yaml
+from casefiles import ROOT, desk_task, flat_task, mounted
+from score_checks import check_pass_score
 
-import rtb
 from rtb.__main__ import main
-from rtb.bench import bench as B
+from rtb.bench import bench
+from rtb.core.case import load_case
+from rtb.core.case_arg import CONTENT_MOUNT, CaseArg
 from rtb.exits import Exit, Refused
-from rtb.share import (
-    export_bundle,
-    freeze_bench,
-    parse_remote_ref,
-    resolve_bench_source,
-    unpack_bundle,
-    verify_lock,
-)
+from rtb.places.assets import resolve_asset
+from rtb.record.inputs import fingerprint
+from rtb.record.video import for_video
+from rtb.share import address, export_bundle, unpack_bundle
 
-REPO = Path(__file__).resolve().parents[1]
-
-
-def test_python_builder_api_roundtrips_yaml_and_checks_cleanly(tmp_path):
-    """`rtb.Bench`, `rtb.Mission`, `rtb.Task`, `rtb.Scene`, `rtb.Arena`, `rtb.Robot` serialize cleanly 1:1 to YAML."""
-    scene = (
-        rtb.Scene("mini_lab")
-        .add_spot("start", [0, 0])
-        .add_spot("goal", [3, 0])
-        .add_region("goal_zone", [2.5, -0.5], [3.5, 0.5])
-        .add_edge("start", "goal")
-    )
-    scene_path = scene.save(tmp_path / "mini_lab.yaml")
-    assert scene_path.is_file()
-
-    mission = rtb.Mission.then(
-        rtb.Mission.stage("reach", {"inside": {"entity": "robot", "region": "goal_zone"}}, hold_s=1.0),
-    ).with_always({"upright": {"entity": "robot", "max_deg": 45}})
-    task = rtb.Task(
-        "mini-go",
-        world=str(scene_path),
-        robot="turtlebot3",
-        spawn="start",
-        say="Drive to the goal zone.",
-        category="go",
-        mission=mission,
-        reference={"kind": "route", "goal": "goal"},
-        metrics=["path_length_m", "stl_final"],
-    )
-    task_path = task.save(tmp_path / "mini_go.yaml")
-
-    bench = (
-        rtb.Bench("mini-eval", robots=["turtlebot3"], metrics=["path_length_m"])
-        .add_case(task_path, seeds=[0])
-        .add_chain("house@hall/0: go:kitchen, dock", seeds=[0])
-    )
-    bench_path = bench.save(tmp_path / "bench.yaml")
-    checked = rtb.check(bench_path)
-    assert len(checked.trials) == 2
-
-    # Arena & Robot builders serialize cleanly
-    arena = rtb.Arena("tag-house", world="house", template="tag", roster=[{"id": "a", "robot": "lekiwi"}])
-    assert yaml.safe_load(arena.to_yaml())["kind"] == "arena"
-    robot = rtb.Robot("custom_bot", link_level="l0", computer={"image": "ubuntu:24.04"})
-    loaded_robot = yaml.safe_load(robot.to_yaml())
-    assert loaded_robot["name"] == "custom_bot" and loaded_robot["link"] == {"level": "l0"}
+SPOTS = {"start": [2.5, 6.0, 0.0], "midpoint": [10.0, 6.0, 0.0], "finish": [17.5, 6.0, 0.0]}
+MAP = {"name": "road", "spots": SPOTS, "edges": [["start", "midpoint"], ["midpoint", "finish"]],
+       "regions": {"midpoint": {"min": [8.5, 4.0], "max": [11.5, 8.0]},
+                   "finish": {"min": [16.0, 4.0], "max": [19.0, 8.0]}}}
+ROAD = {**MAP, "place": {**MAP, "size": [22.0, 12.0], "outdoor": True, "ceiling": False,
+                         "floor_material": "concrete_pavement"}}
+CART = """<robot name="cart"><link name="chassis">
+  <inertial><origin xyz="0 0 0.08"/><mass value="2.5"/>
+    <inertia ixx="0.04" ixy="0" ixz="0" iyy="0.06" iyz="0" izz="0.08"/></inertial>
+  <collision><origin xyz="0 0 0.08"/><geometry><box size="0.32 0.22 0.08"/></geometry></collision></link></robot>"""
 
 
-def test_rtb_bundle_export_unpack_isolated_cache_and_tamper_detection(tmp_path, monkeypatch):
-    """Exporting a bench with external case + custom world + proof into `.rtb` runs cleanly on an isolated `RTB_CACHE`
-    even after original source files are deleted, and rejects tampered bundles."""
-    src_dir = tmp_path / "author_machine"
-    src_dir.mkdir()
-
-    # Copy flat.yaml as an external world and create an external case referencing it
-    world_src = src_dir / "custom_flat.yaml"
-    world_src.write_text((REPO / "tests" / "fixtures" / "flat.yaml").read_text(encoding="utf-8"), encoding="utf-8")
-    case_src = src_dir / "custom_go.yaml"
-    case_src.write_text(yaml.safe_dump({
-        "id": "custom-go-ext",
-        "engine": "mujoco",
-        "world": "./custom_flat.yaml",
-        "robot": {"name": "turtlebot3", "spawn": "hall"},
-        "say": "Go to the kitchen.",
-        "category": ["go"],
-        "success": {"held_for": {"seconds": 1, "check": {"inside": {"entity": "robot", "region": "kitchen"}}}},
-        "limit_s": 90,
-        "seeds": {"dev": [0], "test": [1]},
-        "reference": {"kind": "route", "goal": "kitchen"},
-    }), encoding="utf-8")
-
-    bench_src = src_dir / "bench.yaml"
-    bench_src.write_text(yaml.safe_dump({
-        "name": "portable-eval",
-        "robots": ["turtlebot3"],
-        "trials": [
-            {"case": "./custom_go.yaml", "seeds": [0]},
-            {"case": "house@hall/0: go:kitchen, dock", "seeds": [0]},
-        ],
-    }), encoding="utf-8")
-
-    bundle_out = tmp_path / "portable.rtb"
-    info = export_bundle(bench_src, bundle_out, offline=True)
-    assert info["ok"] is True and bundle_out.is_file()
-    assert "bench.yaml" in info["files"] and "bundle.json" in info["files"]
-    assert "content/custom_go.yaml" in info["files"]
-    assert any(f.startswith("content/worlds/") for f in info["files"])
-
-    # Simulate a second machine: delete original author folder and point RTB_CACHE to a brand new empty dir!
-    import shutil
-
-    shutil.rmtree(src_dir)
-    second_cache = tmp_path / "second_machine_cache"
-    monkeypatch.setenv("RTB_CACHE", str(second_cache))
-
-    # Both `bench.load(bundle_out)` and CLI `rtb check portable.rtb --json` work seamlessly!
-    loaded = B.load(bundle_out)
-    planned = B.plan(loaded)
-    assert len(planned) == 2
-
-    rc = main(["check", str(bundle_out), "--json"])
-    assert rc == Exit.PASSED
-
-    # Tamper detection: corrupt a file inside a raw tar `.rtb` archive -> unpack must refuse with checksum mismatch!
-    unpacked_dir = unpack_bundle(bundle_out, cache_dir=second_cache / "bundles").parent
-    bad_rtb = tmp_path / "tampered.rtb"
-    with tarfile.open(bad_rtb, "w") as tf:
-        for p in sorted(unpacked_dir.rglob("*")):
-            if p.is_file():
-                rel = p.relative_to(unpacked_dir).as_posix()
-                if rel == "bench.yaml":
-                    tampered = tmp_path / "evil_bench.yaml"
-                    tampered.write_text(p.read_text(encoding="utf-8") + "\n# tampered\n", encoding="utf-8")
-                    tf.add(tampered, arcname=rel)
-                else:
-                    tf.add(p, arcname=rel)
-    with pytest.raises(Refused, match="checksum mismatch"):
-        unpack_bundle(bad_rtb, cache_dir=second_cache / "bundles_bad")
+def dump(path: Path, body) -> Path:
+    path.write_text(yaml.safe_dump(body, sort_keys=False), encoding="utf-8")
+    return path
 
 
-def test_freeze_lockfile_and_cli_export_freeze(tmp_path, capsys):
-    """`rtb freeze` writes deterministic `bench.lock`, verifies clean, and detects drift on edit."""
-    bench_file = tmp_path / "eval.yaml"
-    bench_file.write_text(yaml.safe_dump({
-        "name": "freeze-eval",
-        "robots": ["turtlebot3"],
-        "trials": [{"case": "h1-go", "seeds": [0]}],
-    }), encoding="utf-8")
-
-    # CLI export & freeze
-    bundle = tmp_path / "eval.rtb"
-    assert main(["export", str(bench_file), "-o", str(bundle), "--json"]) == Exit.PASSED
-    exp_out = json.loads(capsys.readouterr().out)
-    assert exp_out["ok"] is True and bundle.is_file()
-
-    lock = tmp_path / "eval.lock"
-    assert main(["freeze", str(bench_file), "-o", str(lock), "--json"]) == Exit.PASSED
-    frz_out = json.loads(capsys.readouterr().out)
-    assert frz_out["ok"] is True and lock.is_file()
-    assert frz_out["cases"]["cases/h1-go.yaml"]["proof_level"] == "reference"
-
-    # Verify passes unchanged
-    assert main(["freeze", str(bench_file), "--verify", str(lock), "--json"]) == Exit.PASSED
-    ver_ok = json.loads(capsys.readouterr().out)
-    assert ver_ok["ok"] is True and ver_ok["diffs"] == []
-
-    # Mutate bench file -> verify detects drift and exits FAILED (1)
-    bench_file.write_text(bench_file.read_text(encoding="utf-8") + "\npass_mark: 0.5\n", encoding="utf-8")
-    assert main(["freeze", str(bench_file), "--verify", str(lock), "--json"]) == Exit.FAILED
-    ver_bad = json.loads(capsys.readouterr().out)
-    assert ver_bad["ok"] is False and any("bench.hash" in d for d in ver_bad["diffs"])
+@pytest.fixture
+def rtb(capsys):
+    """`rtb ARGS --json`: what it printed, once it ended with `code`."""
+    def run(*args, code=Exit.PASSED):
+        capsys.readouterr()
+        ended = main([*map(str, args), "--json"])
+        out, err = capsys.readouterr()
+        assert ended == code, err or out
+        return json.loads(out)
+    return run
 
 
-def test_pinned_remote_refs_parsing_and_mock_fetch(tmp_path):
-    """Pinned `gh:`, `hf:`, and `https://` refs resolve cleanly; unpinned refs are refused."""
-    gh = parse_remote_ref("gh:acme/rtb-benches@a1b2c3d:evals/desk.yaml")
-    assert gh.url == "https://raw.githubusercontent.com/acme/rtb-benches/a1b2c3d/evals/desk.yaml"
-    assert gh.pinned_rev == "a1b2c3d"
+def test_a_benchmark_of_ones_own_robot_world_and_tasks_plays_the_same_once_it_has_travelled(tmp_path, rtb):
+    """On the development clock, and in a sweep whether one worker plays it or two."""
+    source = tmp_path / "source"
+    source.mkdir()
+    (source / "cart.urdf").write_text(CART)
+    rtb("robots", "import", source / "cart.urdf", "--out", source / "cart", "--locomotion", "diff")
+    dump(source / "world.yaml", ROAD)
+    dump(source / "bench.yaml", {"name": "road", "robots": ["./cart"],
+                                 "trials": [{"case": "./case.yaml", "seeds": [0, 1]}]})
+    dump(source / "case.yaml", {"id": "road", "world": "./world.yaml", "seeds": {"dev": [0, 1]},
+                                "robot": {"name": "./cart", "spawn": "start"}, "tasks": [
+                                    {"say": f"Drive to the {goal}.", "category": "go", "limit_s": 15,
+                                     "success": {"inside": {"entity": "robot", "region": goal}}}
+                                    for goal in ("midpoint", "finish")]})
+    rtb("export", source / "bench.yaml", "--out", tmp_path / "road.rtb")
+    source.rename(tmp_path / "gone")
+    trials = bench.plan(bench.load(unpack_bundle(tmp_path / "road.rtb")))
+    assert [t.seed for t in trials] == [0, 1]
+    case = trials[0].case
 
-    hf = parse_remote_ref("hf:datasets/acme/benches@v1.0:suite.rtb")
-    assert hf.url == "https://huggingface.co/datasets/acme/benches/resolve/v1.0/suite.rtb"
+    idle = rtb("run", case, "--clock", "step_locked", "--solver", "still", code=Exit.FAILED)
+    assert not idle["success"] and idle["score"]["value"] == 0
+    driven = rtb("run", case, "--clock", "step_locked", "--solver", "auto")
+    assert len(driven["tasks"]) == 2
+    check_pass_score(driven)
+    two, one = (rtb("sweep", case, "--solver", "auto", "--seeds", "0,1", "--workers", n) for n in (2, 1))
+    assert two["errors"] == 0 and two["passed"] == two["count"] == 2 and two["trials_per_s"] > 0
+    for trial in two["trials"]:
+        assert trial["score"] == round(sum(t["score"]["value"] for t in trial["tasks"]) / 2, 4)
+        for task in trial["tasks"]:
+            check_pass_score(task)
+    for key in ("seed", "motion_sha256", "ticks", "tasks", "safety", "score"):
+        assert [r[key] for r in two["trials"]] == [r[key] for r in one["trials"]], key
+    assert all(result["leaderboard_eligible"] is False for result in (idle, driven, two))
+    blind = rtb("sweep", case, "--camera", "--count", "1", code=Exit.NO_VERDICT)
+    assert blind["mean_score"] is None and "no camera" in blind["trials"][0]["error"]
 
-    with pytest.raises(Refused, match="must pin a revision"):
-        parse_remote_ref("gh:acme/rtb-benches")
-    with pytest.raises(Refused, match="must pin a revision"):
-        parse_remote_ref("hf:acme/benches:bench.yaml")
 
-    # End-to-end resolution via injected offline fetcher (both YAML and `.rtb` bundle)
-    bench_bytes = yaml.safe_dump({
-        "name": "remote-eval",
-        "robots": ["turtlebot3"],
-        "trials": [{"case": "h1-go", "seeds": [0]}],
-    }).encode("utf-8")
-    resolved = resolve_bench_source(
-        "gh:acme/rtb@deadbeef:bench.yaml",
-        cache_dir=tmp_path / "cache",
-        fetcher=lambda url: bench_bytes,
-    )
-    assert resolved.is_file() and B.load(resolved).name == "remote-eval"
+def test_a_bundle_carries_every_file_that_is_named_and_no_other(tmp_path, monkeypatch):
+    """The world's pictures and models, a task's reference, the things and the robot, to where a container has them."""
+    source, raw = tmp_path / "source", b"\x00\xff"
+    assets = source / "scene" / "assets"
+    robot = shutil.copytree(ROOT / "tests/fixtures/robots/custom_rover", source / "rover")
+    assets.mkdir(parents=True)
+    for file in (*(assets / name for name in ("label.png", "light.hdr", "chair.glb")), source / "token.glb",
+                 robot / "asset.bin"):
+        file.write_bytes(file.name.encode() + raw)
+    (source / "part.obj").write_text("v 0 0 0\n")
+    (source / "solve.py").write_text("# mine\n")
+    for folder in (assets, source):
+        (folder / "private.txt").write_text("unrelated")
+    dump(source / "scene/map.yaml", {**yaml.safe_load((ROOT / "tests/fixtures/flat.yaml").read_text()), "place": {
+        "hdri": "./assets/light.hdr", "props": [{"name": "desk", "texture_file": "assets/label.png"},
+                                                {"name": "chair", "asset": "./assets/chair.glb"},
+                                                {"name": "catalog", "asset": "dining_chair_02"}]}})
+    case = yaml.safe_load((ROOT / "tests/fixtures/f02.yaml").read_text())
+    case |= {"engine": "mujoco", "world": "./scene/map.yaml", "robot": {"name": "./rover", "spawn": "hall"},
+             "objects": [{"name": "part", "asset": "./part.obj", "size": [0.1, 0.1, 0.1], "at": "living"},
+                         {"name": "token", "asset": "./token.glb", "size": [0.1, 0.1, 0.1], "at": "bedroom"}]}
+    case["tasks"][1]["reference"] = {"kind": "python", "module": "./solve.py"}
+    dump(source / "case.yaml", case)
+    dump(source / "bench.yaml", {"name": "portable", "trials": [{"case": "./case.yaml", "seeds": [0]}]})
+    files = export_bundle(source / "bench.yaml", tmp_path / "portable.rtb")["files"]
+    assert not any("private.txt" in name for name in files)
+    shutil.rmtree(source)
+    monkeypatch.setenv("RTB_CACHE", str(tmp_path / "cache"))
+    unpacked = unpack_bundle(tmp_path / "portable.rtb")
+    [trial] = bench.plan(bench.load(unpacked))
+    arg, staged = CaseArg.of(trial.case), tmp_path / "staged"
+    mounted(arg, staged)
+    inside = staged / Path(arg.inside()).relative_to(CONTENT_MOUNT)
+    shutil.rmtree(unpacked.parent)
 
-    # Remote `.rtb` bundle auto-unpacks and verifies!
-    rtb_file = tmp_path / "remote.rtb"
-    export_bundle(resolved, rtb_file)
-    rtb_bytes = rtb_file.read_bytes()
-    resolved_rtb = resolve_bench_source(
-        "https://example.invalid/releases/remote.rtb",
-        cache_dir=tmp_path / "cache2",
-        fetcher=lambda url: rtb_bytes,
-    )
-    assert resolved_rtb.name == "bench.yaml" and B.load(resolved_rtb).name == "remote-eval"
+    case = load_case(inside)
+    place = yaml.safe_load(Path(case.world).read_text())["place"]
+    scene = [Path(case.world).parent / ref for ref in (place["hdri"], place["props"][0]["texture_file"],
+                                                       place["props"][1]["asset"])]
+    for file in (*scene, Path(case.objects[1].asset), Path(case.robot.name) / "asset.bin"):
+        assert file.is_relative_to(staged) and file.read_bytes() == file.name.encode() + raw, file
+    assert Path(case.objects[0].asset).read_text() == "v 0 0 0\n"
+    assert Path(case.tasks[1].reference["module"]).read_text() == "# mine\n"
+
+
+def test_a_file_that_could_not_travel_is_refused_with_what_to_do(tmp_path):
+    (tmp_path / "solve.py").write_text("# mine\n")
+    with pytest.raises(Refused, match="name it from the file that names it"):
+        CaseArg.of(flat_task(tmp_path, reference={"kind": "python", "module": str(tmp_path / "solve.py")})).package()
+    (tmp_path / "chair.gltf").write_text('{"buffers": [{"uri": "chair.bin"}]}')
+    with pytest.raises(ValueError, match="save it as one .glb"):
+        resolve_asset("./chair.gltf", beside=tmp_path)
+
+
+def test_a_case_of_ones_own_travels_without_a_bench_and_never_by_its_id(tmp_path, monkeypatch):
+    task = flat_task(tmp_path)
+    assert export_bundle(task, tmp_path / "case.rtb")["files"] == ["case.yaml", "flat.yaml"]
+    assert main(["check", str(tmp_path / "case.rtb")]) == Exit.PASSED
+    monkeypatch.setattr("rtb.core.pairs.custom_listed", lambda: [(task, "my-go")])  # as after `rtb tasks add`
+    dump(tmp_path / "bench.yaml", {"name": "listed", "trials": [{"case": "my-go", "seeds": [0]}]})
+    with pytest.raises(Refused, match="name my-go by its file"):
+        export_bundle(tmp_path / "bench.yaml", tmp_path / "listed.rtb")
+
+
+def test_a_torn_bundle_is_refused(tmp_path):
+    flat_task(tmp_path)
+    dump(tmp_path / "bench.yaml", {"name": "torn", "trials": [{"case": "./case.yaml", "seeds": [0]}]})
+    bundle = tmp_path / "torn.rtb"
+    assert export_bundle(tmp_path / "bench.yaml", bundle)["files"] == ["bench.yaml", "case.yaml", "flat.yaml"]
+    assert main(["check", str(bundle)]) == Exit.PASSED
+    bundle.write_bytes(bundle.read_bytes()[:-200])
+    with pytest.raises(Refused, match="no whole .rtb bundle"):
+        bench.load(bundle)
+
+
+def test_a_trial_is_filmed_in_the_world_it_was_played_in_or_not_at_all(tmp_path):
+    """From its author's files if they are as they were, or from a bundle that has them so."""
+    project = tmp_path / "author"
+    case = load_case(desk_task(project))
+    trial = {"case": case.model_dump(mode="json"), "seed": 0, "replay_sha256": fingerprint(case)}
+    export_bundle(project / "bench.yaml", tmp_path / "right.rtb")
+    world = yaml.safe_load(Path(case.world).read_text())
+    world["place"]["size"] = [side + 0.1 for side in world["place"]["size"]]
+    dump(Path(case.world), world)
+    with pytest.raises(Refused, match="changed"):
+        for_video(trial, None)
+    export_bundle(project / "bench.yaml", tmp_path / "wrong.rtb")
+    project.rename(tmp_path / "gone")
+    with pytest.raises(FileNotFoundError, match="--bundle"):
+        for_video(trial, None)
+    with pytest.raises(Refused, match="does not match"):
+        for_video(trial, tmp_path / "wrong.rtb")
+    filmed = for_video(trial, tmp_path / "right.rtb")
+    assert filmed.world != case.world and fingerprint(filmed) == trial["replay_sha256"]
+
+
+def test_a_bench_is_named_by_where_it_lies_on_the_web_at_one_revision_and_fetched_once(tmp_path, monkeypatch):
+    raw = "https://raw.githubusercontent.com/acme/rtb-benches/a1b2c3d"
+    assert address("gh:acme/rtb-benches@a1b2c3d:evals/desk.yaml") == f"{raw}/evals/desk.yaml"
+    assert address("hf:datasets/acme/benches@v1.0:suite.rtb") == (
+        "https://huggingface.co/datasets/acme/benches/resolve/v1.0/suite.rtb")
+    assert address("https://example.org/bench.yaml") == "https://example.org/bench.yaml"
+    for loose in ("gh:acme/rtb-benches:desk.yaml", "hf:acme/benches"):
+        with pytest.raises(Refused, match="revision"):
+            address(loose)
+    asked = []
+
+    def web(request, timeout):
+        asked.append(request.full_url)
+        return io.BytesIO(b"{name: remote, robots: [turtlebot3], trials: [{case: h1-go, seeds: [0]}]}")
+
+    monkeypatch.setenv("RTB_CACHE", str(tmp_path / "cache"))
+    monkeypatch.setattr("urllib.request.urlopen", web)
+    for _ in range(2):
+        assert bench.load("gh:acme/rtb-benches@a1b2c3d").name == "remote"
+    assert asked == [f"{raw}/bench.yaml"]

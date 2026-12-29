@@ -1,10 +1,7 @@
 id: h3-go-cover-dock
 world: house
-# Tier 3, a robot vacuum's round: a Go, a Cover and a Dock in one stay. The robot starts in the hall by the front door,
-# facing the living room (h3-go-find-dock's start), goes to the kitchen at the far end of the house, goes over its
-# whole floor as h1-cover asks, and then goes to the orange mat in the dining room, which the way to the kitchen
-# crossed. A body whose camera is switched off is given the owner's directions with each task. The scene is the
-# composer's (rtb/core/compose.py).
+# A robot vacuum's round: go to the kitchen at the far end of the house, go over its floor, and go to the mat in the
+# dining room, which the way there crossed.
 robot: {name: microduck, spawn: hall, yaw: 0, options: {camera: {hz: 5, width: 640, height: 480}}}
 tasks:
   - go: kitchen
@@ -21,7 +18,7 @@ tasks:
       the side nearest the doorway. Near the doorway, in the wall on your left, another doorway leads out to the
       corridor.
   - dock: null
-    # the Cover ends anywhere in the kitchen, so the way is told from the doorway the robot came in by
+    # The Cover ends anywhere in the kitchen, so the way is told from the doorway the robot came in by.
     directions: >-
       The orange mat is in the dining room, which you crossed on your way to the kitchen. Leave the kitchen by the
       doorway you came in through from the dining room; the other doorway, in the corner beside it, leads to the

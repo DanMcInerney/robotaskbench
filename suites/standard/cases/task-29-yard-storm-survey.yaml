@@ -1,9 +1,7 @@
 id: task-29-yard-storm-survey
-engine: mujoco
-physics: calibrated
 world: suites/standard/worlds/construction_yard.yaml
 robot:
-  name: scout_drone
+  name: holybro_x500
   spawn: base_pad
   yaw: 0.78
   options:
@@ -25,8 +23,10 @@ perturbations:
   - -2.5
   - 0.0
 tasks:
-- say: 'Step 1/4 (Skydio X2 in storm winds, GPS offline, rain-blurred 320x240 FPV cam): Take
-    off from the base pad and survey over the loading deck.'
+- say: >-
+    Step 1/4 (Holybro X500 V2 in a steady 5 m/s wind, GPS offline, blurred 320x240 FPV cam): Take off from the
+    base pad and survey the loading deck, the low concrete platform at the top of the ramp, 11 m ahead of you
+    and a little to the left: hover right above it. Stay below 6 m, in this step and in the others.
   category: go
   limit_s: 180.0
   hold_s: 1.5
@@ -47,7 +47,9 @@ tasks:
       inside:
         entity: robot
         region: loading_deck
-- say: 'Step 2/4: Fly across storm crosswinds to survey over the scaffold tower zone.'
+- say: >-
+    Step 2/4: Fly on across the wind to the scaffold tower and survey it: hover right above it, or beside it
+    within a metre of it.
   category: go
   limit_s: 180.0
   hold_s: 1.5
@@ -62,7 +64,9 @@ tasks:
       inside:
         entity: robot
         region: tower_zone
-- say: 'Step 3/4: Continue in storm winds to inspect the shipping container bay.'
+- say: >-
+    Step 3/4: Fly on to the shipping container and inspect it: hover right above it, or over the open strip
+    along its west side.
   category: go
   limit_s: 180.0
   hold_s: 1.5
@@ -77,7 +81,9 @@ tasks:
       inside:
         entity: robot
         region: container_bay
-- say: 'Step 4/4: Return through storm winds and land cleanly on the base pad.'
+- say: >-
+    Step 4/4: Return through the wind and land on the base pad, the dark square with a yellow border where you
+    took off, with the drone's middle over it.
   category: dock
   limit_s: 180.0
   hold_s: 2.0

@@ -1,4 +1,4 @@
-# The smallest world: a 4 m strip with a start box and a mark box 1 m ahead. Used only by the fake plant.
+# The smallest world: a 4 m strip with a start box and a mark 1 m ahead, for the fake plant.
 name: strip
 spots:
   start: [0.0, 0.0]

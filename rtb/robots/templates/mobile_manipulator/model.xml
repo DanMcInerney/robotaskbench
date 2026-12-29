@@ -1,0 +1,56 @@
+<mujoco model="mobile_manipulator">
+  <compiler angle="radian"/>
+  <option timestep="0.002" integrator="implicitfast" cone="elliptic" noslip_iterations="3" iterations="50"/>
+  <worldbody>
+    <body name="base_link" pos="0 0 0.09">
+      <freejoint name="root"/>
+      <geom name="chassis" type="cylinder" size="0.18 0.06" mass="6.0" rgba="0.20 0.25 0.30 1"/>
+      <camera name="front" pos="0.17 0 0.04" xyaxes="0 -1 0 0 0 1" fovy="65"/>
+      <body name="wheel_l" pos="0 0.19 -0.03">
+        <joint name="wheel_left_j" type="hinge" axis="0 1 0" damping="0.3"/>
+        <geom type="cylinder" size="0.06 0.02" euler="1.5708 0 0" mass="0.4" friction="1.2 0.005 0.0001" rgba="0.1 0.1 0.1 1"/>
+      </body>
+      <body name="wheel_r" pos="0 -0.19 -0.03">
+        <joint name="wheel_right_j" type="hinge" axis="0 1 0" damping="0.3"/>
+        <geom type="cylinder" size="0.06 0.02" euler="1.5708 0 0" mass="0.4" friction="1.2 0.005 0.0001" rgba="0.1 0.1 0.1 1"/>
+      </body>
+      <geom name="caster_f" type="sphere" pos="0.13 0 -0.06" size="0.03" mass="0.2" priority="1" friction="0.01 0.001 0.0001" rgba="0.4 0.4 0.4 1"/>
+      <geom name="caster_r" type="sphere" pos="-0.13 0 -0.06" size="0.03" mass="0.2" priority="1" friction="0.01 0.001 0.0001" rgba="0.4 0.4 0.4 1"/>
+      <body name="arm_base" pos="0.05 0 0.08">
+        <joint name="arm_j1" type="hinge" axis="0 0 1" limited="true" range="-3.14 3.14" damping="1.0"/>
+        <geom type="cylinder" pos="0 0 0.04" size="0.04 0.04" mass="0.4" rgba="0.25 0.55 0.85 1"/>
+        <body name="arm_upper" pos="0 0 0.08">
+          <joint name="arm_j2" type="hinge" axis="0 1 0" limited="true" range="-1.6 1.6" damping="1.0"/>
+          <geom type="capsule" fromto="0 0 0 0 0 0.20" size="0.024" mass="0.35" rgba="0.88 0.88 0.90 1"/>
+          <body name="arm_fore" pos="0 0 0.20">
+            <joint name="arm_j3" type="hinge" axis="0 1 0" limited="true" range="-2.2 2.2" damping="0.8"/>
+            <geom type="capsule" fromto="0 0 0 0.18 0 0" size="0.02" mass="0.25" rgba="0.25 0.55 0.85 1"/>
+            <body name="ee_link" pos="0.18 0 0">
+              <joint name="arm_j4" type="hinge" axis="0 1 0" limited="true" range="-1.8 1.8" damping="0.5"/>
+              <geom type="box" pos="0.02 0 0" size="0.02 0.03 0.012" mass="0.1" rgba="0.2 0.2 0.22 1"/>
+              <site name="ee_site" pos="0.05 0 0" size="0.01"/>
+              <body name="grip_l" pos="0.03 0.024 0">
+                <joint name="gripper_l" type="slide" axis="0 -1 0" limited="true" range="0.0 0.024" damping="0.4"/>
+                <geom type="box" pos="0.02 0 0" size="0.02 0.005 0.01" mass="0.03" rgba="0.9 0.45 0.1 1"/>
+              </body>
+              <body name="grip_r" pos="0.03 -0.024 0">
+                <joint name="gripper_r" type="slide" axis="0 1 0" limited="true" range="0.0 0.024" damping="0.4"/>
+                <geom type="box" pos="0.02 0 0" size="0.02 0.005 0.01" mass="0.03" rgba="0.9 0.45 0.1 1"/>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+  <actuator>
+    <velocity name="wheel_left" joint="wheel_left_j" kv="6.0" forcerange="-5 5" ctrlrange="-25 25"/>
+    <velocity name="wheel_right" joint="wheel_right_j" kv="6.0" forcerange="-5 5" ctrlrange="-25 25"/>
+    <position name="act_arm1" joint="arm_j1" kp="50" ctrlrange="-3.14 3.14"/>
+    <position name="act_arm2" joint="arm_j2" kp="50" ctrlrange="-1.6 1.6"/>
+    <position name="act_arm3" joint="arm_j3" kp="45" ctrlrange="-2.2 2.2"/>
+    <position name="act_arm4" joint="arm_j4" kp="30" ctrlrange="-1.8 1.8"/>
+    <position name="act_grip_l" joint="gripper_l" kp="35" ctrlrange="0.0 0.024"/>
+    <position name="act_grip_r" joint="gripper_r" kp="35" ctrlrange="0.0 0.024"/>
+  </actuator>
+</mujoco>

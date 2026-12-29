@@ -1,8 +1,7 @@
 id: h1-pickup-b
 world: house
-# Tier 1, a Pickup at a station: the reBot B601-DM bolted to the dining table picks the red block up from where it lies
-# and holds it. Only the station's own robot can attempt it. The scene is the station's composer's
-# (rtb/core/station_blocks.py).
+# A Pickup at a station: the reBot B601-DM bolted to the dining table picks the red block up and holds it. Who and
+# what stands where comes from the station (worlds/house.yaml, `stations`).
 robot: {name: b601, spawn: dining_arm, options: {camera: {hz: 5}}}
 tasks:
   - pickup:red_block

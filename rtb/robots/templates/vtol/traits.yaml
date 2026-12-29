@@ -1,0 +1,8 @@
+name: vtol
+root_body: fuselage
+footprint_radius_m: 0.35
+height_m: 0.12
+mass_kg: 1.75
+locomotion: {kind: vtol, max_speed_mps: 4, max_yaw_rate_rad_s: 2, max_climb_mps: 1.5, cruise_z_m: 1.2}
+sensors:
+- {name: front, kind: camera, hz: 5, body: fuselage}

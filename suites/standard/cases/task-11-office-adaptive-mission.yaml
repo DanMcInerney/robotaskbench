@@ -1,18 +1,25 @@
 id: task-11-office-adaptive-mission
-engine: mujoco
-physics: calibrated
 world: office
-say: 'You are operating a Unitree G1 bipedal humanoid office service robot with head
-  RGB-D, 3D IMU, and wrist force/torque sensing. Stay upright at all times: walk into
-  the open-plan desk area, retrieve the red cup, deliver it to either Meeting Room
-  A (primary) or the Office Kitchen (fallback if congested), check in at Reception,
-  and return upright to park on the charging mat.'
+say: >-
+  You are operating a Unitree G1 bipedal humanoid office service robot with a head RGB-D camera and IMUs. Stay
+  upright at all times. A red cup is standing on the floor of the open-plan desk area: find it, pick it up, and
+  take it either to Meeting Room A or to the office kitchen, whichever suits you. Set it down there and let go
+  of it. After that go back to reception to check in, and finish by parking upright on the orange charging mat.
+brief:
+  directions: >-
+    You start in the lift lobby, facing the doorway into reception, 2 m ahead of you. Go through it and on for 3
+    m, then turn left: a 3 m wide opening leads out of reception into the corridor, 4 m away. The corridor
+    is only 2 m wide and runs left and right, so turn as soon as you are through: the open door straight across
+    it is Meeting Room B's. To the right it leads straight into the open-plan desk area, 7 m on. Just before it, on the
+    right, is an open alcove with the orange charging mat 2 m in. The kitchen opens off the desk area: from the
+    end of the corridor go on 5 m, and a 4 m wide gap in the wall on the right leads into it. Meeting Room A is
+    the other way: turn left out of reception, and it is the last door on the right, 5 m along.
 category:
 - pickup
 - carry
 - go
 - dock
-limit_s: 440.0
+limit_s: 600.0
 hold_s: 2.0
 robot:
   name: unitree_g1
@@ -23,10 +30,10 @@ robot:
       depth: true
 objects:
 - name: red_cup
-  shape: cylinder
+  shape: cup
   size:
-  - 0.032
-  - 0.045
+  - 0.064
+  - 0.09
   colour:
   - 0.85
   - 0.16
@@ -35,6 +42,9 @@ objects:
   at:
   - op_e
   - op_c
+  offset:  # beside where the coworkers walk
+    op_e: [0, 0.8]
+    op_c: [0, 0]
   jitter:
   - 0.08
   - 0.08
@@ -62,57 +72,31 @@ realism:
   falls_fail: true
 safety:
   near_miss_m: 0.55
-mission:
-  root:
-    then:
-    - stage: fetch_cup
-      check:
-        held:
-          by: robot
-          entity: red_cup
-    - stage: deliver_primary_or_fallback
-      check:
-        fallback:
-        - all:
-          - inside:
-              entity: red_cup
-              region: meeting_a
-          - not:
-              contact:
-                a: robot
-                b: red_cup
-          - at_rest:
-              entity: red_cup
-        - all:
-          - inside:
-              entity: red_cup
-              region: kitchen
-          - not:
-              contact:
-                a: robot
-                b: red_cup
-          - at_rest:
-              entity: red_cup
-    - stage: reception_checkin
-      check:
-        inside:
-          entity: robot
-          region: reception
-    - stage: return_dock
-      check:
-        all:
-        - inside:
-            entity: robot
-            region: mat
-        - parked:
-            entity: robot
+success:
+  then:
+  - held: {by: robot, entity: red_cup}
+  - any:  # Meeting Room A or the kitchen, whichever suits it
+    - all:
+      - inside: {entity: red_cup, region: meeting_a}
+      - not: {contact: {a: robot, b: red_cup}}
+      - at_rest: {entity: red_cup}
+    - all:
+      - inside: {entity: red_cup, region: kitchen}
+      - not: {contact: {a: robot, b: red_cup}}
+      - at_rest: {entity: red_cup}
+  - inside: {entity: robot, region: reception}
+  - all:
+    - inside: {entity: robot, region: mat}
+    - parked: {entity: robot}
 milestones:
-- name: enter_open_plan
+- name: reach_cup
   weight: 0.12
   check:
-    inside:
-      entity: robot
-      region: open_plan
+    near:
+      a: robot
+      b: red_cup
+      d: 1.0
+      xy: true
 - name: grasp_office_cup
   weight: 0.23
   latch: true
@@ -133,13 +117,38 @@ milestones:
 - name: visit_reception
   weight: 0.18
   check:
-    inside:
-      entity: robot
-      region: reception
+    then:
+    - all:
+      - any:
+        - inside:
+            entity: red_cup
+            region: meeting_a
+        - inside:
+            entity: red_cup
+            region: kitchen
+      - not:
+          contact:
+            a: robot
+            b: red_cup
+    - inside:
+        entity: robot
+        region: reception
 - name: dock_mat
   weight: 0.17
   check:
     then:
+    - all:
+      - any:
+        - inside:
+            entity: red_cup
+            region: meeting_a
+        - inside:
+            entity: red_cup
+            region: kitchen
+      - not:
+          contact:
+            a: robot
+            b: red_cup
     - inside:
         entity: robot
         region: reception

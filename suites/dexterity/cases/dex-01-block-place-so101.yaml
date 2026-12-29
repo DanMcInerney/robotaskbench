@@ -1,7 +1,5 @@
 id: dex-01-block-place-so101
-engine: mujoco
-physics: calibrated
-world: suites/dexterity/worlds/dining_desk.yaml
+world: suites/standard/worlds/dining_desk.yaml
 say: Pick up the red wooden block and place it inside the marked right-hand zone of
   the mat, then release it cleanly.
 category:

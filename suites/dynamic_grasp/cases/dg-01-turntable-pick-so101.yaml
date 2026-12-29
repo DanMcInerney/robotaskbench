@@ -1,7 +1,5 @@
 id: dg-01-turntable-pick-so101
-engine: mujoco
-physics: calibrated
-world: suites/dynamic_grasp/worlds/turntable_studio.yaml
+world: suites/standard/worlds/turntable_studio.yaml
 say: You are controlling a 5-DOF SO-101 tabletop arm with a wrist RGB camera at a
   rotary prep bench. Track and intercept the blue ceramic mug riding on the spinning
   lazy Susan turntable (ignoring the red wooden block), lift it cleanly off the moving
@@ -18,7 +16,7 @@ robot:
   yaw: 1.5708
 objects:
 - name: blue_mug
-  shape: cylinder
+  shape: cup
   size:
   - 0.032
   - 0.048

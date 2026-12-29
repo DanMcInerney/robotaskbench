@@ -1,50 +1,11 @@
-"""The scene rule: where a case's things may lie and its people stand, worked out from the ways its references take.
+"""The scene rule: where a composed case's things may lie and its people stand, off the ways its references take.
 
-The authors of the case files kept things and people off the references' ways by hand. Measured on the nine chains
-written so (27 November 2026): every thing lies at least 1.15 m from the way of any task before its own, and every
-person keeps at least 1.5 m from every way, but for a resident scripted to walk off before the robot comes. Here that
-is a computation, for a case that names its tasks and leaves the scene out (rtb/core/compose.py):
+`plan` lays out every way that each task's reference may take: one for each place its thing may lie at and each place
+the robot may stand. The next task starts from where each of those ends. A thing keeps a place only if it is
+THING_CLEAR_M from every way of the tasks before its own. A task is refused if a person it follows would set off, or be
+driven into, before it is given, or if its way passes a thing left by a task before.
 
-- `plan` reads each task's reference and lays out every way it may take. A way is where the robot stands and then
-  `WorldMap.path_points` from there to the goal, the call the route reference makes. A task that goes to a thing has
-  one way for each place the thing may lie at and each place the robot may stand when the task is given, and the next
-  task starts from where each of those ends. A thing keeps a place only if it is `THING_CLEAR_M` from where the robot
-  starts and from every way of the tasks before the first that names it. Where a thing lies at a place is the
-  place's spot moved by its object's `offset`, as the episode puts it before the seed's jitter
-  (rtb/core/placement.py): the references aim at the thing, not at the spot, and so does the plan.
-- `cast` gives each of the vocabulary's characters, in order, its first haunt that is `PERSON_CLEAR_M` from every way
-  and every thing's place, and that fits beside the haunts taken before it: nobody stands on a spot of another's
-  haunt, and nobody takes a haunt whose every spot another's haunt already names. Two who wander may share a spot,
-  as the house's resident and dog share `k_walk_n`. A character with no such haunt is left out, and so is one a task
-  follows, who is in the scene as the vocabulary's person of that name.
-
-The ways, by the reference's kind:
-- a route to a spot (a Go): along the graph to it, the whole way, though the Go's check holds from where the way
-  enters the goal's region and the robot goes on only while the hold runs (`go_way`, the route reference's own). The
-  next task starts from where that leaves the robot, which depends on its speed: the plan starts it from the entry
-  and from the spot, the two ends of where any robot may be;
-- a dock: along the graph to the mat's spot;
-- a route to a thing (a Find): `way_to_thing`, the route reference's own, to each place;
-- a fetch (a Pickup, a Carry): along the graph to the pick's `via`, in to the thing and back out, and for a Carry on
-  along the graph to the drop's `via`, in to the drop's region and back out. The thing ends at the region's middle;
-- a push: to the thing as a Find goes, and straight on with it to the goal's spot, where the thing ends;
-- a coverage (a Cover): along the graph to `via`, and over the whole floor in lanes; the robot may end anywhere on it,
-  so the next task starts from each of its corners;
-- a track (a Follow): along the graph to where the person waits, and after them along the movers' ways, once for each
-  walk the seed may pick (a schedule entry that lists spots). Where the robot starts, and on every way before, no
-  robot may come up to the person, nor within `PERSON_CLEAR_M`, or the plan refuses the task: they would walk off, or
-  be driven into, before the task that follows them is given (of a first task, before a live agent has connected).
-  "Come up to" is what their own clock calls it (`movers.sets_off`), and the robot is the widest with a base
-  (`categories.widest_base`), since a chain is one for every robot. `PERSON_CLEAR_M` alone is from the robot's middle,
-  where the clock counts from surface to surface: the planned way of a Crazyflie's Dock goes by 1.7 m from the house's
-  occupant, 1.38 m clear of them (both computed). Flown (one seed, 30 November 2026), the Follow after that Dock ran
-  out its 340 s, and the occupant walked for 1.8 s of it.
-
-Where a Push or a Carry leaves its thing, no later way may pass: each must get `THING_CLEAR_M` from it (the way of the
-task after begins beside it) and not come back within that, or the plan refuses the task (`Refused`).
-
-With the house's first Find places and a first task from the hall to the kitchen, `dining_n` is dropped: with the ball
-there, the LeKiwi's reference could not get to the kitchen on three seeds of six.
+`cast` then gives each character its first haunt that is PERSON_CLEAR_M from every way and thing, or leaves it out.
 """
 
 from __future__ import annotations
@@ -58,6 +19,7 @@ import numpy as np
 
 from ..actors.kinds import footprint
 from ..actors.movers import sets_off
+from ..exits import labelled
 from .references.arm import FetchBlock, FetchReference
 from .case import MoverSpec, says_name
 from .categories import widest_base
@@ -66,32 +28,23 @@ from .references.route import go_way, way_to_thing
 from .vocabulary import Vocabulary
 from .world import WorldMap
 
-THING_CLEAR_M = 1.0  # a thing's place is kept only if it is this far from every way of the tasks before its own
-PERSON_CLEAR_M = 1.5  # a haunt is taken only if every spot of it, and the walk between them, is this far from every way
-
-
-class Refused(ValueError):
-    """The plan refuses a task: `task` is its place in the case, from 0."""
-
-    def __init__(self, task: int, why: str):
-        super().__init__(why)
-        self.task = task
+THING_CLEAR_M = 1.0  # from a thing's place to every way of the tasks before its own
+PERSON_CLEAR_M = 1.5  # from a haunt, and the walk between its spots, to every way
 
 
 @dataclass(frozen=True)
 class Plan:
-    ways: list[list[np.ndarray]]  # per task: every way a reference may take, each an (n, 2) polyline
+    ways: list[list[np.ndarray]]  # per task: every way, each an (n, 2) polyline
     places: dict[str, list[str]]  # per thing: the places kept
     lies: list[np.ndarray] = field(default_factory=list)  # where a thing lies (x, y), for every place kept
     followed: list[str] = field(default_factory=list)  # the people a task follows
-    # per task: where the robot may stand when the task is done, each with the place of the task's thing it is for
+    # per task: where the robot may stand once it is done, and where its thing was
     ends: list[list[tuple[np.ndarray, str | None]]] = field(default_factory=list)
 
 
 @dataclass(frozen=True)
 class _Way:
-    """One way a reference may take: its line, where it may leave the robot, the place of the task's thing it is for,
-    and where it leaves a thing it moves."""
+    """One way a reference may take, where it may leave the robot, and its thing's place before and after."""
 
     line: np.ndarray
     ends: list[np.ndarray]
@@ -100,20 +53,17 @@ class _Way:
 
 
 def lies_at(world: WorldMap, spot: str, offset=None) -> np.ndarray:
-    """Where a thing lies (x, y) at a place: the place's spot moved by its object's `offset`, one (dx, dy) or a map
-    of each spot to its own, as the episode puts it before the seed's jitter (rtb/core/placement.py)."""
+    """Where a thing lies (x, y) at a place, before the seed's jitter."""
     offset = offset or (0.0, 0.0)
     return world.spot(spot)[:2] + np.asarray(offset[spot] if isinstance(offset, dict) else offset, dtype=float)
 
 
-def plan(world: WorldMap, start_xy, tasks: list[dict], things: dict[str, list[str]],
+def plan(world: WorldMap, start_xy, tasks: list[tuple[str, dict]], things: dict[str, list[str]],
          fixed: frozenset[str] | set[str] = frozenset(), people: dict[str, dict] | None = None,
          offsets: dict[str, object] | None = None) -> Plan:
-    """The ways of a case's tasks, in order, from `start_xy`, and the places each thing keeps. A task is a `Task`
-    mapping, read for its `reference` (the kinds in the module's text). `things` gives each thing's places to choose
-    from; one in `fixed` keeps them all, as a case that gives the thing itself has it. `people` gives the mover of
-    each person a track reference follows, for their walk. `offsets` gives a thing's `ObjectSpec.offset` where it has
-    one: one (dx, dy), or a map of each of its spots to its own."""
+    """The ways of a case's tasks from `start_xy`, and the places each thing keeps. Each of `tasks` has the label that
+    a refusal of it starts with. `things` gives each thing's places
+    to choose from (one in `fixed` keeps them all), and `people` the mover of each person followed."""
     people = people or {}
     start = np.asarray(start_xy, dtype=float)[:2]
     stands, earlier = [start], [start[None, :]]
@@ -121,7 +71,7 @@ def plan(world: WorldMap, start_xy, tasks: list[dict], things: dict[str, list[st
     places: dict[str, list[str]] = {}
     followed: list[str] = []
     ends: list[list[tuple[np.ndarray, str | None]]] = []
-    left: list[tuple[int, np.ndarray]] = []  # where a task (by its place in the case) left a thing it moved
+    left: list[tuple[int, np.ndarray]] = []  # where each task left a thing it moved
 
     def lies(thing: str, spot: str) -> np.ndarray:
         return lies_at(world, spot, (offsets or {}).get(thing))
@@ -132,36 +82,38 @@ def plan(world: WorldMap, start_xy, tasks: list[dict], things: dict[str, list[st
         places[thing] = [s for s in things[thing]
                          if thing in fixed or _gap(lies(thing, s)[None, :], earlier) >= THING_CLEAR_M]
 
-    for i, task in enumerate(tasks):
-        reference = task.get("reference") or {}
-        thing = _thing_of(reference)
-        if thing is not None and thing not in places:
-            keep(thing)
-        if reference.get("kind") == "track":
-            followed.append(reference.get("target"))
-            waits = np.array([world.spot(walk[0])[:2] for walk in _walk_choices(world, reference, people)])
-            person = MoverSpec(**{"name": reference["target"], **people[reference["target"]]})
-            apart = _gap(waits, earlier)
-            if apart < PERSON_CLEAR_M or sets_off(apart, widest_base(), footprint(person.kind, person.radius),
-                                                  person.waits_for_robot_m):
-                raise Refused(i, f"{person.name} waits {apart:.2f} m from where the robot starts or from an earlier "
-                                 f"task's way, and would set off, or be driven into, before this task is given: "
-                                 f"start the robot farther off, or follow before the task that passes there")
-        regions = regions_in(task["success"]) if task.get("success") else []
-        mine = [way for here in stands for way in _ways(world, here, reference, places, people, lies,
-                                                        regions[0] if len(regions) == 1 else None)]
-        for by, at in left:
-            if any(not _leaves(way.line, at) for way in mine):
-                raise Refused(i, f"its way passes within {THING_CLEAR_M:g} m of where task {by + 1} leaves its thing, "
-                                 f"or ends there, and nothing keeps a reference off a thing that was moved: give the "
-                                 f"task a goal farther from it, or move the thing last")
-        left += [(i, at) for at in {tuple(np.round(way.leaves, 3)): way.leaves for way in mine
-                                    if way.leaves is not None}.values()]
-        ways.append([way.line for way in mine])
-        ends.append([(end, way.place) for way in mine for end in way.ends])
-        earlier += ways[-1]
-        if mine:  # a task with no way left moves nobody: `compose.expand` refuses it
-            stands = list({tuple(np.round(end, 3)): end for end, _ in ends[-1]}.values())
+    for i, (label, task) in enumerate(tasks):
+        with labelled(label):
+            reference = task.get("reference") or {}
+            thing = _thing_of(reference)
+            if thing is not None and thing not in places:
+                keep(thing)
+            if reference.get("kind") == "track":
+                followed.append(reference.get("target"))
+                waits = np.array([world.spot(walk[0])[:2] for walk in _walk_choices(world, reference, people)])
+                person = MoverSpec(**{"name": reference["target"], **people[reference["target"]]})
+                apart = _gap(waits, earlier)
+                if apart < PERSON_CLEAR_M or sets_off(apart, widest_base(), footprint(person.kind, person.radius),
+                                                      person.waits_for_robot_m):
+                    raise ValueError(f"{person.name} waits {apart:.2f} m from where the robot starts or from an "
+                                     f"earlier task's way, and would set off, or be driven into, before this task is "
+                                     f"given: start the robot farther off, or follow before the task that passes "
+                                     f"there")
+            regions = regions_in(task["success"]) if task.get("success") else []
+            mine = [way for here in stands for way in _ways(world, here, reference, places, people, lies,
+                                                            regions[0] if len(regions) == 1 else None)]
+            for by, at in left:
+                if any(not _leaves(way.line, at) for way in mine):
+                    raise ValueError(f"its way passes within {THING_CLEAR_M:g} m of where task {by + 1} leaves its "
+                                     f"thing, or ends there, and nothing keeps a reference off a thing that was "
+                                     f"moved: give the task a goal farther from it, or move the thing last")
+            left += [(i, at) for at in {tuple(np.round(way.leaves, 3)): way.leaves for way in mine
+                                        if way.leaves is not None}.values()]
+            ways.append([way.line for way in mine])
+            ends.append([(end, way.place) for way in mine for end in way.ends])
+            earlier += ways[-1]
+            if mine:  # `compose.expand` refuses a task with no way left
+                stands = list({tuple(np.round(end, 3)): end for end, _ in ends[-1]}.values())
     for thing in things:
         if thing not in places:
             keep(thing)
@@ -170,10 +122,8 @@ def plan(world: WorldMap, start_xy, tasks: list[dict], things: dict[str, list[st
 
 
 def cast(vocabulary: Vocabulary, world: WorldMap, plan: Plan, said: tuple[str, ...] = ()) -> list[dict]:
-    """The people and pets of a case with these ways, as `MoverSpec` mappings: each character of the vocabulary with
-    the first of its haunts that is clear. A haunt of one spot is where the character stands; of several, where it
-    wanders. `said` is what the case's tasks tell an agent: a character whose name is a word of it is left out, since
-    no sentence an agent reads names a mover (`case.says_name`)."""
+    """The case's people and pets, as `MoverSpec` mappings. One whose name is a word of what its tasks tell an agent
+    (`said`) is left out: no sentence may name a mover."""
     keep_from = [way for task in plan.ways for way in task]
     keep_from += [at[None, :] for at in plan.lies]
     taken: list[list[str]] = []
@@ -200,14 +150,11 @@ def cast(vocabulary: Vocabulary, world: WorldMap, plan: Plan, said: tuple[str, .
 
 
 def haunt_gap(world: WorldMap, spots: list[str], ways: list[np.ndarray]) -> float:
-    """How near someone who keeps to `spots` (a haunt, or a mover's own spots) may come to any of `ways`, each an
-    (n, 2) polyline: the least distance from each spot, and from the movers' way between any two of them. The cast is
-    placed by it, and the estimate gives no time for a way a person of the case may come near (rtb/core/estimate.py)."""
+    """How near someone who keeps to `spots` may come to any of `ways`, on the walk between them too."""
     return min(_gap(walk, ways) for walk in _walks(world, spots))
 
 
 def _thing_of(reference: dict) -> str | None:
-    """The thing a reference goes to: a route's `goal_mover`, a fetch's first pick, a push's `object`."""
     if reference.get("kind") == "fetch":
         return next((step["pick"] for step in reference.get("steps", []) if "pick" in step), None)
     if reference.get("kind") == "push":
@@ -217,8 +164,8 @@ def _thing_of(reference: dict) -> str | None:
 
 def _ways(world: WorldMap, here: np.ndarray, reference: dict, places: dict[str, list[str]],
           people: dict[str, dict], lies, region: str | None = None) -> list[_Way]:
-    """Every way the reference may take from `here`; `lies(thing, spot)` is where a thing lies at a place, and
-    `region` the one region the task's check names (a Go's: the one the robot is to be inside)."""
+    """Every way the reference may take from `here`. `region` is the one its task's check names: a Go may end where the
+    way enters it, or at the spot."""
     kind = reference.get("kind", "route")
     if kind in ("route", "dock") and reference.get("goal_mover") is None:
         line = _polyline(here, _along(world, here, reference.get("goal")))
@@ -246,10 +193,8 @@ def _ways(world: WorldMap, here: np.ndarray, reference: dict, places: dict[str, 
 
 
 def may_end(world: WorldMap, reference: dict, people: dict[str, dict]) -> list[np.ndarray]:
-    """The places taken for where a reference may leave the robot, of the three kinds that may end at more places than
-    the way there says: a push at its goal's spot, a coverage at any corner of its floor, a track where each walk the
-    seed may pick of its person (`people`) stops. None for another kind. The one owner of those: the plan starts the
-    next task from each, and so does its limit's estimate (rtb/core/estimate.py)."""
+    """Where a reference may leave the robot, where its way does not say: a push at its goal's spot, a coverage at any
+    corner of its floor, a track where any walk of its person stops."""
     kind = reference.get("kind")
     if kind == "push":
         return [world.spot(reference["goal"])[:2]]
@@ -262,7 +207,6 @@ def may_end(world: WorldMap, reference: dict, people: dict[str, dict]) -> list[n
 
 
 def _floor(world: WorldMap, reference: dict) -> tuple[np.ndarray, np.ndarray]:
-    """The two corners, least and greatest, of the floor a coverage reference goes over."""
     if reference.get("region") not in world.regions:
         raise ValueError(f"a reference covers region {reference.get('region')!r}, which world {world.name} lacks")
     box = world.regions[reference["region"]]
@@ -270,7 +214,7 @@ def _floor(world: WorldMap, reference: dict) -> tuple[np.ndarray, np.ndarray]:
 
 
 def _leaves(line: np.ndarray, at: np.ndarray) -> bool:
-    """Whether a way gets `THING_CLEAR_M` from a thing left at `at`, and from then on keeps that far from it."""
+    """Whether a way gets THING_CLEAR_M from a thing left at `at`, and from then on keeps that far."""
     points = np.concatenate([np.linspace(a, b, max(2, int(float(np.linalg.norm(b - a)) / 0.05) + 1))
                              for a, b in _segments(line)])
     far = np.linalg.norm(points - at, axis=1) >= THING_CLEAR_M
@@ -298,9 +242,7 @@ def _to_thing(world: WorldMap, here: np.ndarray, target: np.ndarray, approach_m:
 
 
 def _fetches(world: WorldMap, here: np.ndarray, reference: dict, places: dict[str, list[str]], lies) -> list[_Way]:
-    """A fetch reference's ways, one for each place its thing may lie at: along the graph to the pick's `via`, in to
-    the thing and back out; then, with a place step, along the graph from that `via` to the place's, in to the
-    region's middle and back out (`FetchReference._along`, `_approach`, `_back_out`)."""
+    """A fetch's ways, one for each place its thing may lie at: to the pick and back out, and to the drop likewise."""
     block = FetchBlock.model_validate(reference)
     steps = block.steps
 
@@ -344,8 +286,7 @@ def _fetches(world: WorldMap, here: np.ndarray, reference: dict, places: dict[st
 
 
 def _sweeps(world: WorldMap, here: np.ndarray, reference: dict, people: dict[str, dict]) -> list[np.ndarray]:
-    """A coverage reference's ways: along the graph to `via`, then the whole floor in lanes `lane_m` apart, whatever
-    stands on it, and on to one of its corners, once for each corner (`may_end`)."""
+    """A coverage's ways: over the whole floor in lanes, and on to each of its corners."""
     lo, hi = _floor(world, reference)
     sweep = reference.get("sweep", "long")
     along = 0 if sweep == "x" or (sweep == "long" and (hi - lo)[0] >= (hi - lo)[1]) else 1
@@ -361,8 +302,7 @@ def _sweeps(world: WorldMap, here: np.ndarray, reference: dict, people: dict[str
 
 
 def _walk_choices(world: WorldMap, reference: dict, people: dict[str, dict]) -> list[tuple[str, ...]]:
-    """The walks of the person a track reference follows, as spots: where they wait, then their schedule's, once for
-    each choice of the spots the seed picks from."""
+    """The walks of a followed person, as spots, once for each choice the seed may make."""
     mover = people.get(reference.get("target"))
     if mover is None:
         raise ValueError(f"a reference follows {reference.get('target')}, whose walk the scene rule was not given")
@@ -378,8 +318,7 @@ def _walk_choices(world: WorldMap, reference: dict, people: dict[str, dict]) -> 
 
 
 def _follows(world: WorldMap, here: np.ndarray, reference: dict, people: dict[str, dict]) -> list[np.ndarray]:
-    """A track reference's ways after a person who waits and then walks by a schedule: along the graph to where they
-    wait, then the movers' way through the walk's spots, once for each walk the seed may pick."""
+    """A track's ways: to where the person waits, then after them."""
     ways = []
     for walk in _walk_choices(world, reference, people):
         after = [world.spot(n)[:2] for a, b in zip(walk, walk[1:]) for n in world.route(a, b, walkways=True)]
@@ -388,7 +327,7 @@ def _follows(world: WorldMap, here: np.ndarray, reference: dict, people: dict[st
 
 
 def _walks(world: WorldMap, haunt: list[str]) -> list[np.ndarray]:
-    """Where a character of this haunt may be: at each spot, and on the movers' way between any two of them."""
+    """Where a character of this haunt may be."""
     walks = [world.spot(s)[None, :2] for s in haunt]
     for i, a in enumerate(haunt):
         for b in haunt[i + 1:]:
@@ -397,17 +336,16 @@ def _walks(world: WorldMap, haunt: list[str]) -> list[np.ndarray]:
 
 
 def _gap(line: np.ndarray, others: list[np.ndarray]) -> float:
-    """The least distance from a polyline to any of the others (a polyline of one point is that point): every
-    segment of the one against every segment of the others at once, as arrays (`_segments_apart`)."""
+    """The least distance from a polyline, or a point, to any of the others."""
     if not others:
         return math.inf
-    a, b = (e[:, None] for e in _ends(line))  # its m segments against the others' n: (m, 1, 2) and (n, 2)
+    a, b = (e[:, None] for e in _ends(line))  # (m, 1, 2) against the others' (n, 2)
     c, d = (np.concatenate(e) for e in zip(*map(_ends, others)))
     return float(_segments_apart(a, b, c, d).min())
 
 
 def _ends(line: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    """A polyline's segments as the arrays of their two ends; a polyline of one point is a segment of no length."""
+    """A polyline's segments, as the arrays of their two ends; a point is one of no length."""
     return (line[:-1], line[1:]) if len(line) > 1 else (line[:1], line[:1])
 
 
@@ -416,8 +354,7 @@ def _segments(line: np.ndarray) -> list[tuple[np.ndarray, np.ndarray]]:
 
 
 def _segments_apart(a, b, c, d) -> np.ndarray:
-    """The least distance between segments ab and cd in the plane, for arrays of them broadcast together: none where
-    they cross, else from an end of one to the other."""
+    """The least distance between segments ab and cd in the plane, for arrays of them broadcast together."""
     def side(p, q, r) -> np.ndarray:
         return (q[..., 0] - p[..., 0]) * (r[..., 1] - p[..., 1]) - (q[..., 1] - p[..., 1]) * (r[..., 0] - p[..., 0])
 

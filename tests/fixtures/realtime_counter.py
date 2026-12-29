@@ -1,14 +1,6 @@
-"""A counter-echo stand-in kit on the real-time host, for rtdev.c's answers (tests/test_realtime_rtdev.py): the stand-in of
-tests/fixtures/realtime_standin.py with a different chip and program, so no product's kit is needed.
-
-The chip at 0x28 on `/dev/i2c-1` (tests/fixtures/realtime_counter_devices.py, the devices process's) echoes the write of a
-transaction in its read, and holds the process for `STALL_S` once, at its `STALL_AT`th transaction, as a world does that is
-away for that long: nothing is polled, nothing answered. The robot's program,
-`echo`, is the bus's only user. It sends `ECHOES` transactions, each with a counter of its own (a call that failed is sent again
-with a new one), and checks each answer's echo against the counter it sent. It exits 0 whatever it saw, since the launcher runs
-a spawner that fails once more, and the boot ends with it; its verdict is the JSON line it prints, which the test reads. Like
-the stand-in it isn't in `rtb.kits`: `register()` puts it there, in the host's test process and in the world lane's.
-"""
+"""A stand-in robot for tests/test_realtime_rtdev.py: tests/fixtures/realtime_standin.py with another chip and program. The
+program sends `ECHOES` transactions, each with a counter of its own, and checks each answer's echo against it; its verdict
+is the JSON line it prints."""
 
 from __future__ import annotations
 
@@ -19,7 +11,7 @@ from pathlib import Path
 
 from rtb.hosts.realtime import I2c, Realtime, Unit
 from rtb.hosts.realtime.kit import RealtimeWire
-from rtb.kits.wire import WIFI, WIFI_TOLERANCE, KitLink
+from rtb.kits.wire import WIFI, KitLink
 
 
 def _standin():
@@ -66,7 +58,7 @@ while answered < {ECHOES}:
 print(json.dumps({{"sent": sent, "errors": errors, "wrong": wrong}}), flush=True)
 """
 
-REALTIME = Realtime("pupper", cpus=1, memory="1g", nodes=(I2c("/dev/i2c-1", "i2c", bus_hz=100_000, nack_errno=121),),
+REALTIME = Realtime("lekiwi", cpus=1, memory="1g", nodes=(I2c("/dev/i2c-1", "dialout", bus_hz=100_000, nack_errno=121),),
                     units=(Unit("echo", ("python3", "-I", "-c", PROGRAM), "pi", ends=True),), env={"PATH": "/usr/bin:/bin"})
 SHEET = replace(standin.SHEET, id=NAME)
 
@@ -88,15 +80,14 @@ class Wire(RealtimeWire):
 
 
 KIT_LINK = KitLink(wire=Wire, about=lambda options, look: "A counter-echo stand-in robot: no interface.",
-                   realtime=REALTIME, radio=WIFI, camera_on_link=False, camera_stream=None, tolerance=WIFI_TOLERANCE,
-                   task_bands_s={}, port_of=None)
+                   realtime=REALTIME, radio=WIFI)
 
 
 def register() -> None:
     """This module as the kit `counter` and its wire module, dark."""
-    import rtb.kits as kits
+    from rtb import robots
 
     me = sys.modules[__name__]
     sys.modules[f"rtb.robots.{NAME}.kit"] = sys.modules[f"rtb.robots.{NAME}.wire"] = me
-    if NAME not in kits.DARK:
-        kits.DARK = (*kits.DARK, NAME)
+    if NAME not in robots.DARK:
+        robots.DARK = (*robots.DARK, NAME)

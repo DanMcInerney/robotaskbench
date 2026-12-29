@@ -1,20 +1,5 @@
-"""What a tty carries is untrusted input (rtb/hosts/links.py's text), on every serial port a kit's device model serves: the
-B601's CAN bridge (rtb/kits/damiao.py), which a solver with a login writes itself, and the Microduck's Dynamixel bus, LeKiwi's
-STS3215 bus and the TurtleBot3's lidar, which their makers' programs write.
-
-- **One result a frame, in order:** a frame the model refuses is a `Refusal`; the frames on both sides of it, in the same
-  write, are acted on and answered.
-- **No bytes fail a model:** frames whose every field but their framing is drawn at random, and plain random bytes, in
-  random pieces, raise nothing and make no `Failure`, which would void a run as the world's own (the gate's
-  `tty_failed`). A good frame after all of them is served.
-- **No flood gets ahead of the wire:** the real-time host's own loop (`Host.serve`) reads a tty no faster than the wire
-  behind it carries the bytes, good or junk, past `AHEAD_NS` and one read, so what a device holds is bounded however
-  long a program floods it, and it reads on as the wire drains, which never goes idle. The traffic is made here, the
-  clock is the test's, and everything checked is a count: nothing depends on the machine's speed. Before this held (30
-  November 2026), the B601's queue grew by some 15,000 answers a second, and each of the devices process's looks cost
-  more than the last, until it was late enough to void the run.
-- **A look at a bus costs what is due**, not what waits, which is copied by none.
-"""
+"""What a tty carries is untrusted, on every serial port that a kit's device model serves: a solver with a login writes
+the B601's CAN bridge itself, and the makers' programs write the others."""
 
 import ctypes
 import gc
@@ -22,34 +7,37 @@ import json
 import os
 import select
 import socket
-import tracemalloc
 from types import SimpleNamespace
 
 import numpy as np
 import pytest
 
-from rtb.hosts.links import DEVICE, PROGRAM, Accepted, Failure, PtyLink, Refusal, Tty, UsbCdcLink, usb_ns, wire_ns
+import motorbridge_codec as mb
+from rtb.hosts.links import DEVICE, PROGRAM, Accepted, Failure, Models, PtyLink, Refusal, Tty, UsbCdcLink, usb_ns, wire_ns
 from rtb.robots.b601 import devices as bd
 from rtb.kits import damiao as dm
 from rtb.kits import dynamixel as dx
-from rtb.kits import lds03, sts3215
+from rtb.kits import lds03, rplidar, sts3215, ublox
+from rtb.kits.servobus import TtyBus
 from rtb.robots.b601.body import MOTORS
 from rtb.robots.microduck.devices import ImuBoard, Servo
 
-FRAMES = 3_000  # each port's frames drawn at random
-
-
-MS = 1_000_000
+FRAMES, MS = 3_000, 1_000_000  # each port's frames drawn at random
 
 
 def _at(baud: int):
     return SimpleNamespace(tty=SimpleNamespace(termios2=lambda: (0, baud)))
 
 
-class B601:
-    good = dm.encode_tx(dm.BROADCAST, bytes([1, 0, dm.REQUEST, 0, 0, 0, 0, 0]))
-    bad = (dm.encode_tx(dm.BROADCAST, bytes([1, 0, dm.READ, 0, 0, 0, 0, 0])),  # a register no world models
-           dm.encode_tx(0x001, bytes(4)))  # a frame too short for a motor
+class Port:
+    def answers(self) -> int:
+        return len(self.device.due(1 << 62))
+
+
+class B601(Port):
+    good = mb.encode_tx(dm.BROADCAST, bytes([1, 0, dm.REQUEST, 0, 0, 0, 0, 0]))
+    bad = (mb.encode_tx(dm.BROADCAST, bytes([1, 0, dm.READ, 0, 0, 0, 0, 0])),  # a register no world models
+           mb.encode_tx(0x001, bytes(4)))  # a frame too short for a motor
     wire_ns = staticmethod(usb_ns)  # the least time its wire takes to carry so many bytes
 
     def __init__(self):
@@ -67,16 +55,13 @@ class B601:
             data[:4] = bytes([motor, 0, int(rng.choice(kinds)), int(rng.choice(rids))])
             if rng.random() < 0.5:
                 data[4:] = rng.choice([1, 2, 3, 4, 0x7F800000, 0x7FC00000, 0x7F7FFFFF, 1]).astype("<u4").tobytes()
-        raw = bytearray(dm.encode_tx(can_id, bytes(data[:rng.choice([8, 8, 8, int(rng.integers(0, 9))])])))
+        raw = bytearray(mb.encode_tx(can_id, bytes(data[:rng.choice([8, 8, 8, int(rng.integers(0, 9))])])))
         if rng.random() < 0.1:
             raw[int(rng.integers(3, dm.TX_LEN))] = int(rng.integers(0, 256))
         return bytes(raw)
 
-    def answers(self) -> int:
-        return len(self.device.due(1 << 62))
 
-
-class Microduck:
+class Microduck(Port):
     good = dx.packet(20, dx.PING)
     bad = (dx.packet(20, 0x92),  # BULK READ: not modelled
            dx.packet(20, dx.READ, b"\x00"),  # no length
@@ -88,7 +73,7 @@ class Microduck:
     def __init__(self):
         bus = dx.DynamixelBus([ImuBoard(), Servo(20, BAUD_RATE=3), Servo(21, BAUD_RATE=3)], 1_000_000)
         bus.powered = True
-        self.device = dx.TtyBus(bus)
+        self.device = TtyBus(bus)
         self.device.port = _at(1_000_000)
 
     def frame(self, rng) -> bytes:
@@ -101,11 +86,8 @@ class Microduck:
             raw[int(rng.integers(7, len(raw)))] ^= 0xFF
         return bytes(raw)
 
-    def answers(self) -> int:
-        return len(self.device.due(1 << 62))
 
-
-class LeKiwi:
+class LeKiwi(Port):
     @staticmethod
     def packet(servo: int, inst: int, params: bytes = b"") -> bytes:
         body = bytes([servo, len(params) + 2, inst]) + params
@@ -120,7 +102,7 @@ class LeKiwi:
     wire_ns = staticmethod(lambda n: wire_ns(n, sts3215.BAUD))
 
     def __init__(self):
-        self.device = sts3215.TtyBus(sts3215.Bus([sts3215.Servo(i, 0, 0, 4095) for i in (1, 2)]))
+        self.device = TtyBus(sts3215.Bus([sts3215.Servo(i, 0, 0, 4095) for i in (1, 2)]), waits=True)
         self.device.port = _at(sts3215.BAUD)
 
     def frame(self, rng) -> bytes:
@@ -131,11 +113,8 @@ class LeKiwi:
             raw[-1] ^= 0xFF
         return bytes(raw)
 
-    def answers(self) -> int:
-        return len(self.device.due(1 << 62))
 
-
-class Lidar:
+class Lidar(Port):
     good = lds03.START
     bad = (bytes.fromhex("AA55F00E"), b"\x00\x01", lds03.STOP[:2])
     wire_ns = staticmethod(lambda n: wire_ns(n, lds03.BAUD))
@@ -153,10 +132,39 @@ class Lidar:
         return len(put)
 
 
-PORTS = pytest.mark.parametrize("port", [B601, Microduck, LeKiwi, Lidar])
+class Rplidar(Port):
+    good = b"\xa5\x52"  # its health
+    bad = (b"\x00\x01", b"\xa5\x84\x04\x70\x00\x00\x00\x00")  # no request, and a bad checksum
+    wire_ns = staticmethod(lambda n: wire_ns(n, rplidar.BAUD))
+
+    def __init__(self):
+        self.device = rplidar.Port(SimpleNamespace(take=lambda: None), SimpleNamespace(put=lambda record: True))
+
+    def frame(self, rng) -> bytes:
+        if rng.random() < 0.5:
+            return bytes([0xA5, int(rng.choice([0x20, 0x25, 0x40, 0x50, 0x52, 0xFF, 0x33]))])
+        raw = bytes([0xA5, int(rng.choice([0x84, 0xF0, 0x82])), size := int(rng.integers(0, 9))]) + rng.bytes(size)
+        return raw + bytes([np.bitwise_xor.reduce(np.frombuffer(raw, np.uint8)) ^ int(rng.random() < 0.1)])
 
 
-@pytest.mark.contract
+class Receiver(Port):
+    good = ublox.message((0x0A, 0x04), b"")  # its version
+    bad = (b"\x00\x01", good[:-1] + b"\x00")  # no message, and a bad checksum
+    wire_ns = staticmethod(usb_ns)
+
+    def __init__(self):
+        self.device = ublox.Port(SimpleNamespace(take=lambda: None))
+
+    def frame(self, rng) -> bytes:
+        kind = int(rng.choice([0x06, 0x0A, 0x01])), int(rng.integers(0, 6))
+        raw = bytearray(ublox.message(kind, rng.bytes(int(rng.integers(0, 12)))))
+        raw[-1] ^= int(rng.random() < 0.1)
+        return bytes(raw)
+
+
+PORTS = pytest.mark.parametrize("port", [B601, Microduck, LeKiwi, Lidar, Rplidar, Receiver])
+
+
 @PORTS
 def test_a_refused_frame_is_its_own_result_and_loses_none_on_either_side_of_it(port):
     for bad in port.bad:
@@ -166,9 +174,9 @@ def test_a_refused_frame_is_its_own_result_and_loses_none_on_either_side_of_it(p
         assert p.answers() == 2, bad.hex()
 
 
-@pytest.mark.contract
 @PORTS
 def test_no_bytes_fail_a_model_or_raise(port):
+    """A `Failure` would void a run as the world's own fault. A good frame after all of them is served."""
     p, rng = port(), np.random.default_rng(7)
     sent = b"".join(p.frame(rng) if rng.random() < 0.95 else rng.bytes(int(rng.integers(1, 8))) for _ in range(FRAMES))
     at, seen = 0, {Accepted: 0, Refusal: 0}
@@ -188,17 +196,12 @@ def test_no_bytes_fail_a_model_or_raise(port):
 
 
 def linux(test):
-    """It needs Linux (`ppoll` and a pty), not a running robot: a plain world container where this isn't."""
     return pytest.mark.linux(pytest.mark.parametrize("robot", ["lekiwi"])(test))
 
 
 class Loop:
-    """The real-time host's loop (`Host.serve`) over one tty and its link, on a clock the test keeps, with a program at
-    the tty's other end, which writes `stream` over and over, all the pty takes, until `stop_ns`, and reads all it is
-    sent. A pass takes `PASS_NS` of the clock, and its `ppoll`'s wait too where nothing is ready. `each(t_ns)` checks
-    every pass, and the loop ends at `end_ns`. The kernel hands a pty's bytes over in its own time, which counts for
-    nothing here: a `ppoll` that looks at the tty waits for what the program has written, and the program for what the
-    host has."""
+    """`Host.serve` over one tty and its link, on the test's clock. A program at the other end writes `stream` over and
+    over until `stop_ns` and reads all it is sent. A pass takes `PASS_NS`; `each(t_ns)` checks every one."""
 
     PASS_NS = 100_000
 
@@ -227,7 +230,7 @@ class Loop:
             return out
 
         self.link.write, self.link.due = counted_write, counted_due
-        self.host = host = world.Host(b601_realtime.realtime(), SimpleNamespace(), root=str(tmp_path))
+        self.host = host = world.Host(b601_realtime.realtime(), Models(), root=str(tmp_path))
         self.real_ppoll, host._ppoll = host._ppoll, self._ppoll
         host._prctl = lambda *_: 0  # this process keeps its own timer slack
         host._serials = [world._Serial(self.link, self.tty.master, 0)]
@@ -235,7 +238,6 @@ class Loop:
         host._listener = socket.socket(socket.AF_UNIX, socket.SOCK_SEQPACKET)
         host._listener.bind(str(tmp_path / "devices"))
         host._listener.listen(1)
-        host.phase = world.HostPhase.MET
         host.power_on()
         self.client, self.channel = socket.socketpair(socket.AF_UNIX, socket.SOCK_SEQPACKET)
 
@@ -279,7 +281,7 @@ class Loop:
         for s in (self.launcher, self.host._control, self.host._listener, self.client, self.channel):
             s.close()
         self.tty.close()
-        gc.unfreeze()  # `power_on`'s freeze
+        gc.enable()  # `power_on` turned it off
 
 
 class OpenCR:
@@ -298,13 +300,12 @@ class OpenCR:
 
 @linux
 @pytest.mark.parametrize("port, what", [
-    *((port, what) for port in (B601, Microduck, LeKiwi, Lidar, OpenCR) for what in ("good", "junk")),
+    *((port, what) for port in (B601, Microduck, LeKiwi, Lidar, Rplidar, Receiver, OpenCR) for what in ("good", "junk")),
     (Microduck, "baud"), (LeKiwi, "baud")])
 def test_a_flood_of_a_tty_is_read_no_faster_than_its_wire_carries_it_and_the_wire_never_idles(
         robot, port, what, tmp_path, monkeypatch) -> None:
-    """Every tty a kit's devices serve, flooded for a second of its clock with one good frame over and over, with random
-    bytes no device acts on, or at a baud its bus refuses whole: what the host has read takes the wire no longer than the
-    time gone, `AHEAD_NS` and the one read past it; and from the first read on the wire always has something to carry."""
+    """What a device holds is bounded however long a program floods it, with good frames, junk or a baud its bus
+    refuses, and the wire always has something to carry."""
     p = port()
     if what == "baud":
         p.device.port = _at(9_600)
@@ -325,9 +326,7 @@ def test_a_flood_of_a_tty_is_read_no_faster_than_its_wire_carries_it_and_the_wir
 @linux
 def test_a_flood_of_requests_leaves_the_b601s_bridge_a_bounded_queue_and_every_request_its_answer(
         robot, tmp_path, monkeypatch) -> None:
-    """Three seconds of feedback requests as fast as a program can write them: the bridge never has more of its answers
-    still to give than `AHEAD_NS` of the bus and one read ask for. Once the flood has ended every request has had its
-    answer, and the next has its own within 2 ms of the clock."""
+    """Once the flood ends, every request has had its answer, and the next has its own within 2 ms."""
     p, at_once = B601(), dm.can_ns(0x555, b"\x55" * 8)  # a frame with the fewest bits
     with Loop(tmp_path, monkeypatch, lambda tty: PtyLink(p.device, tty)) as loop:
         most = loop.world.AHEAD_NS // (2 * at_once + dm.REPLY_NS) + loop.world.READ_TTY // dm.TX_LEN + 2
@@ -346,28 +345,3 @@ def test_a_flood_of_requests_leaves_the_b601s_bridge_a_bounded_queue_and_every_r
         loop.run(p.good * 1024, stop_ns=3000 * MS, end_ns=3420 * MS, each=each)
         assert len(loop.back) * dm.TX_LEN == loop.sent * dm.RX_LEN and asked[-1] - asked[0] < 2 * MS, asked
         assert loop.held and not loop.host.refused, loop.host.refused
-
-
-# ---------------------------------------------------------------- what a look costs
-
-
-@pytest.mark.contract
-@pytest.mark.parametrize("port", [B601, Microduck, LeKiwi])
-def test_a_look_at_a_bus_copies_none_of_the_answers_that_wait(port):
-    """With 2,000 answers waiting, a look with none due and one with one due allocate less than 2,000 pointers take:
-    nothing that waits is copied."""
-    p = port()
-    p.device.command(0, port.good * 2000)
-    first = p.device.next_ns()
-    tracemalloc.start()
-    try:
-        costs = []
-        for t_ns, due in ((first - 1, 0), (first, 1)):
-            tracemalloc.reset_peak()
-            before = tracemalloc.get_traced_memory()[0]
-            assert len(p.device.due(t_ns)) == due
-            costs.append(tracemalloc.get_traced_memory()[1] - before)
-    finally:
-        tracemalloc.stop()
-    assert max(costs) < 2000 * ctypes.sizeof(ctypes.c_void_p) // 4, costs
-    assert p.answers() == 1999

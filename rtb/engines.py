@@ -1,4 +1,4 @@
-"""Which plant runs a case. Engines import lazily, so that listing the engines never loads one."""
+"""Which plant runs a case. Engines import lazily, so that naming them loads none."""
 
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ def plant_factory(case: Case, **kwargs):
     plant_cls = getattr(import_module(module), cls)
 
     def make(**setup) -> Plant:
-        """A plant, with `setup`: what a caller gives it before its reset (a plant's own, as `streams_exchanged`)."""
+        """`setup` is what only this caller gives the plant, as `streams_exchanged`."""
         return plant_cls(**kwargs, **setup)
 
     return make

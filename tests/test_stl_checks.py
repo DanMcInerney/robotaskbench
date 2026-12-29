@@ -1,144 +1,115 @@
-"""Continuous STL robustness margins, 5 new check leaves (`each`, `count`, `upright`, `separation`, `joint_state`),
-`always`, and 20 Hz `world/predicates.jsonl` recording."""
+"""How far each check is from turning over: its margin beside its verdict, and the record of both through a run."""
 
 from __future__ import annotations
 
 import json
 import math
+from pathlib import Path
 
 import numpy as np
+import pytest
 
+from rtb.core.agents import Reference
+from rtb.core.case import load_case
 from rtb.core.checks import STLTracker, State, compile_check, leaf_margins
+from rtb.core.runner import run_episode
 from rtb.core.world import MapFile, Region, WorldMap
+from rtb.fake.plant import KinematicPlant
+
+WORLD = WorldMap(MapFile(
+    name="mini", spots={"start": (0.0, 0.0), "goal": (3.0, 0.0)}, edges=[("start", "goal")],
+    regions={"zone": Region(min=(2.0, -1.0), max=(4.0, 1.0)), "pad": Region(min=(2.0, -1.0, 0.0), max=(4.0, 1.0, 6.5)),
+             "deck": Region(min=(2.0, -1.0, 0.3), max=(4.0, 1.0, 2.5))}))
+IN_ZONE = {"inside": {"entity": "robot", "region": "zone"}}
+EACH_IN = {"inside": {"entity": "$", "region": "zone"}}
+SLIDE = {"joint_state": {"entity": "drawer", "joint": "slide", "target": 0.25, "tol": 0.05}}
+UPRIGHT = {"upright": {"entity": "robot", "max_deg": 30.0}}
+RED = {"objects": {name: {"red"} for name in ("a", "b", "c")}}
+CUPS = {"a": [3.0, 0.2], "b": [2.2], "c": [1.0]}  # 0.8 m and 0.2 m in, and 1 m out
+# either way round, as a fork is the same turned by 180 degrees
+FORK = {"aligned": {"entity": "fork", "yaw_deg": 90.0, "tol_deg": 15.0, "symmetry_deg": 180.0}}
+SPOON = {"aligned": {"entity": "spoon", "with_entity": "knife", "tol_deg": 12.0, "symmetry_deg": 180.0}}
+RIGHT_OF = {"relative": {"a": "spoon", "b": "knife", "axis": "x", "min_m": 0.03}}
 
 
-def _world() -> WorldMap:
-    return WorldMap(MapFile(
-        name="mini",
-        spots={"start": (0.0, 0.0), "goal": (3.0, 0.0)},
-        regions={"zone": Region(min=(2.0, -1.0), max=(4.0, 1.0))},
-        edges=[("start", "goal")],
-    ))
+def _at(t: float = 0.0, extra: dict | None = None, **pos) -> State:
+    return State(t=t, pos={name: np.array([*p, 0.0, 0.0][:3]) for name, p in pos.items()}, extra=extra or {})
 
 
-def test_inside_and_near_and_separation_continuous_margins():
-    w = _world()
-    c_in = compile_check({"inside": {"entity": "robot", "region": "zone"}}, w)
-    c_near = compile_check({"near": {"a": "robot", "b": "box", "d": 0.5}}, w)
-    c_sep = compile_check({"separation": {"a": "robot", "b": "person", "min_d": 1.0}}, w)
-
-    # Outside zone by 0.5 m (x=1.5), near box by 0.3 m (gap=0.2 <= 0.5), separated from person by 1.5 m
-    s1 = State(t=0.0, pos={"robot": np.array([1.5, 0.0, 0.0]), "box": np.array([1.7, 0.0, 0.0]),
-                           "person": np.array([0.0, 0.0, 0.0])})
-    assert not c_in(s1) and math.isclose(c_in.margin(s1), -0.5, abs_tol=1e-6)
-    assert c_near(s1) and math.isclose(c_near.margin(s1), 0.3, abs_tol=1e-6)
-    assert c_sep(s1) and math.isclose(c_sep.margin(s1), 0.5, abs_tol=1e-6)
-
-    # Inside zone centered at (3.0, 0.0) -> 1.0 m margin to nearest wall; too close to person (0.4 m -> -0.6 m)
-    s2 = State(t=0.1, pos={"robot": np.array([3.0, 0.0, 0.0]), "box": np.array([1.7, 0.0, 0.0]),
-                           "person": np.array([2.6, 0.0, 0.0])})
-    assert c_in(s2) and math.isclose(c_in.margin(s2), 1.0, abs_tol=1e-6)
-    assert not c_sep(s2) and math.isclose(c_sep.margin(s2), -0.6, abs_tol=1e-6)
+def _turned(**yaw_deg) -> State:
+    turned = {name: {"yaw": math.radians(deg)} for name, deg in yaw_deg.items()}
+    return _at(**dict.fromkeys(yaw_deg, [0.0]), extra={"objects": turned})
 
 
-def test_upright_and_joint_state_leaves():
-    w = _world()
-    up = compile_check({"upright": {"entity": "robot", "max_deg": 30.0}}, w)
-    js = compile_check({"joint_state": {"entity": "drawer", "joint": "slide", "target": 0.25, "tol": 0.05}}, w)
-
-    s_ok = State(t=0.0, pos={"robot": np.zeros(3), "drawer": np.zeros(3)},
-                 extra={"robots": {"robot": {"up_z": 0.98}}, "joints": {"drawer/slide": 0.24}})
-    assert up(s_ok) and up.margin(s_ok) > 0.1
-    assert js(s_ok) and math.isclose(js.margin(s_ok), 0.04, abs_tol=1e-6)
-
-    s_bad = State(t=0.1, pos={"robot": np.zeros(3), "drawer": np.zeros(3)},
-                  extra={"robots": {"robot": {"up_z": 0.5}}, "joints": {"drawer/slide": 0.0}})
-    assert not up(s_bad) and up.margin(s_bad) < 0.0
-    assert not js(s_bad) and math.isclose(js.margin(s_bad), -0.20, abs_tol=1e-6)
-
-
-def test_each_count_and_always_combinators_stl_semantics():
-    w = _world()
-    ctx = {"objects": {"a": {"red"}, "b": {"red"}, "c": {"red"}}}
-    c_each = compile_check({"each": {"entities": ["a", "b"], "check": {"inside": {"entity": "$", "region": "zone"}}}}, w, ctx)
-    c_count = compile_check({"count": {"tag": "red", "at_least": 2, "check": {"inside": {"entity": "$", "region": "zone"}}}}, w, ctx)
-    c_always = compile_check({"always": {"separation": {"a": "robot", "b": "person", "min_d": 0.5}}}, w, ctx)
-
-    # a inside (margin +0.8), b inside (margin +0.2), c outside (margin -1.0)
-    s0 = State(t=0.0, pos={
-        "robot": np.array([0.0, 0.0, 0.0]), "person": np.array([1.0, 0.0, 0.0]),
-        "a": np.array([3.0, 0.2, 0.0]), "b": np.array([2.2, 0.0, 0.0]), "c": np.array([1.0, 0.0, 0.0]),
-    })
-    assert c_each(s0) and math.isclose(c_each.margin(s0), 0.2, abs_tol=1e-6)
-    assert c_count(s0) and math.isclose(c_count.margin(s0), 0.2, abs_tol=1e-6)  # 2nd largest of (+0.8, +0.2, -1.0)
-    assert c_always(s0) and math.isclose(c_always.margin(s0), 0.5, abs_tol=1e-6)
-
-    # Violate separation on tick 1, then recover on tick 2 -> `always` stays False with negative min margin!
-    s1 = State(t=0.1, pos={**s0.pos, "person": np.array([0.2, 0.0, 0.0])})
-    assert not c_always(s1) and math.isclose(c_always.margin(s1), -0.3, abs_tol=1e-6)
-    s2 = State(t=0.2, pos={**s0.pos, "person": np.array([5.0, 0.0, 0.0])})
-    assert not c_always(s2) and math.isclose(c_always.margin(s2), -0.3, abs_tol=1e-6)
+@pytest.mark.parametrize("check, state, margin", [
+    (IN_ZONE, _at(robot=[1.5]), -0.5),
+    (IN_ZONE, _at(robot=[3.0]), 1.0),  # to the nearest wall
+    ({"near": {"a": "robot", "b": "box", "d": 0.5}}, _at(robot=[1.5], box=[1.7]), 0.3),
+    (SLIDE, _at(extra={"objects": {"drawer": {"joints": {"slide": 0.24}}}}), 0.04),
+    (SLIDE, _at(extra={"objects": {"drawer": {"joints": {"slide": 0.0}}}}), -0.20),
+    (UPRIGHT, _at(extra={"robots": {"robot": {"up_z": 0.98}}}), 0.98 - math.cos(math.radians(30))),
+    (UPRIGHT, _at(extra={"robots": {"robot": {"up_z": 0.5}}}), 0.5 - math.cos(math.radians(30))),
+    ({"each": {"entities": ["a", "b"], "check": EACH_IN}}, _at(**CUPS), 0.2),
+    ({"count": {"tag": "red", "at_least": 2, "check": EACH_IN}}, _at(**CUPS), 0.2),
+    ({"count": {"tag": "red", "at_least": 3, "check": EACH_IN}}, _at(**CUPS), -1.0),
+    (FORK, _turned(fork=10), math.radians(-65)),
+    (FORK, _turned(fork=-85), math.radians(10)),
+    (SPOON, _turned(spoon=88, knife=-94), math.radians(10)),
+    (RIGHT_OF, _at(spoon=[2.50], knife=[2.55]), -0.08),
+    (RIGHT_OF, _at(spoon=[2.62], knife=[2.55]), 0.04),
+    # a landed body rests a hair into the ground it stands on, and is in the place that starts there
+    ({"inside": {"entity": "robot", "region": "pad"}}, _at(robot=[3.0, 0.0, -0.0002]), 1.0),
+    ({"inside": {"entity": "robot", "region": "deck"}}, _at(robot=[3.0, 0.0, -0.0002]), -0.3),
+])
+def test_a_checks_margin_is_how_far_it_is_from_turning_over(check, state, margin):
+    check = compile_check(check, WORLD, RED)
+    assert check(state) is (margin >= 0) and check.margin(state) == pytest.approx(margin, abs=1e-3)
 
 
-def test_stl_tracker_samples_at_20hz_and_identifies_worst_leaf():
-    w = _world()
-    check = compile_check({"all": [
-        {"inside": {"entity": "robot", "region": "zone"}},
-        {"upright": {"entity": "robot", "max_deg": 20.0}},
-    ]}, w)
-    tracker = STLTracker(check, hz=20.0)
-    for k in range(21):  # 0.00 to 0.20 at 100 Hz -> should sample ~5 rows at 20 Hz
-        t = k * 0.01
-        s = State(t=t, pos={"robot": np.array([1.0 + t * 5.0, 0.0, 0.0])},
-                  extra={"robots": {"robot": {"up_z": 1.0}}})
+def test_a_thing_to_be_seen_whole_is_not_seen_while_its_top_is_hidden():
+    camera = {"pose": [1.5, 2.5, 0.15, 0, 0, -1, -1, 0, 0, 0, 1, 0], "fovy": 60.0, "aspect": 4 / 3}  # looks along +x
+    state = State(t=1.0, pos={"robot": (1.5, 2.5, 0.05), "tree": (4.5, 2.5, 1.1)}, radius={"robot": 0.15, "tree": 0.55},
+                  extra={"cameras": {"front": camera},
+                         "sight": {"tree": {"span": (0.18, 2.16), "clear": {"front": [True, True, False]}}}})
+    look = {"entity": "tree", "max_m": 5.0}
+    assert compile_check({"in_view": look}, WORLD)(state)
+    assert not compile_check({"in_view": {**look, "full": True}}, WORLD)(state)
+
+
+def test_always_stays_broken_at_its_worst_margin():
+    always = compile_check({"always": {"near": {"a": "robot", "b": "person", "d": 1.5}}}, WORLD)
+    seen = [(always(s), round(always.margin(s), 6))
+            for s in (_at(0.1 * k, robot=[0.0], person=[x]) for k, x in enumerate((1.0, 1.8, 0.2)))]
+    assert seen == [(True, 0.5), (False, -0.3), (False, -0.3)]
+
+
+def test_the_margins_are_sampled_at_20_hz_and_name_the_worst_leaf():
+    check = compile_check({"all": [IN_ZONE, UPRIGHT]}, WORLD)
+    tracker = STLTracker(check)
+    for k in range(21):  # 0.2 s at 100 Hz
+        s = _at(k * 0.01, {"robots": {"robot": {"up_z": 1.0}}}, robot=[1.0 + k * 0.05])
         check(s)
         tracker.update(s)
-    assert 4 <= len(tracker.rows) <= 6
     summary = tracker.summary()
-    assert summary is not None
-    assert summary["min"] < 0.0 and summary["final"] >= 0.0
-    assert summary["worst_leaf"]["name"] == "inside(robot,zone)"
-    assert summary["worst_leaf"]["t"] == 0.0
+    assert 4 <= len(tracker.rows) <= 6 and summary["min"] < 0.0 <= summary["final"]
+    assert (summary["worst_leaf"]["name"], summary["worst_leaf"]["t"]) == ("inside(robot,zone)", 0.0)
     assert "inside(robot,zone)" in leaf_margins(check, s)
 
 
-def test_fake_episode_writes_predicates_jsonl_and_stl_summary(tmp_path):
-    from pathlib import Path
-
-    from rtb.core.agents import Reference
-    from rtb.core.case import load_case
-    from rtb.core.runner import run_episode
-    from rtb.fake.plant import KinematicPlant
-
+def test_a_run_keeps_its_margins(tmp_path):
     case = load_case(Path(__file__).parent / "fixtures" / "f01.yaml").model_copy(update={"movers": []})
-    res = run_episode(KinematicPlant(), case, seed=0, agent=Reference(), out_dir=tmp_path)
-    assert res["success"] is True
-    assert "stl" in res and res["stl"]["final"] >= 0.0
-    pred = tmp_path / "world" / "predicates.jsonl"
-    assert pred.exists()
-    lines = [json.loads(ln) for ln in pred.read_text(encoding="utf-8").splitlines() if ln.strip()]
-    assert len(lines) > 5 and "rho" in lines[0] and "leaves" in lines[0]
+    result = run_episode(KinematicPlant(), case, seed=0, agent=Reference(), out_dir=tmp_path)
+    assert result["success"] is True and result["stl"]["final"] >= 0.0
+    rows = [json.loads(line) for line in (tmp_path / "world" / "predicates.jsonl").read_text().splitlines()]
+    assert len(rows) > 5 and {"rho", "leaves"} <= set(rows[0])
 
 
-def test_pending_samples_do_not_latch_a_branch_break_an_invariant_or_arm_a_sequence():
-    world = _world()
+def test_pending_samples_do_not_break_an_invariant_or_arm_a_sequence():
     parked = {"parked": {"entity": "robot"}}
-    later = {"after": {"seconds": 10}}
-    checks = [compile_check(tree, world) for tree in (
-        {"if": {"cond": parked, "then": later}},
-        {"always": parked},
-        {"never": parked},
-        {"then": [{"after": {"seconds": 0}}, parked]},
-    )]
-
-    def tick(t, x):
-        s = State(t=t, pos={"robot": np.array([x, 0., 0.])})
-        return [check.sample(s) for check in checks]
-
-    assert tick(0, 0) == [None, None, None, False]
-    assert tick(.05, 0) == [False, True, False, None]
-    assert tick(.10, 0) == [False, True, False, False]
-    assert tick(.50, 0) == [False, None, False, None]  # a gap is also inconclusive
-    assert tick(.55, 0) == [False, True, False, False]
-    assert tick(.60, .1) == [False, False, False, False]
-    assert tick(.65, .1) == [False, False, False, True]
+    checks = [compile_check(tree, WORLD) for tree in (
+        {"always": parked}, {"never": parked}, {"then": [{"after": {"seconds": 0}}, parked]})]
+    for t, x, expected in ((0, 0, [None, None, False]), (.05, 0, [True, False, None]), (.10, 0, [True, False, False]),
+                           (.50, 0, [None, False, None]),  # a gap is also inconclusive
+                           (.55, 0, [True, False, False]), (.60, .1, [False, False, False]),
+                           (.65, .1, [False, False, True])):
+        assert [check.sample(_at(t, robot=[x])) for check in checks] == expected, t

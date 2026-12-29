@@ -1,8 +1,4 @@
-"""Shared host cache directory resolution (`RTB_CACHE`, default `~/.cache/rtb`).
-
-Engine-free (stdlib only) so every subsystem (`core`, `keeper`, `box`, `bench`, `install`, `places`, `render`,
-`mujoco`, `validate`, `blender`) resolves the shared cache without importing `rtb.blender`.
-"""
+"""Where RTB keeps what all checkouts on a machine share."""
 
 from __future__ import annotations
 
@@ -11,20 +7,20 @@ from pathlib import Path
 
 
 def cache_root() -> Path:
-    """Root directory for shared cross-worktree caches (`RTB_CACHE`, default `~/.cache/rtb`)."""
+    """`RTB_CACHE`, or `~/.cache/rtb`."""
     raw = os.environ.get("RTB_CACHE", "").strip()
     return Path(raw) if raw else (Path.home() / ".cache" / "rtb")
 
 
 def cache_dir(*parts: str) -> Path:
-    """Ensure and return `cache_root().joinpath(*parts)`."""
+    """A folder of the shared cache, made if it isn't there."""
     p = cache_root().joinpath(*parts)
     p.mkdir(parents=True, exist_ok=True)
     return p
 
 
 def trial_folder(named: str) -> Path:
-    """Return `named` as an existing trial directory `Path`, or raise `rtb.exits.Refused`."""
+    """A trial's folder that must exist."""
     from ..exits import Refused
 
     if not (folder := Path(named)).is_dir():

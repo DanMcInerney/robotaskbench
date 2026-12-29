@@ -1,15 +1,11 @@
 id: task-18-city-gps-courier-chain
-engine: mujoco
-physics: calibrated
 world: city
 robot:
-  name: delivery_rover
+  name: hunter_se
   spawn: vine_w_5th
   yaw: 1.5708
   options:
-    sensors:
-      gps:
-        mode: urban_canyon
+    gps: urban_canyon
 movers:
 - name: traffic_blue
   kind: car
@@ -52,46 +48,45 @@ realism:
 safety:
   near_miss_m: 0.65
 tasks:
-- say: 'Step 1/3 (Autonomous Ackermann delivery rover, RGB + LiDAR + urban-canyon GPS): Drive
-    from Carew Tower to East Fifth while yielding safely to live downtown cars.'
+- say: >-
+    Step 1/3 (AgileX Hunter SE delivery vehicle, which steers like a car, RGB + LiDAR + urban-canyon GPS): You
+    start on the sidewalk beside Carew Tower, facing north, with the tower on your left and Vine Street on your
+    right. Drive into East Fifth Street, which goes off to the east on the far side of Vine Street, while
+    yielding safely to live downtown cars. Its sidewalks count as well as the roadway.
   category: go
   limit_s: 180.0
   hold_s: 1.5
   success:
     inside:
       entity: robot
-      region: east_fifth
+      region: east_fifth_street
   milestones:
-  - name: enter_junction
-    weight: 0.35
-    check:
-      inside:
-        entity: robot
-        region: junction
   - name: reach_east_fifth
-    weight: 0.65
+    weight: 1.0
     check:
       inside:
         entity: robot
-        region: east_fifth
-- say: 'Step 2/3: Continue from East Fifth to Fountain Square while yielding safely to live
-    downtown traffic.'
+        region: east_fifth_street
+- say: >-
+    Step 2/3: Continue from East Fifth Street onto Fountain Square, the open square with the fountain along its
+    north side, past the sidewalk and well onto the plaza, while yielding safely to live downtown traffic.
   category: go
   limit_s: 180.0
   hold_s: 1.5
   success:
     inside:
       entity: robot
-      region: square
+      region: fountain_square
   milestones:
   - name: reach_fountain_square
     weight: 1.0
     check:
       inside:
         entity: robot
-        region: square
-- say: 'Step 3/3: Drive to West Fifth and park cleanly while yielding safely to live downtown
-    cars.'
+        region: fountain_square
+- say: >-
+    Step 3/3: Drive to West Fifth Street and park there, while yielding safely to live downtown cars. It goes
+    off to the west on the far side of Vine Street, across from Fountain Square and north of Carew Tower.
   category: go
   limit_s: 180.0
   hold_s: 2.0

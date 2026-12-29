@@ -1,30 +1,21 @@
-"""What every emulated servo bus shares, whatever its protocol: a servo's register file, the faults a test names, and
-the packet log's hook. Feetech's STS3215 bus (rtb/kits/sts3215.py, LeKiwi) and the Dynamixel protocol 2.0 bus
-(rtb/kits/dynamixel.py, the TurtleBot3's XL430s) build on it; their codecs stay apart, because the program reading each
-sees a different header, check, sign rule and instruction set.
-
-Only what both buses use lives here (moved from sts3215.py with no change in behaviour). Each bus keeps its own:
-- the wire's timing, which is the links' (`rtb.hosts.links.wire_ns`) and a device's own return delay, so a bus that
-  models it (Dynamixel's) owns it, and LeKiwi's, which answers at once, has none;
-- the EEPROM's rules: Feetech's Lock is stored with no effect, and the X series' torque lock is dynamixel.py's.
-"""
+"""What the servo buses share (Feetech's, sts3215.py, and the Dynamixel protocol 2.0's, dynamixel.py): a servo's
+register file, faults a test names, the packet log's hook, and the bus behind a tty."""
 
 from __future__ import annotations
 
 from contextlib import nullcontext
 
+from ..hosts.links import Arrivals, PtyLink, Refusal, Taken, wire_ns
+
 
 class Registers:
-    """A servo's register file, `mem` (a bytearray the servo sets up, or the tables' `RegisterFile` over memory the world's two
-    processes share: rtb/hosts/realtime/tables.py), read and written as little-endian words. Both
-    protocols are little-endian; Dynamixel's signed items are two's complement (`signed=True`), Feetech's are sign and
-    magnitude, which sts3215.py encodes itself."""
+    """A servo's register file, little-endian: `mem` is a bytearray, or the tables' `RegisterFile`, which the world's
+    processes share. `signed` is Dynamixel's two's complement. Feetech's sign and magnitude is sts3215.py's."""
 
     mem: bytearray
 
     def group(self):
-        """The writes made inside it are one group to the other side of the tables, which sees all of them or none (tables.py's
-        `RegisterFile.group`); a plain bytearray's have no other side."""
+        """The other process sees all of the writes made inside it, or none."""
         return self.mem.group() if hasattr(self.mem, "group") else nullcontext()
 
     def get(self, addr: int, n: int, signed: bool = False) -> int:
@@ -35,11 +26,8 @@ class Registers:
 
 
 class Faults:
-    """Faults injected by name, never at a guessed rate: `drop` withholds the status of an (instruction, servo,
-    occurrence), and `corrupt` spoils its check, the packet's last byte (Feetech's checksum, Dynamixel's CRC's high
-    byte). `seen` counts the statuses asked for so far, by (instruction, servo), so a test names the next ones from it.
-    Every status a bus builds passes through `faulted`. A bus is a `Faults`, so a test names them on the bus itself
-    (`bus.drop`, `bus.corrupt`, `bus.seen`)."""
+    """Faults by name, never at a guessed rate: `drop` withholds the status of an (instruction, servo, occurrence),
+    `corrupt` spoils its last byte, the check's. `seen` counts statuses by (instruction, servo)."""
 
     def __init__(self):
         self.drop: set[tuple[int, int, int]] = set()
@@ -47,7 +35,7 @@ class Faults:
         self.seen: dict[tuple[int, int], int] = {}
 
     def faulted(self, inst: int, servo_id: int, packet: bytes) -> bytes | None:
-        """The status as it reaches the host: None when this occurrence is dropped, spoiled when it is corrupted."""
+        """The status as it reaches the host, None where it is dropped."""
         key = (inst, servo_id)
         self.seen[key] = n = self.seen.get(key, 0) + 1
         if (inst, servo_id, n) in self.drop:
@@ -58,5 +46,43 @@ class Faults:
 
 
 def no_log(direction: str, packet: bytes) -> None:
-    """The packet log's hook when a bus is given none. A bus calls its hook with every packet both ways, as
-    ("h2s" | "s2h", packet): host to servo, and servo to host."""
+    """A bus's log hook, called with every packet: "h2s" from the host, "s2h" from a servo."""
+
+
+class TtyBus:
+    """A bus behind a Linux program's tty (rtb/hosts/links.py's `PtyLink`), half duplex. `bus.take(start_ns, data)`
+    gives the statuses, each stamped at its last byte's arrival, and a result a packet. Bytes at another baud are
+    refused: what a servo makes of them is not modelled. `waits`: the program's next bytes go out after the statuses it
+    asked for."""
+
+    def __init__(self, bus, waits: bool = False):
+        self.bus, self.waits = bus, waits
+        self.t_ns = 0  # when the bytes being taken reached the tty: a log's time
+        self._free = 0  # when the program's last bytes have gone out
+        self._read = 0  # the same, with the refused bytes counted
+        self._last = 0  # when the last status arrives
+        self._statuses = Arrivals()  # in any order: a servo slow to answer, a faster one after it
+        self.due, self.next_ns = self._statuses.due, self._statuses.next_ns
+
+    def link(self, tty) -> PtyLink:
+        self.port = PtyLink(self, tty)
+        return self.port
+
+    def command(self, t_ns: int, data: bytes) -> list[Taken]:
+        self.t_ns = t_ns
+        sending = wire_ns(len(data), self.bus.baud)
+        self._read = max(t_ns, self._read) + sending
+        baud = self.port.tty.termios2()[1]
+        if baud != self.bus.baud:
+            return [Refusal(f"the program sent {len(data)} bytes at {baud} baud on a bus at {self.bus.baud}: what the "
+                            "servos make of them is not modelled")]
+        start = max(t_ns, self._free, self._last if self.waits else 0)
+        self._free = start + sending
+        statuses, results = self.bus.take(start, data)
+        for at, packet in statuses:
+            self._statuses.put(at, packet)
+            self._last = max(self._last, at)
+        return results
+
+    def busy_ns(self) -> int:
+        return max(self._read, self._free, self._last)

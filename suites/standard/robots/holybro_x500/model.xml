@@ -1,0 +1,55 @@
+<mujoco model="Holybro X500 V2">
+  <!-- Masses, inertia, rotor places and contact boxes: PX4's own Gazebo model of the X500 (PX4-gazebo-models, x500_base and
+       x500 at 46f42e7b, BSD-3-Clause), its four rotors lumped into one body. The drawn parts are RTB's, by eye. SI units,
+       forward, left, up, origin at the middle of the frame. -->
+  <default>
+    <default class="contact"><geom type="box" group="3" rgba=".5 .5 .5 .3" friction=".6 .005 .0001"/></default>
+    <default class="drawn"><geom group="2" contype="0" conaffinity="0" mass="0"/></default>
+    <default class="carbon"><geom group="2" contype="0" conaffinity="0" mass="0" rgba=".09 .09 .10 1"/></default>
+  </default>
+  <worldbody>
+    <body name="base_link">
+      <freejoint/>
+      <inertial pos="0 0 .00187" mass="2.0643" diaginertia=".023891 .023891 .044000"/>
+      <geom class="contact" size=".1768 .1768 .025" pos="0 0 .007"/>
+      <geom class="contact" size=".0075 .0075 .105" pos="0 -.098 -.123" euler="-20.05 0 0"/>
+      <geom class="contact" size=".0075 .0075 .105" pos="0 .098 -.123" euler="20.05 0 0"/>
+      <geom class="contact" size=".125 .0075 .0075" pos="0 -.132 -.2195"/>
+      <geom class="contact" size=".125 .0075 .0075" pos="0 .132 -.2195"/>
+      <!-- Ten-inch propellers, in PX4's motor order: front right, rear left, front left, rear right. -->
+      <geom type="cylinder" group="2" size=".127 .003" pos=".174 -.174 .06" mass="0" rgba=".15 .15 .17 .35"/>
+      <geom type="cylinder" group="2" size=".127 .003" pos="-.174 .174 .06" mass="0" rgba=".15 .15 .17 .35"/>
+      <geom type="cylinder" group="2" size=".127 .003" pos=".174 .174 .06" mass="0" rgba=".15 .15 .17 .35"/>
+      <geom type="cylinder" group="2" size=".127 .003" pos="-.174 -.174 .06" mass="0" rgba=".15 .15 .17 .35"/>
+      <site name="motor1" pos=".174 -.174 .06" size=".001"/>
+      <site name="motor2" pos="-.174 .174 .06" size=".001"/>
+      <site name="motor3" pos=".174 .174 .06" size=".001"/>
+      <site name="motor4" pos="-.174 -.174 .06" size=".001"/>
+      <geom class="carbon" type="box" size=".072 .072 .001" pos="0 0 .014"/>
+      <geom class="carbon" type="box" size=".072 .072 .001" pos="0 0 -.014"/>
+      <geom class="carbon" type="capsule" fromto="-.174 -.174 0 .174 .174 0" size=".008"/>
+      <geom class="carbon" type="capsule" fromto="-.174 .174 0 .174 -.174 0" size=".008"/>
+      <geom class="carbon" type="cylinder" size=".014 .017" pos=".174 -.174 .028"/>
+      <geom class="carbon" type="cylinder" size=".014 .017" pos="-.174 .174 .028"/>
+      <geom class="carbon" type="cylinder" size=".014 .017" pos=".174 .174 .028"/>
+      <geom class="carbon" type="cylinder" size=".014 .017" pos="-.174 -.174 .028"/>
+      <geom class="carbon" type="capsule" fromto="0 .06 -.02 0 .132 -.2195" size=".008"/>
+      <geom class="carbon" type="capsule" fromto="0 -.06 -.02 0 -.132 -.2195" size=".008"/>
+      <geom class="carbon" type="capsule" fromto="-.12 .132 -.2195 .12 .132 -.2195" size=".008"/>
+      <geom class="carbon" type="capsule" fromto="-.12 -.132 -.2195 .12 -.132 -.2195" size=".008"/>
+      <geom class="drawn" type="box" size=".075 .023 .017" pos="-.01 0 -.05" rgba=".12 .22 .52 1"/>
+      <geom class="drawn" type="box" size=".042 .022 .008" pos="0 0 .024" rgba=".82 .83 .85 1"/>
+      <geom class="carbon" type="cylinder" size=".003 .045" pos="-.055 .055 .06"/>
+      <geom class="drawn" type="cylinder" size=".025 .007" pos="-.055 .055 .11" rgba=".13 .13 .15 1"/>
+      <geom class="drawn" type="box" size=".010 .022 .012" pos=".105 0 -.03" rgba=".2 .2 .23 1"/>
+    </body>
+  </worldbody>
+  <actuator>
+    <!-- Newtons of thrust, up to 8.549 at 1000 rad/s. The turning moment is .016 of it (momentConstant), against the
+         propeller: motors 1 and 2 turn counter-clockwise from above, 3 and 4 clockwise. -->
+    <motor name="motor1" site="motor1" ctrlrange="0 8.54858" gear="0 0 1 0 0 -.016"/>
+    <motor name="motor2" site="motor2" ctrlrange="0 8.54858" gear="0 0 1 0 0 -.016"/>
+    <motor name="motor3" site="motor3" ctrlrange="0 8.54858" gear="0 0 1 0 0 .016"/>
+    <motor name="motor4" site="motor4" ctrlrange="0 8.54858" gear="0 0 1 0 0 .016"/>
+  </actuator>
+</mujoco>

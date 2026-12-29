@@ -1,9 +1,7 @@
 name: lanes
-# Two lanes side by side, 12 m from the start line to the finish (tests/fixtures/v01.yaml, a race of two points): side
-# a's on y = -1, side b's on y = 1, and one finish region across both. `ahead_b` is 3 m down b's lane, for a start that
-# favours b (tests/test_versus.py). `quarter` and `half` are the stages of v11's race (tests/fixtures/v11.yaml).
-# `start`, `ahead` and `goal` are one route down the middle, which tests/fixtures/v13.yaml sets off by each side's
-# offset, as sv-race-air's lanes are.
+# Two lanes side by side, 12 m from the start to one finish across both: side a's on y = -1, side b's on y = 1.
+# `ahead_b` is 3 m down b's lane, for a start that favours b. `quarter` and `half` are the stages of v11's race.
+# `start`, `ahead` and `goal` are one route down the middle, which v13 moves by each side's offset.
 spots:
   start_a: [0, -1]
   start_b: [0, 1]

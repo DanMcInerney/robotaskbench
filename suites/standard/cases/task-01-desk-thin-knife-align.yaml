@@ -1,10 +1,9 @@
 id: task-01-desk-thin-knife-align
-engine: mujoco
-physics: calibrated
 world: suites/standard/worlds/dining_desk.yaml
-say: You are controlling a 5-DOF SO-101 tabletop arm with a budget wrist camera on
-  a dining desk. Pick up the thin dinner knife from the center of the placemat, place
-  it aligned straight forward in the inner right slot, and release it cleanly at rest.
+say: >-
+  You are controlling a 5-DOF SO-101 tabletop arm with a budget wrist camera on a dining desk. Pick up the thin
+  dinner knife from the center of the placemat and lay it in the inner of the two slots on the right, pointing
+  straight away from you, either way round. Let go of it and leave it lying still.
 category:
 - place
 limit_s: 320.0

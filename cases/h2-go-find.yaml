@@ -1,15 +1,10 @@
 id: h2-go-find
-engine: mujoco
 world: house
-# Tier 2, a Go and then a Find in one stay. The red ball lies, by the seed, in the living room, the bedroom, the
-# bathroom or the hall. From the start in the dining room the living room is in view across the open wall, and the way
-# to the study passes the bathroom's and the bedroom's doors, so a robot that kept what it saw on the first task may
-# know where the ball is, or where it is not, when the second is given.
+# Two tasks in one stay. The ball lies in the living room, the bedroom, the bathroom or the hall, by the seed, and the
+# way to the study passes their doors: a robot that remembers what it saw may know where the ball is, or is not.
 robot: {name: lekiwi, spawn: dining, yaw: 3.1416, options: {camera: {hz: 5, width: 640, height: 480}}}
 movers:
-  # Nobody lingers on the robot's ways, or where the ball may lie: the resident and the dog keep to the kitchen's far
-  # side, by the counters and the island's north end, 2 m from the way through the kitchen, and the guest stands at the
-  # front door, 1.8 m from the ball's place in the hall.
+  # Nobody lingers on the robot's ways, or where the ball may lie.
   - {name: resident, kind: person, speed: 1.0, wander: [k_walk_n, k_counter], dwell_s: [4, 10]}
   - {name: guest, kind: person, speed: 0.8, start: front_door}
   - {name: dog, kind: pet, speed: 0.5, wander: [k_walk_s, k_walk_n], dwell_s: [2, 6]}

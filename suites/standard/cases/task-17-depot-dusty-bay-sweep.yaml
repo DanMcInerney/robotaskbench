@@ -1,6 +1,4 @@
 id: task-17-depot-dusty-bay-sweep
-engine: mujoco
-physics: calibrated
 world: depot
 robot:
   name: turtlebot3
@@ -87,7 +85,7 @@ tasks:
     your left, about 14 m to the loading dock, then turn left. Its door is in the wall about
     10 m ahead.'
   category: go
-  limit_s: 190.0
+  limit_s: 260.0
   hold_s: 1.5
   success:
     inside:
@@ -100,9 +98,10 @@ tasks:
       inside:
         entity: robot
         region: office
-- say: 'Step 3/3: Return from the office and park cleanly on the charging mat.'
+- say: >-
+    Step 3/3: Return from the office to the charging room and park on the orange charging mat where you started.
   category: dock
-  limit_s: 190.0
+  limit_s: 280.0
   hold_s: 2.0
   success:
     all:

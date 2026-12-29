@@ -1,21 +1,20 @@
 id: task-39-pendulum-3d-pluck
-engine: mujoco
-physics: calibrated
 world: suites/standard/worlds/overhead_monorail.yaml
-say: You are operating a 7-DOF Franka Panda arm with third-person RGB-D, wrist RGB,
-  and wrist force/torque sensing under field noise and control delay. Track the red
-  alloy canister swinging through 3D space inside the overhead monorail pendulum cradle
-  (whose elevation, horizontal position, and tilt all vary continuously), pluck it
-  cleanly in mid-air, and set it upright at rest inside the static blue inspection
-  tray on your left.
+say: >-
+  You are operating a 7-DOF Franka Research 3 arm with third-person RGB-D, wrist RGB, and torque sensing in its
+  joints under field noise. Track the red alloy canister swinging through 3D space in the motor-driven pendulum
+  cradle of the overhead monorail (its elevation, horizontal position, and tilt all vary continuously), pluck it
+  cleanly out of the cradle as it swings, and set it down upright inside the static blue inspection tray on your
+  left. Let go of it there and leave it standing still. Should it drop onto the bench, it still counts if you
+  bring it from there.
 category:
 - place
 needs_sight: true
 limit_s: 360.0
 hold_s: 2.0
 robot:
-  name: franka_panda
-  spawn: panda_mount
+  name: franka_fr3
+  spawn: fr3_mount
   yaw: 1.5708
   options:
     camera:

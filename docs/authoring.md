@@ -1,61 +1,124 @@
-# Authoring, Suites & RL/VLA Evaluation
+# Making worlds, tasks and suites
 
-Concise reference for authoring photorealistic worlds and tasks, managing benchmark suites, and running zero-Docker RL, VLA, world-model, stress, and real-hardware evaluations.
+To make one from photos or a description, a coding agent can follow the skill `rtb-create-from-media`.
 
-## 1. Zero-Blender Filament PBR `Place` Authoring (`rtb/places/`)
+## A world
 
-Two world paths share one Filament PBR renderer (`rtb/render/filament.py`):
-- **Blender layout worlds (`worlds/`):** `house`, `office`, `street`, `depot`, `city` (visual models built offline by `rtb/blender/`, cached in `RTB_CACHE`).
-- **Declarative `Place` worlds (`suites/*/worlds/`, `rtb create`, `rtb scene`):** `kitchen_counter`, `workshop_bench`, `hospital_ward`, `construction_yard`, `dining_desk`, `outdoor_trail`, `parking_lot`, and all custom environments — zero Blender required (shared via `PlacePool` when `RTB_PLACE_SHARED_RENDER=1`).
+A world is one YAML file with a `place:` block: `rtb/places/schema.py` says what it can hold, `worlds/` and `suites/*/worlds/` have examples to copy. `rtb/places/compiler.py` makes two models of the same shapes, one for the physics and one for the cameras.
 
-**Mandatory authoring standards:**
-1. **3D PBR assets over primitive boxes:** search cached CC0 Poly Haven glTF models first (`rtb assets search "QUERY" --json` or `rtb assets list --kind models --json`). Drop into any `PropSpec` or graspable `ObjectSpec` via `asset: <polyhaven_id>` or `asset: ./local.glb` (1:1 real-world metric scale, full Albedo + Normal + ORM textures, precomputed CoACD convex hulls; optional `height_m` or `scale`).
-2. **Multi-room geometry:** separate adjacent `PolygonRoom` shared wall centers by `wall_thickness_m + 0.02 m` (prevents z-fighting). Set `ceiling: false` on multi-room worlds so cutaway overhead cameras see inside. Use `WallOpening(kind="doorway"|"window", ...)` and `baseboard: true`.
-3. **Lighting & IBL:** set `lighting_preset` (`dining_warm`, `daylight_room`, `studio_clean`, `workshop_industrial`, `hospital_clean`, `evening_cozy`, `outdoor_sun`, `outdoor_overcast`) or `hdri:` (file path or Poly Haven ID) + `sky_yaw_deg`. Set `outdoor: true` on outdoor worlds for 2K HDRI skybox + directional 4K shadows. Indoor rooms: use 1–2 shadow-casting `LightSpec(castshadow=True)`.
-4. **PBR materials (`rtb/places/pbr_materials.py`):** query all available keys with `rtb.places.pbr_materials.list_material_presets()` or MCP `rtb_discover(what="materials")`. Key groups:
-   - Floors/wood: `herringbone_oak`, `oak_wood`, `kitchen_wood`, `dark_walnut`, `walnut_wood`, `laminate_wood`, `wood_parquet`, `wood_plank`, `floor_tile`, `floor_tile_light`, `square_tile`, `linoleum`, `marble`.
-   - Walls/outdoor: `white_stucco`, `white_plaster`, `painted_plaster`, `clay_plaster`, `stone_plaster`, `brick`, `ceramic_tile`, `concrete_block`, `asphalt`, `concrete_pavement`, `concrete_worn`, `anti_slip_concrete`, `gravel`, `grass`.
-   - Metals/props: `stainless_steel`, `brushed_steel`, `chrome`, `dark_steel`, `anodized_black`, `painted_metal`, `corrugated_iron`, `metal_shutter`, `esd_mat`, `teal_mat`, `linen_placemat`, `glossy_ceramic`, `matte_plastic`, `rubber`, `fabric_dark`, `fabric_linen`, `glass_clear`, `glass_tinted`, `emissive_screen`, `led_panel`.
-   - Under `physics: calibrated`, materials map automatically via `rtb/core/materials.py` and `rtb/mujoco/tribology.py` into pairwise friction/compliance `<contact><pair>` physics.
-5. **Mats, decals & cables:** printed mats/placemats use `texture_file: ./mat.png` + `corner_radius_m: 0.018` (beveled rounded corners + fabric micro-weave). Cables/hoses/pipes use `kind: "tube"` + `points: [[x,y,z], ...]` + `radius_m`.
-6. **Collision hygiene:** mark non-interactive clutter, wall trim, monitors, floor stripes, and background furniture `visual_only: true` (`contype=0, conaffinity=0`) to avoid false `static_touch` penalties. Floors, ramps, stairs, heightfields, and surfaces auto-register as walkable (`unbumped`). Keep `kind: "car"` movers strictly on asphalt `road_*` `walkways:`.
-7. **Articulated fixtures & custom meshes (`rtb/objects/`):** built-in catalog (`rtb objects list`) provides passive fixtures (`drawer_cabinet`, `lidded_bin`, `hinged_door`, `push_button`, `lever_switch`) and driven moving-target fixtures (`turntable`, `shuttle_track`, `pendulum_cradle`, `wave_deck`) exposing joint positions at `state.extra["objects"][name]["joints"][joint]`. Import custom meshes via `rtb objects import mesh.glb --out ./pkg` (extracts glTF PBR textures + CoACD hulls).
-8. **Bolted station arms (`b601`, `so101`, `franka_panda`, `aloha`):** declare `stations: {<name>: {say, robots, mount: [x, y], yaw: DEG, surface: Z}}` and verify reachability with `rtb robots workspace <robot> --mount X,Y,Z --yaw DEG --points '...' --json`.
+1. **Things (`props:`)** are plain shapes, furniture with moving parts, or 3D models. A real model looks better than a box: find one with `rtb assets search WORDS`, or in Poly Haven with `--online` and then `rtb assets fetch NAME`, and name it with `asset: dining_chair_02`. A file of your own works the same way: `asset: ./mug.glb` (.glb, .obj or .stl). It has its real size unless you give `height_m`, `scale` or `size`. A prop's `yaw` is in radians, as a robot's is.
+2. **Rooms (`rooms:`)** that touch share an edge, and the wall on it is one wall with each room's own look on its side. A doorway or a window is one entry of `openings:`, `{name, at: [x, y] on the wall, width_m, height_m, sill_m (a window), panes, fill, frame}`. `walls:` adds free-standing ones. Things that stand somewhere else each seed are `choices:`.
+3. **Materials** (`rtb/core/materials.yaml`) decide the look, the grip and what a laser gets back. A thing with none has its own `color` and grips like plain wood or plastic. A new one is a line in that file.
+4. **Light** is a `lighting_preset` (`rtb assets search` lists them), or for an outdoor sky an `hdri`. Set `outdoor: true` where there is no roof. `lights:` adds lamps.
+5. **Mats, signs and cables:** a flat box with `texture_file: ./mat.png` and `corner_radius_m`; a box with `text: LIFTS`; `kind: tube` with `points` and `radius_m`.
+6. **What a robot sees standing in its way it must be able to run into.** Keep `visual_only: true` for flat marks and mats, for looks laid over a solid thing, and for what hangs out of every robot's reach.
+7. **Furniture with moving parts** (`rtb/objects/articulated.py`): `drawer_cabinet`, `lidded_bin`, `hinged_door`, `push_button`, `lever_switch`, and with a motor `turntable`, `shuttle_track`, `pendulum_cradle`, `wave_deck`. `joint_state` checks their joints.
+8. **What short tasks can name** is the world's `vocabulary:`: its `places`, `things`, `areas` and `people`, each with the words a sentence uses for it (`rtb/core/vocabulary.py`; `worlds/house.yaml` has all of them). With one, `rtb run "WORLD/0: go:kitchen, dock"` writes the task for you. A world whose cases are all files of their own needs none.
+9. **Arms that are bolted down** (`b601`, `so101`, `franka_fr3`, `aloha`) stand at a station, `stations: {NAME: {say, robots, mount: [x, y], yaw: DEG, surface: Z}}`. Check what one can reach with `rtb robots workspace ROBOT --mount X,Y,Z --yaw DEG --points '...'`.
 
-## 2. Case Authoring, Checks, Audit & Proof Loop
+## A task
 
-**Graspable objects (`Case.objects`):** supports `asset: <id|./file.glb>`, sculpted built-ins (`fork`, `spoon`, `dinner_knife`, `plate`, `bowl`, `cup`, `christmas_tree`, `agv_shuttle`), primitives (`box`, `sphere`, `cylinder`, `knife`), or `shape: mesh` + `mesh_package`. Stack items cleanly with `on_top_of: <base>` (+ optional `z_offset`), and add bounded tabletop self-propulsion via `motion: {kind: wander_bay, ...}` (automatically cuts to zero when lifted or docked outside the powered bay).
+A task is one YAML file, a case. This one is complete:
 
-**Check operators (`rtb/core/checks/tree.py`):**
-- **Spatial / physical leaves:** `inside`, `near`, `on_top`, `contact`, `held`, `separation`, `relative`, `aligned` (`yaw_deg`, `tol_deg`, `symmetry_deg`), `upright`, `at_rest`, `parked`, `on_pad`, `motors_stopped`, `joint_state`, `loaded`, `fired`, `hit`, `after`.
-- **Trackers:** `in_view` (`full: true`, `margin_frac` checks base/mid/top unobstructed), `covered`, `follows`, `answered`.
-- **Combinators & temporal:** `all`, `any`, `not`, `then`, `held_for` (`seconds`, `check`), `ever`, `never`, `always`, `every`, `some`, `each`, `count`, `if` (`cond`, `then`, optional `else`, `latch`), `fallback`, `on` (`event`, `do`, optional `must_trigger`).
-
-**Ungameable task checklist:**
-- Wrap final condition in `held_for` (`seconds: 2.0`) + settling (`at_rest` / `not: {contact: {a: robot, b: ...}}`).
-- Add 4–7 weighted `milestones:` summing to `1.0` (`name`, `weight`, `check`, `latch: true`). Make the last one the goal's own check, so that every milestone credited means the goal was met (its hold may still be running: a hold is time and earns nothing). Say in the sentence what the goal needs that a pilot could not guess: a landmark its sensors can find, and what must be in view.
-- Include `jitter`, `seeds: {dev: [...], test: [...]}`, and realistic `limit_s`.
-
-**Fast verification loop (before any Docker trial):**
-```bash
-rtb scene audit case.yaml --json                                           # static/wire/sensor/LiDAR/nav/in_view/IK audit + recommended camera
-rtb see case.yaml -o sheet.png --view sheet --width 1280 --height 960      # 2x2 Filament PBR contact sheet
-rtb see case.yaml -o ego.png --view camera --pose X,Y,YAW --eval-checks    # live pose teleport + Referee leaf margins
-rtb prove case.yaml --soundness-only -o proof.json --json                  # verifies DoNothing == 0.000 (<60s)
-rtb tasks add case.yaml --json                                             # validate, prove & register as a custom task
+```yaml
+id: red-block
+world: suites/standard/worlds/dining_desk.yaml
+category: [place]
+robot: {name: so101, spawn: arm_mount, yaw: 1.5708}
+say: Put the red block in the marked zone on the right of the mat, and let go of it.
+objects:
+  - {name: red_block, shape: box, size: [0.032, 0.032, 0.032], colour: [0.8, 0.14, 0.12], material: wood, mass: 0.055,
+     at: left_pick, jitter: [0.015, 0.015, 30]}  # by the seed, up to 1.5 cm away and turned up to 30 degrees
+success:
+  held_for:
+    seconds: 2
+    check: &placed
+      all:
+        - inside: {entity: red_block, region: target_zone}
+        - not: {contact: {a: robot, b: red_block}}
+        - at_rest: {entity: red_block}
+milestones:  # what each part earns of a task left unfinished
+  - {name: touched, weight: 0.2, latch: true, check: {contact: {a: robot, b: red_block}}}
+  - {name: held, weight: 0.4, latch: true, check: {held: {by: robot, entity: red_block}}}
+  - {name: placed, weight: 0.4, latch: true, check: *placed}
+limit_s: 150
+seeds: {dev: [0, 1, 2], test: [10, 11, 12]}
 ```
 
-Scene importers: `rtb scene from-desk`, `rtb scene from-osm`, `rtb scene from-floorplan`, `rtb scene from-heightmap`.
+`rtb worlds WORLD` lists the names a case can use: where a robot can start, where a thing can stand (`spots`), and what a
+check can look inside (`regions`). `rtb schema case` has every field.
 
-### One solver per robot
+**What it is about.** `category` is what the robot must be able to do: `go`, `dock`, `find`, `follow`, `inspect`, `cover`,
+`carry`, `pickup`, `place` or `push`. `say` is the sentence the solver gets. Put in it what the goal needs and a pilot
+could not guess: a landmark its sensors can find, what must be in view, how near is near enough. The names on your map
+mean nothing to the solver, since doors and parking stalls carry no lettering: say where the place is ("the next room
+along, on the same side"). A robot whose camera sees only the floor at its feet needs the whole way: put it in
+`brief.directions`.
 
-Use `roster` in a case and list it as a `case` entry in the bench file. With `topology: per_robot` (the default), `rtb run` starts an independent copy of the selected solver for each entry with `role: solver`. Each copy receives its robot's name, native controls, sensors and task channel. A common `success` check lets them work toward one goal.
+**Things (`objects:`)** are a 3D model (`asset: NAME` or `./file.glb`), one of RTB's own shapes (`fork`, `spoon`,
+`dinner_knife`, `plate`, `bowl`, `cup`, `christmas_tree`, `agv_shuttle`), or a `box`, `sphere`, `cylinder` or `knife`.
+`material` decides how it grips. `on_top_of` stacks it on another. `motion: {kind: wander_bay}` lets it drive itself about
+until it is lifted. People, pets and cars are `movers:`.
 
-This excerpt gives the solver control of `lead` while `courier` follows a route in the same street world.
+**Several tasks, one after another (`tasks:`)**, make a chain: a list of two or more, in place of the case's own `say`,
+`category`, `success`, `milestones` and `limit_s`. The robot is told each once the one before is over, the world runs on
+between them, and each counts the same:
+
+```yaml
+tasks:
+  - say: Drive to the loading bay at the east end and stop inside it.
+    category: go
+    limit_s: 180
+    success: {all: [{inside: {entity: robot, region: loading_bay}}, {parked: {entity: robot}}]}
+  - say: Now park in the green stall on the north side.
+    category: go
+    limit_s: 180
+    success: {all: [{inside: {entity: robot, region: stall_b}}, {parked: {entity: robot}}]}
+```
+
+**Checks** (`rtb/core/checks/`) say when the goal is met:
+
+| | |
+| --- | --- |
+| where a thing is | `inside`, `near`, `on_top`, `relative`, `aligned`, `upright` |
+| what touches it | `contact`, `held` |
+| whether it is still | `at_rest`, `parked`, `motors_stopped` |
+| a drawer, a door, a switch | `joint_state` |
+| what the robot saw, swept, followed or said | `in_view`, `covered`, `follows`, `answered` |
+| several of them | `all`, `any`, `not`, `count`, `each` |
+| over time | `then` (one after another), `held_for`, `ever`, `never`, `always`, `after` |
+
+**A score that can't be had by accident:**
+- End the goal in `held_for`, with the thing at rest and out of the robot's hand.
+- Give 4 to 7 milestones whose weights sum to 1, the last of them the goal's own check. They are what an unfinished task
+  earns.
+- Give what stands about a `jitter`, so that no two seeds are alike, and keep the `test` seeds for the final score.
+
+**Before any trial:**
+
+```bash
+rtb scene audit case.yaml                                  # what is in the way: overlaps, no way through, out of reach or sight
+rtb see case.yaml -o look.png --view sheet                 # the scene from four sides
+rtb see case.yaml -o eye.png --view camera --pose X,Y,YAW --eval-checks   # what the robot sees there, and what the judge says
+rtb prove case.yaml --soundness-only                       # doing nothing, or anything at random, earns nothing
+rtb tasks add case.yaml                                    # prove it and put it with RTB's own: then `rtb run ID`
+```
+
+With a `reference` in the case, `rtb prove case.yaml` also shows that it can be done: a scripted pilot plays it, and no
+solver is told of it. For a robot that moves about it is a way to go, `reference: {kind: route, goal: SPOT}`, or `stops`,
+`dock`, `track`, `inspect` or `coverage`, as in `cases/`. In a chain each task has its own.
+
+A world written from data (a street map, a floor plan, a height map) is a short script of your own that writes a `place:`.
+`suites/dexterity/` has finished tabletop tasks to start from.
+
+## Several robots in one world
+
+A case's `roster:` names each robot. Every one with `role: solver` gets a copy of the solver of its own, which is told its
+robot's name, controls and sensors, and none of the others'. One `success` for the case makes them a team; one in each entry
+makes it a race. Here a solver drives `lead`, while `courier` follows a route:
 
 ```yaml
 world: street
-topology: per_robot
 roster:
   - id: lead
     robot: lekiwi
@@ -73,107 +136,41 @@ roster:
 success: {inside: {entity: lead, region: cafe_door}}
 ```
 
-For a second solver, change the courier's role to `solver` and remove its `script`. Each scripted robot needs a unique ID and a route. Keep at least one solver. The replay shows all robots, including the scripted ones.
+A `role: scripted` robot needs a `script`. At least one robot has a solver, and at most one with a solver may be an imported
+ROS 2 robot. `rtb check bench.yaml --require-runnable` says whether the plan can be played.
 
-Check the plan with `uv run rtb check bench.yaml --require-runnable`. The standard worker leaves trials unjudged when a solver must control multiple robots. A roster may mix dedicated computers and world-hosted interfaces. Multiple dedicated computers need admission for joint boot. Each robot keeps its own control rate on a shared physics timestep. At most one imported ROS 2 interface can run in one world container.
+With a `radio:` in the case, `rtb-task radio "at the door"` sends the others a message, and `rtb-task radio` reads what came,
+the last 32 at most, each with its sender's name. That it was sent doesn't mean that it arrived: walls and distance cut the
+link, as the case sets it.
 
-With a `radio` configured, `rtb-task radio "at the door"` broadcasts a message. Run `rtb-task radio` to read and clear up to 32 recent messages. The receiver gets the sender's robot ID and the text. A successful send confirms transmission only. Range, walls, loss, latency and bandwidth follow the case's radio settings.
+## Suites and sharing
 
-## 3. Suites, Sensor Tiers (`S0`–`S6`), Portable Bundles & Lockfiles
+`rtb suite list` names the suites and their parts, and `rtb suite info NAME` lists a suite's missions. The missions of
+`standard` are graded by what the robot can sense:
 
-- **Official suites (`suites/`):** inspect dynamically via `rtb suite list --json` and `rtb suite info <name> --json`:
-  - **`standard`:** 40 tasks across 7 domains (6×6 + 4 progressive moving-object `dynamic_manipulation` tasks across all 4 stationary arms), 13 lean robots, 16 PBR worlds, 100% `physics: calibrated`, 7 composable sensor tiers (`S0` blind LiDAR/ToF, `S1` degraded/noisy/grayscale camera, `S2` 222° `DoubleSphere` fisheye/budget wrist, `S3` RGB+proximity/bumpers, `S4` RGB+360° LiDAR, `S5` multi-cam RGB-D+6-axis wrist F/T, `S6` outdoor GNSS multipath/canopy-denied+IMU), and 1-to-4 step interactive task chains (23 single-step, 7 two-step, 4 three-step, 6 four-step). Subsets: `standard-smoke`, `standard-mini`, `standard-chains`, `standard-sensors`, `standard-dexterity`, `standard-dynamic`, `standard-mobile-manip`, `standard-vehicles`, `standard-legged`, `standard-aerial`, `standard-teams`.
-  - **`dexterity`:** 4 contact-rich `physics: calibrated` fine-manipulation tasks on `dining_desk`.
-  - **`dynamic_grasp`:** 5 progressive `physics: calibrated` moving-object grasping tasks strictly for stationary arms (`so101`, `b601`, `aloha`, `franka_panda`) scaling from a rotary lazy Susan turntable and linear shuttle bench through a non-periodic micro-AGV workcell to two true-3D tasks (2-DOF overhead swinging pendulum cradle and 3-DOF irregular heave-pitch-roll maritime wave deck). Subset: `dynamic_grasp-3d`.
-- **Menagerie cache:** run `rtb suite prefetch standard` once to cache Menagerie meshes (mounted RO at `/rtb-menagerie/` in containers).
-- **Soundness audit:** `rtb suite audit standard-mini --json` verifies zero-free-lunch (`DoNothing == 0.000`), camera rendering, and physics stability.
-- **Sharing & reproducibility:** `rtb export bench.yaml -o eval.rtb [--offline]` packs bench plus external cases, worlds, and proofs; `rtb freeze bench.yaml -o bench.lock` pins all content hashes and proof levels (`--verify bench.lock`).
+| | |
+| --- | --- |
+| S0 | no camera: a laser or a distance sensor |
+| S1 | a poor camera: noisy, dim or grey |
+| S2 | one good camera |
+| S3 | a camera and close-range sensors or bumpers |
+| S4 | a camera and a laser all round |
+| S5 | several cameras with depth, or a force sensor at the wrist |
+| S6 | outdoors, by GPS that buildings and trees disturb |
 
-## 4. Zero-Docker RL, VLA, World Models, Stress & Real Hardware
+`rtb suite audit NAME` checks a suite's missions: that doing nothing earns nothing, that the cameras draw and that nothing
+moves on its own. `rtb suite prefetch NAME` downloads its robots' models.
 
-### Gymnasium RL (`rtb.gym`)
-```python
-from rtb.gym import RTBEnv, RTBVecEnv
+`rtb export bench.yaml -o task.rtb` packs a bench or case file with every file of your own that it names, for someone else to run.
+Name your files from the file that names them (`./world.yaml`), never by their place on your machine. A bench can also be
+run from the web at one revision: `rtb run gh:owner/repo@REV:bench.yaml`.
 
-env = RTBEnv(
-    "suites/standard/cases/task-06-kitchen-bimanual-cleanup.yaml",
-    obs_mode="dict",                       # "state" | "rgb" | "rgbd" | "dict"
-    cameras=("front", "third_person"),
-    camera_size=(224, 224),
-    visual_dr=True,                        # lighting/appearance DR (persisted across steps)
-    reward_mode="dense",                   # "dense" | "stl" | "milestone" | "sparse"
-)
-obs, info = env.reset(seed=0)
-obs, reward, terminated, truncated, info = env.step(env.action_space.sample())
-env.close()                                # explicit INIT -> RUNNING -> DONE -> CLOSED FSM
+## Playing against a policy server, with no Docker
 
-vec = RTBVecEnv("suites/standard/cases/task-05-workshop-ft-kitting.yaml", num_envs=8, obs_mode="rgb", backend="process")
-obs, infos = vec.reset(seed=0)
-```
-
-### VLA Policy Servers & LeRobot v2.1 Datasets (`rtb.integrations`)
 ```bash
-rtb run CASE --clock step_locked --solver openpi://localhost:8000 --record-cameras front,wrist
-rtb run CASE --clock step_locked --solver lerobot://localhost:8080
-rtb dataset runs/my_rollouts -o datasets/rtb_ds --repo-id org/rtb --fps 20 --success-only
-```
-Python: `OpenPIClient`, `LeRobotPolicyClient`, `evaluate_vla`, `export_lerobot_dataset` (supports `copy_images=True|False`, handles `.png`/`.jpg`/`.jpeg` frames, retries transient HTTP 429/503 via `rtb.core.http_retry`).
-
-### Counterfactual World-Model Audits, Stress Sweeps & Sim-to-Real
-```bash
-# Visual + state counterfactual JEPA/world-model audit (nominal vs mass/friction/wind/shock interventions)
-rtb worldmodel CASE --predictor nominal_memorizer --visual --json
-rtb worldmodel CASE --predictor worldmodel://localhost:9000 --visual --json
-
-# AUGC & World-Model Resilience Index + GIL-free multi-core seed sweeps
-rtb stress CASE --robot R --axes mass,friction,wind,shock --workers 4 -o stress.json --json
+rtb run CASE --clock step_locked --solver policy://localhost:8000 --camera
 rtb sweep CASE --robot R --seeds 0,1,2,3 --workers 4 --json
-
-# Physical LAN hardware runner (unified trial record) + Sim-to-Real Fidelity score (0-100)
-rtb run case.yaml --real ROBOT_HOST:PORT --out runs/real_trial
-rtb fidelity runs/sim_trial runs/real_trial --json
 ```
 
-
-## DEXI 3
-
-Choose `dexi3` in a case or roster. The [robot package](../suites/standard/robots/dexi3) declares
-four site motors, a fixed forward RGB camera, an IMU, downward range and optical flow.
-The [camera-off house chain](../suites/standard/cases/task-26-house-dexi-flow-dock.yaml) uses
-`options: {camera: false}`. Keep both the IMU and the downward sensors enabled.
-
-### Solver interface
-
-The standard box includes [MAVSDK Python](https://mavsdk.mavlink.io/main/en/python/) 4.5.0.
-Use the host in `ROBOT_HOST` for MAVLink 2 UDP port 14550. The RGB companion endpoint
-serves a JPEG at `/snapshot.jpg` and MJPEG at `/stream.mjpeg` on port 19860 when enabled.
-This HTTP camera is an RTB interface. For an example that checks telemetry, flies and
-lands from the standard solver box, see [the offline solver test](../tests/test_px4_sitl.py).
-
-The estimator starts with no GPS or global home. Local north follows the initial heading,
-east is to the right and down is positive. Use local position or body velocity setpoints.
-Stream zero velocity for at least a second before switching to offboard mode and arming.
-Keep streaming during flight. Wait for automatic disarm after landing before closing a task.
-The link accepts flight controls and telemetry requests. Shell access, parameter changes,
-file transfers, forced arming and simulated sensor injection are unavailable.
-
-### Fidelity and replay
-
-The world runs [PX4 v1.16.1](https://github.com/PX4/PX4-Autopilot/releases/tag/v1.16.1)
-as a native Linux process per aircraft. For local Linux development outside Docker, put the pinned
-`px4_sitl_default/bin` on PATH with its sibling `etc` directory intact. The standard world
-image builds both. PX4 boots stationary before the trial, then runs at 250 Hz on MuJoCo's
-clock. Its four motor demands drive the physical rotor sites with an estimated 25 ms response.
-The wire run records applied thrust in `robot/motors.npy` for replay. Direct scripted trials
-use the imported robot controller and do not establish PX4 performance.
-
-This is a first model of the [DEXI 3](https://droneblocks.io/hardware/dexi-3/).
-The indoor [DroneBlocks settings](https://github.com/DroneBlocks/dexi-fc-params) inform the
-rate gains, GPS-free estimation and 0.48 hover target. Stock SITL uses the barometer as the
-height reference so range can establish terrain validity for optical flow. The barometer
-does not model rotor wash, so the estimator uses no near-ground pressure dead zone. Flow is an
-estimate from ground-relative motion and measured range. It lacks texture and lighting
-failures. A 10 Hz onboard power monitor reports a linear ten-minute motor-time discharge
-estimate for the 3S pack. Landing does not recharge it. PX4 checks charge and sensor health.
-Mass, inertia, drag, camera mounting, rotor geometry and the thrust curve need
-hardware calibration. There is no lateral range array or simulator pose feed to the solver.
+On this clock the world waits for each answer. Every step the server's `/act` is sent `{"case", "say", "obs"}` and
+answers with a command, a list of them, or `{"commands": [...]}`. The robot's own cameras are in `obs["camera"]`.

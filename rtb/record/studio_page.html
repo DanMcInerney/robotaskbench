@@ -59,7 +59,7 @@
   </div>
   <div class="card"><h3>STL Margin Timeline</h3><canvas id="stl-chart" width="600" height="220"></canvas></div>
   <div class="card"><h3>Accurate Partial Score &amp; Milestones</h3><div id="partial-bars"></div></div>
-  <div class="card"><h3>Autopsy &amp; Contact Diagnostics</h3><pre id="autopsy-box"></pre></div>
+  <div class="card"><h3>Autopsy</h3><pre id="autopsy-box"></pre></div>
   <div class="card"><h3>Physics Contacts &amp; Wire Tap</h3><pre id="phys-box"></pre></div>
 </main>
 <script>
@@ -71,7 +71,7 @@ badge.textContent = (a.verdict || 'unknown').toUpperCase() + ' (' + (a.diagnosis
 badge.className = 'badge ' + (a.verdict === 'passed' ? 'pass' : 'fail');
 document.getElementById('score-pill').textContent = 'score=' + (a.score ?? '-') + ' | progress=' + (a.progress ?? '-');
 document.getElementById('autopsy-box').textContent = JSON.stringify({
-  verdict: a.verdict, diagnosis: a.diagnosis, hints: a.hints, physics: a.physics,
+  headline: a.headline, steps: a.steps, died: a.died, hints: a.hints,
   realism_engine: a.realism_engine,
   compare_verdict: COMPARE ? (COMPARE.autopsy || {}).verdict : undefined
 }, null, 2);
@@ -84,8 +84,7 @@ const items = (part.milestones && part.milestones.length) ? part.milestones.map(
   label: l.name + ' (peak=' + l.peak_progress + ')', val: l.progress
 }));
 if (part.peak_progress !== undefined) {
-  const whose = (BUNDLE.autopsy || {}).task ? 'Task ' + BUNDLE.autopsy.task.task + ' of ' + BUNDLE.autopsy.task.of : 'Overall';
-  items.unshift({ label: whose + ' Final / Peak=' + part.peak_progress + ' / AUC=' + part.progress_auc, val: part.final_progress || 0 });
+  items.unshift({ label: BUNDLE.partial_of + ' Final / Peak=' + part.peak_progress + ' / AUC=' + part.progress_auc, val: part.final_progress || 0 });
 }
 partBox.replaceChildren();
 if (items.length) {

@@ -1,24 +1,24 @@
 id: task-15-street-crosswalk-courier
-engine: mujoco
-physics: calibrated
 world: street
-say: You are driving an autonomous Ackermann delivery vehicle with front RGB, GPS,
-  6-way ultrasonic closeness sensors, and contact bumpers starting outside the cafe.
-  Deliver a parcel down the street across the crosswalk to the bakery entrance, park
-  cleanly in front of the bakery, and never collide with pedestrians or street cars.
+say: >-
+  You are driving an AgileX Hunter SE, a small delivery vehicle that steers like a car, with a front RGB-D
+  camera and GPS (LiDAR is off). You are outside the cafe, facing east along the street, with a parcel for the
+  bakery. The bakery is behind you, to the west, on the same side of the street: 13 m along the sidewalk, past
+  the end of the crosswalk, with a sign saying BAKERY. Drive there along the sidewalk, park right in front of
+  it, and never collide with pedestrians or street cars.
 category:
 - go
 limit_s: 270.0
 hold_s: 2.0
 robot:
-  name: delivery_rover
+  name: hunter_se
   spawn: cafe_door
   yaw: 0.0
   options:
-    sensors:
-      lidar: false
-      gps:
-        mode: field
+    camera:
+      depth: true
+    lidar: false
+    gps: field
 movers:
 - name: ped_1
   kind: person
@@ -57,19 +57,23 @@ success:
   - parked:
       entity: robot
 milestones:
-- name: exit_cafe_zone
+- name: keep_to_the_sidewalk
   weight: 0.15
   check:
-    not:
-      inside:
+    all:
+    - inside:
         entity: robot
-        region: cafe_front
+        region: bakery_front
+    - never:
+        inside:
+          entity: robot
+          region: road
 - name: reach_crosswalk
   weight: 0.3
   check:
     inside:
       entity: robot
-      region: crossing_south
+      region: past_crossing
 - name: arrive_bakery_front
   weight: 0.35
   check:

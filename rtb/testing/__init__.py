@@ -1,2 +1,1 @@
-"""The free suite that proves the benchmark itself is correct: cheaters that must not score, baselines, replays and the
-runner behind `rtb dev test` (suite.py)."""
+"""The suite that proves the benchmark itself, and what maintains it: cheaters, baselines, replays, chance levels."""

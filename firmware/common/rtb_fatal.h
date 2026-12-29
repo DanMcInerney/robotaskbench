@@ -4,7 +4,7 @@
  * directory): a broken exchange, a page that will not map, a model's invariant, a world that sends what the contract
  * forbids. Never for anything the firmware or the solver causes, which ends with the robot's own status.
  *
- * Each program defines rtb_fatal (the Crazyflie's: firmware/crazyflie/bsp/main.c): the message to stderr with the
+ * Each program defines rtb_fatal (the OpenCR's: firmware/opencr/port/boot.c): the message to stderr with the
  * program's prefix, then exit(RTB_EXIT_FATAL). The world's host (rtb/hosts/firmware.py) reports that exit as
  * `crashed`, an invalid run. */
 #ifndef RTB_FATAL_H

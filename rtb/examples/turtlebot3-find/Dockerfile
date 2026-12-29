@@ -4,7 +4,7 @@
 #     rtb run rtb/examples/turtlebot3-find/bench.yaml --solver my-solver
 #
 # The base is this machine's copy of the image RTB runs a solver in: Ubuntu 24.04 with Python 3.12, ROS 2 Jazzy
-# (rclpy and the `ros2` command line), LeRobot's client, Bitcraze's cflib, numpy, OpenCV, Node, Claude Code and Codex.
+# (rclpy and the `ros2` command line), LeRobot's client, numpy, OpenCV, Node, Claude Code and Codex.
 # `rtb setup` names it rtb-solver-base, again each time it runs, so run it once after you update RTB; give another
 # with --build-arg BASE=... Its user is `agent`.
 ARG BASE=rtb-solver-base

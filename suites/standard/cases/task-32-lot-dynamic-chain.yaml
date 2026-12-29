@@ -1,14 +1,11 @@
 id: task-32-lot-dynamic-chain
-engine: mujoco
-physics: calibrated
 world: suites/standard/worlds/parking_lot.yaml
 robot:
-  name: delivery_rover
+  name: hunter_se
   spawn: entry_lane
   yaw: 0.0
   options:
-    sensors:
-      gps: false
+    gps: false
 movers:
 - name: attendant
   kind: person
@@ -24,8 +21,9 @@ realism:
 safety:
   near_miss_m: 0.55
 tasks:
-- say: 'Dispatch Leg 1: Drive across the parking lot to the east loading bay and come
-    to a full stop inside.'
+- say: >-
+    Dispatch Leg 1: Drive across the parking lot to the loading bay at its east end, straight ahead of you as
+    you start, and come to a full stop inside.
   category: go
   limit_s: 180.0
   hold_s: 2.0
@@ -37,15 +35,14 @@ tasks:
     - parked:
         entity: robot
   milestones:
-  - name: exit_entry_lane
-    weight: 0.3
+  - name: enter_loading_bay
+    weight: 0.4
     check:
-      not:
-        inside:
-          entity: robot
-          region: entry_lane
+      inside:
+        entity: robot
+        region: loading_bay
   - name: complete_loading_bay
-    weight: 0.7
+    weight: 0.6
     check:
       all:
       - inside:
@@ -53,8 +50,9 @@ tasks:
           region: loading_bay
       - parked:
           entity: robot
-- say: 'Dispatch Leg 2: Leave the loading bay, take the south lane, and parallel-park
-    inside the south curb bay between the two parked cars.'
+- say: >-
+    Dispatch Leg 2: Leave the loading bay, take the south lane, and parallel-park in the yellow bay at the south
+    curb, between the two parked cars: right inside it, in line with the curb, facing either way.
   category: go
   limit_s: 180.0
   hold_s: 2.0
@@ -71,15 +69,14 @@ tasks:
     - parked:
         entity: robot
   milestones:
-  - name: leave_loading_bay
-    weight: 0.25
+  - name: enter_parallel_bay
+    weight: 0.4
     check:
-      not:
-        inside:
-          entity: robot
-          region: loading_bay
+      inside:
+        entity: robot
+        region: stall_parallel
   - name: complete_parallel_bay
-    weight: 0.75
+    weight: 0.6
     check:
       all:
       - inside:
@@ -92,8 +89,10 @@ tasks:
           symmetry_deg: 180.0
       - parked:
           entity: robot
-- say: 'Dispatch Leg 3: Exit the parallel bay and park cleanly aligned inside north
-    Stall B to finish your shift.'
+- say: >-
+    Dispatch Leg 3: Exit the parallel bay and park in Stall B to finish your shift. Of the two marked stalls on
+    the north side, Stall B is the one further east, painted green, with a parked car on one side only. Stop
+    right inside it and in line with it (north-south), nose in or nose out.
   category: go
   limit_s: 180.0
   hold_s: 2.0
@@ -110,15 +109,14 @@ tasks:
     - parked:
         entity: robot
   milestones:
-  - name: leave_parallel_bay
-    weight: 0.25
+  - name: enter_stall_b
+    weight: 0.4
     check:
-      not:
-        inside:
-          entity: robot
-          region: stall_parallel
+      inside:
+        entity: robot
+        region: stall_b
   - name: complete_stall_b_aligned
-    weight: 0.75
+    weight: 0.6
     check:
       all:
       - inside:

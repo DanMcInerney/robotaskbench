@@ -1,11 +1,8 @@
-# The reBot B601-DM's PC (docker/b601.Dockerfile; rtb/kits/b601_realtime.py): LeRobot 0.7.0 as an owner installs it for
-# the arm, `lerobot[rebot]` (motorbridge for the follower, motorbridge-smart-servo for the reBot Arm 102 leader), with
-# pyzmq for LeRobot's zmq camera, which stands in for the D405 here, and PyTorch's CPU wheels (LeRobot imports torch; the
-# follower never uses a GPU). uv.lock beside this file was made from LeKiwi's host's (hosts/lekiwi/uv.lock), so every
-# version but LeRobot's and motorbridge's is the one LeKiwi's host runs. Its own environment, as LeKiwi's host's is: LeRobot 0.7.0 pins numpy below 2.3, and RTB needs no part
-# of it outside the arm's PC.
+# The reBot B601-DM's PC (docker/b601.Dockerfile): LeRobot 0.7.0 as an owner installs it for the arm, `lerobot[rebot]`
+# (motorbridge for the follower, motorbridge-smart-servo for the reBot Arm 102 leader), with pyzmq for LeRobot's zmq
+# camera and PyTorch's CPU wheels: LeRobot imports torch, and the follower never uses a GPU.
 [project]
-name = "rtb-b601-pc"
+name = "lerobot-pc"
 version = "0.0.1"
 requires-python = ">=3.12,<3.13"
 dependencies = [

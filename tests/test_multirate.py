@@ -1,167 +1,61 @@
-"""Tests for heterogeneous GCD multi-rate MuJoCo stepping, deterministic `<option>`
-reconciliation, multi-station compilation, and per-entity hands."""
+"""Robots with different steps and solver options in one world (rtb/mujoco/multirate.py)."""
 
 from __future__ import annotations
 
-import contextlib
-import math
+from contextlib import closing
 
 import mujoco
 import numpy as np
 import pytest
+from compiles import Compiles
 
 from rtb.core.case import Case
-from rtb.mujoco import model_cache
-from rtb.mujoco.multirate import compute_multirate, reconcile_options, snapshot_option
+from rtb.mujoco.multirate import common_step, options_of, reconcile
 from rtb.mujoco.plant import MujocoPlant
 from rtb.mujoco.robots import adapter_for
 
 
-def test_compute_multirate_gcd_and_dividers():
-    # Crazyflie (1ms) + LeKiwi (5ms) + SO-101 (5ms)
-    s1 = compute_multirate({"cf1": 0.001, "cf2": 0.001, "lk": 0.005, "so": 0.005})
-    assert math.isclose(s1.dt_base_s, 0.001, abs_tol=1e-12)
-    assert s1.dividers == {"cf1": 1, "cf2": 1, "lk": 5, "so": 5}
-    assert s1.is_multirate is True
-
-    # TurtleBot3 (2ms) + LeKiwi (5ms) -> 1ms GCD
-    s2 = compute_multirate({"tb": 0.002, "lk": 0.005})
-    assert math.isclose(s2.dt_base_s, 0.001, abs_tol=1e-12)
-    assert s2.dividers == {"tb": 2, "lk": 5}
-    assert s2.is_multirate is True
-
-    # Pupper (0.5ms) + Crazyflie (1ms) + LeKiwi (5ms) -> 0.5ms GCD
-    s3 = compute_multirate({"pup": 0.0005, "cf": 0.001, "lk": 0.005})
-    assert math.isclose(s3.dt_base_s, 0.0005, abs_tol=1e-12)
-    assert s3.dividers == {"pup": 1, "cf": 2, "lk": 10}
-    assert s3.is_multirate is True
-
-    # Homogeneous same-rate -> single-rate fast path
-    s4 = compute_multirate({"a": 0.005, "b": 0.005})
-    assert math.isclose(s4.dt_base_s, 0.005, abs_tol=1e-12)
-    assert s4.dividers == {"a": 1, "b": 1}
-    assert s4.is_multirate is False
+def test_robots_with_different_steps_share_the_greatest_common_divisor():
+    assert common_step([0.001, 0.001, 0.005, 0.005]) == (0.001, [1, 1, 5, 5])
+    assert common_step([0.002, 0.005]) == (0.001, [2, 5])
+    assert common_step([0.0005, 0.001, 0.005]) == (0.0005, [1, 2, 10])
+    assert common_step([1 / 240, 1 / 240]) == (1 / 240, [1, 1])  # their own, to the bit
 
 
-def test_reconcile_options_takes_strictest_across_kits():
-    snaps = []
-    for name in ("crazyflie", "lekiwi"):
-        probe = mujoco.MjSpec()
-        adapter_for(name).build(probe, f"{name}/", (0, 0, 0), 0.0)
-        snaps.append(snapshot_option(probe))
-
+def test_robots_with_different_solver_options_share_the_strictest():
+    kits = []
+    for name in ("holybro_x500", "lekiwi"):
+        kits.append(mujoco.MjSpec())
+        adapter_for(name).build(kits[-1], f"{name}/", (0, 0, 0), 0.0)
     merged = mujoco.MjSpec()
-    reconcile_options(merged, snaps, 0.001)
-    assert math.isclose(merged.option.timestep, 0.001, abs_tol=1e-12)
-    assert int(merged.option.integrator) == int(mujoco.mjtIntegrator.mjINT_IMPLICITFAST)
-    assert int(merged.option.cone) == int(mujoco.mjtCone.mjCONE_ELLIPTIC)
-    assert merged.option.iterations == 100
-    assert merged.option.noslip_iterations == 3
-    assert merged.option.impratio == pytest.approx(10.0)
+    reconcile(merged, [options_of(kit) for kit in kits])
+    option = merged.option
+    assert (option.integrator, option.cone) == (mujoco.mjtIntegrator.mjINT_IMPLICITFAST, mujoco.mjtCone.mjCONE_ELLIPTIC)
+    assert (option.iterations, option.noslip_iterations, option.impratio) == (100, 3, pytest.approx(10.0))
 
 
-def test_live_mujoco_heterogeneous_4robot_multirate_and_cache():
-    """Live MuJoCo proof: 2 Crazyflies + 1 LeKiwi + 1 bolted SO-101 in ONE MjSpec in `house`,
-    stepping at GCD 1ms (dividers 1/1/5/5) with real firmware + in-process servos, zero NaNs,
-    per-entity hands, and model_cache reuse."""
+def test_two_drones_a_rover_and_a_bolted_arm_run_in_one_world_each_at_its_own_step(monkeypatch):
+    """And again from the model that was kept."""
+    def robot(name: str, kit: str, spawn: str, region: str) -> dict:
+        return {"id": name, "robot": kit, "team": "blue", "spawn": spawn, "options": {"camera": False},
+                "success": {"inside": {"entity": name, "region": region}}}
+
     case = Case.model_validate({
-        "id": "p3-hetero-4bot-mj",
-        "engine": "mujoco",
-        "world": "house",
-        "say": "2 Crazyflies + LeKiwi + SO-101 in one MuJoCo world.",
-        "category": ["go"],
-        "seeds": {"dev": [0]},
-        "limit_s": 20.0,
-        "topology": "per_team",
-        "roster": [
-            {
-                "id": "scout_1",
-                "robot": "crazyflie",
-                "team": "blue",
-                "spawn": "hall",
-                "options": {"camera": False},
-                "success": {"inside": {"entity": "scout_1", "region": "kitchen"}},
-            },
-            {
-                "id": "scout_2",
-                "robot": "crazyflie",
-                "team": "blue",
-                "spawn": "living",
-                "options": {"camera": False},
-                "success": {"inside": {"entity": "scout_2", "region": "study"}},
-            },
-            {
-                "id": "carrier",
-                "robot": "lekiwi",
-                "team": "blue",
-                "spawn": "dining",
-                "options": {"camera": False},
-                "success": {"inside": {"entity": "carrier", "region": "kitchen"}},
-            },
-            {
-                "id": "sorter",
-                "robot": "so101",
-                "team": "blue",
-                "spawn": "dining_arm",
-                "options": {"camera": False},
-                "success": {"inside": {"entity": "sorter", "region": "dining"}},
-            },
-        ],
-    })
-
-    plant = MujocoPlant(render=False, direct_dev=True)
-    try:
-        obs0 = plant.reset(case, seed=0)
-        assert "t" in obs0
-
-        # Verify exact GCD schedule & dividers
-        assert plant.schedule is not None
-        assert plant.schedule.is_multirate is True
-        assert math.isclose(plant.schedule.dt_base_s, 0.001, abs_tol=1e-12)
-        assert plant.schedule.dividers == {
-            "scout_1": 1,
-            "scout_2": 1,
-            "carrier": 5,
-            "sorter": 5,
-        }
-        assert plant.adapters["scout_1"].control_dt == pytest.approx(0.001)
-        assert plant.adapters["carrier"].control_dt == pytest.approx(0.005)
-        assert plant.adapters["sorter"].control_dt == pytest.approx(0.005)
-
-        # Station dining_arm compiled alongside floor robots!
-        assert len(plant.station_bodies) >= 1
-
-        # Step 0.5 s (500 base physics steps = 500 Crazyflie ticks, 100 LeKiwi/SO-101 ticks)
-        for _ in range(10):
-            plant.step(0.05)
-
-        assert plant._step_idx >= 499
-        assert not np.isnan(plant.data.qpos).any()
-        assert not np.isnan(plant.data.qvel).any()
-
-        state = plant.truth()
-        for ent in ("scout_1", "scout_2", "carrier", "sorter"):
-            assert ent in state.pos
-            assert ent in state.extra["robots"]
-        # Per-entity arm hands reported cleanly!
-        assert "carrier/hand" in state.pos
-        assert "sorter/hand" in state.pos
-        assert "hand" not in state.pos
-    finally:
-        plant.close()
-
-    # Verify model_cache HIT preserves exact MultiRateSchedule & dividers on rebuild
-    hits_before = model_cache.stats()["memory_hits"]
-    plant2 = MujocoPlant(render=False, direct_dev=True)
-    try:
-        plant2.build(case, seed=0)
-        assert model_cache.stats()["memory_hits"] == hits_before + 1
-        assert plant2.schedule is not None
-        assert plant2.schedule.dividers == {
-            "scout_1": 1,
-            "scout_2": 1,
-            "carrier": 5,
-            "sorter": 5,
-        }
-    finally:
-        plant2.close()
+        "id": "four", "engine": "mujoco", "world": "house", "say": "Four robots.", "category": ["go"],
+        "seeds": {"dev": [0]}, "limit_s": 20.0, "roster": [
+            robot("scout_1", "holybro_x500", "hall", "kitchen"), robot("scout_2", "holybro_x500", "living", "study"),
+            robot("carrier", "lekiwi", "dining", "kitchen"), robot("sorter", "so101", "dining_arm", "dining")]})
+    compiles, every = Compiles(monkeypatch), {"scout_1": 2, "scout_2": 2, "carrier": 5, "sorter": 5}
+    for kept in (False, True):
+        with closing(MujocoPlant(render=False, direct_dev=True)) as plant:
+            before = compiles.count
+            plant.reset(case, seed=0)
+            assert not kept or compiles.count == before
+            assert plant.model.opt.timestep == 0.001
+            assert {name: robot.step_divider for name, robot in plant.adapters.items()} == every
+            assert {name: round(robot.control_dt * 1000) for name, robot in plant.adapters.items()} == every
+            plant.step(0.5)
+            state = plant.truth()
+            assert plant.data.time == pytest.approx(0.5) and np.isfinite([*plant.data.qpos, *plant.data.qvel]).all()
+            assert set(every) <= set(state.pos) and set(every) == set(state.extra["robots"])
+            assert {"carrier/hand", "sorter/hand"} <= set(state.pos) and "hand" not in state.pos

@@ -126,11 +126,11 @@
   "/sys/devices/system/cpu/cpu19/topology/physical_package_id": "36\n",
   "/sys/devices/system/cpu/cpu19/cpu_capacity": "1024\n",
   "/sys/devices/system/cpu/cpu19/cpufreq/cpuinfo_max_freq": "3900000\n",
-  "/proc/self/cgroup": "0::/user.slice/user-1000.slice/user@1000.service/app.slice/app-shell-1000.scope\n",
+  "/proc/self/cgroup": "0::/user.slice/user-1000.slice/user@1000.service/app.slice/app-shell-12534.scope\n",
   "/sys/fs/cgroup/cgroup.controllers": "cpuset cpu io memory hugetlb pids rdma misc dmem\n",
-  "/sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/app-shell-1000.scope/cpuset.cpus.effective": null,
-  "/sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/app-shell-1000.scope/cpu.max": null,
-  "/sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/app-shell-1000.scope/memory.max": "max\n",
+  "/sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/app-shell-12534.scope/cpuset.cpus.effective": null,
+  "/sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/app-shell-12534.scope/cpu.max": null,
+  "/sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/app-shell-12534.scope/memory.max": "max\n",
   "/sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/cpuset.cpus.effective": null,
   "/sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/cpu.max": "max 100000\n",
   "/sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/memory.max": "max\n",
@@ -179,8 +179,7 @@
   "/proc/irq/435/smp_affinity_list": "0-19\n",
   "/proc/irq/435/effective_affinity_list": "16\n",
   "/proc/irq/436/smp_affinity_list": "0-19\n",
-  "/proc/irq/436/effective_affinity_list": "17\n",
-  "/proc/stat": "cpu  6643093 42937 2905291 146708802 217267 0 142525 0 0 0\n"
+  "/proc/irq/436/effective_affinity_list": "17\n"
  },
  "names": {
   "/sys/devices/system/cpu": [

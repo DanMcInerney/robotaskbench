@@ -1,45 +1,10 @@
-"""The reBot Arm B601-DM's body (Seeed Studio): Seeed's own MJCF and meshes, the Damiao motors as LeRobot drives them,
-and the RealSense D405 on its wrist.
+"""The reBot Arm B601-DM's body (`b601_spec`): Seeed's own MJCF and meshes (Seeed-Projects/reBot-DevArm at `15a080e`,
+CERN-OHL-W-2.0), with the Damiao motors and, from its `d405.urdf`, the RealSense D405 on its wrist.
 
-**The model** (`b601_spec`): Seeed-Projects/reBot-DevArm at `15a080e`, `Rebot_Arm_description/DM/mjcf/
-rebotarm_b601_colored.xml` with its meshes, and the wrist camera's mount and D405 from `Camera/` (`d405.urdf`), fetched
-into assets/cache on first use and each checked by its sha256 (`model_dir`), as the other kits' models are; 47 files,
-22.1 MB, CERN-OHL-W-2.0 (`LICENSE`), fetched at setup time. The files stay as pinned; RTB edits
-the spec it loads:
-- **Out**: the MJCF's demo scene (its floor, table, three blocks, IK target, light and camera), and the palm's
-  collision mesh, whose file (`collision/gripper_base.stl`) the repository does not have at the pin: a box of the
-  palm's size takes its place (`PALM`).
-- **The joints** are LeRobot's (`JOINTS`, `rebot_b601_follower` at lerobot `ae2b57f`, its `motor_family.py`): the MJCF's
-  joint1 to joint6, shoulder pan to wrist roll, each read in degrees from the model's zero, which is the arm folded
-  as it sits (the zero LeRobot's calibration sets, "the default sit-down position"; assumed one to one, as LeRobot's
-  DM profile turns no joint's sign).
-- **The motors** (`MOTORS`): Damiao 4340P on the first three joints, 4310 on the wrist's three and the gripper, as
-  LeRobot's DM profile lists them. Each is a MuJoCo actuator in the motor's own units (`_motor`), limp as the motor
-  is at power-on, whose law the kit sets each step from the motor's newest command on the bus
-  (rtb/robots/b601/motors.py), up to the motor's peak torque (`PEAK_NM`, Damiao's figures: 27 and 7 N m). In MIT mode,
-  LeRobot's, that is kp (q_goal - q) - kd q' with no velocity goal and no torque of its own (LeRobot sends 0 for both),
-  so the arm sags under its own weight as LeRobot's does, no gravity compensated. LeRobot's DM profile's gains (`KP`,
-  `KD`) reach the motor as motorbridge sends them: it clamps kd to the MIT frame's 0 to 5 (`KD_MAX`, its
-  `protocol.rs`), so the profile's 12 on the first three joints is 5. The rotors' inertia through their gears
-  (`ARMATURE`) and the joints' friction (`DAMPING`) are RTB's estimates.
-- **The gripper** is the MJCF's two fingers on slides, 0 to 5 cm each, which RTB couples (`finger_right` is
-  `-finger_left`) and drives with one actuator on `finger_left`, the 4310's pinion: its gear is -GRIP_RAD_PER_M, so
-  its length is the pinion's angle, which runs 0 (shut) to -270 degrees (LeRobot's soft limit) over the fingers'
-  whole travel, an RTB assumption. LeRobot drives it in Damiao's FORCE_POS mode, 900 degrees a second at the most and
-  7% of the motor's torque (`GRIP_SPEED_DEG_S`, `GRIP_TORQUE_RATIO`): 0.07 of the 4310's 10 N m (motorbridge's
-  torque range for the 4310) through the pinion is the force that closes both fingers (`GRIP_FORCE_N`). The mode's
-  own loop (rtb/robots/b601/motors.py) is stiff on the fingers (`GRIP_KP`, `GRIP_KV`) and integrates its error
-  (`GRIP_KI`): the fingers keep up with a moving goal, and squeeze a thing between them with the whole force whatever
-  its width.
-- **What collides**: the fingers' and the palm's geoms (the MJCF's, condim 6), and capsules RTB fits to each link's
-  meshes (`LINKS`) and a box the base's size (`BASE`), which meet the world and its things and not each other
-  (contype 8, conaffinity 1). The base is welded to its station: its box stops a thing pushed against it, and meets
-  nothing static.
-- **The grasp point**: a site `grasp` between the fingers' pads, 2.5 cm in from their tips (`GRASP`); the MJCF's `tcp`
-  is inside the palm. A site `lens` marks the wrist camera's optical centre (its body's origin).
-- **The wrist camera**: the D405 on Seeed's mount, as `d405.urdf` places them on the gripper (`gripper_end` is the
-  MJCF's `end_link`), its `camera_link` the body `wrist_cam` (x forward, z up, as a kit's camera link is), the D405's
-  housing a box (`d405.urdf`'s) and 72 g.
+RTB edits the spec it loads. Its demo scene goes, and a box replaces the palm's collision mesh, whose file the
+repository lacks. The links' capsules and the base's box are RTB's. The two fingers are coupled, and one actuator on
+`finger_left` drives both: its length is the pinion's angle, 0 shut to -270 degrees, LeRobot's soft limit, over the
+whole travel (assumed). `grasp` is between the pads: the MJCF's `tcp` is inside the palm. `lens` is the optical centre.
 """
 
 from __future__ import annotations
@@ -53,9 +18,10 @@ import numpy as np
 from rtb.core import cachefile
 from rtb.core.world import REPO
 
-# ---------------------------------------------------------------- the robot as LeRobot knows it (motor_family.py, read)
+# ------------------------------------------------ the robot as LeRobot has it (motor_family.py at ae2b57f)
 JOINTS = ("shoulder_pan", "shoulder_lift", "elbow_flex", "wrist_flex", "wrist_yaw", "wrist_roll")
 GRIPPER = "gripper"
+# degrees from the model's zero, LeRobot's "default sit-down position" (assumed one to one: its profile turns no sign)
 MODEL_JOINTS = dict(zip(JOINTS, ("joint1", "joint2", "joint3", "joint4", "joint5", "joint6")))
 MOTORS = {"shoulder_pan": "4340P", "shoulder_lift": "4340P", "elbow_flex": "4340P", "wrist_flex": "4310",
           "wrist_yaw": "4310", "wrist_roll": "4310", "gripper": "4310"}
@@ -63,31 +29,30 @@ KP = {"shoulder_pan": 45.0, "shoulder_lift": 45.0, "elbow_flex": 45.0, "wrist_fl
       "wrist_roll": 8.0, "gripper": 8.0}  # N m / rad
 KD = {"shoulder_pan": 12.0, "shoulder_lift": 12.0, "elbow_flex": 12.0, "wrist_flex": 1.0, "wrist_yaw": 1.0,
       "wrist_roll": 1.0, "gripper": 0.3}  # N m s / rad, as LeRobot asks
-KD_MAX = 5.0  # motorbridge's MIT frame: kd is clamped to 0..5 before it is sent
+KD_MAX = 5.0  # motorbridge clamps kd to the MIT frame's 0..5 (its protocol.rs)
 LIMITS_DEG = {"shoulder_pan": (-150.0, 150.0), "shoulder_lift": (-200.0, 1.0), "elbow_flex": (-200.0, 1.0),
               "wrist_flex": (-80.0, 90.0), "wrist_yaw": (-90.0, 90.0), "wrist_roll": (-90.0, 90.0),
               "gripper": (-270.0, 0.0)}  # LeRobot's soft limits, which send_action clips to
 PEAK_NM = {"4340P": 27.0, "4310": 7.0}  # Damiao's peak torques
-ARMATURE = {"4340P": 0.029, "4310": 0.0027}  # kg m^2 at the output: the rotor through its gear (RTB's estimate)
-DAMPING = {"4340P": 0.3, "4310": 0.02}  # N m s / rad: the joint's own friction (RTB's estimate)
-PROTOCOL_TMAX_4310 = 10.0  # N m: motorbridge's torque range for the 4310, of which FORCE_POS takes its ratio
+ARMATURE = {"4340P": 0.029, "4310": 0.0027}  # kg m^2 at the output: the rotor through its gear (estimated)
+DAMPING = {"4340P": 0.3, "4310": 0.02}  # N m s / rad: the joint's own friction (estimated)
+PROTOCOL_TMAX_4310 = 10.0  # N m: motorbridge's torque range for the 4310, of which FORCE_POS takes a ratio
 
-# ---------------------------------------------------------------- the gripper
 FINGER_TRAVEL_M = 0.05  # each finger's slide in the MJCF, shut to open
 GRIP_RAD_PER_M = math.radians(270.0) / FINGER_TRAVEL_M  # the pinion: -270 degrees opens the fingers fully (assumed)
-GRIP_SPEED_DEG_S = 900.0  # LeRobot's FORCE_POS velocity limit for the gripper
+GRIP_SPEED_DEG_S = 900.0  # LeRobot's FORCE_POS velocity limit
 GRIP_TORQUE_RATIO = 0.07  # LeRobot's gripper_torque_ratio
 GRIP_FORCE_N = GRIP_TORQUE_RATIO * PROTOCOL_TMAX_4310 * GRIP_RAD_PER_M  # both fingers' force, through the pinion
-GRIP_KP = 12000.0  # N/m: the motor's own position loop in FORCE_POS, on the fingers (RTB's: stiff, limited by force)
+GRIP_KP = 12000.0  # N/m on the fingers: the motor's own loop in FORCE_POS (estimated: stiff, limited by force)
 # the rotor's inertia through the pinion, shared by the two coupled fingers (kg)
 FINGER_ARMATURE = ARMATURE["4310"] * GRIP_RAD_PER_M ** 2 / 2
 GRIP_KV = 2.0 * math.sqrt(GRIP_KP * 2 * FINGER_ARMATURE)  # critically damped
 GRIP_KI = 2.0  # 1/s, a decade slower than the damped fingers, so a fast approach does not wind up the hold
 
 # ---------------------------------------------------------------- RTB's additions, in the bodies' own frames
-GRASP = (-0.025, 0.0, 0.0)  # in end_link: between the pads, 2.5 cm in from the tips (end_link's x points out of the hand)
+GRASP = (-0.025, 0.0, 0.0)  # in end_link, whose x points out of the hand: 2.5 cm in from the fingertips
 PALM = {"pos": (-0.09, 0.0, 0.0), "size": (0.017, 0.09, 0.034)}  # half sizes: the gripper base's plate
-# capsules fitted to each link's visual meshes (their extent in the link's frame, measured at the pin): from, to, radius
+# capsules fitted to each link's visual meshes, in its frame (measured): from, to, radius
 LINKS = {
     "link1": ((0.007, 0.0, 0.02), (0.007, 0.0, 0.065), 0.04),
     "link2": ((-0.26, 0.0, -0.035), (-0.005, 0.0, -0.035), 0.033),
@@ -96,22 +61,21 @@ LINKS = {
     "link5": ((0.0, 0.0, 0.005), (0.0, 0.0, 0.06), 0.034),
     "link6": ((0.0, 0.0, 0.0), (0.0, 0.0, 0.045), 0.034),
 }
-BASE = {"pos": (0.0, 0.0, 0.042), "size": (0.07, 0.10, 0.042)}  # half sizes: the base's housing, on its station
-ARM_BITS = (8, 1)  # (contype, conaffinity): the links meet the world and its things, and not each other
+BASE = {"pos": (0.0, 0.0, 0.042), "size": (0.07, 0.10, 0.042)}  # half sizes: the base's housing
+ARM_BITS = (8, 1)  # (contype, conaffinity)
 # d405.urdf's chain from gripper_end (the MJCF's end_link): the mount, then the camera (xyz, rpy)
 MOUNT = ((-0.1201, 0.0003, 0.0507), (1.5827, 0.0024, 1.5515))
 CAMERA = (((-0.0003, 0.0443, -0.0093), (-0.0225, -1.0448, -1.5460)), ((0.01085, 0.009, 0.021), (0.0, 0.0, 0.0)))
 D405_MESH = ((0.0038, -0.009, 0.0), (math.pi / 2, 0.0, math.pi / 2))
 D405_BOX = {"pos": (-0.0078, -0.009, 0.0), "size": (0.0115, 0.021, 0.021), "mass": 0.072}
 
-# ---------------------------------------------------------------- the model's pin
 MODEL_COMMIT = "15a080e22dd70275007104c50e4ba69719f5afb7"
 MODEL_URL = f"https://raw.githubusercontent.com/Seeed-Projects/reBot-DevArm/{MODEL_COMMIT}"
 MODEL_CACHE = REPO / "assets" / "cache" / "rebot_devarm" / MODEL_COMMIT[:7]
 _DESC = "Rebot_Arm_description"
 MODEL_XML = f"{_DESC}/DM/mjcf/rebotarm_b601_colored.xml"
 _VIS, _COL, _SH = f"{_DESC}/DM/meshes/visual", f"{_DESC}/DM/meshes/mujoco_collision", f"{_DESC}/DM/meshes/shared"
-MODEL_FILES = {  # repository path: its sha256 at the pin (47 files, 22.1 MB)
+MODEL_FILES = {  # repository path: its sha256 at the pin
     "LICENSE": "e258a9c6833bfd17fb90252df8c33e29d13fabc2768508248927824c17878db7",
     f"{_DESC}/DM/urdf/ReBot_Arm_DM.urdf": "e88c94e6d5ab9bf3512bfa2b9fe157e683cc6bda0ec024e64fa3c3b674b190eb",
     MODEL_XML: "1ab5652c61ca7f7f7feed34be6d5afcbc91ad2f812c238fed00b6b3a9ddaf63d",
@@ -163,12 +127,10 @@ MODEL_FILES = {  # repository path: its sha256 at the pin (47 files, 22.1 MB)
     f"{_SH}/colored_right_finger_travel_stop_yellow.stl":
         "1d28609e4761077beac32d127aaefa23ffb1a615de766ce0b71256344f735e0b",
 }
-# what of the MJCF's scene goes: the demo's bodies, its own light and camera
 DEMO_BODIES = ("task_table", "red_cube", "blue_block", "yellow_cylinder", "ik_target")
 
 
 def model_dir() -> Path:
-    """The pinned model's folder in assets/cache, fetched on first use (needs a network)."""
     return cachefile.fetch_pinned(MODEL_CACHE, MODEL_FILES, lambda name: f"{MODEL_URL}/{name}",
                                   "the reBot Arm B601-DM's model", f"reBot-DevArm {MODEL_COMMIT[:7]}",
                                   "rtb.robots.b601.body.model_dir()")
@@ -183,14 +145,12 @@ def _quat_rpy(rpy) -> np.ndarray:
 
 
 def joint_deg(name: str, q: float) -> float:
-    """A joint's angle in LeRobot's public degrees (the model's zero, one to one; the gripper's from its fingers)."""
+    """In LeRobot's degrees, the gripper's from its fingers' slide."""
     return -q * GRIP_RAD_PER_M * 180.0 / math.pi if name == GRIPPER else math.degrees(q)
 
 
 def _motor(s: mujoco.MjSpec, name: str, joint: str, gear: float) -> None:
-    """A motor's actuator on `joint` (the module's text): MuJoCo's affine actuator in the motor's own units, `gear` from
-    the joint's, its gain and bias 0 (limp) and its torque its peak at the most, until the kit sets them each step
-    (rtb/robots/b601/motors.py)."""
+    """A motor's actuator on `joint`: limp until the kit sets its law each step (motors.py)."""
     peak = PEAK_NM[MOTORS[name]]
     s.add_actuator(name=name, target=joint, trntype=mujoco.mjtTrn.mjTRN_JOINT, gear=[gear, 0.0, 0.0, 0.0, 0.0, 0.0],
                    gaintype=mujoco.mjtGain.mjGAIN_FIXED, biastype=mujoco.mjtBias.mjBIAS_AFFINE,
@@ -198,8 +158,7 @@ def _motor(s: mujoco.MjSpec, name: str, joint: str, gear: float) -> None:
                    ctrllimited=False)
 
 
-# Official Seeed Studio ReBot_Arm_DM.urdf material colors (sRGB; Filament linearizes robot materials cleanly)
-# calibrated with physical bead-blasted anodized aluminum, satin Delrin, black-oxide hardware, & Seeed lime PBR!
+# ReBot_Arm_DM.urdf's material colours (sRGB), adjusted to the real finishes
 URDF_MATERIAL_RGBA: dict[str, tuple[float, float, float, float]] = {
     "anodized_grey_mat": (0.74, 0.76, 0.77, 1.0),
     "hardware_black_mat": (0.045, 0.052, 0.055, 1.0),
@@ -214,7 +173,7 @@ URDF_MATERIAL_RGBA: dict[str, tuple[float, float, float, float]] = {
     "gripper_base_metal_mat": (0.78, 0.80, 0.82, 1.0),
 }
 
-# Authentic `(roughness, metallic)` per B601-DM surface finish
+# (roughness, metallic)
 URDF_MATERIAL_PBR: dict[str, tuple[float, float]] = {
     "anodized_grey_mat": (0.28, 0.82),
     "hardware_black_mat": (0.30, 0.72),
@@ -231,7 +190,7 @@ URDF_MATERIAL_PBR: dict[str, tuple[float, float]] = {
 
 
 def b601_spec() -> mujoco.MjSpec:
-    """The B601-DM's body (the module's text): its root `base_link`, which the scene welds to its station."""
+    """The root is `base_link`, which the scene welds to its station."""
     folder = model_dir()
     s = mujoco.MjSpec.from_file(str(folder / MODEL_XML))
     s.modelname = "b601"
@@ -252,24 +211,21 @@ def b601_spec() -> mujoco.MjSpec:
                  "object_yellow_mat", "target_mat", "tcp_mat"):
         s.delete(s.material(name))
     s.delete(s.texture("floor_checker"))
-    # the physics: LeKiwi's SO-101's (Menagerie's) options, a 2 ms step for the stiffer motors, noslip for grasps
+    # LeKiwi's SO-101's (Menagerie's) options, a 2 ms step for the stiffer motors, noslip for grasps
     o = s.option
     o.timestep, o.integrator, o.cone, o.impratio = 0.002, mujoco.mjtIntegrator.mjINT_IMPLICITFAST, \
         mujoco.mjtCone.mjCONE_ELLIPTIC, 10.0
     o.iterations, o.ls_iterations, o.noslip_iterations = 20, 20, 3
-    # the motors: each actuator in its motor's own units, limp until the kit gives it its motor's law (`motor`)
     for name, joint in MODEL_JOINTS.items():
         j, motor = s.joint(joint), MOTORS[name]
         j.armature, j.damping = ARMATURE[motor], [DAMPING[motor], 0.0, 0.0]
         _motor(s, name, joint, 1.0)
-    # the gripper: two fingers on one pinion, its actuator the pinion's motor
     for finger in ("finger_left", "finger_right"):
         s.joint(finger).armature, s.joint(finger).damping = FINGER_ARMATURE, [0.0, 0.0, 0.0]
     coupling = s.add_equality(type=mujoco.mjtEq.mjEQ_JOINT, name1="finger_right", name2="finger_left",
                               solref=[0.002, 1.0])
     coupling.data[:5] = [0.0, -1.0, 0.0, 0.0, 0.0]
     _motor(s, GRIPPER, "finger_left", -GRIP_RAD_PER_M)
-    # what collides: the base's housing, the palm, and a capsule on each link
     s.body("base_link").add_geom(name="base_shell", type=mujoco.mjtGeom.mjGEOM_BOX, pos=list(BASE["pos"]),
                                  size=list(BASE["size"]), contype=ARM_BITS[0], conaffinity=ARM_BITS[1], mass=0.0,
                                  rgba=[0, 0, 0, 0], group=3)
@@ -280,7 +236,6 @@ def b601_spec() -> mujoco.MjSpec:
         s.body(link).add_geom(name=f"{link}_shell", type=mujoco.mjtGeom.mjGEOM_CAPSULE, fromto=[*a, *b], size=[r, 0, 0],
                               contype=ARM_BITS[0], conaffinity=ARM_BITS[1], mass=0.0, rgba=[0, 0, 0, 0], group=3)
     end.add_site(name="grasp", pos=list(GRASP), size=[0.006, 0, 0], group=4)
-    # the wrist camera: Seeed's mount and the D405, as d405.urdf places them
     cam = folder / f"{_DESC}/Camera/meshes"
     s.add_mesh(name="d405_mount_mesh", file=str(cam / "mounts/D405_305_Mount.stl"), scale=[0.001] * 3)
     s.add_mesh(name="d405_mesh", file=str(cam / "realsense/d405.stl"), scale=[0.001] * 3)

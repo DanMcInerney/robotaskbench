@@ -1,7 +1,8 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
  *
  * The OpenCR's lockstep port: the program frame, the simulated clock's moving points, the poll collapse, the
- * Cortex-M7's interrupt model and the board's memory. Owned by port/; its models are port/hal*.c, its records bsp/exchange.h.
+ * Cortex-M7's interrupt model and the board's memory (research/2026-11-02/turtlebot3.md §3.3). Owned by port/ (PR
+ * T4a); its models are port/hal*.c, its records bsp/exchange.h.
  *
  * Execution model: one thread, ROBOTIS's main() as the program's own, no RTOS. Simulated interrupts are plain calls
  * the port makes at its delivery points; a handler runs to completion, nested inside whatever it preempts, as the
@@ -19,7 +20,7 @@
  * 3. A flash erase or program (port/hal.c): the CPU stalls on the flash's busy flag with interrupts masked, as
  *    the board's does when code runs from the bank being written (times assumed).
  * 4. A delay the firmware times by the clock: HAL_Delay, which polls HAL_GetTick as ST's does.
- * Computation takes no simulated time otherwise (declared departure, as the Crazyflie's decision 5). A loop that spins
+ * Computation takes no simulated time otherwise (declared departure). A loop that spins
  * on anything else, reading no clock, freezes simulated time, and the world's wall guard ends the run as `hung`.
  *
  * Delivery points, the only places an interrupt runs:

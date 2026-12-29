@@ -1,30 +1,43 @@
-"""The checks that count over the episode: coverage, sight, following and the agent's answer, each with the tracker
-the referee updates every tick, and the tracker of what the robot has touched."""
+"""The checks that count over the episode, each with the tracker that the referee updates every tick."""
 
 from __future__ import annotations
 
 import math
+from collections import deque
+from collections.abc import Callable
+from functools import partial
 
 import numpy as np
 
-from .leaves import Check, _Decides
+from .leaves import Check
 from .state import State
 
+CLEAN_MAX_Z = 0.3  # an entity whose centre is higher cleans nothing
 
-CLEAN_MAX_Z = 0.3  # `covered`'s default max_z: an entity whose centre is higher cleans nothing
+
+def _shared(ctx: dict | None, group: str, tracker: Callable, *asks):
+    """The one tracker of all of a referee's checks that ask the same of it."""
+    trackers = {} if ctx is None else ctx.setdefault(group, {})
+    if asks not in trackers:
+        trackers[asks] = tracker(*asks)
+    return trackers[asks]
+
+
 def carriers(entity: str) -> tuple[str, ...]:
-    """The bodies of a solver's robot that touch things, by their names in the truth: a lone solver's base and hand
-    (`robot`, `hand`), or a named entity's base and optional hand (`<entity>`, `<entity>/hand`)."""
+    """A robot's base and its hand, by their names in the truth."""
     return ("robot", "hand") if entity == "robot" else (entity, f"{entity}/hand")
 
 
 class TouchTracker:
-    """Which of the case's objects the solver's robot or its hand (`carriers`) has touched at some tick, and where each
-    was at the first tick: what the object pattern's reach and the result's collateral are counted from."""
+    """The case's objects that the robot has touched, those it had hold of for HOLD_S, and where each was at first."""
 
-    def __init__(self, names, carriers: tuple[str, ...]):
-        self.names, self.carriers = tuple(names), carriers
+    HOLD_S = 0.5
+
+    def __init__(self, names: tuple[str, ...], carriers: tuple[str, ...]):
+        self.names, self.carriers = names, carriers
         self.touched: set[str] = set()
+        self.handled: set[str] = set()
+        self._since: dict[str, float] = {}
         self.first: dict[str, np.ndarray] = {}
         self.t = None
 
@@ -36,28 +49,30 @@ class TouchTracker:
             if name not in s.pos:
                 continue
             self.first.setdefault(name, np.array(s.pos[name], dtype=float))
-            if name not in self.touched and any(c in s.pos and s.touching(c, name) for c in self.carriers):
+            if name in self.handled:
+                continue
+            if any(c in s.pos and s.touching(c, name) for c in self.carriers):
                 self.touched.add(name)
+                if s.t - self._since.setdefault(name, s.t) >= self.HOLD_S - 1e-9:
+                    self.handled.add(name)
+            else:
+                self._since.pop(name, None)
 
 
 def touch_for(ctx: dict) -> TouchTracker:
-    """The episode's one tracker of touched objects (`ctx["touch"]`, by the objects `ctx["objects"]` names), touched by
-    the solver whose carriers the referee put in `ctx["carriers"]`; a check compiled outside a referee judges a lone
-    solver's."""
-    return ctx.setdefault("touch", {}).setdefault("objects", TouchTracker(ctx.get("objects", {}),
-                                                                          ctx.get("carriers", carriers("robot"))))
+    return _shared(ctx, "touch", TouchTracker, tuple(ctx.get("objects", ())), ctx.get("carriers", carriers("robot")))
 
 
 class CoverageTracker:
-    """The cells of a region an entity has passed over (see `covered` in the package docstring)."""
+    """The cells of a region whose centres came within half of `width_m` of the entity's, while between `min_z` and
+    `max_z`."""
 
-    def __init__(self, world, entity, region, width_m=0.3, cell_m=0.05, max_z=CLEAN_MAX_Z, min_z=-math.inf):
+    def __init__(self, world, entity: str, region: str, width_m: float, cell_m: float, max_z: float, min_z: float):
         r = world.region(region)
         lo, hi = np.array(r.min[:2], float), np.array(r.max[:2], float)
-        self.entity, self.half, self.cell = entity, float(width_m) / 2, float(cell_m)
-        self.max_z, self.min_z, self.region = float(max_z), float(min_z), region
-        n = np.maximum(1, np.round((hi - lo) / self.cell).astype(int))
-        self.lo, self.n = lo, n
+        self.entity, self.region, self.half = entity, region, width_m / 2
+        self.max_z, self.min_z = max_z, min_z
+        n = np.maximum(1, np.round((hi - lo) / cell_m).astype(int))
         xs = lo[0] + (np.arange(n[0]) + 0.5) * (hi[0] - lo[0]) / n[0]
         ys = lo[1] + (np.arange(n[1]) + 0.5) * (hi[1] - lo[1]) / n[1]
         self.cx, self.cy = np.meshgrid(xs, ys, indexing="ij")
@@ -79,19 +94,22 @@ class CoverageTracker:
 
     @property
     def label(self) -> str:
-        """What the result calls this tracker: the entity on the region, and the heights of an aerial pass."""
         aerial = f" at {self.min_z:g}-{self.max_z:g} m" if math.isfinite(self.min_z) else ""
         return f"{self.entity} on {self.region}{aerial}"
 
 
 class _Covered(Check):
+    """True for good once the entity has passed over `fraction` of the region's cells."""
+
+    op = "covered"
+    names = ("entity",)
+    graded = True
+
     def __init__(self, world, entity, region, fraction, width_m=0.3, cell_m=0.05, max_z=CLEAN_MAX_Z,
                  min_z=-math.inf, ctx=None):
-        key = (entity, region, float(width_m), float(cell_m), float(max_z), float(min_z))
-        trackers = (ctx if ctx is not None else {}).setdefault("coverage", {})
-        if key not in trackers:
-            trackers[key] = CoverageTracker(world, entity, region, width_m, cell_m, max_z, min_z)
-        self.tracker, self.fraction = trackers[key], float(fraction)
+        self.tracker = _shared(ctx, "coverage", partial(CoverageTracker, world), entity, region, float(width_m),
+                               float(cell_m), float(max_z), float(min_z))
+        self.entity, self.fraction = entity, float(fraction)
         self.f0 = 0.0  # the fraction covered when it started
 
     def _eval(self, s):
@@ -110,24 +128,27 @@ class _Covered(Check):
     def margin(self, s):
         return float(self.tracker.fraction - self.fraction)
 
+    def label(self):
+        return f"covered({self.tracker.label}>={self.fraction:g})"
+
+    def need(self):
+        return f"{self.fraction:.0%} of {self.tracker.region} covered by {self.entity}"
+
+    def reached(self, margin):
+        return f"{self.fraction + margin:.0%}"
+
 
 def sight_points(pos, span) -> list[tuple[float, float, float]]:
-    """The three points of an entity a camera looks for (`in_view`): the bottom, middle and top of its vertical extent
-    `span` (lo, hi), on the vertical through its position. The engine's rays go to these points and the check tests
-    the same ones, so the two agree."""
+    """The bottom, middle and top of an entity, which a camera looks for and the engine casts its rays to."""
     lo, hi = float(span[0]), float(span[1])
     x, y = float(pos[0]), float(pos[1])
     return [(x, y, lo), (x, y, 0.5 * (lo + hi)), (x, y, hi)]
 
 
 def in_field(camera: dict, points, *, margin_frac: float = 0.0) -> list[float]:
-    """The distance from the lens to each point, inf for a point outside the camera's field of view. `camera` is one
-    of the truth's `cameras`: `pose` [x, y, z, r00..r22] (the rotation, row by row, has the columns right, up and
-    backward), and either a pinhole's `fovy`, the vertical field (degrees), and `aspect`, the width over the height,
-    or a fisheye's `circle_deg`, the field across the circle its picture holds whole (look calibrated's Pupper: a point is in
-    it within half that of the lens's axis, behind the lens too past 180). `margin_frac` shrinks the accepted half-FOV
-    inward (e.g. `0.04` requires a 4% border margin so objects are cleanly framed, not clipped at pixel edges). Plain
-    arithmetic: for three points it is ten times quicker than numpy, and it runs every tick."""
+    """The distance from the lens to each point, inf outside the field of view. `camera`: its `pose` [x, y, z, r00..r22]
+    (columns right, up, backward), and `fovy` (degrees) and `aspect`, or a fisheye's `circle_deg`. It runs every tick,
+    and for three points plain arithmetic is ten times quicker than numpy."""
     p = camera["pose"]
     scale = max(0.05, 1.0 - float(margin_frac))
     circle = camera.get("circle_deg")
@@ -151,159 +172,118 @@ def in_field(camera: dict, points, *, margin_frac: float = 0.0) -> list[float]:
     return out
 
 
-def seen(
-    s: State,
-    entity: str,
-    max_m: float,
-    camera: str | None = None,
-    *,
-    by: str | None = None,
-    full: bool = False,
-    min_m: float = 0.0,
-    margin_frac: float = 0.0,
-) -> bool:
-    """Whether `by`'s cameras (or the primary robot's / any observer's when `by=None`), or the one named `camera`,
-    sees `entity` now: any of its points (or ALL when `full=True`) in field (inset by `margin_frac`), within
-    `[min_m, max_m]`, with a clear line of sight. False when the truth has no camera or no sight of the entity."""
-    cams_by_ent = s.extra.get("cameras_by_entity")
-    sight_by_ent = s.extra.get("sight_by_entity")
-
-    if by is not None and isinstance(cams_by_ent, dict):
-        cameras = cams_by_ent.get(by)
-        sight = (sight_by_ent or {}).get(by, {}).get(entity)
-        if cameras is None:
-            return False
-    elif by is None and isinstance(cams_by_ent, dict) and len(cams_by_ent) > 1:
-        # Multi-robot team without explicit `by`: check every camera-equipped observer
-        return any(
-            seen(s, entity, max_m, camera, by=obs_ent, full=full, min_m=min_m, margin_frac=margin_frac)
-            for obs_ent in cams_by_ent
-        )
-    else:
-        cameras = s.extra.get("cameras")
-        if cameras is None:
-            return False
-        sight = s.extra.get("sight", {}).get(entity)
-
-    if camera is not None and camera not in cameras:
-        raise ValueError(f"in_view: the robot has no camera {camera!r}; its cameras: {list(cameras)}")
-    if sight is None or entity not in s.pos:
-        return False
-    points = sight_points(s.pos[entity], sight["span"])
-    agg = all if full else any
-    lo_m = float(min_m)
-    hi_m = float(max_m)
-    return any(
-        agg(clear and lo_m <= d <= hi_m
-            for d, clear in zip(in_field(view, points, margin_frac=margin_frac), sight["clear"][name]))
-        for name, view in cameras.items()
-        if camera in (None, name)
-    )
+def seen(s: State, entity: str, max_m: float, camera: str | None = None, by: str | None = None, full: bool = False,
+         min_m: float = 0.0, margin_frac: float = 0.0) -> bool:
+    """Whether one of `by`'s cameras (None: any robot's), or `camera`, sees any point of `entity` now, or all with
+    `full`."""
+    views = s.extra.get("cameras_by_entity") or {by: s.extra.get("cameras")}
+    sights = s.extra.get("sight_by_entity") or {by: s.extra.get("sight", {})}
+    enough = all if full else any
+    for who in views if by is None else (by,):
+        if (cameras := views.get(who)) is None:
+            continue
+        if camera not in (None, *cameras):
+            raise ValueError(f"in_view: the robot has no camera {camera!r}; its cameras: {list(cameras)}")
+        sight = sights[who].get(entity)
+        if sight is None or entity not in s.pos:
+            continue
+        points = sight_points(s.pos[entity], sight["span"])
+        if any(enough(clear and min_m <= d <= max_m for d, clear in
+                      zip(in_field(view, points, margin_frac=margin_frac), sight["clear"][name]))
+               for name, view in cameras.items() if camera in (None, name)):
+            return True
+    return False
 
 
 class SightTracker:
-    """When `by`'s cameras (or the one named) last saw an entity within `[min_m, max_m]` (see `in_view` in the
-    package docstring). When `full=True`, all vertical sight points (bottom, middle, top) must be simultaneously in
-    view and unobstructed."""
+    """When an entity was last in view, and last `noticed`: for NOTICE_S through breaks of up to BLINK_S. `asks`: what
+    `seen` takes."""
 
-    def __init__(
-        self,
-        entity,
-        max_m,
-        camera=None,
-        *,
-        by: str | None = None,
-        full: bool = False,
-        min_m: float = 0.0,
-        margin_frac: float = 0.0,
-    ):
-        self.entity, self.max_m, self.camera, self.by = entity, float(max_m), camera, by
-        self.full, self.min_m, self.margin_frac = bool(full), float(min_m), float(margin_frac)
-        self.t, self.last_seen = None, None
+    NOTICE_S = 1.0  # what crosses a corner of the picture as the robot turns has not been found
+    BLINK_S = 0.5
+
+    def __init__(self, entity: str, max_m: float, camera: str | None = None, by: str | None = None, full: bool = False,
+                 *framed: float):
+        self.entity, self.max_m, self.camera, self.full = entity, max_m, camera, full
+        self.asks = entity, max_m, camera, by, full, *framed
+        self.t, self.last_seen, self.noticed, self._since = None, None, None, None
 
     def update(self, s) -> None:
         if self.t == s.t:
             return
-        self.t = s.t
-        if seen(
-            s,
-            self.entity,
-            self.max_m,
-            self.camera,
-            by=self.by,
-            full=self.full,
-            min_m=self.min_m,
-            margin_frac=self.margin_frac,
-        ):
-            self.last_seen = s.t
+        first, self.t = self.t is None, s.t
+        if not seen(s, *self.asks):
+            if self.last_seen is None or s.t - self.last_seen > self.BLINK_S:
+                self._since = None
+            return
+        self.last_seen = s.t
+        if self._since is None:
+            self._since = -math.inf if first else s.t
+        if s.t - self._since >= self.NOTICE_S - 1e-9:
+            self.noticed = s.t
 
 
-class _InView(_Decides, Check):
-    def __init__(
-        self,
-        world,
-        entity,
-        max_m=3.0,
-        grace_s=0.0,
-        camera=None,
-        by=None,
-        observer=None,
-        full=False,
-        min_m=0.0,
-        margin_frac=0.0,
-        ctx=None,
-    ):
-        obs_by = by if by is not None else observer
-        if (obs_by is None and entity in ("robot", "hand")) or (obs_by is not None and entity == obs_by):
+class _InView(Check):
+    """True while one of the robot's cameras has noticed the entity, and for `grace_s` after. A wrist camera counts
+    too."""
+
+    op = "in_view"
+    names = ("entity", "by")
+
+    def __init__(self, world, entity, max_m=3.0, grace_s=0.0, camera=None, by=None, full=False, min_m=0.0,
+                 margin_frac=0.0, ctx=None):
+        if entity == by or by is None and entity in ("robot", "hand"):
             raise ValueError(f"in_view: the robot's camera looks for another entity, got {entity!r}")
-        if not float(max_m) > 0 or float(grace_s) < 0:
-            raise ValueError(f"in_view: max_m must be positive and grace_s not negative, got {max_m!r}, {grace_s!r}")
-        if float(min_m) < 0 or float(min_m) >= float(max_m):
-            raise ValueError(f"in_view: min_m must satisfy 0 <= min_m < max_m, got {min_m!r} vs {max_m!r}")
-        if not (0.0 <= float(margin_frac) < 0.5):
-            raise ValueError(f"in_view: margin_frac must be in [0, 0.5), got {margin_frac!r}")
-        if camera is not None and not (isinstance(camera, str) and camera):
-            raise ValueError(f"in_view: camera names one of the robot's cameras, got {camera!r}")
-        if obs_by is not None and not (isinstance(obs_by, str) and obs_by):
-            raise ValueError(f"in_view: by names one of the case's robots, got {obs_by!r}")
-        full_b = bool(full)
-        min_f = float(min_m)
-        margin_f = float(margin_frac)
-        key = (
-            (entity, float(max_m), camera)
-            if (obs_by is None and not full_b and min_f == 0.0 and margin_f == 0.0)
-            else (entity, float(max_m), camera, obs_by, full_b, min_f, margin_f)
-        )
-        trackers = (ctx if ctx is not None else {}).setdefault("sight", {})
-        if key not in trackers:
-            trackers[key] = SightTracker(
-                entity, max_m, camera, by=obs_by, full=full_b, min_m=min_f, margin_frac=margin_f
-            )
-        self.entity, self.by, self.tracker, self.grace_s = entity, obs_by, trackers[key], float(grace_s)
+        if not 0 <= float(min_m) < float(max_m) or not float(grace_s) >= 0 or not 0 <= float(margin_frac) < 0.5:
+            raise ValueError(f"in_view: 0 <= min_m < max_m, grace_s not negative and margin_frac in [0, 0.5); got min_m "
+                             f"{min_m!r}, max_m {max_m!r}, grace_s {grace_s!r}, margin_frac {margin_frac!r}")
+        for what, name in (("camera", camera), ("by", by)):
+            if name is not None and not (isinstance(name, str) and name):
+                raise ValueError(f"in_view: `{what}` is a name, got {name!r}")
+        self.entity, self.by, self.grace_s = entity, by, float(grace_s)
+        self.tracker = _shared(ctx, "sight", SightTracker, entity, float(max_m), camera, by, bool(full), float(min_m),
+                               float(margin_frac))
 
     def _eval(self, s):
         self.tracker.update(s)
-        last = self.tracker.last_seen
+        last = self.tracker.noticed
         return last is not None and s.t - last <= self.grace_s + 1e-9
 
+    def progress(self, s: State) -> float | None:
+        """Never earns, since a mover may come into view by itself. Until it's seen, though, what is beside it isn't all."""
+        return None if self.now else 0.0
+
     def margin(self, s):
-        last = self.tracker.last_seen
+        last = self.tracker.noticed
         if last is None:
             return -1.0
         return float(self.grace_s - (s.t - last))
 
+    def label(self):
+        return f"in_view({self.entity})"
+
+    def need(self):
+        return f"{self.entity} in {self.by or 'the robot'}'s view"
+
+    def reached(self, margin):
+        return "never seen" if margin <= -1.0 else f"last seen {self.grace_s - margin:.1f} s before"
+
 
 class FollowTracker:
-    """How well `a` kept within a band of `b` while `b` moved (see `follows` in the package docstring): the seconds b
-    moved, those of them with the gap in the band, and the longest run of them out of it."""
+    """The seconds `b` moved, those that `a` followed it, and the longest run it did not."""
 
     MOVING_MPS = 0.15  # b moves when faster than this between two ticks
-    AHEAD_M = 0.3  # a is ahead of b, leading and not following, when farther than this along b's way
+    AHEAD_M = 0.3  # farther than this along b's way, a leads b and does not follow it
+    LENS_M = 3.0  # the band is between surfaces, and a lens looks this much farther, to b's middle
 
-    def __init__(self, a, b, band, *, behind: bool = True, after_acquire: bool = False):
-        self.a, self.b, self.lo, self.hi = a, b, float(band[0]), float(band[1])
-        self.behind = bool(behind)
-        self.after_acquire = bool(after_acquire)
+    def __init__(self, a: str, b: str, lo: float, hi: float, behind: bool, seen_s: float | None, after_acquire: bool,
+                 from_start_m: float, lost_s: float | None):
+        """`from_start_m` and `lost_s` are read only with `after_acquire`."""
+        self.a, self.b, self.lo, self.hi, self.behind, self.seen_s = a, b, lo, hi, behind, seen_s
+        self.after_acquire, self.from_start_m, self.lost_s = after_acquire, from_start_m, lost_s
+        self.look_m = None if seen_s is None else self.hi + self.LENS_M
+        self.seen_t = -math.inf  # when one of a's cameras last had b in view
+        self.start: np.ndarray | None = None  # where a stood at the first tick
         self._acquired = not self.after_acquire
         self.moved_s = self.in_band_s = self.longest_lost_s = 0.0
         self.run_s = 0.0  # the current run out of band
@@ -315,8 +295,14 @@ class FollowTracker:
         p = np.asarray(s.pos[self.b], dtype=float)
         last, self.last = self.last, (s.t, p.copy())
         in_band = self.lo <= s.gap(self.a, self.b) <= self.hi
+        if self.look_m is not None:  # near b without seeing it is not following it
+            if seen(s, self.b, self.look_m, by=self.a):
+                self.seen_t = s.t
+            in_band = in_band and s.t - self.seen_t <= self.seen_s + 1e-9
         if not self._acquired:
-            if in_band:
+            here = np.array(s.pos[self.a][:2], dtype=float)
+            self.start = here if self.start is None else self.start
+            if in_band and float(np.linalg.norm(here - self.start)) >= self.from_start_m:
                 self._acquired = True
             else:
                 return
@@ -327,7 +313,7 @@ class FollowTracker:
         if self.behind:
             way = (p - last[1])[:2] / float(np.linalg.norm((p - last[1])[:2]) or 1.0)
             lead = float(np.dot(np.asarray(s.pos[self.a], dtype=float)[:2] - p[:2], way))
-            in_band = in_band and lead <= self.AHEAD_M  # in front of b, leading it, is not following it
+            in_band = in_band and lead <= self.AHEAD_M  # leading b is not following it
         if in_band:
             self.run_s = 0.0
         dt = s.t - last[0]
@@ -337,6 +323,9 @@ class FollowTracker:
         else:
             self.run_s += dt
             self.longest_lost_s = max(self.longest_lost_s, self.run_s)
+            if self.after_acquire and self.run_s > self.lost_s + 1e-9:  # lost: a has to find b again
+                self._acquired = False
+                self.moved_s = self.in_band_s = self.longest_lost_s = self.run_s = 0.0
 
     @property
     def share(self) -> float:
@@ -344,54 +333,98 @@ class FollowTracker:
 
 
 class _Follows(Check):
-    def __init__(self, world, a, b, band, share, min_s, lost_s, behind=True, after_acquire=False, ctx=None):
+    """True once `b` has moved for `min_s` seconds, `a` followed it for `share` of them, and never lost it for `lost_s`.
+    Following is a gap within `band` and, unless `behind: false`, not leading b.
+
+    `after_acquire`: the count starts when a first has b, and again when a loses it. `seen_s`: a camera of a's must have
+    had b in view so recently. `from_start_m`: the count starts only that far from a's start, where b may come to a by
+    itself."""
+
+    op = "follows"
+    names = ("a", "b")
+
+    def __init__(self, world, a, b, band, share, min_s, lost_s, behind=True, after_acquire=False, seen_s=None,
+                 from_start_m=0.0, ctx=None):
         lo, hi = (float(v) for v in band)
         if not 0.0 <= lo <= hi or not 0.0 <= float(share) <= 1.0 or not float(min_s) > 0 or float(lost_s) < 0:
             raise ValueError(f"follows: band [lo, hi] with 0 <= lo <= hi, share in [0, 1], min_s positive and lost_s "
                              f"not negative; got band {band!r}, share {share!r}, min_s {min_s!r}, lost_s {lost_s!r}")
-        key = (a, b, lo, hi, bool(behind), bool(after_acquire))
-        trackers = (ctx if ctx is not None else {}).setdefault("follow", {})
-        if key not in trackers:
-            trackers[key] = FollowTracker(a, b, (lo, hi), behind=bool(behind), after_acquire=bool(after_acquire))
-        self.a, self.b, self.tracker = a, b, trackers[key]
+        if (seen_s is not None and not float(seen_s) >= 0) or not float(from_start_m) >= 0:
+            raise ValueError(f"follows: seen_s and from_start_m are not negative; got {seen_s!r}, {from_start_m!r}")
+        if from_start_m and not after_acquire:
+            raise ValueError("follows: from_start_m says when the clock starts, so it needs after_acquire")
+        self.a, self.b = a, b
+        self.tracker = _shared(ctx, "follow", FollowTracker, a, b, lo, hi, bool(behind),
+                               None if seen_s is None else float(seen_s), bool(after_acquire), float(from_start_m),
+                               float(lost_s) if after_acquire else None)
         self.share, self.min_s, self.lost_s = float(share), float(min_s), float(lost_s)
+        self.best = 0.0  # with after_acquire: the most of the way any stretch got
+        self._begin()
 
     def _eval(self, s):
         self.tracker.update(s)
         t = self.tracker
+        if t.after_acquire:
+            self.best = 1.0 if self._stretch() else max(self.best, min(self._way(), 0.999))
+            return self.best == 1.0
         return (t.moved_s >= self.min_s - 1e-9 and t.share >= self.share - 1e-9
                 and t.longest_lost_s <= self.lost_s + 1e-9)
 
-    def _open(self, s):
+    def _begin(self) -> None:
+        """`starts`: moments since a had b, as the seconds b had moved and how far those followed were over the share.
+        `least`: the lowest over before them."""
+        self.starts, self.least = deque([(0.0, 0.0)]), math.inf
+
+    def _stretch(self) -> bool:
+        """Whether a followed b for the share of some `min_s` or more up to now."""
+        t = self.tracker
+        over = t.in_band_s - self.share * t.moved_s
+        if t.moved_s < self.starts[-1][0]:  # a lost b
+            self._begin()
+        if t.moved_s > self.starts[-1][0]:
+            self.starts.append((t.moved_s, over))
+        while self.starts[0][0] <= t.moved_s - self.min_s + 1e-9:
+            self.least = min(self.least, self.starts.popleft()[1])
+        return over >= self.least - 1e-9
+
+    def _way(self) -> float:
         t = self.tracker
         return (min(1.0, t.share / self.share) if self.share > 0 else 1.0) * min(1.0, t.moved_s / self.min_s)
 
+    def _open(self, s):
+        return self.best if self.tracker.after_acquire else self._way()
+
     def margin(self, s):
         t = self.tracker
+        if self.best == 1.0:
+            return 0.0
         return float(min(
             t.share - self.share,
             (t.moved_s - self.min_s) / max(self.min_s, 1e-6),
             (self.lost_s - t.longest_lost_s) / max(self.lost_s, 1.0),
         ))
 
+    def label(self):
+        return f"follows({self.a},{self.b})"
+
+    def need(self):
+        return f"{self.a} following {self.b} for {self.min_s:g} s"
+
 
 def normal_answer(text: str) -> str:
-    """An answer as it is compared with a case's choices: lower case, single spaces, without the punctuation round it or
-    a leading "the" ("The Kitchen." is "kitchen")."""
+    """An answer as it is compared: lower case, single spaces, no outer punctuation, no leading "the"."""
     s = " ".join(text.lower().split()).strip(" .,;:!?'\"")
     return s[4:] if s.startswith("the ") else s
 
 
 class AnswerTracker:
-    """The agent's answer to the question a case asks (`report`), and what was true when it gave it (see `answered` in
-    the package docstring). `choices` are the case's `answer`, each compiled: the answer as the case writes it, and the
-    check that makes it right. The referee calls `update` every tick, so every choice's check stays current, and `give`
-    judges an answer by the last tick's truth. Only the first answer the referee takes counts."""
+    """The agent's first answer, judged by the world at the last tick before it. `choices`: each answer it may give, and
+    the check that makes it right."""
 
     def __init__(self, choices: dict[str, Check]):
         self.choices = {normal_answer(name): (name, check) for name, check in choices.items()}
         self.true_now: list[str] = []  # the choices whose checks held at the last tick
-        self.given: dict | None = None  # the answer taken: when, as given, the choice it is, what held, whether right
+        self.given: dict | None = None  # when, as given, the choice it is, what held, whether right
 
     @property
     def names(self) -> list[str]:
@@ -401,8 +434,7 @@ class AnswerTracker:
         self.true_now = [name for name, check in self.choices.values() if check(s)]  # each, so its timers stay current
 
     def give(self, text, t: float) -> str | None:
-        """Take the agent's answer at time t; None once taken, else the reason it is refused (it is not recorded then,
-        and the agent may answer again). The reason never says whether an answer is right."""
+        """Takes the answer, or says why not. The reason never says whether it is right."""
         if self.given is not None:
             return f"you have already answered {self.given['given']!r}: only the first answer counts"
         if not isinstance(text, str) or normal_answer(text) not in self.choices:
@@ -414,8 +446,7 @@ class AnswerTracker:
 
 
 class _Answered(Check):
-    """True once the agent's first answer was taken and was right (`AnswerTracker`); without the case's answers (a case
-    file being validated), never."""
+    op = "answered"
 
     def __init__(self, world, ctx=None):
         self.tracker = (ctx or {}).get("answer")
@@ -423,3 +454,6 @@ class _Answered(Check):
     def _eval(self, s):
         given = None if self.tracker is None else self.tracker.given
         return given is not None and given["right"]
+
+    def need(self):
+        return "the right answer"

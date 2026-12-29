@@ -11,7 +11,7 @@ from .plant import MujocoPlant
 
 class SweepPlant(MujocoPlant):
     def __init__(self, camera: bool):
-        super().__init__(render=camera, direct_dev=True, headless_physics=not camera)
+        super().__init__(render=camera, direct_dev=True)
         self.motion = hashlib.sha256()
         self.pictures = hashlib.sha256()
         self.ticks = self.exposures = 0

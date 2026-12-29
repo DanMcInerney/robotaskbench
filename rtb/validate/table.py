@@ -1,18 +1,6 @@
-"""A kit's fidelity table: its rows, the committed file, how it prints and how two tables are compared.
-
-A row is one quantity at one horizon: RTB's error against the recording and the error of holding the last state,
-each the median over the row's windows with the 90th percentile beside it, the unit, how many recordings and windows
-it is over, and the source. `set` says which recordings: `all` (every recording of the source, which `rtb dev validate
---fetch` downloads) or `extract` (the few committed under validate/extract/, which need no download). A direct row
-(a thrust against a weight, say) has no horizon.
-
-The committed file is CSV, one a kit, under validate/: text, so a change shows in a diff. Figures are written to six
-significant digits, and compared as written.
-
-`worse` is the check's one rule: a row is worse when RTB's median error rose by more than `MARGIN` of the committed
-figure (and by more than `FLOOR` of the unit, so a figure near nothing cannot fail on its last digit). A hold figure
-that moved by more than `SAME` says the recordings or the windows changed, not the model: the table is stale.
-"""
+"""A kit's fidelity table, a CSV under validate/. A row is one quantity at one horizon: RTB's error and the error of
+holding the first state, each the median over the windows with the 90th percentile. Its `set` is `all`, every recording
+of the source, or `extract`, the few committed under validate/extract/."""
 
 from __future__ import annotations
 
@@ -27,9 +15,9 @@ import numpy as np
 from ..core.world import REPO
 
 FOLDER = REPO / "validate"
-MARGIN = 0.05  # a figure may rise by this share of the committed one before the check fails
+MARGIN = 0.05  # how much of the committed error a row's may rise by
 FLOOR = 1e-6
-SAME = 1e-3  # a hold figure further than this share from the committed one is another set of recordings or windows
+SAME = 1e-3  # a hold error further than this from the committed one means other recordings or windows
 DIGITS = 6
 
 
@@ -63,7 +51,6 @@ def _fig(x: float) -> str:
 
 
 def text(rows: list[Row]) -> str:
-    """The committed file's text for these rows."""
     out = io.StringIO()
     w = csv.writer(out, lineterminator="\n")
     w.writerow([f.name for f in fields(Row)])
@@ -87,7 +74,6 @@ def path_of(kit: str) -> Path:
 
 
 def read(kit: str) -> list[Row]:
-    """The committed table of a kit; none if it has no file."""
     p = path_of(kit)
     return parse(p.read_text(encoding="utf-8")) if p.exists() else []
 
@@ -100,12 +86,11 @@ def write(kit: str, rows: list[Row]) -> Path:
 
 
 def rounded(rows: list[Row]) -> list[Row]:
-    """The rows as the file keeps them (six significant digits)."""
+    """The rows as the file keeps them."""
     return parse(text(rows))
 
 
 def show(kit: str, rows: list[Row]) -> str:
-    """The table as `rtb dev validate` prints it: RTB's error beside the held state's, and which is smaller."""
     lines = [f"{kit}: RTB's error against the recording, beside the error of holding the last state "
              "(median over the windows; 90th percentile in brackets)",
              f"  {'set':8s} {'quantity':18s} {'horizon':>8s} {'RTB':>24s} {'held':>24s}  {'unit':12s} "
@@ -127,9 +112,8 @@ def _name(r: Row) -> str:
 
 
 def worse(committed: list[Row], now: list[Row]) -> tuple[list[str], list[str]]:
-    """(what fails the check, what is only said): each row measured now against the committed row of its key (the
-    module's text). A row measured now with no committed row, and the other way round within the sets measured,
-    fails: the table is not this tree's."""
+    """(what fails the check, what is only said). A row fails when RTB's error rose by more than MARGIN (and FLOOR),
+    when its hold error moved, or when only one of the tables has it: the table is then not this tree's."""
     old = {r.key: r for r in committed}
     sets = {r.set for r in now}
     fails, says = [], []

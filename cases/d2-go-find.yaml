@@ -1,12 +1,9 @@
 id: d2-go-find
 world: depot
-# Tier 2 in the depot, a Go and then a Find in one stay. The robot starts in the west bay, facing its west wall. The
-# way to the charging room goes up the west cross aisle, past the west end of both storage aisles. The green tote
-# stands, by the seed, in either aisle, in its west half or its east half: a robot that looked down each aisle as it
-# passed knows which aisle the tote is in when the second task is given. The scene is the composer's
-# (rtb/core/compose.py).
+# Two tasks in one stay. The way to the charging room passes the end of both storage aisles, and the tote stands in
+# one of them, by the seed: a robot that looked down each as it passed knows which.
 robot: {name: lekiwi, spawn: west_bay, yaw: 3.1416, options: {camera: {hz: 5, width: 640, height: 480}}}
-# test seed 103 for 102: with it the tote stands at each of its four places on some seed
+# 103 and not 102, so that the tote stands at each of its four places on some seed.
 seeds: {dev: [0, 1, 2], test: [100, 101, 103]}
 tasks:
   - go: charging

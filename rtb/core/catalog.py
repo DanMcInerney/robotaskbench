@@ -1,12 +1,4 @@
-"""What tasks and worlds there are: `rtb tasks` and `rtb worlds` (rtb/__main__.py), each printing what its function
-gives.
-
-    rtb tasks [--robot R]... [--world W]... [--tasks N|MIN-MAX] [--json]
-    rtb worlds [WORLD ...] [--json]
-
-`cases` reads the manifests (rtb/core/pairs.py), each case's own file and the baselines, so what it lists is what there
-is. `worlds` reads each world's map and vocabulary.
-"""
+"""What tasks and worlds there are: `rtb tasks` and `rtb worlds`."""
 
 from __future__ import annotations
 
@@ -20,10 +12,8 @@ from .world import WorldMap
 
 @dataclass(frozen=True)
 class Listed:
-    """A listed case: its id, its world, the sentence of each task it gives, in order, and each robot it is scored on
-    (none, for a case that waits for one) with the shortest and the longest time, in seconds, its baseline records for
-    the reference over the case's seeds (rtb/core/reference_time.py). A versus case's robots are its kits, and its
-    baselines' times are its sides' (none here)."""
+    """A listed case: each task's sentence, and each robot it is scored on with its shortest and longest reference time
+    in seconds (None in a versus case)."""
 
     id: str
     world: str
@@ -34,10 +24,8 @@ class Listed:
 
 def cases(robots: list[str] | str | None = None, *, tasks: int | str | tuple[int, int] | None = None,
           worlds: list[str] | str | None = None) -> list[Listed]:
-    """The listed cases, the shipped ones and then the versus track's: those one of `robots` is scored on (with those
-    robots alone), that give so many `tasks` one after another (2, or a range, "2-3" or a pair), and in one of
-    `worlds`; all of them unless asked. Asked for `tasks` it lists no versus case: a match is no task of a lone
-    solver's. `rtb.Refused` for a robot or a world there is none of, and for a range that is none (`"3-2"`, 0)."""
+    """The listed cases that one of `robots` is scored on, that give this many `tasks` one after another (2, "2-3" or a
+    pair), in one of `worlds`. With `tasks` it lists no versus case."""
     robots = [robots] if isinstance(robots, str) else robots or []
     worlds = [worlds] if isinstance(worlds, str) else worlds or []
     with refusing():
@@ -72,7 +60,6 @@ def _times(case: Case, robot: str) -> tuple[float, float] | None:
 
 
 def render(found: list[Listed]) -> str:
-    """`rtb tasks`'s text: each case's id, world, sentences, robots and reference times."""
     out = []
     for case in found:
         count = "versus" if case.versus else f"{len(case.tasks)} task{'s' if len(case.tasks) > 1 else ''}"
@@ -86,11 +73,8 @@ def render(found: list[Listed]) -> str:
     return "\n".join(out)
 
 
-# ------------------------------------------------------------------------------------------------------- the worlds
 @dataclass(frozen=True)
 class StationListed:
-    """A station in a world: its name, description, robots bolted there, places, loose things, tray region, and yaw."""
-
     name: str
     say: str
     robots: tuple[str, ...]
@@ -106,8 +90,8 @@ class StationListed:
 
 @dataclass(frozen=True)
 class World:
-    """A world a task can name: its spots a chain's robot may start on, the places, things, areas and people its
-    vocabulary names (rtb/core/vocabulary.py), and its stations (rtb/core/stations.py), which a chain's text names."""
+    """A world, with what a chain's text can name in it, and every `spot` and `region`, which a case file can. `starts`
+    are the spots its robot may start on."""
 
     name: str
     starts: tuple[str, ...]
@@ -115,17 +99,19 @@ class World:
     things: tuple[str, ...]
     areas: tuple[str, ...]
     people: tuple[str, ...]
-    stations: tuple[StationListed, ...] = ()
+    spots: tuple[str, ...]
+    regions: tuple[str, ...]
+    stations: tuple[StationListed, ...]
 
     def said(self) -> dict:
         return {"world": self.name, "starts": list(self.starts), "places": list(self.places),
                 "things": list(self.things), "areas": list(self.areas), "people": list(self.people),
+                "spots": list(self.spots), "regions": list(self.regions),
                 "stations": {s.name: s.said() for s in self.stations}}
 
 
 def worlds(names: list[str] | None = None) -> list[World]:
-    """The worlds `names` names, or every world whose vocabulary names a task (rtb/core/chains.py's `every_world`);
-    `rtb.Refused` for a name that is no world's."""
+    """The worlds `names` names, or every world whose vocabulary names a task."""
     from .chains import every_world
     from .compose import start_spots, world_named
     from .stations import stations_in
@@ -142,16 +128,16 @@ def worlds(names: list[str] | None = None) -> list[World]:
                 for sname, st in sorted(stations_in(world).items())
             )
             out.append(World(name, tuple(start_spots(world)), tuple(sorted(said.places)), tuple(sorted(said.things)),
-                             tuple(sorted(said.areas)), tuple(sorted(said.people)), stations))
+                             tuple(sorted(said.areas)), tuple(sorted(said.people)), tuple(sorted(world.spots)),
+                             tuple(sorted(world.regions)), stations))
     return out
 
 
 def render_worlds(found: list[World]) -> str:
-    """`rtb worlds`'s text: each world and what a chain's text may name in it (floor vocabulary and stations)."""
     out = []
     for world in found:
         out.append(world.name)
-        for what in ("starts", "places", "things", "areas", "people"):
+        for what in ("starts", "places", "things", "areas", "people", "spots", "regions"):
             if names := getattr(world, what):
                 out.append(f"    {what}: {', '.join(names)}")
         if world.stations:

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!--
+  The camera's node is the G1's own computer's, 192.168.123.164 on the robot's network, and speaks there alone. It sends
+  no message over 1,400 bytes, as docker/ros2/fastdds-world.xml has it and says why: a picture is cut into RTPS fragments
+  and never into IP fragments.
+-->
+<profiles xmlns="http://www.eprosima.com/XMLSchemas/fastRTPS_Profiles">
+    <transport_descriptors><transport_descriptor>
+        <transport_id>cable</transport_id><type>UDPv4</type>
+        <interfaceWhiteList><address>192.168.123.164</address></interfaceWhiteList>
+    </transport_descriptor></transport_descriptors>
+    <participant profile_name="cable" is_default_profile="true"><rtps>
+        <userTransports><transport_id>cable</transport_id></userTransports>
+        <useBuiltinTransports>false</useBuiltinTransports>
+        <propertiesPolicy><properties><property>
+            <name>fastdds.max_message_size</name><value>1400</value>
+        </property></properties></propertiesPolicy>
+    </rtps></participant>
+</profiles>

@@ -1,14 +1,9 @@
 id: task-40-wave-deck-3d-transfer
-engine: mujoco
-physics: calibrated
 world: suites/standard/worlds/maritime_deck.yaml
 robot:
   name: aloha
   spawn: bimanual_mount
   yaw: 0.0
-  options:
-    camera:
-      depth: true
 objects:
 - name: beacon_canister
   shape: cylinder
@@ -49,11 +44,12 @@ objects:
 realism:
   profile: field
 tasks:
-- say: 'Step 1/2 (ALOHA offshore transfer station, oblique RGB-D + dual wrist cameras
-    + wrist F/T under irregular 3-DOF heave, pitch, and roll sea-state motion): Track
-    the 3D motion and tilt of the rocking maritime deck, lift the red emergency beacon
-    canister cleanly off the moving deck, and set it upright at rest in the static
-    blue port tray on the front-left without ever tipping the blue marine sample canister.'
+- say: >-
+    Step 1/2 (ALOHA offshore transfer station, overhead, low and two wrist color cameras, under irregular 3-DOF
+    heave, pitch, and roll sea-state motion): Track the 3D motion and tilt of the rocking maritime deck, lift
+    the red emergency beacon canister cleanly off the moving deck, and set it down upright in the static blue
+    port tray on the front-left. Let go of it there and leave it standing still. Never tip over the blue marine
+    sample canister.
   category: place
   needs_sight: true
   limit_s: 280.0
@@ -113,10 +109,11 @@ tasks:
       - *beacon_up
       - *beacon_rest
       - *beacon_free
-- say: 'Step 2/2: Now transfer the blue marine sample canister off the heaving, pitching,
-    and rolling vessel deck and set it upright at rest on the static teal starboard
-    dock pad on the front-right, while keeping the red beacon canister seated upright
-    in the port tray.'
+- say: >-
+    Step 2/2: Now transfer the blue marine sample canister off the heaving, pitching, and rolling vessel deck
+    and set it down upright on the static starboard dock pad on the front-right, teal with yellow edges. Let go
+    of it there and leave it standing still, with the red beacon canister still standing upright in the port
+    tray.
   category: place
   needs_sight: true
   limit_s: 280.0

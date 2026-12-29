@@ -1,0 +1,17 @@
+name: mobile_manipulator
+root_body: base_link
+footprint_radius_m: 0.21
+height_m: 0.46
+mass_kg: 8.36
+locomotion: {kind: diff, max_speed_mps: 0.8, max_yaw_rate_rad_s: 2.5, track_m: 0.38, wheel_radius_m: 0.06}
+manipulators:
+- name: arm
+  dof: 4
+  reach_m: 0.56
+  gripper_max_m: 0.038
+  ee_body: ee_link
+  ee_site: ee_site
+  joints: [arm_j1, arm_j2, arm_j3, arm_j4]
+  gripper_joints: [gripper_l, gripper_r]
+sensors:
+- {name: front, kind: camera, hz: 5, body: base_link}

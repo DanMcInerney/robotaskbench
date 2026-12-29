@@ -1,10 +1,11 @@
 id: task-33-team-dexi-home-retrieve
-engine: mujoco
-physics: calibrated
 world: house
-say: Coordinate a DEXI 3 scout and a LeKiwi carrier over radio. Find the red medicine cup in the bedroom,
-  study or dining room. Bring the scout within 1.8 m with the cup in view and relay the location. Have
-  the carrier deliver the cup to the kitchen while the scout returns and lands on the mat.
+say: >-
+  Coordinate a DEXI 3 scout and a LeKiwi carrier over radio. A red medicine cup is standing on the floor of the
+  bedroom, the study or the dining room. First the scout finds it: it hovers within 1.8 m of the cup, measured
+  across the ground, holds it in its camera's view for a second or more, and radios the carrier where it is.
+  Then the carrier picks the cup up, sets it down in the kitchen and lets go of it, while the scout returns to
+  the orange charging mat in the dining room, where it started, and lands with its middle over the mat.
 category:
 - find
 - carry
@@ -30,7 +31,7 @@ radio:
   kbps: 250.0
 objects:
 - name: red_cup
-  shape: cylinder
+  shape: cup
   size:
   - 0.032
   - 0.045
@@ -52,16 +53,19 @@ realism:
   falls_fail: true
 success:
   then:
-  - all:
-    - near:
-        a: scout
-        b: red_cup
-        d: 1.8
-        xy: true
+  - all: &found
+    - held_for:
+        seconds: 1.0
+        check:
+          near:
+            a: scout
+            b: red_cup
+            d: 1.8
+            xy: true
     - in_view:
         entity: red_cup
         by: scout
-        max_m: 3.0
+        max_m: 4.0
   - all:
     - inside:
         entity: red_cup
@@ -87,16 +91,7 @@ milestones:
 - name: scout_finds_cup
   weight: 0.25
   check:
-    all:
-    - near:
-        a: scout
-        b: red_cup
-        d: 1.8
-        xy: true
-    - in_view:
-        entity: red_cup
-        by: scout
-        max_m: 3.0
+    all: *found
 - name: carrier_grasps_cup
   weight: 0.23
   latch: true
@@ -108,16 +103,7 @@ milestones:
   weight: 0.25
   check:
     then:
-    - all:
-      - near:
-          a: scout
-          b: red_cup
-          d: 1.8
-          xy: true
-      - in_view:
-          entity: red_cup
-          by: scout
-          max_m: 3.0
+    - all: *found
     - inside:
         entity: red_cup
         region: kitchen
@@ -125,16 +111,7 @@ milestones:
   weight: 0.15
   check:
     then:
-    - all:
-      - near:
-          a: scout
-          b: red_cup
-          d: 1.8
-          xy: true
-      - in_view:
-          entity: red_cup
-          by: scout
-          max_m: 3.0
+    - all: *found
     - all:
       - inside:
           entity: scout

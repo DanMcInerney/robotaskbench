@@ -2,6 +2,7 @@
 # runs in the loop (rtb/robots/turtlebot3/firmware.py).
 name: turtlebot3
 link: {level: firmware}
+software: [turtlebot3 2.3.7, OpenCR 1.5.2]
 computer:
   image: turtlebot3
   base:

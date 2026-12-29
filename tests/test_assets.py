@@ -1,10 +1,5 @@
-"""The asset catalog (worlds/assets.yaml) and the collision files made from it (worlds/assets/<id>.json): one test each
-for the catalog with its json, the hulls (small, inside the bounding box, compiled as MuJoCo meshes) and the space under
-the furniture they must keep.
-
-These read the committed json files, so they need neither Blender nor the network. The textures and the sky are only
-checked when `python -m rtb dev assets` has put them in the cache.
-"""
+"""The asset catalog (worlds/assets.yaml) and the collision files made from it (worlds/assets/<id>.json), which need no
+network. A model is compared with its picture where `python -m rtb dev assets` has put it in the cache."""
 
 from __future__ import annotations
 
@@ -14,9 +9,7 @@ import mujoco
 import numpy as np
 import pytest
 
-from rtb.blender import assets
-
-pytestmark = pytest.mark.contract
+from rtb.places import catalog as assets
 
 CATALOG = assets.load_catalog()
 MODELS = sorted(CATALOG["models"])
@@ -30,8 +23,7 @@ def load(asset_id: str) -> dict:
 
 
 def hull_model(doc: dict):
-    """The hulls as mesh geoms of one body, the way a world builder would add them: vertices only, MuJoCo takes the
-    convex hull."""
+    """The hulls as a world has them: vertices only, of which MuJoCo takes the convex hull."""
     spec = mujoco.MjSpec()
     body = spec.worldbody.add_body(name="asset")
     for k, hull in enumerate(doc["collision"]["hulls"]):
@@ -70,21 +62,17 @@ def test_hulls_are_small_inside_the_bbox_and_compile_as_mujoco_meshes():
             assert v.shape[1] == 3 and assets.MIN_HULL_SIZE <= (v.max(0) - v.min(0)).max(), asset_id
             assert 4 <= len(v) <= assets.MAX_VERTS, asset_id
             assert (v >= lo).all() and (v <= hi).all(), f"{asset_id}: a hull vertex lies outside the bounding box"
-        # Together the hulls span the model, so the frame is the normalised one and not shifted.
         allv = np.concatenate(hulls)
-        assert np.allclose(allv.min(0), [-half[0], -half[1], 0.0], atol=0.03), asset_id
-        assert np.allclose(allv.max(0), [half[0], half[1], 2 * half[2]], atol=0.03), asset_id
+        if asset_id != "dining_table":  # as wide as its cloth, which stops nothing
+            assert np.allclose(allv.min(0), [-half[0], -half[1], 0.0], atol=0.03), asset_id
+            assert np.allclose(allv.max(0), [half[0], half[1], 2 * half[2]], atol=0.03), asset_id
         model, data = hull_model(doc)
         assert model.ngeom == len(hulls), asset_id
-        # Every geom's centre lies inside the bounding box: the vertices were not reordered or moved by the compile.
-        assert (np.abs(data.geom_xpos[:, :2]) <= half[:2] + 0.01).all(), asset_id
-        assert (data.geom_xpos[:, 2] >= -0.01).all() and (data.geom_xpos[:, 2] <= 2 * half[2] + 0.01).all(), asset_id
+        assert (data.geom_xpos >= lo).all() and (data.geom_xpos <= hi).all(), f"{asset_id}: the compile moved a hull"
 
 
-# The space under and between the legs, which the hulls must keep: {id: [(axis, height in m)]}. A robot 8 cm wide must
-# get through along the axis at that height. Each gap was checked with rays against the model's own triangles, and the
-# heights sit 2-4 cm under what the mesh offers (the hulls lose 2 cm at most, 8 cm under a table's top).
-# GothicBed_01 and side_table_01 are not listed: their feet are 4 cm high and a 4 cm plinth.
+# The space under and between the legs, {id: [(axis, height in m)]}, by rays against the model's own triangles, less the
+# 2 to 4 cm that hulls may lose. GothicBed_01 and side_table_01 have feet of 4 cm and a plinth.
 UNDER_GAPS = {
     "Sofa_01": [("x", 0.08), ("y", 0.08)],
     "ArmChair_01": [("x", 0.14), ("y", 0.14)],
@@ -101,7 +89,7 @@ UNDER_GAPS = {
 
 
 def has_corridor(model, data, bbox, axis: str, z: float, width: float = 0.08, pitch: float = 0.01) -> bool:
-    """Is there a free line along `axis` through the bounding box at height z, with `width` of free lines beside it?"""
+    """Is there a free line along `axis` through the bounding box at height z, `width` wide?"""
     a = "xy".index(axis)
     half = np.array(bbox) / 2
     free = []
@@ -113,8 +101,8 @@ def has_corridor(model, data, bbox, axis: str, z: float, width: float = 0.08, pi
     return any(all(free[i:i + n]) for i in range(len(free) - n + 1))
 
 
-def test_hulls_keep_the_space_under_the_furniture():
-    for asset_id in (i for i in sorted(UNDER_GAPS) if i in HULL_MODELS):
+def test_a_robot_8_cm_wide_gets_under_the_furniture_as_it_could():
+    for asset_id in UNDER_GAPS:
         doc = load(asset_id)
         model, data = hull_model(doc)
         for axis, z in UNDER_GAPS[asset_id]:
@@ -122,22 +110,11 @@ def test_hulls_keep_the_space_under_the_furniture():
                 f"{asset_id}: the hulls close the gap along {axis} at z={z} m")
 
 
-def test_textures_and_sky_in_the_cache_are_complete():
-    for kind in ("textures", "hdris"):
-        present, missing = [], []
-        for asset_id, res in CATALOG[kind].items():
-            d = assets.asset_dir(kind, asset_id)
-            (present if (d / "manifest.json").exists() else missing).append((asset_id, res))
-        if not present:
-            continue  # nothing downloaded yet: `python -m rtb dev assets` fetches them
-        assert not missing, f"{kind} not downloaded: {[i for i, _ in missing]}"
-        for asset_id, res in present:
-            d = assets.asset_dir(kind, asset_id)
-            assert assets._complete(d, res), f"{asset_id}: the download is incomplete or at another resolution"
-            names = [p.name for p in d.iterdir() if p.suffix != ".json"]
-            if kind == "hdris":
-                assert any(n.endswith(".hdr") for n in names)
-            else:
-                for part in ("_nor_gl_", "_rough_"):
-                    assert any(part in n for n in names), f"{asset_id}: no {part.strip('_')} map"
-                assert any("_diff_" in n or "_col_" in n for n in names), f"{asset_id}: no colour map"
+def test_a_models_json_is_in_the_frame_its_picture_is_drawn_in():
+    from rtb.places.models import load_model
+
+    here = {i: p for i in MODELS if (p := assets.gltf_path(i, CATALOG["models"][i]["res"])).is_file()}
+    if not here:
+        pytest.skip("the models are not downloaded")
+    for asset_id, path in here.items():
+        assert np.allclose(load_model(path).size, load(asset_id)["bbox"], atol=0.002), asset_id

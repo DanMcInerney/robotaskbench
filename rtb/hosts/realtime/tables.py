@@ -1,34 +1,14 @@
-"""The tables: the world's shared memory between its two processes, the physics
-process (the `plant` side: MuJoCo and the kit's plant) and the devices process (the `devices` side, devices.py: the robot's
-device calls answered from here). The robot's container never sees them.
+"""The tables: the memory shared by the world's two processes, the physics process (the `plant` side) and the devices
+process (the `devices` side), which answers the robot's device calls from it. A kit lays them out (`Layout`) in one
+memfd:
+- `Registers`: a device's register file as plain bytes. Each side writes only its own items and has a generation
+  counter, odd while it writes, by which the other never reads half of a `group`.
+- `Sample`: the newest value of a fixed struct, written by one side under a seqlock.
+- `Stream`: a ring of records from one side to the other. A writer with no room drops the record and counts it.
 
-A kit lays them out (`Layout`) from three kinds of entry, each 8-byte aligned in one memfd that the physics process makes and
-seals against resizing (`Tables.create`) and the devices process opens (`Tables.open`):
-- `Registers(name, size)`: a device's register file as plain bytes, a servo's control table. Each side writes its own items,
-  never the other's: the plant the present values, the devices process what the robot's program writes. Each side has a
-  generation counter (u32) per file, odd while it writes and even after. A side's copy of a span retries while the other
-  side's counter is odd or changed, so no word is read half written, and no several that a side writes in one `group`; only
-  a counter held at one odd value for `STUCK_S`, a writer that died mid-write, ends the retries with what it left. A writer
-  the machine took off its CPU mid-write is waited for, so its reader is late (which the gate sees) and never reads half.
-  The wait looks `_LOOKS` times (about 15 µs, longer than a group on another CPU takes to end: the physics' is 8 µs at
-  the median) and then sleeps `NAP_S` between looks, about 52 µs at SCHED_FIFO and 100 µs in the fair class (its timer
-  slack), so it assumes sparse groups, as the kits' are (one a step for each servo). A reader at SCHED_FIFO (the
-  Burger's devices process) that woke on the CPU of the fair-class writer it waits for has preempted it, and only a
-  sleep of more than nothing lets that writer back on: at SCHED_FIFO a `sleep(0)` returns at once, and a yield gives the
-  CPU to no thread of a lower class, so it waited for the kernel to move the writer or the whole `STUCK_S`. In the fair
-  class a `sleep(0)` sleeps the timer slack, which is why the fault never showed there.
-  Both sides can be inside a group and reading at once (a servo's write checked against its limits, the physics sensing a
-  step): there the devices side copies without waiting, so neither waits on the other, and may see half of the plant's group.
-  `RegisterFile` is a file's `mem` for the code that already reads and writes a servo's bytes (rtb/kits/servobus.py's
-  `Registers`): it takes an index or a slice, as a bytearray does.
-- `Sample(name, fmt, writer)`: the newest value of a fixed struct, written by one side, under a seqlock (a u32 counter, odd
-  while written). A reader copies and retries, `TRIES` times at the most, then takes the last whole copy it had.
-- `Stream(name, size, writer)`: a ring of length-prefixed records from one side to the other, its head and tail u64. A writer
-  with no room drops the record and counts it.
-
-The counters rely on each item being written by one copy, and on `fence` (rtb/hosts/fence.py) between a record and its
-counter: nothing on x86-64, whose stores and loads keep their program order, and a memory barrier on ARM64, which reorders
-them. This module imports nothing of Linux at its top, so any host can read it.
+A reader waits for a writer in the middle of a write, looking and then sleeping: at SCHED_FIFO it may have preempted the
+fair-class writer, and only a real sleep gives the CPU back. ARM64 reorders stores and loads, so each counter needs a
+`fence`. This must import on any host, so nothing of Linux is imported at its top.
 """
 
 from __future__ import annotations
@@ -43,18 +23,16 @@ from dataclasses import dataclass
 from ..fence import fence
 
 PLANT, DEVICES = "plant", "devices"  # the two sides
-TRIES = 8  # a sample's reader's copies at the most before it takes the last whole one it had
-STUCK_S = 1.0  # a register file's reader waits this long on one odd generation before it takes its writer for dead
-_LOOKS = 256  # ... looking this many times first (about 15 µs), with no sleep and no clock
-NAP_S = 50e-6  # ... and then sleeping this long between looks (about 52 µs at SCHED_FIFO, 100 in the fair class), so a
-#               writer it preempted gets its CPU back
+TRIES = 8  # a sample's reader's copies, at most, before it takes the last whole one it had
+STUCK_S = 1.0  # a reader waits this long on one odd generation before it takes its writer for dead
+_LOOKS = 256  # the looks before the first sleep, about 15 µs: longer than a group on another CPU takes (measured: 8 µs)
+NAP_S = 50e-6
 _ALIGN = 8
 _GENS = struct.Struct("<II")  # a register file's head: the plant's and the devices' generations
 _SEQ = struct.Struct("<I")  # a sample's head (padded to 8)
 _RING = struct.Struct("<QQQ")  # a stream's head: head, tail, records dropped
 _LENGTH = struct.Struct("<I")  # a record's length, before it in the ring
-# <linux/fcntl.h>'s numbers for a memfd's seals, the same on every Linux: not every build of Python's fcntl has them
-# (uv's own CPython has none of them)
+# <linux/fcntl.h>'s: not every build of Python's fcntl has them (uv's has none)
 F_ADD_SEALS = 1033
 F_SEAL_SEAL, F_SEAL_SHRINK, F_SEAL_GROW, F_SEAL_FUTURE_WRITE = 0x1, 0x2, 0x4, 0x10
 
@@ -124,9 +102,7 @@ class Layout:
 
 
 class RegisterFile:
-    """A register file's bytes as one side sees them: `file[i]` and `file[a:b]` read (a slice as bytes, copied whole
-    against the other side's generation), `file[i] = v` and `file[a:b] = data` write, each a group of its own, or in the
-    one `group()` makes of several."""
+    """A register file's bytes as one side sees them, indexed and sliced as a bytearray, a slice copied whole."""
 
     def __init__(self, view: memoryview, gens: memoryview, mine: int):
         self._mem, self._gens, self._mine, self._theirs = view, gens, mine, 1 - mine
@@ -164,9 +140,8 @@ class RegisterFile:
 
     @contextmanager
     def group(self):
-        """Writes made inside it are one group: this side's generation stays odd from the first to the end of the last, so the
-        other side's copy of a span sees all of them or none. One inside a group is part of it (the model's rule that
-        takes back a value it refused: servobus.py's `Registers.group`)."""
+        """Writes made inside it are one group, of which the other side sees all or none. One inside another is part of
+        it."""
         gens, mine = self._gens, self._mine
         g = gens[mine]
         if g & 1:
@@ -182,13 +157,11 @@ class RegisterFile:
 
 
 class SampleValue:
-    """A `Sample`'s newest value: `write(*values)` on its writer's side, `read()` on the other."""
-
     def __init__(self, buffer: memoryview, at: int, entry: Sample, side: str):
         self._buffer, self._seq, self._at = buffer, memoryview(buffer)[at:at + 4].cast("I"), at + _ALIGN
         self._struct = struct.Struct(entry.fmt)
         self._writes, self.name = side == entry.writer, entry.name
-        self._last = self._struct.unpack(bytes(self._struct.size))  # the last whole copy read
+        self._last: tuple | None = None  # the last whole copy read
 
     def write(self, *values) -> None:
         if not self._writes:
@@ -202,23 +175,28 @@ class SampleValue:
         seq[0] = (n + 2) & 0xFFFFFFFF
 
     def read(self) -> tuple:
-        seq = self._seq
-        for _ in range(TRIES):
-            n = seq[0]
-            if n & 1:
-                continue
-            fence()
-            got = self._struct.unpack_from(self._buffer, self._at)
-            fence()
-            if seq[0] == n:
-                self._last = got
-                break
-        return self._last
+        seq, since = self._seq, 0.0
+        while True:
+            for _ in range(TRIES):
+                n = seq[0]
+                if n & 1:
+                    continue
+                fence()
+                got = self._struct.unpack_from(self._buffer, self._at)
+                fence()
+                if seq[0] == n:
+                    self._last = got
+                    return got
+            if self._last is not None:
+                return self._last
+            since = since or time.monotonic()
+            if time.monotonic() - since > STUCK_S:
+                raise RuntimeError(f"{self.name}: its writer stopped in the middle of its first value")
+            time.sleep(NAP_S)
 
 
 class StreamRing:
-    """A `Stream`: `put(record)` on its writer's side, False and counted (`dropped`) when the ring has no room for it;
-    `take()` on the other, the oldest record or None."""
+    """A `Stream`: `put` is False when the ring has no room for the record, and `take` the oldest record or None."""
 
     def __init__(self, buffer: memoryview, at: int, entry: Stream, side: str):
         self._head = memoryview(buffer)[at:at + _RING.size].cast("Q")  # head, tail, dropped
@@ -270,8 +248,7 @@ class StreamRing:
 
 
 def sealed_memfd(name: str, size: int, *more: int) -> tuple[int, mmap.mmap]:
-    """A memfd of `size` bytes of zeros (Linux), mapped, and sealed so that it never shrinks or grows and takes no other
-    seal, with `more` seals besides (`F_SEAL_FUTURE_WRITE`): its descriptor and its mapping."""
+    """A memfd of `size` zeros, mapped and sealed so that it never shrinks or grows, with `more` seals besides."""
     import fcntl  # Linux's: the module imports on any host
 
     fd = os.memfd_create(name, os.MFD_ALLOW_SEALING | os.MFD_CLOEXEC)
@@ -286,9 +263,8 @@ def sealed_memfd(name: str, size: int, *more: int) -> tuple[int, mmap.mmap]:
 
 
 class Tables:
-    """A `Layout` over a buffer, as `side` sees it: `registers(name)`, `sample(name)`, `stream(name)`, one object per entry.
-    `create` makes the world's memfd (Linux) and `open` maps the one it was handed; `fd` is it, None over a buffer of the
-    caller's (a test's, or a body held with no devices process behind it)."""
+    """A `Layout` over a buffer, as `side` sees it. `create` makes the world's memfd (Linux) and `open` maps the one it
+    was handed. `fd` is None over a buffer of the caller's, for a body with no devices process."""
 
     def __init__(self, layout: Layout, buffer, side: str, fd: int | None = None):
         if side not in (PLANT, DEVICES):
@@ -339,15 +315,14 @@ class Tables:
         return self._made[name]
 
     def close(self) -> None:
-        """Its memfd's descriptor, once the devices process has its own (the mapping keeps the memory)."""
+        """Closes the memfd's descriptor, once the devices process has its own: the mapping keeps the memory."""
         if self.fd is not None:
             os.close(self.fd)
             self.fd = None
 
 
 def seed_of(rng) -> dict:
-    """A numpy generator as JSON, for a kit's `devices_config`: its bit generator's class, and its seed sequence's entropy and
-    spawn key. `generator` rebuilds it in the devices process, a child the kit spawned, so it draws what the kit's would have."""
+    """A numpy generator as JSON, which `generator` rebuilds in the devices process, to draw the same."""
     import numpy as np
 
     seq = rng.bit_generator.seed_seq
@@ -356,7 +331,6 @@ def seed_of(rng) -> dict:
 
 
 def generator(seed: dict):
-    """The generator `seed_of` described."""
     import numpy as np
 
     return np.random.Generator(getattr(np.random, seed["bit_generator"])(

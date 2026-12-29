@@ -1,9 +1,5 @@
-"""Where robot files come from, and how a robot spec is attached into a scene.
-
-Menagerie models download through `mujoco-menagerie` into assets/cache/menagerie (gitignored); vendored files live
-in third_party/. Attaching keeps the scene's <option>, so `copy_options` copies the robot's options into the scene
-first.
-"""
+"""Where robot files come from, and how a robot's spec is attached into a scene. Menagerie models download into
+assets/cache/menagerie; vendored files are in third_party/."""
 
 from __future__ import annotations
 
@@ -26,14 +22,10 @@ OPTION_FIELDS = (
 
 
 def menagerie_spec(robot: str, entry: str | None = None) -> mujoco.MjSpec:
-    """A Menagerie robot's spec; `entry` defaults to the robot model, not the scene (the package's default).
-
-    Also checks `/rtb-menagerie` (read-only host cache bind mount inside air-gapped sealed world containers)
-    so suite/imported Menagerie robots work inside `--network none` trials with zero Docker base rebuilds.
-    """
+    """A Menagerie robot's spec; `entry` defaults to the robot's model, not the scene. A sealed world has no network, so
+    the host's cache mounted at /rtb-menagerie comes first."""
     from pathlib import Path
 
-    # First check if a read-only mounted Menagerie cache (sealed world container) already holds this model.
     extra_root = Path("/rtb-menagerie") / "models"
     if extra_root.is_dir():
         hits = sorted(extra_root.glob(f"{robot}-*/.complete"))
@@ -51,7 +43,7 @@ def menagerie_spec(robot: str, entry: str | None = None) -> mujoco.MjSpec:
 
 
 def copy_options(src: mujoco.MjSpec, dst: mujoco.MjSpec, **override) -> None:
-    """Copy src's <option> into dst; overrides go into both, so attaching src raises no option conflict."""
+    """Copies src's <option> into dst, with the overrides in both, so attaching src raises no conflict."""
     for name, value in override.items():
         setattr(src.option, name, value)
     for name in OPTION_FIELDS:
@@ -59,6 +51,6 @@ def copy_options(src: mujoco.MjSpec, dst: mujoco.MjSpec, **override) -> None:
 
 
 def attach(scene: mujoco.MjSpec, child: mujoco.MjSpec, prefix: str, pos, yaw: float) -> None:
-    """Attach `child` under `prefix` at (pos, yaw). Afterwards the child's own names carry the prefix too."""
+    """Afterwards the child's own names carry the prefix too."""
     frame = scene.worldbody.add_frame(pos=list(pos), quat=[np.cos(yaw / 2), 0.0, 0.0, np.sin(yaw / 2)])
     scene.attach(child, prefix=prefix, frame=frame)

@@ -1,0 +1,63 @@
+name: dexi3
+bridge: px4_sitl
+root_body: airframe
+model_file: model.xml
+footprint_radius_m: 0.145
+height_m: 0.108
+mass_kg: 0.42
+timestep_s: 0.002
+locomotion:
+  kind: rotor
+  max_speed_mps: 4.0
+  max_yaw_rate_rad_s: 3.49
+  max_climb_mps: 2.0
+  cruise_z_m: 1.1
+sensors:
+- name: front
+  kind: camera
+  body: airframe
+  hz: 30
+  # On the nose, on a hinge whose tilt is the owner's to set. Arducam's fixed-focus IMX708 at 768 x 432: the field is that
+  # of the calibration DroneBlocks' launch file loads
+  extra: {pos: [0.066, 0, 0.012], yaw_deg: 0, pitch_deg: -15, fovy: 41.0}
+- {name: imu, kind: imu, body: airframe, hz: 250}
+- name: down
+  kind: rangefinder
+  body: airframe
+  hz: 50
+  extra:
+    beams: [{name: down, pitch_deg: -90}]
+    z_offset_m: 0
+    mount_radius_m: 0
+    min_range_m: 0.02
+    max_range_m: 5
+    noise_std: 0.003
+- {name: flow, kind: optical_flow, body: airframe, hz: 50}
+extra:
+  px4:
+    airframe: 10015_gazebo-classic_iris  # PX4's simulated quadrotor, with this drone's own rotor places and gains
+    compass: false
+    cells: 3
+    endurance_s: 600
+    gyro_walk: 0.00005  # rad/s per root second, as a flight controller's IMU has within a flight: its board's is a BMI088
+    # its Raspberry Pi: MAVLink on TELEM1 (SER_TEL1_BAUD, and PX4's own MAV_0_RATE), PX4's DDS client on TELEM2
+    companion: {mavlink_baud: 500000, mavlink_rate: 1200, dds_baud: 921600}
+    # The transmitter DroneBlocks has its owner keep on: roll, pitch, throttle and yaw let go, the arming switch off, the
+    # mode switch at Position, and the kill switch off. In no mode of its own PX4 waits in Hold, which it won't arm in
+    # without a global position.
+    transmitter: [1500, 1500, 1500, 1500, 1000, 2000, 1000, 1000]
+    params:
+      {RC_CHAN_CNT: 8, RC_MAP_ROLL: 1, RC_MAP_PITCH: 2, RC_MAP_THROTTLE: 3, RC_MAP_YAW: 4, COM_RC_IN_MODE: 3,
+       # DroneBlocks/dexi-fc-params, dexi-3 developer kit
+       RC_MAP_ARM_SW: 5, COM_ARM_SWISBTN: 0, RC_MAP_FLTMODE: 6, RC_MAP_KILL_SW: 8, COM_FLTMODE1: 8, COM_FLTMODE2: -1,
+       COM_FLTMODE3: -1, COM_FLTMODE4: 1, COM_FLTMODE5: -1, COM_FLTMODE6: 2,
+       UXRCE_DDS_PTCFG: 2,  # fastdds.xml's second profile, so that none of PX4's messages is cut up on the network
+       CA_ROTOR0_PX: 0.068, CA_ROTOR0_PY: 0.068, CA_ROTOR0_KM: 0.012,
+       CA_ROTOR1_PX: -0.068, CA_ROTOR1_PY: -0.068, CA_ROTOR1_KM: 0.012,
+       CA_ROTOR2_PX: 0.068, CA_ROTOR2_PY: -0.068, CA_ROTOR2_KM: -0.012,
+       CA_ROTOR3_PX: -0.068, CA_ROTOR3_PY: 0.068, CA_ROTOR3_KM: -0.012,
+       # DroneBlocks/dexi-fc-params, dexi-3 indoor
+       MC_ROLLRATE_K: 0.7, MC_PITCHRATE_K: 0.7, MC_ROLLRATE_D: 0.003, MC_PITCHRATE_D: 0.003,
+       MC_ROLLRATE_MAX: 220, MC_PITCHRATE_MAX: 220, MC_YAWRATE_MAX: 200, MC_YAW_P: 2.8,
+       MPC_THR_HOVER: 0.48, MPC_TKO_RAMP_T: 1.5, MPC_XY_VEL_MAX: 4, MPC_XY_CRUISE: 4, MPC_VEL_MANUAL: 4,
+       SENS_FLOW_MINHGT: 0.03}

@@ -1,0 +1,31 @@
+# The light of a world, by its `lighting_preset`. exposure: the picture's, in stops. sky: the light from all round, in lux, of the
+# picture <name>.png (six faces: +x, -x, up, down, -y, +y) or of a photograph of Poly Haven's (`hdri`);
+# a world's own `hdri` replaces both. key, fill: the lamp, or the sun, and what fills its shadows, in candela, with their
+# colours. bulb_m: the lamp's radius, for its shadows' edges. contrast, saturation, temperature: the picture's grading.
+presets:
+  dining_warm:  # Warm residential dining/living/kitchen interior with crisp pendant shadows & cool window bounce
+    {exposure: 0.7, sky: 32000, key: 26500, key_colour: [1, 0.96, 0.89], fill: 9200, fill_colour: [0.89, 0.94, 1], bulb_m: 0.052, contrast: 1.06, saturation: 1.04, temperature: 0.015}
+  daylight_room:  # Bright natural sunlit home or office interior with balanced window fill
+    {exposure: 0.52, sky: 30000, key: 20000, key_colour: [1, 0.98, 0.94], fill: 6500, fill_colour: [0.9, 0.95, 1], bulb_m: 0.065, contrast: 1.05, saturation: 1.04}
+  studio_clean:  # High-contrast product/manipulation studio softbox rig with sharp metallic reflections
+    {exposure: 0.5, sky: 28000, key: 23000, key_colour: [1, 0.98, 0.96], fill: 6000, fill_colour: [0.94, 0.97, 1], bulb_m: 0.05, contrast: 1.06, saturation: 1.04}
+  workshop_industrial:  # Overhead high-bay LED shop/warehouse lighting with crisp metallic specular strips
+    {exposure: 0.78, sky: 36000, key: 29500, key_colour: [0.97, 0.99, 1], fill: 10500, fill_colour: [0.93, 0.96, 1], bulb_m: 0.07, contrast: 1.06, saturation: 1.04, temperature: -0.02}
+  hospital_clean:  # Clean clinical medical/laboratory troffer lighting
+    {exposure: 0.62, sky: 36000, key: 24000, key_colour: [0.97, 0.99, 1], fill: 9500, fill_colour: [0.95, 0.98, 1], bulb_m: 0.075, contrast: 1.05, saturation: 1.03, temperature: -0.03}
+  evening_cozy:  # Dramatic warm evening pendant spotlight with deep room contrast & specular highlights
+    {exposure: 0.34, sky: 13500, key: 19500, key_colour: [1, 0.88, 0.72], fill: 2800, fill_colour: [0.72, 0.82, 0.98], bulb_m: 0.045, contrast: 1.09, saturation: 1.06, temperature: 0.06}
+  outdoor_sun:  # Clear natural outdoor sunlight with 2K HDRI skybox & crisp directional sun shadows
+    {hdri: kloofendal_48d_partly_cloudy_puresky, exposure: -0.14, sky: 54000, key: 105000, key_colour: [1, 0.96, 0.89], bulb_m: 0.035, contrast: 1.05, saturation: 1.05, temperature: 0.01}
+  outdoor_overcast:  # Soft diffused overcast outdoor daylight
+    {exposure: -0.04, sky: 48000, key: 58000, key_colour: [0.95, 0.97, 1], bulb_m: 0.09, contrast: 1.03, saturation: 1.02, temperature: -0.02}
+
+# Filament's own settings (`filament.*` in a MuJoCo model). ao: the shade where things meet, with nothing in it that flickers
+# as a camera turns (ssct and bent normals do).
+filament:
+  always: {shadows.map_size: 4096, ao.enabled: 1, ao.ssct: 0, ao.bent_normals: 0, ao.quality: high, ao.low_pass_filter: high, ao.upsampling: high,
+           bloom.enabled: 1, bloom.strength: 0.022, cg.vibrance: 1.03, cg.tone_mapping: pbr_neutral}
+  indoors: {ao.bilateral_threshold: 0.035, shadows.type: pcss}
+  outdoors: {ao.bilateral_threshold: 0.08, shadows.type: pcf}
+  far: {fog.enabled: 1, fog.distance: 62, fog.density: 0.002, fog.maximum_opacity: 0.22, fog.cut_off_distance: 280, fog.height: 0,  # outdoors, 14 m or more
+        fog.height_falloff: 0.028, fog.color: [0.72, 0.82, 0.94]}

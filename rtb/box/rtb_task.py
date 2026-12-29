@@ -10,8 +10,8 @@
                                  what you have spent so far: tokens_in, tokens_out, tokens_cached_in, usd, turns,
                                  tool_calls; the last one sent counts
     rtb-task signal KIND [retry_after=N] [provider=NAME] [detail=TEXT]
-                                 report upstream throttle/quota telemetry (rate_limit, overloaded, quota_exhausted,
-                                 auth_error, transient_network, turn_healthy) so RTB adapts fleet concurrency
+                                 your model's provider refused a call (rate_limit, overloaded, quota_exhausted,
+                                 auth_error, transient_network): the run plays fewer trials at once
     rtb-task '{"op": "status"}'  any request, as its JSON
 
 It prints the answer, one JSON object, and exits 0; 1 when the request was refused (`"ok": false`); 2 when there was

@@ -1,0 +1,11 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>realsense2_camera</name>
+  <version>0.0.0</version>
+  <description>
+    Not Intel's: RoboTaskBench's stand-in for its realsense2_camera, which needs the camera. It publishes the simulated
+    D405s' colour pictures under that node's names, and nothing else of its.
+  </description>
+  <maintainer email="noreply@example.com">RoboTaskBench</maintainer>
+  <license>See RoboTaskBench</license>
+</package>

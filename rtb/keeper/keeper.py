@@ -1,359 +1,303 @@
-"""The keeper's state and its moves: which trials have room on the
-machine, in what order the ones that wait get it, which boot now, and what each one's end teaches.
+"""The keeper's state: which trials have room on the machine, which wait, which boot, and what each one's end teaches.
+All of it is in memory and changes under one lock. Nothing here asks Docker or reads the machine: `look` is told it.
 
-It is the one owner of the machine's state, held in memory and changed under one lock:
-
-- **Room, in the order asked.** `admit` waits until the trial fits (room.py) beside the trials that have room and
-  beside every trial that asked before it and still waits, so a large trial is not starved by small ones that come
-  later. It says why it waits, once for each reason.
-- **Boots off the worlds' cores.** A trial boots on the rest of the machine, where its own solver's box and its
-  robot will run: its world is put on the worlds' cores only once it is up (`booting`, which whoever places
-  containers asks). A world's start is a burst of two CPUs and more (its model built, its camera's read), and on
-  the cores the running worlds share it made them late: nine trials started together on a DGX Spark had 4 worlds
-  83 to 362 ms late in their first minute (1 December 2026). A trial with room waits for its boot's turn (`boot`):
-  the boots under way and its own, each at its kind's measured burst, fit what the trials that are up leave of
-  the rest's CPUs. One boot always may.
-- **What an end teaches.** `ended` gives the target its verdict (target.py) and the kind what the trial used
-  (kinds.py): of its CPUs, what it used in all but its busiest seconds (`AT_ITS_BUSIEST`), from what `measured`
-  has kept of each second; of its memory, the most.
-- **Gone.** `gone` lets the trial's room go, once its things are removed.
-
-A trial here is `Waiting`, then `Admitted` (it holds room; nothing of it runs), `Booting`, `Up`, `Ended` (its verdict
-is in; its things may still be there) and gone, which is no state: it is not in the table any more. Each move is
-`_to`'s, against `NEXT`.
-
-Nothing here asks Docker or reads the machine: what the machine is now is told to it (`look`), each second, by
-whoever measures (measuring.py). So a test drives it with a machine of its own making.
-"""
+- **Room goes in the order asked.** A trial waits until it fits beside those that have room and those that asked before
+  it, so small trials don't starve a large one.
+- **A trial boots off the worlds' cores.** A world's start takes two CPUs or more, which on the worlds' cores made
+  running worlds late (measured: 83 to 362 ms). Boots go together as far as what they use fits the rest's CPUs; one alone
+  always may."""
 
 from __future__ import annotations
 
 import math
+import statistics
 import threading
 import time
 from collections import deque
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
+from enum import StrEnum
 
-from ..moves import no_move
 from . import placing, room, target as targets
 from .kinds import Kinds
 from .room import Ask, Held, Machine, Use
 
-# What a trial is counted to use of its CPUs: more than it used in this share of its seconds. Its one busiest second
-# is not what the room must hold: a world's second of 2.3 CPUs among 170 of 0.45 (a picture's context made again, a
-# page of its record written) is what the worlds' headroom is for (placing.py's HEADROOM), and counted as the kind's
-# use it left a DGX Spark room for four trials where nine had run (1 December 2026).
+# A trial is counted to use what it used in all but its busiest seconds. The worlds' headroom (placing.py) covers a lone
+# busy second (measured: one of 2.3 CPUs among 170 of 0.45)
 AT_ITS_BUSIEST = 0.95
-# Live CPU feedback while a trial is up: once enough 1-Hz samples arrive, sustained active load above historical
-# calibration expands world core placement and curbs over-admission before trials finish.
-LIVE_CPU_SAMPLES = 10  # median over 10..19 samples ignores short startup blips
-LIVE_CPU_P95_SAMPLES = 20  # p95 (`_at_its_busiest`) once >= 20 samples exist, matching `ended()`
-# How often a trial that waits for room looks whether its owner has gone: one that gave up holds the ones behind it
-# until the keeper sees it
-GONE_LOOK_S = 0.2
-FRAME_FRESH_S = 2.0  # renderer reports once a second and may disappear without a last report
-BOOT_CPU_FLOOR = 1.0  # minimum boot-burst CPU reserve (fast boots can finish between 1 Hz cgroup samples)
+LIVE_CPU_SAMPLES = 10  # seconds up, from which its median counts: a start's burst is not in it
+LIVE_CPU_P95_SAMPLES = 60  # and from which AT_ITS_BUSIEST does: a start's burst of up to 3 s is then past it
+GONE_LOOK_S = 0.2  # a trial whose owner gave up holds back those behind it for this long at most
+SHORT_FRESH_S = 8.0  # a run asks again within 5 s (rtb/bench/wire.py's RENEW_S)
+FRAME_FRESH_S = 2.0  # a renderer reports once a second, and may go without a last report
+NOTHING = Use(0.0, 0.0, 0.0, box_cpus=0.0, box_memory_gb=0.0)
+# What a boot uses. Measured of each robot's, alone: 0.5 to 1.5 on the mean, and 2 to 4 for its busiest half second,
+# which boots at once seldom share
+BOOT_CPUS = 1.5
 
 
-@dataclass(frozen=True)
-class Waiting:
-    since: float
-
-
-@dataclass(frozen=True)
-class Admitted:
-    since: float
-
-
-@dataclass(frozen=True)
-class Booting:
-    since: float
-
-
-@dataclass(frozen=True)
-class Up:
-    since: float
-
-
-@dataclass(frozen=True)
-class Ended:
-    since: float
-    what: targets.What
-
-
-State = Waiting | Admitted | Booting | Up | Ended
-NEXT: dict[type, frozenset[type]] = {
-    Waiting: frozenset({Admitted}),
-    Admitted: frozenset({Booting, Ended}),
-    Booting: frozenset({Booting, Up, Ended}),  # a boot that failed is tried once more, as a boot
-    Up: frozenset({Booting, Ended}),  # a boot that failed after its robots were up is tried once more too
-    Ended: frozenset(),
-}
+class State(StrEnum):
+    WAITING = "Waiting"
+    ADMITTED = "Admitted"
+    BOOTING = "Booting"  # again, where a boot failed, even one whose robots were up
+    UP = "Up"
+    ENDED = "Ended"
 
 
 @dataclass
 class Trial:
-    """One trial on the machine: what was asked for it, where it is, and the most it has been measured to use."""
-
     ident: str
     ask: Ask
     state: State
+    since: float  # when it came to its state
+    ended: targets.What | None = None
     taken_gb: float = 0.0
-    used: Use = Use(0.0, 0.0, 0.0)  # the most seen of it so far, each figure by itself
-    boot: Use = Use(0.0, 0.0, 0.0)  # and while it booted
-    owner: str | None = None  # whose it is, in its owner's own word (a run's name for it): told back in `status`
-    parallel: int = 1  # peak number of camera trials sharing this device
-    slot: str | None = None  # persistent cgroups, assigned only for this trial
-    seconds: list = field(default_factory=list)  # (world_cpus, robot_cpus, box_cpus) in each second it was up
-    live_cpus: tuple[float, float, float] | None = None  # sustained live CPU estimate once LIVE_CPU_SAMPLES arrive
+    used: Use = NOTHING  # the most seen, each figure by itself
+    owner: str | None = None  # its owner's own name for it
+    seconds: list = field(default_factory=list)  # (world_cpus, robot_cpus, box_cpus) of each second it was up
+    live_cpus: tuple[float, float, float] | None = None  # what it uses now, from LIVE_CPU_SAMPLES on
 
 
 class NoSuchTrial(KeyError):
-    """A trial the keeper does not hold: never admitted here, or gone."""
+    """The keeper doesn't hold this trial: never admitted here, or gone."""
 
 
 class Keeper:
-    """The machine's state (the module's text). `clock` is its time (monotonic seconds)."""
+    """The machine's state. `clock`: monotonic seconds."""
 
     def __init__(self, kinds: Kinds, clock: Callable[[], float] = time.monotonic):
         self.kinds, self.clock = kinds, clock
         self.changed = threading.Condition()
         self.trials: dict[str, Trial] = {}  # in the order asked
-        self.machine: Machine | None = None  # as last looked at
+        self.machine: Machine | None = None
         self._frames: dict[str, deque[tuple[float, float]]] = {}  # device -> (report time, frame share)
-        self.target: targets.Target = targets.Profiling()
+        self._short: dict[str, tuple[float, str]] = {}  # kind -> when a run last wanted more than fit, and why not
+        # A bad spell is not carried over: a keeper starts no lower than any other
+        self.target = targets.Target(max(targets.START, kinds.share()))
 
     # ------------------------------------------------------------------------------------------- the machine, told
     def look(self, machine: Machine) -> None:
-        """The machine as just measured, its target the keeper's own."""
         with self.changed:
             self.machine = replace(machine, target=self.target.share)
             self.changed.notify_all()
 
+    def held_back(self, kind: str, why: str | None) -> None:
+        """What a run was last told: why no more of `kind` fits now, or None where all it wants does."""
+        with self.changed:
+            if why is None:
+                self._short.pop(kind, None)
+            else:
+                self._short[kind] = self.clock(), why
+
     def frames(self, device: str, share: float) -> None:
-        """Live frame latency can only defer a join. Never learn it as a permanent drawing cost."""
+        """A renderer's live latency. It only defers the next trial, and is never learned as a drawing cost."""
         if not 0 < share < math.inf:
             return
         with self.changed:
-            if any(t.ask.device == device and isinstance(t.state, Up) for t in self.trials.values()):
+            if any(t.ask.device == device and t.state is State.UP for t in self.trials.values()):
                 self._frames.setdefault(device, deque(maxlen=2)).append((self.clock(), share))
                 self.changed.notify_all()
 
     def _frame_share(self, trial: Trial) -> float:
         device = trial.ask.device
-        if not isinstance(trial.state, Up) or not device or device not in self._frames:
+        if trial.state is not State.UP or not device or device not in self._frames:
             return 0.
         reports = self._frames[device]
         latest = reports[-1][0]
         if self.clock() - latest >= FRAME_FRESH_S:
             return 0.
-        # A single dip between busy seconds cannot establish recovery. Forget the previous
-        # report across a gap or a new trial, even when the same device is reused.
+        # One good report between bad ones is no recovery. A report before a gap, or before this trial, doesn't count
         return max((share for when, share in reports
-                    if trial.state.since <= when and latest - when < FRAME_FRESH_S), default=0.)
+                    if trial.since <= when and latest - when < FRAME_FRESH_S), default=0.)
 
     def measured(self, ident: str, *, world_cpus: float, robot_cpus: float, memory_gb: float, taken_gb: float,
                  box_cpus: float = 0.0, box_memory_gb: float = 0.0) -> None:
-        """What a trial's containers used over the last second, and what they hold of their memory now."""
+        """What a trial's containers used over the last second, and the memory they hold now."""
         with self.changed:
             trial = self.trials.get(ident)
             if trial is None:
                 return
             trial.taken_gb = taken_gb
             seen = Use(world_cpus, robot_cpus, memory_gb, box_cpus=box_cpus, box_memory_gb=box_memory_gb)
-            which = "boot" if isinstance(trial.state, (Admitted, Booting)) else "used"
-            if isinstance(trial.state, Up):
+            if trial.state not in (State.ADMITTED, State.BOOTING):
+                trial.used = _most(trial.used, seen)
+            if trial.state is State.UP:
                 trial.seconds.append((world_cpus, robot_cpus, box_cpus))
                 n = len(trial.seconds)
                 if n >= LIVE_CPU_SAMPLES:
-                    pick = _at_its_busiest if n >= LIVE_CPU_P95_SAMPLES else _median
+                    pick = _at_its_busiest if n >= LIVE_CPU_P95_SAMPLES else statistics.median_low
                     trial.live_cpus = (
                         pick([second[0] for second in trial.seconds]),
                         pick([second[1] for second in trial.seconds]),
-                        pick([second[2] for second in trial.seconds]),
+                        statistics.fmean(second[2] for second in trial.seconds),
                     )
-            was = getattr(trial, which)
-            setattr(trial, which, Use(max(was.world_cpus, seen.world_cpus), max(was.robot_cpus, seen.robot_cpus),
-                                      max(was.memory_gb, seen.memory_gb),
-                                      box_cpus=max(was.box_cpus, seen.box_cpus),
-                                      box_memory_gb=max(was.box_memory_gb, seen.box_memory_gb)))
 
     # ------------------------------------------------------------------------------------------- a trial's moves
-    def _to(self, trial: Trial, new: State) -> None:
-        if type(new) not in NEXT[type(trial.state)]:
-            raise no_move(f"the trial {trial.ident}", trial.state, new)
-        trial.state = new
+    def _to(self, trial: Trial, state: State) -> None:
+        if trial.state is State.ENDED:
+            raise RuntimeError(f"the trial {trial.ident} has ended")
+        trial.state, trial.since = state, self.clock()
         self.changed.notify_all()
 
     def held(self, before: Trial | None = None) -> list[Held]:
-        """The trials that have room; with `before`, those and every trial that asked before it and still waits,
-        counted as if it had room too. Reprice for new arrivals without changing
-        the original admission evidence needed to lift a camera limit."""
+        """The trials that have room; with `before`, also those that wait and asked before it."""
+        held, ahead = [], before is not None
         with self.changed:
-            return [self._priced(trial) for trial in self.trials.values() if trial is not before and (
-                not isinstance(trial.state, Waiting) or (before is not None and self._asked_before(trial, before)))]
+            for trial in self.trials.values():
+                if trial is before:
+                    ahead = False
+                elif ahead or trial.state is not State.WAITING:
+                    held.append(self._priced(trial))
+        return held
 
     def asked(self) -> list[Held]:
-        """Every trial the keeper holds, those that still wait for room among them: what one more would stand
-        behind."""
         with self.changed:
             return [self._priced(trial) for trial in self.trials.values()]
 
-    def _live_ask(self, trial: Trial, priced: Ask | None = None) -> Ask:
-        """Effective ask for a held trial: historical estimate raised by sustained live CPU load while up."""
-        ask = self.kinds.priced(trial.ask) if priced is None else priced
-        if trial.live_cpus is None or not isinstance(trial.state, (Up, Ended)):
+    def _price(self, ask: Ask) -> Ask:
+        """`ask` at what its cameras and its solver were measured at. A solver with no trial over yet counts at the
+        most its trials here use now: with a whole CPU held for each, a run's first trials left half a machine idle."""
+        ask = self.kinds.priced(ask)
+        live = [t.live_cpus[2] / len(t.ask.boxes) for t in self.trials.values()
+                if t.live_cpus and t.ask.boxes and t.ask.solver == ask.solver]
+        if live and ask.solver and ask.use.box_cpus == math.inf:
+            ask = replace(ask, use=replace(ask.use, box_cpus=max(live) * len(ask.boxes)))
+        return ask
+
+    def _live_ask(self, trial: Trial) -> Ask:
+        """What a trial that has been up a while is counted at: what its kind used, or more where it uses more now. One
+        of a kind never measured is counted at what it uses, and no longer at the most it may."""
+        ask = self._price(trial.ask)
+        if trial.live_cpus is None or trial.state not in (State.UP, State.ENDED):
             return ask
-        live_world, live_robot, live_box = trial.live_cpus
+        world, robot, box = trial.live_cpus
         use = ask.use
-        world = max(use.world_cpus, live_world)
-        robot = max(use.robot_cpus, live_robot)
-        box = max(use.box_cpus, live_box) if (use.box_cpus > 0.0 and ask.boxes) else use.box_cpus
-        if world == use.world_cpus and robot == use.robot_cpus and box == use.box_cpus:
-            return ask
-        return replace(ask, use=replace(use, world_cpus=world, robot_cpus=robot, box_cpus=box))
+        if use.box_cpus < math.inf:
+            box = max(use.box_cpus, box)
+        if use.trials:
+            world, robot = max(use.world_cpus, world), max(use.robot_cpus, robot)
+        else:
+            use = replace(use, memory_gb=trial.used.memory_gb)
+        return replace(ask, draw_measured=ask.draw_measured or self._frame_share(trial) > 0.0, use=replace(
+            use, world_cpus=world, robot_cpus=robot, box_cpus=box, trials=max(use.trials, 1)))
 
     def _priced(self, trial: Trial) -> Held:
-        return Held(self._live_ask(trial), trial.taken_gb, isinstance(trial.state, Waiting),
-                    self._frame_share(trial))
-
-    def _asked_before(self, trial: Trial, other: Trial) -> bool:
-        order = list(self.trials)
-        return order.index(trial.ident) < order.index(other.ident)
+        return Held(self._live_ask(trial), trial.taken_gb, self._frame_share(trial))
 
     def admit(self, ident: str, ask: Ask, say: Callable[[str], None] = lambda why: None,
               stop: Callable[[], bool] = lambda: False, owner: str | None = None) -> bool:
-        """Room for the trial `ident`, once it fits (the module's text): True, or False where `stop` said to give up
-        (its owner went, or stopped it). `say` hears each new reason it waits for."""
+        """Wait until the trial `ident` fits. False where `stop` said to give up. `say` hears each new reason it
+        waits."""
         with self.changed:
-            trial = self.trials[ident] = Trial(ident, ask, Waiting(self.clock()), owner=owner)
+            trial = self.trials[ident] = Trial(ident, ask, State.WAITING, self.clock(), owner=owner)
             said = None
             while True:
                 if stop():
                     del self.trials[ident]
                     self.changed.notify_all()
                     return False
-                trial.ask = self.kinds.priced(ask)  # a preceding trial may have finished while waiting
+                trial.ask = self._price(ask)  # a trial that ended meanwhile may have changed it
                 why = "the keeper has not looked at the machine yet" if self.machine is None else (
                     room.fits(trial.ask, self.held(before=trial), self.machine))
                 if why is None:
-                    self._to(trial, Admitted(self.clock()))
+                    self._to(trial, State.ADMITTED)
                     return True
                 if why != said:
                     said = why
                     say(why)
                 self.changed.wait(GONE_LOOK_S)
 
-    def resume(self, ident: str, ask: Ask, owner: str | None = None, booting: bool = False,
-               slot: str | None = None) -> None:
-        """A trial that runs already, whose owner has taken its line up again: with a keeper that did not admit it
-        (the one that did has died), it has its room, as it had, booting where its owner says it is, else up; with
-        this one, it is as it was."""
+    def resume(self, ident: str, ask: Ask, owner: str | None = None, booting: bool = False) -> None:
+        """A trial that runs already and whose owner is back. A keeper that didn't admit it gives it its room at once;
+        otherwise nothing changes."""
         with self.changed:
-            # A newly adopted owner cannot prove which camera limit admitted it before the restart.
             if ident not in self.trials:
-                self.trials[ident] = Trial(ident, replace(ask, camera_limit=None), Booting(self.clock()),
-                                           owner=owner, slot=slot)
+                self.trials[ident] = Trial(ident, ask, State.BOOTING, self.clock(), owner=owner)
                 if not booting:
-                    self.up(ident, slot)
+                    self.up(ident)
             self.changed.notify_all()
 
     def boot(self, ident: str, stop: Callable[[], bool] = lambda: False) -> bool:
-        """The trial's turn to boot (the module's text): True, or False where `stop` said to give up."""
+        """Wait for the trial's turn to boot. False where `stop` said to give up."""
         with self.changed:
             trial = self._trial(ident)
-            while True:
-                if stop():
-                    return False
-                booting = [t for t in self.trials.values() if isinstance(t.state, Booting) and t is not trial]
-                priced = self.kinds.priced(trial.ask) if trial.ask.device else trial.ask
-                cam_booting = [t for t in booting if t.ask.device == trial.ask.device] if trial.ask.device else []
-                # Classic OpenGL and unmeasured cameras boot one at a time on a device; calibrated non-GL
-                # (sharded Filament) cameras boot concurrently as far as `_bursts_fit`, `frame_wait`
-                # (including in-flight boots), and `FRAME_FRESH_S` allow.
-                parallel_ok = (bool(trial.ask.device) and not trial.ask.gl_scene and priced.draw_measured
-                               and all(not t.ask.gl_scene and self.kinds.priced(t.ask).draw_measured
-                                       for t in cam_booting))
-                busy = bool(trial.ask.device and trial.ask.use.draw_s and cam_booting and not parallel_ok)
-                # Admission is a forecast. Recheck live pins after cancellations and restarts.
-                if trial.ask.device:
-                    up = [t for t in self.trials.values() if isinstance(t.state, Up)
-                          and t is not trial and t.ask.device == trial.ask.device]
-                    live = [self._priced(t) for t in up]
-                    pending_draw = sum(room.frame_need(self.kinds.priced(t.ask)) for t in cam_booting)
-                    busy = busy or room.scene_wait(trial.ask, live) is not None
-                    busy = busy or room.frame_wait(priced, live, pending_draw=pending_draw) is not None
-                    # Back-to-back reservations can predate the last boot. Give a reporting renderer
-                    # one window to observe that new stream before starting yet another.
-                    if len(up) > 1 and any(h.frame_share for h in live):
-                        busy = busy or any(self.clock() - t.state.since < FRAME_FRESH_S for t in up)
-                    # If a Place trial wins this race it can strand the first admitted GL upload.
-                    if not trial.ask.gl_scene and not live:
-                        busy = busy or any(isinstance(t.state, Admitted) and t.ask.gl_scene
-                                           and t.ask.device == trial.ask.device for t in self.trials.values())
-                if not busy and (not booting or self._bursts_fit([*booting, trial])):
-                    self._to(trial, Booting(self.clock()))
+            while not stop():
+                if self._may_boot(trial):
+                    self._to(trial, State.BOOTING)
                     return True
                 self.changed.wait(1.0)
+            return False
 
-    def _bursts_fit(self, booting: list[Trial]) -> bool:
-        """Whether these trials' boots fit the rest of the machine together (the module's text): what its CPUs
-        have beyond what the trials that are up are promised there (their solvers' boxes) and use (their robots)."""
+    def _may_boot(self, trial: Trial) -> bool:
+        booting = [t for t in self.trials.values() if t.state is State.BOOTING and t is not trial]
+        if trial.ask.device and not self._may_draw(trial, [t for t in booting if t.ask.device == trial.ask.device]):
+            return False
+        return not booting or self._boots_fit(len(booting) + 1)
+
+    def _may_draw(self, trial: Trial, booting: list[Trial]) -> bool:
+        """Whether the trial's device can take its cameras now, beside those of `booting` there."""
+        ask, others = self.kinds.priced(trial.ask), [self.kinds.priced(t.ask) for t in booting]
+        # Cameras never measured boot one at a time on a device
+        if trial.ask.use.draw_s and others and not all(a.draw_measured for a in [ask, *others]):
+            return False
+        # Its admission was a forecast: what draws now is looked at again
+        up = [t for t in self.trials.values()
+              if t.state is State.UP and t is not trial and t.ask.device == trial.ask.device]
+        live = [self._priced(t) for t in up]
+        if room.frame_wait(ask, live, pending_draw=sum(map(room.frame_need, others))) is not None:
+            return False
+        # The renderer needs one window to report the last trial's stream before the next starts
+        fresh = any(self.clock() - t.since < FRAME_FRESH_S for t in up)
+        return not (fresh and len(up) > 1 and any(h.frame_share for h in live))
+
+    def _boots_fit(self, boots: int) -> bool:
+        """Whether so many boots at once fit the CPUs that the trials that are up leave of the rest."""
         sets = self.layout()
         if sets is None:
             return False
-        up = [self._live_ask(t) for t in self.trials.values() if isinstance(t.state, (Up, Ended))]
-        spare = len(sets.rest) - room.rest_cpus(up)
-        return sum(max(BOOT_CPU_FLOOR, t.ask.use.boot_cpus) for t in booting) <= spare + 1e-9
+        up = [self._live_ask(t) for t in self.trials.values() if t.state in (State.UP, State.ENDED)]
+        return BOOT_CPUS * boots <= len(sets.rest) - room.rest_cpus(up) + 1e-9
 
     def booting(self, ident: str) -> bool:
-        """Whether the trial `ident` has room and is not up yet: its world runs on the rest of the machine until
-        it is (the module's text). A trial the keeper does not hold is not booting."""
+        """Whether its world still runs on the rest's CPUs: it has room and isn't up."""
         with self.changed:
             trial = self.trials.get(ident)
-            return trial is not None and isinstance(trial.state, (Admitted, Booting))
+            return trial is not None and trial.state in (State.ADMITTED, State.BOOTING)
 
-    def up(self, ident: str, slot: str | None = None) -> None:
-        """The trial's boot is over: its robots are up. Said of a trial that is up, nothing moves: its owner took its
-        line up again before the answer came (wire.py)."""
+    def up(self, ident: str) -> None:
+        """The trial's boot is over. Said again of a trial that is up, it changes nothing."""
         with self.changed:
             trial = self._trial(ident)
-            if not isinstance(trial.state, Up):
-                self._to(trial, Up(self.clock()))
-                trial.slot = slot
-                if trial.ask.device:
-                    sharing = [t for t in self.trials.values() if isinstance(t.state, Up)
-                               and t.ask.device == trial.ask.device]
-                    for t in sharing:
-                        t.parallel = max(t.parallel, len(sharing))
+            if trial.state is not State.UP:
+                self._to(trial, State.UP)
 
     def ended(self, ident: str, what: targets.What, draw_s: float | None = None) -> str | None:
-        """Count a completion once. CPU and memory need a counted trial with world samples.
-        The camera can still report its drawing time and missed deadlines on an invalid trial."""
+        """Count a trial's end, once. Its CPUs and memory count only if the trial did; its camera's cost and misses
+        count for a void too. Returns why its figures were not written, if they weren't."""
         with self.changed:
             trial = self._trial(ident)
-            if isinstance(trial.state, Ended) and trial.state.what is what:
+            if trial.ended is what:
                 return None
-            was_up = isinstance(trial.state, Up)
-            self._to(trial, Ended(self.clock(), what))
+            was_up = trial.state is State.UP
+            up = [self._live_ask(t) for t in self.trials.values() if t.state is State.UP]
+            self._to(trial, State.ENDED)
+            trial.ended = what
             if not was_up or self.kinds.recorded(trial.ask, ident):
                 return None
-            self.target = targets.moved(self.target, what, self.clock())
+            full = self.machine is not None and room.past_target([*up, self._live_ask(trial)], self.machine)
+            self.target = targets.moved(self.target, what, self.clock(), full)
             used = None
             if what is targets.What.COUNTED and trial.seconds and trial.used.memory_gb and trial.used.world_cpus:
-                world, robot, box = (_at_its_busiest([second[i] for second in trial.seconds]) for i in (0, 1, 2))
+                world, robot = (_at_its_busiest([second[i] for second in trial.seconds]) for i in (0, 1))
+                box = statistics.fmean(second[2] for second in trial.seconds)
                 used = Use(
                     world_cpus=world, robot_cpus=robot, memory_gb=trial.used.memory_gb,
-                    boot_cpus=trial.boot.world_cpus + trial.boot.robot_cpus,
                     box_cpus=box, box_memory_gb=trial.used.box_memory_gb)
             return self.kinds.add(trial.ask.kind, used, device=trial.ask.device, draw_s=draw_s,
-                                  what=what, parallel=trial.parallel, trial=ident,
-                                  admitted_limit=trial.ask.camera_limit, solver=trial.ask.solver,
-                                  boxes=len(trial.ask.boxes))
+                                  what=what, trial=ident, solver=trial.ask.solver,
+                                  boxes=len(trial.ask.boxes), share=self.target.share)
 
     def gone(self, ident: str) -> None:
-        """The trial's things are removed: its room is free."""
         with self.changed:
             self.trials.pop(ident, None)
             self.changed.notify_all()
@@ -364,20 +308,17 @@ class Keeper:
         except KeyError:
             raise NoSuchTrial(ident) from None
 
-
     # ------------------------------------------------------------------------------------------- what it says
     def layout(self) -> placing.Layout | None:
-        """Where the trials that have room run now (placing.py); None before the first look at the machine."""
+        """Where the trials that have room run now; None before the first look at the machine."""
         with self.changed:
             if self.machine is None:
                 return None
-            return room.laid([self._live_ask(t) for t in self.trials.values()
-                              if not isinstance(t.state, Waiting)], self.machine)
+            return room.running([self._live_ask(t) for t in self.trials.values()
+                                 if t.state is not State.WAITING], self.machine)
 
     def laid(self, stop: Callable[[], bool] = lambda: False) -> placing.Layout | None:
-        """`layout`, once there is one: a keeper just started takes its trials' lines up again before its first look
-        at the machine (rtb/keeper/__main__.py), and tells them where they run after it. None where `stop` said to
-        give up first."""
+        """`layout`, once there is one: a keeper just started may be asked before its first look."""
         with self.changed:
             while self.machine is None:
                 if stop():
@@ -388,24 +329,24 @@ class Keeper:
     def status(self) -> dict:
         with self.changed:
             sets = self.layout()
-            return {"target": {"state": type(self.target).__name__, "share": self.target.share},
+            return {"target": self.target.share,
                     "frame_share": {t.ask.device: share for t in self.trials.values()
                                     if (share := self._frame_share(t))},
-                    "trials": [{"id": t.ident, "kind": t.ask.kind, "state": type(t.state).__name__, "owner": t.owner}
+                    "trials": [{"id": t.ident, "kind": t.ask.kind, "state": t.state, "owner": t.owner}
                                for t in self.trials.values()],
+                    "held_back": {kind: why for kind, (at, why) in self._short.items()
+                                  if self.clock() - at <= SHORT_FRESH_S},
                     "kinds": {kind: use.trials for kind in self.kinds.seen if (use := self.kinds.use(kind))},
                     "layout": None if sets is None else {"worlds": list(sets.worlds), "rest": list(sets.rest),
                                                          "interrupts": list(sets.interrupts)}}
 
 
-def _median(seconds: list[float]) -> float:
-    """Lower median of `seconds`: immune to short bursts before enough samples exist for p95."""
-    ordered = sorted(seconds)
-    return ordered[(len(ordered) - 1) // 2]
+def _most(a: Use, b: Use) -> Use:
+    return Use(max(a.world_cpus, b.world_cpus), max(a.robot_cpus, b.robot_cpus), max(a.memory_gb, b.memory_gb),
+               box_cpus=max(a.box_cpus, b.box_cpus), box_memory_gb=max(a.box_memory_gb, b.box_memory_gb))
 
 
 def _at_its_busiest(seconds: list[float]) -> float:
-    """What a trial used of its CPUs in all but its busiest seconds (`AT_ITS_BUSIEST`); 0 for one never seen up."""
     if not seconds:
         return 0.0
     ordered = sorted(seconds)

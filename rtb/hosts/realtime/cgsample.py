@@ -1,45 +1,14 @@
-"""The host's sampler of a container's cgroup: each second, the
-container's wait for a CPU (`cpu.pressure`'s `some` total), its use and throttling (`cpu.stat`), cumulative, its CPU
-limit as it stands (`cpu.max`), and its memory: what it holds (`memory.current`) against its limit (`memory.max`), its
-wait for memory (`memory.pressure`'s `some` total) and the kernel's kills in it (`memory.events`), as a line of its file
-in the stack's out. A stack samples its robot's container (`ROBOT_CPU`), and the seal its agent's (`AGENT_CPU`). The
-gate takes each interval's differences: a symptom where the robot waited while it used under its cap is the machine's,
-a run whose robot lost its cap is void, and so is one where the kernel killed a process in a container that was under
-its own limit (`memory_killed`). The agent's samples are evidence in the run's record beside the solver's budget
-(`per_second`), and never a void but for such a kill: a solver can raise pressure in its own cgroup at will. A run's
-file is the host's alone: this runs in a container of the stack's own (rtb/trial/stack.py), with the host's cgroups and no
-network, and neither the robot nor the agent can reach it.
+"""The sampler of a container's cgroup, for gate.py, run by the machine's keeper, where neither the robot nor the agent
+can reach it. Each second it writes a line: the container's wait for a CPU, its use and throttling, its CPU limit, its
+memory and its wait for memory, and the kernel's kills in it. What it can't read it says (`{"t", "missing": why}`), and
+the gate voids what it then can't judge.
 
-**A kill, and whose.** `memory.events` counts `oom_kill`, the processes of this cgroup killed by any out-of-memory
-killer, and `oom`, the times this cgroup's own limit was reached with nothing left to reclaim. A kill at the
-container's own limit raises both. The machine's own killer, or a limit above the
-container (Docker Desktop's VM's), raises `oom_kill` alone: the kernel counts `oom` on the cgroup whose limit was hit,
-and upwards from it, never downwards (mm/memcontrol.c; no such kill was induced here, since it takes the machine out
-of memory). So a kill with no `oom` of its own is the machine's kill of a container under its own limit. The kernel
-raises `oom` first and `oom_kill` once it has chosen a process and killed it (0.2 ms later, and 1 ms with 200 idle
-processes to choose from, at kills made on a DGX Spark, 30 November 2026), so a look may fall between the two, and each
-`oom` is kept for the kill that follows it (`kills`): one `oom` answers for one kill, and one that no kill has followed
-by the first look NO_KILL_S or more after it had none. The kernel says when the file changes, so the sampler reads it
-then, at once, and writes a line of its own (`"killed": n`; 0.17 s ahead of the next look in that run); it then looks
-no oftener than every KILL_LOOK_S, so a container held at its limit, whose `max` count changes all the time, costs the
-sampler little. A container whose first process is the one killed is gone, its cgroup and counters with it, before any
-reader gets there (the same run's second container): of that kill there is Docker's own word (`OOMKilled`,
-rtb/hosts/docker_cli.py's `state`), which says that it was killed and not under whose limit, and what the cgroup above
-counted, since the kernel counts both upwards and that one stays. The sampler reads it at each look, and once the
-container's has gone its last line is `"gone": {"oom", "oom_kill"}`, each count's rise there since its last look at
-the container (`ending`; {} where it can't be read). A kill with no limit reached is the machine's, as above. Another
-container's under the same cgroup shows there too: a kill at its own limit in that same second hides the machine's,
-and the machine's kill of another in the second this one ends for a reason of its own reads as this one's. Seen on
-a DGX Spark (30 November 2026): each of three containers whose first process passed its own 64 MiB limit left `{"oom": 1,
-"oom_kill": 1}`, and one that `docker kill` ended left 0 and 0. The machine's own kill of a container's first process
-was not made, so its 0 and 1 is the kernel's rule and not a measurement.
+Whose a kill is: `memory.events` counts `oom_kill`, the processes killed, and `oom`, the times this cgroup's own limit
+was reached. Its own limit raises both, `oom` first (measured: 0.2 to 1 ms before), so each `oom` is kept for the kill
+that follows. The machine's killer raises `oom_kill` alone (mm/memcontrol.c; not reproduced here).
 
-The standard library only, run by the world's image's Python as a file (`python3 -I cgsample.py ID OUT [--canary
-OUT]`), so it imports nothing of RTB. It finds the cgroup by its container's id under Docker's two drivers' layouts
-(cgroupfs's `docker/<id>`, systemd's `system.slice/docker-<id>.scope`), and ends once the cgroup is gone, the
-container with it. A cgroup it can't find, or a file it can't read, it says so in the file (`{"t", "missing": why}`),
-and the gate voids the symptoms it can't judge as `host_unseen`. With `--canary`, it starts the stall canary as its
-child, for the stack's life (canary.py: one a stack, in this container for its real-time priority limit).
+A container whose first process is killed is gone with its counters. The cgroup above it counts the same and stays, so
+the last line is `"gone": {"oom", "oom_kill"}`, its rise since the last look, another container's in that second too.
 """
 
 from __future__ import annotations
@@ -48,20 +17,18 @@ import glob
 import json
 import os
 import select
-import subprocess
-import sys
 import time
 
 ROOT = "/sys/fs/cgroup"  # the host's cgroups, with `--cgroupns host`
 LOOK_S = 1.0
-KILL_LOOK_S = 0.05  # after a look at `memory.events` the kernel asked for, the least time to the next
-NO_KILL_S = 0.5  # an `oom` this old at a look that shows no kill has none (the module's text): looks come each LOOK_S
+KILL_LOOK_S = 0.05  # the least time between looks: a container held at its limit changes the file all the time
+NO_KILL_S = 0.5  # an `oom` this old at a look that shows no kill has none: looks come each LOOK_S
 FIND_S = 30.0  # how long to look for the cgroup: Docker makes it as the container starts
-AGENT_CPU = "agent_cpu.jsonl"  # in the run's folder: the agent's container's samples (rtb/trial/trial.py)
+AGENT_CPU = "agent_cpu.jsonl"  # in the run's folder: the agent's container's samples
 
 
 def find(container_id: str, root: str = ROOT) -> str | None:
-    """The container's cgroup directory, by its full id, or None."""
+    """The container's cgroup directory, by its full id, under either of Docker's drivers' layouts."""
     for pattern in (f"{root}/docker/{container_id}", f"{root}/system.slice/docker-{container_id}.scope",
                     f"{root}/*/docker-{container_id}.scope", f"{root}/**/{container_id}",
                     f"{root}/**/docker-{container_id}.scope"):
@@ -72,8 +39,7 @@ def find(container_id: str, root: str = ROOT) -> str | None:
 
 
 def read_cap(cgroup: str) -> str | None:
-    """`cpu.max` as it reads, None with no such file: the kernel has taken the CPU controller away above this cgroup, so no
-    limit holds."""
+    """`cpu.max` as it reads. None: the kernel has taken the CPU controller away above it, so no limit holds."""
     try:
         with open(os.path.join(cgroup, "cpu.max"), encoding="ascii") as f:
             return f.read().strip()
@@ -82,9 +48,8 @@ def read_cap(cgroup: str) -> str | None:
 
 
 def read_memory(cgroup: str) -> dict:
-    """The cgroup's memory (the module's text): `mem`, bytes held; `mem_max`, its limit as it reads ("max": none);
-    `mem_some_us`, its wait for memory, cumulative; `oom` and `oom_kill`, `memory.events`' counts. Each only where its
-    file reads: a cgroup with no memory controller, or a kernel with no PSI, leaves its keys out."""
+    """Its memory: bytes held, the limit as it reads, the cumulative wait, and its kills. What doesn't read is left
+    out."""
     found: dict = {}
     for key, name, take in (("mem", "memory.current", lambda text: int(text)),
                             ("mem_max", "memory.max", lambda text: text.strip()),
@@ -99,8 +64,7 @@ def read_memory(cgroup: str) -> dict:
 
 
 def read_kills(events: str | int) -> dict:
-    """`{"oom": n, "oom_kill": n}` from a `memory.events` (its path, or an open descriptor, read from its start); {}
-    where it doesn't read."""
+    """`{"oom": n, "oom_kill": n}` from a `memory.events`, its path or an open descriptor; {} where it doesn't read."""
     try:
         if isinstance(events, int):
             text = os.pread(events, 4096, 0).decode("ascii")
@@ -114,9 +78,8 @@ def read_kills(events: str | int) -> dict:
 
 
 def read(cgroup: str) -> dict:
-    """The cgroup's wait for a CPU and its use, in µs, cumulative: `some_us` (PSI's), `usage_us`, `nr_throttled` and
-    `throttled_us` (CFS's quota); `cap`, `read_cap`'s; and its memory (`read_memory`). The cap is read first: a cgroup
-    that has gone fails on the files after it."""
+    """Its counters, in µs, cumulative, its cap and its memory. The cap comes first: a cgroup that has gone fails on the
+    rest."""
     cap = read_cap(cgroup)
     with open(os.path.join(cgroup, "cpu.pressure"), encoding="ascii") as f:
         some = int(f.readline().rsplit("total=", 1)[1])
@@ -127,14 +90,14 @@ def read(cgroup: str) -> dict:
 
 
 def sample(container_id: str, out: str, root: str = ROOT, looks: int | None = None) -> int:
-    """Each LOOK_S, a line in `out`, and one at once when the kernel kills a process of the cgroup (the module's text),
-    until the cgroup is gone (or `looks` lines each second, for a test): 0; 1 when it was never found."""
+    """A line in `out` each LOOK_S, and one at once at each kill, until the cgroup is gone. 1 when it was never
+    found."""
     with open(out, "a", encoding="ascii") as f:
         def put(line: dict) -> None:
             f.write(json.dumps({"t": round(time.time(), 3), **line}) + "\n")
             f.flush()
 
-        def gone() -> int:  # the container, with its cgroup (the module's text)
+        def gone() -> int:  # the container, with its cgroup
             after = read_kills(above)
             put({"gone": {k: after[k] - before[k] for k in after} if after and before else {}})
             return 0
@@ -187,7 +150,6 @@ def sample(container_id: str, out: str, root: str = ROOT, looks: int | None = No
 
 
 def _watch_kills(cgroup: str) -> tuple[int | None, select.poll | None]:
-    """`memory.events` open, and a poll that returns when the kernel changes it; `(None, None)` where there is none."""
     try:
         events = os.open(os.path.join(cgroup, "memory.events"), os.O_RDONLY)
     except OSError:
@@ -205,10 +167,8 @@ def _changed(poll: select.poll, wait_s: float) -> bool:
 
 
 def per_second(samples: list[dict], zero_s: float = 0.0) -> list[list]:
-    """What a reader makes of a file's samples (a cgroup's): for each interval between two
-    samples read, `[its end in s after zero_s, CPUs used, ms held to its quota, ms waited for a CPU, MiB held, ms
-    waited for memory]`, the last two None where the samples have none. A `killed` line is no interval's end: its
-    counts are in the next."""
+    """For each interval between two samples, `[its end in s after zero_s, CPUs used, ms held to its quota, ms waited
+    for a CPU, MiB held, ms waited for memory]`, the last two None where unread. A `killed` line ends no interval."""
     read_ = [s for s in samples if "usage_us" in s and "killed" not in s]
     rows = []
     for a, b in zip(read_, read_[1:]):
@@ -224,10 +184,8 @@ def per_second(samples: list[dict], zero_s: float = 0.0) -> list[list]:
 
 
 def kills(samples: list[dict]) -> list[dict]:
-    """The kernel's kills the samples show (the module's text), each `{"t": wall s of the sample that found it,
-    "killed": how many, "own_limit": whether the cgroup's own limit was reached in the same interval, or before it with
-    no kill yet, "mem", "mem_max": what it held and its limit as last read}`: `own_limit` False is the machine's kill of
-    a container under its limit."""
+    """The kernel's kills the samples show, `{"t", "killed", "own_limit", "mem", "mem_max"}`. With `own_limit` False,
+    the machine's."""
     return _matched(samples)[0]
 
 
@@ -252,30 +210,7 @@ def _matched(samples: list[dict]) -> tuple[list[dict], int]:
 
 
 def ending(samples: list[dict]) -> dict:
-    """What the cgroup above the container's counted as it went, `{"oom", "oom_kill"}` (the module's text), the
-    container's own limit's `oom` with no kill yet at its last look among them; {} where it was still there at the last
-    sample, or the counts weren't read."""
+    """What the cgroup above the container's counted as it went, with the container's last unmatched `oom`; {} where it
+    wasn't seen to go."""
     gone = next((s["gone"] for s in samples if "gone" in s), {})
     return {**gone, "oom": gone["oom"] + _matched(samples)[1]} if gone else {}
-
-
-# ---------------------------------------------------------------- the harness's process tree, on the host
-def main(argv: list[str]) -> int:
-    container_id, out, *rest = argv
-    canary = None
-    if rest[:1] == ["--canary"]:  # the stall canary, for the stack's life (the module's text)
-        here = os.path.dirname(os.path.abspath(__file__))
-        try:
-            canary = subprocess.Popen([sys.executable, "-I", os.path.join(here, "canary.py"), rest[1]])
-        except OSError as e:
-            with open(rest[1], "a", encoding="ascii") as f:
-                f.write(json.dumps({"t": round(time.time(), 3), "missing": f"the canary didn't start: {e}"}) + "\n")
-    try:
-        return sample(container_id, out)
-    finally:
-        if canary is not None:
-            canary.terminate()
-
-
-if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))

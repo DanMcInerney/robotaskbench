@@ -1,98 +1,50 @@
-"""Live terminal TUI dashboard (`rtb/bench/tui.py`) and `--no-tui` CLI integration."""
-
-from __future__ import annotations
+"""`rtb run`'s live view on a terminal (rtb/bench/tui.py)."""
 
 import io
-import threading
-from dataclasses import dataclass
 
-from rtb.__main__ import parser
-from rtb.bench.queue import Done, Leased, Skipped, Waiting
-from rtb.bench.run import Joined
-from rtb.bench.tui import Dashboard, render_snapshot
+import pytest
 
-
-@dataclass
-class _FakeBench:
-    name: str = "errands"
-    budget_usd: float | None = 5.0
+from rtb.bench.bench import of
+from rtb.bench.run import Run
+from rtb.bench.tui import Dashboard, frame
 
 
-@dataclass
-class _FakeTrial:
-    id: str
-    robot: str = "turtlebot3"
+@pytest.fixture
+def run(tmp_path):
+    bench = of({"name": "errands", "robots": ["turtlebot3"], "budget_usd": 5, "trials": [{"case": "h1-go", "seeds": list(range(5))}]})
+    run = Run(bench, solver="house", out=tmp_path / "run", say=lambda _: None)
+    passed, failed, playing, _, skipped = run.standing.values()
+    for trial, success in ((passed, True), (failed, False)):
+        trial.state, trial.record = "done", {"valid": True, "result": {"success": success}}
+    playing.state, playing.since, skipped.state = "playing", run.began + 15, "skipped"
+    run.spent = 1.25
+    return run
 
 
-class _FakeQueue:
-    def __init__(self, items):
-        self._items = items
-
-    def each(self):
-        return list(self._items)
-
-
-class _FakeRun:
-    def __init__(self, items, *, spent: float = 0.42, drained: str | None = None, stopped: str | None = None):
-        self.id = "ab12cd34"
-        self.bench = _FakeBench()
-        self.lock = threading.RLock()
-        self.machines = {"here": Joined(at=100.0)}
-        self.spent = spent
-        self.drained = drained
-        self.stopped = stopped
-        self.began = 100.0
-        self.queue = _FakeQueue(items)
-
-    def _name(self) -> str:
-        return "claude-code"
+def test_it_shows_how_far_the_run_is_what_it_spent_and_what_is_under_way(run):
+    now = run.began + 30
+    text = "\n".join(frame(run, ["h1-go passed"], now=now, width=100, color=False))
+    for part in (f"RTB Run {run.id}  •  errands  •  solver=house:reference  •  00:30", "360.0 trials/hr", "$1.25 / $5.00",
+                 "3/5 (  60%)", "pass:1  fail:1  void:0  run:1  wait:1  skip:1",
+                 "▸ 1-h1-go-turtlebot3-seed2", "try 1  00:15", "h1-go passed"):
+        assert part in text, (part, text)
+    assert "Provider" not in text and "[" not in text.splitlines()[0]
 
 
-def test_render_snapshot_shows_progress_counts_rate_budget_and_active_trials():
-    items = [
-        (_FakeTrial("h1-go.tb3.s0"), Done({"valid": True, "result": {"success": True}})),
-        (_FakeTrial("h1-go.tb3.s1"), Done({"valid": True, "result": {"success": False}})),
-        (_FakeTrial("h2-find.tb3.s0"), Leased(machine="here", until=190.0, was=Waiting())),
-        (_FakeTrial("h3-dock.tb3.s0"), Waiting()),
-        (_FakeTrial("h4-skip.tb3.s0"), Skipped(why="budget reached")),
-    ]
-    run = _FakeRun(items, spent=1.25)
-    lines = render_snapshot(run, now=130.0, logs=["here joined run ab12cd34", "h1-go.tb3.s0 passed"],
-                            started_at={("h2-find.tb3.s0", 1): 115.0}, width=100, color=False)
-    text = "\n".join(lines)
-
-    assert "RTB Run ab12cd34" in text
-    assert "errands" in text
-    assert "solver=claude-code" in text
-    assert "00:30" in text
-    assert "$1.25 / $5.00" in text
-    assert "trials/hr" in text
-    assert "3/5" in text
-    assert "pass:1" in text and "fail:1" in text and "run:1" in text and "wait:1" in text and "skip:1" in text
-    assert "here (joined, 1 active)" in text
-    assert "h2-find.tb3.s0" in text and "try 1" in text and "00:15" in text
-    assert "h1-go.tb3.s0 passed" in text
+def test_it_shows_why_little_is_under_way(run):
+    run.rate.refused(5)
+    run.drain("its budget is spent")
+    text = "\n".join(frame(run, color=False))
+    assert "Provider: it refused calls: at most 4 trials at once now" in text
+    assert "[DRAINING]" in text
 
 
-def test_dashboard_draws_and_updates_without_errors():
-    buf = io.StringIO()
-    items = [(_FakeTrial("t1"), Leased(machine="here", until=160.0, was=Waiting()))]
-    run = _FakeRun(items)
-    dash = Dashboard(run, stream=buf, refresh_s=0.05)
-    dash.say("starting trial t1")
-    dash._draw()
-    run.queue = _FakeQueue([(_FakeTrial("t1"), Done({"valid": True, "result": {"success": True}}))])
-    dash.say("trial t1 passed")
-    dash._draw()
-    out = buf.getvalue()
-    assert "RTB Run ab12cd34" in out
-    assert "pass:1" in out
-    assert "\033[" in out  # ANSI cursor update emitted on redraw
-
-
-def test_cli_run_accepts_no_tui_flag():
-    p, _ = parser()
-    args = p.parse_args(["run", "bench.yaml", "--no-tui"])
-    assert args.no_tui is True
-    args_default = p.parse_args(["run", "bench.yaml"])
-    assert args_default.no_tui is False
+def test_each_frame_is_drawn_over_the_last(run):
+    out = io.StringIO()
+    view = Dashboard(run, stream=out)
+    view._draw()
+    first = out.getvalue().count("\n")
+    view.say("a trial passed")
+    view._draw()
+    again = out.getvalue().split(f"\033[{first}A")
+    assert len(again) == 2 and "a trial passed" in again[1] and "a trial passed" not in again[0]

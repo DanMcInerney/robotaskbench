@@ -1,35 +1,12 @@
-"""A solver's logins: an agent's own account on this machine, lent to its box for its run (rtb/box/solver.py).
+"""A solver's logins: a coding agent's own account on this machine (its login file, `KINDS`), lent to its box.
 
-A coding agent that signs in with its maker's account keeps a login file in its home: Codex's `auth.json` (`codex
-login`, a ChatGPT plan's) and Claude Code's `.credentials.json` (`claude`, signed in). A solver names the logins its
-command needs (`logins: [codex]`), and its trial gives its box's user a copy of this machine's file as it starts the
-box, before any clock (rtb/trial/trial.py's `_start_box`), at the same place in its own home (`KINDS`), and nothing
-else of the home it came from: no session, history, setting or memory of another run's or of the owner's. The copy
-goes in as an archive, owned by the box's user, mode 600: this machine's file is mounted nowhere, and its own owner and
-mode stay as they are. A Docker that does not answer in its time (`STEP_S`) is the machine's (`NoAnswer`): the trial
-never started, and is played again. Until 2 December 2026 the lend came at the solver's launch, on its clock, and a
-lend that failed left a trial invalid and never played again, its world run to its limit with no one playing.
-
-**Given back.** An agent may refresh its login as it runs, and a refresh spends the login it began from. So when the
-run ends the box's copy is read back, and where it changed and this machine's file did not, it takes this machine's
-place, whole, by a rename beside it. It is read back once more when the trial is over and nothing runs in the box,
-since a program the agent left running may refresh it after its run (Codex leaves one), and given back again where it
-changed since. Where both changed, this machine's is kept, and the run's record says so; a copy that is no plain
-file, or is larger than any login (`MOST_BYTES`), is given back to no one. One lock (`lock_path`) holds every
-give-back on the machine, of every RTB process.
-
-**Kept out.** The record keeps the logins' names alone, as it does a secret's. Each string of a login long enough to be
-a token (`TOKEN_CHARS`), as lent, and each that took the place of one of those in a copy read back, is replaced in
-what the solver printed and in anything else the trial keeps, as a secret's value is (rtb/box/scrub.py). A box's
-home is not its `/work`, so nothing of it is kept after the trial.
-
-**Not checked:** that a copy given back is a login of the same account as the one lent. A solver could leave another
-account's login, or a file that is no login, in the box, and this machine would take it;
-its owner signs in again then.
-
-A solver whose login is not on the machine that runs it is refused there before anything starts, by name; a run's
-other machines each lend their own (rtb/bench/machine.py).
-"""
+- **Lent.** Before any clock starts, the box's user gets a copy, mode 600. This machine's file is mounted nowhere.
+- **Given back.** An agent's refresh spends the login it began from. So the box's copy is read back as the run ends, and
+  once more when nothing runs in the box (Codex leaves a program running), and replaces this machine's file if only the
+  box's changed.
+- **Kept out.** Every string of a login long enough to be a token is replaced in all that the trial keeps.
+- **Not checked:** that a login given back is of the same account. A solver could leave another there; its owner then
+  signs in again."""
 
 from __future__ import annotations
 
@@ -40,23 +17,21 @@ import os
 import subprocess
 import tarfile
 import threading
-import time
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 
 from ..hosts import machine
 from ..hosts.room import NoAnswer
 
-STEP_S = 30.0  # a box's `docker exec` or `docker cp` for a login
-TOKEN_CHARS = 16  # a string of a login's this long or longer is scrubbed from what the solver printed
-MOST_BYTES = 1 << 20  # a login read back from its box past this is refused: one is a few kilobytes
-ARCHIVE_BYTES = 64 * 1024  # what `docker cp`'s archive holds beside the file: its headers, padding and end
+STEP_S = 30.0
+TOKEN_CHARS = 16  # a login's string this long or longer is scrubbed
+MOST_BYTES = 1 << 20  # of a login read back: one is a few kilobytes
+ARCHIVE_BYTES = 64 * 1024  # what `docker cp`'s archive holds beside the file
 
 
 @dataclass(frozen=True)
 class Kind:
-    """A login an agent keeps in its home: its `name` in a solver's `logins`, the variable that moves that home on
-    this machine, the home's `folder` under a user's home where none moves it, and the login's `file` in it."""
+    """A login an agent keeps in its home: `variable` moves that home on this machine, and is `folder` by default."""
 
     name: str
     variable: str
@@ -64,7 +39,6 @@ class Kind:
     file: str
 
     def here(self) -> Path:
-        """This machine's login file."""
         moved = os.environ.get(self.variable)
         return (Path(moved) if moved else Path.home() / self.folder) / self.file
 
@@ -74,14 +48,12 @@ KINDS = {kind.name: kind for kind in (Kind("codex", "CODEX_HOME", ".codex", "aut
 
 
 def lock_path() -> Path:
-    """The file whose lock holds a give-back (the module's text): in RTB's cache, beside its other locks."""
     from ..core.paths import cache_dir
 
     return cache_dir("locks") / "logins.lock"
 
 
 def check(names: list[str], here: bool) -> None:
-    """Raise, by name, for a login RTB doesn't know, or (`here`) one this machine hasn't signed in with."""
     if unknown := [name for name in names if name not in KINDS]:
         raise ValueError(f"no login {', '.join(map(repr, unknown))}: the logins are {', '.join(KINDS)}")
     if len(set(names)) != len(names):
@@ -93,9 +65,8 @@ def check(names: list[str], here: bool) -> None:
 
 @dataclass
 class Lent:
-    """What a box was lent for a run: its container, each login's path in it and the bytes it was given, each copy of
-    a login read back that differed from the one before (`give_back`), in order, and this machine's file as the last
-    give-back left it (`held`), where one was given back."""
+    """What a box was lent: each login's path in it and its bytes (`given`), each differing copy read back since
+    (`back`), and this machine's file as the last give-back left it (`held`)."""
 
     box: str
     given: dict[str, tuple[str, bytes]] = field(default_factory=dict)
@@ -103,10 +74,8 @@ class Lent:
     held: dict[str, bytes] = field(default_factory=dict)
 
     def words(self) -> list[str]:
-        """Each string of the logins long enough to be a token: as lent, and of each copy read back, each that took
-        the place of one the lent copy holds (a token the box refreshed), the longest first (so none is left half
-        replaced). Nothing else the box wrote there: until 2 December 2026 every string of it counted, so a solver
-        could blank any text of its own record by writing it into its login, and a megabyte of them took minutes."""
+        """The tokens lent, and those that took their place in a copy read back, the longest first, so that none is left
+        half replaced. Nothing else of a copy: a solver could blank any text of its own record by writing it there."""
         found: set[str] = set()
         for name, (_, data) in self.given.items():
             lent = _strings(data)
@@ -117,8 +86,7 @@ class Lent:
 
 
 def _strings(data: bytes) -> dict[tuple, str]:
-    """A login's strings of TOKEN_CHARS or more, by their place in it: its JSON's, every one at any depth (by the keys
-    and indexes to it), or its lines (by number) where it isn't JSON."""
+    """A login's strings of TOKEN_CHARS or more, by their place: in its JSON, or by line where it isn't JSON."""
     text = data.decode("utf-8", "replace")
     try:
         tree = json.loads(text)
@@ -149,83 +117,32 @@ def _docker(*args: str, data: bytes | None = None) -> bytes:
 
 
 def _user(box: str) -> tuple[int, int, PurePosixPath]:
-    """The box's user, as its solver's command runs as it (the image's own): its uid, gid and home."""
     said = _docker("exec", box, "sh", "-c", 'printf "%s %s %s" "$(id -u)" "$(id -g)" "$HOME"').decode().split()
     if len(said) != 3 or said[2] in ("", "/"):
         raise RuntimeError(f"the box's user has no home of its own to sign in from: {' '.join(said)!r}")
     return int(said[0]), int(said[1]), PurePosixPath(said[2])
 
 
-def _jwt_exp(token: str) -> float | None:
-    """Decode the `exp` claim (epoch seconds) of an unverified JWT string, or None."""
-    parts = token.split(".")
-    if len(parts) != 3 or not parts[1]:
-        return None
-    try:
-        pad = "=" * (-len(parts[1]) % 4)
-        payload = json.loads(base64.urlsafe_b64decode(parts[1] + pad).decode("utf-8"))
-    except (ValueError, UnicodeDecodeError):
-        return None
-    exp = payload.get("exp") if isinstance(payload, dict) else None
-    return float(exp) if isinstance(exp, (int, float)) and not isinstance(exp, bool) and exp > 0 else None
-
-
 def token_expiry(data: bytes) -> float | None:
-    """Best-effort expiry timestamp (epoch seconds) extracted from an OAuth login file (JWT `exp` or
-    `expires_at` / `expiresAt` fields), or None if no recognizable expiry is present."""
+    """When a login's access token expires (epoch seconds), if its file says so: Claude Code writes the time beside the
+    token, in milliseconds, and Codex's token is a JWT that holds it."""
     try:
-        tree = json.loads(data.decode("utf-8", "replace"))
-    except ValueError:
+        tree = json.loads(data)
+        if "claudeAiOauth" in tree:
+            return float(tree["claudeAiOauth"]["expiresAt"]) / 1000
+        body = tree["tokens"]["access_token"].split(".")[1]
+        return float(json.loads(base64.urlsafe_b64decode(body + "=" * (-len(body) % 4)))["exp"])
+    except (AttributeError, LookupError, OverflowError, TypeError, ValueError):  # a solver may have written anything
         return None
-    best: float | None = None
-    todo = [tree]
-    while todo:
-        node = todo.pop()
-        if isinstance(node, dict):
-            for key, val in node.items():
-                low = str(key).lower()
-                if low in ("expires_at", "expiresat", "exp") and isinstance(val, (int, float)) and not isinstance(val, bool):
-                    ts = float(val)
-                    if ts > 1e12:  # epoch milliseconds (e.g. Claude Code `claudeAiOauth.expiresAt`)
-                        ts /= 1000.0
-                    if ts > 0 and (best is None or ts > best):
-                        best = ts
-                elif isinstance(val, str) and val.count(".") == 2 and len(val) >= 32:
-                    exp = _jwt_exp(val)
-                    if exp is not None and (best is None or exp > best):
-                        best = exp
-                elif isinstance(val, (dict, list)):
-                    todo.append(val)
-        elif isinstance(node, list):
-            todo.extend(item for item in node if isinstance(item, (dict, list)))
-    return best
-
-
-def needs_refresh_soon(names: list[str], margin_s: float = 300.0, *, now: float | None = None) -> list[str]:
-    """Return login names on this machine whose access token expires within `margin_s` seconds."""
-    ts = time.time() if now is None else float(now)
-    soon: list[str] = []
-    for name in names:
-        kind = KINDS.get(name)
-        if kind is None:
-            continue
-        try:
-            data = kind.here().read_bytes()
-        except OSError:
-            continue
-        exp = token_expiry(data)
-        if exp is not None and exp - ts <= margin_s:
-            soon.append(name)
-    return soon
 
 
 def lend(names: list[str], box: str) -> Lent:
-    """A copy of each of this machine's logins `names`, put in the box's user's home (the module's text)."""
+    """Put a copy of each of this machine's logins `names` in the home of the box's user."""
     lent = Lent(box)
     if not names:
         return lent
     uid, gid, home = _user(box)
-    # Read host login snapshots under the shared lock so concurrent `give_back` writes never race `lend`.
+    # Under the lock, so that no give-back writes them meanwhile
     snapshots: dict[str, bytes] = {}
     with machine.file_lock(lock_path()):
         for name in names:
@@ -246,14 +163,13 @@ def lend(names: list[str], box: str) -> Lent:
                     entry.size = len(body)
                     tar.addfile(entry, io.BytesIO(body))
             lent.given[name] = (f"/{folder / kind.file}", data)
-    _docker("cp", "-a", "-", f"{box}:/", data=packed.getvalue())  # -a: the archive's owners, the box's user's
+    _docker("cp", "-a", "-", f"{box}:/", data=packed.getvalue())  # -a: the archive's owners
     return lent
 
 
 def _read_back(box: str, inside: str) -> bytes | None:
-    """The box's copy of a login now; None where it is gone (or the box is), or is no plain file (a link, a folder).
-    One over MOST_BYTES is refused, and read no further: a solver, or a program it left running, may fill the file,
-    and its disk holds gigabytes."""
+    """The box's copy of a login now; None where it is gone or is no plain file. One over MOST_BYTES is refused and read
+    no further: a solver may have filled it with gigabytes."""
     most = MOST_BYTES + ARCHIVE_BYTES
     with subprocess.Popen(["docker", "cp", f"{box}:{inside}", "-"], stdout=subprocess.PIPE,
                           stderr=subprocess.DEVNULL, **machine.host().apart()) as reading:
@@ -263,7 +179,7 @@ def _read_back(box: str, inside: str) -> bytes | None:
             late.set()
             reading.kill()
 
-        timer = threading.Timer(STEP_S, stop)  # a Docker that does not answer
+        timer = threading.Timer(STEP_S, stop)
         timer.start()
         try:
             packed = reading.stdout.read(most + 1)
@@ -283,8 +199,7 @@ def _read_back(box: str, inside: str) -> bytes | None:
 
 
 def give_back(lent: Lent) -> list[str]:
-    """After the run: each login the box changed, given back to this machine where this machine's is as it was lent
-    (the module's text). Notes for the run's record of what was given back, and of what was not."""
+    """Give back each login that the box changed and this machine did not. Returns notes for the run's record."""
     notes = []
     for name, (inside, given) in lent.given.items():
         try:
@@ -295,27 +210,21 @@ def give_back(lent: Lent) -> list[str]:
 
 
 def _give_back(name: str, inside: str, given: bytes, lent: Lent) -> list[str]:
-    """The box's copy given back where it changed since it was last read (a trial reads it as its solver's run ends,
-    and again once nothing runs in the box: rtb/trial/trial.py), and this machine's is as the box was lent it or as
-    the last give-back left it. Until 2 December 2026 a second read compared it with the copy lent, and kept this
-    machine's whenever the first had given one back."""
+    """Give one back, if it changed since it was last read and this machine's is as last lent or given back."""
     now = _read_back(lent.box, inside)
     if now is None or now == (lent.back.get(name) or [given])[-1]:
         return []
-    lent.back.setdefault(name, []).append(now)  # its tokens are scrubbed from what the trial keeps (`Lent.words`)
+    lent.back.setdefault(name, []).append(now)  # so that its tokens are scrubbed too
     here = KINDS[name].here()
     with machine.file_lock(lock_path()):
         try:
             mine = here.read_bytes()
         except OSError:
             mine = None
-        newer_expiry = False
-        if mine != lent.held.get(name, given):
-            now_exp = token_expiry(now)
-            mine_exp = token_expiry(mine) if mine is not None else None
-            if now_exp is not None and mine_exp is not None and now_exp > mine_exp:
-                newer_expiry = True
-            else:
+        both_changed = mine != lent.held.get(name, given)
+        if both_changed:  # the one that expires later is the last refreshed
+            expires, ours = token_expiry(now), None if mine is None else token_expiry(mine)
+            if not (expires and ours and expires > ours):
                 return [f"the box refreshed its {name} login while this machine's changed too: this machine's is kept"]
         beside = here.with_name(f"{here.name}.rtb-{os.getpid()}")
         fd = os.open(beside, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
@@ -325,6 +234,5 @@ def _give_back(name: str, inside: str, given: bytes, lent: Lent) -> list[str]:
             os.fsync(f.fileno())
         os.replace(beside, here)
         lent.held[name] = now
-    if newer_expiry:
-        return [f"the box refreshed its {name} login (newer expiry): given back to this machine"]
-    return [f"the box refreshed its {name} login: given back to this machine"]
+    newer = " (newer expiry)" if both_changed else ""
+    return [f"the box refreshed its {name} login{newer}: given back to this machine"]

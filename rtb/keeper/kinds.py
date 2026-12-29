@@ -1,19 +1,9 @@
-"""What each kind of trial uses on this machine, as its trials were measured to: the keepers' memory of the machine, in one file in the cache, written whole after each
-trial that adds to it. It is the machine's, not a tree's: every checkout's keeper here reads it and adds to it, so
-what a machine has learned of a kind outlives a change of the code. Writers hold the same lock
-file beside the data from the fresh read through the atomic replace. The lock stays put when the data file changes,
-and readers always see a complete generation.
+"""What each kind of trial was measured to use on this machine: one file in the cache, which every checkout's keeper
+reads and adds to under a lock. It is replaced whole, so a reader never sees half of it.
 
-A kind is what decides a trial's use: its robot, how many of it share the world, the world, and what draws its
-cameras (`key`). Its `Use` (room.py) is the most its trials used at their busiest: the largest of the last `KEPT`
-trials' figures, so that one light trial does not lower what the next is counted at, and a figure from long ago goes
-once newer trials have replaced it. Each renderer has an independent window per workload. A void may still
-measure cost. Keep camera samples separate from CPU and memory measurements.
-
-A kind with no trial on record is `unmeasured`: one CPU for its world and what its world runs beside for each robot,
-its robots' whole boards, and their memory. That is the most it can use, so a machine starts carefully and learns
-from its first trial of each kind.
-"""
+A kind is what decides a trial's use (`key`), and counts at the most its last `KEPT` trials used. One never measured
+counts at the most it can use, so a machine starts carefully. A void still teaches what its camera cost. The machine's
+target (target.py) is kept beside them."""
 
 from __future__ import annotations
 
@@ -27,44 +17,45 @@ from pathlib import Path
 
 from ..hosts import machine
 from .room import PROBE_DRAW, Ask, Use
-from .target import BACK_OFF, What
+from .target import What
 
-KEPT = 20  # the trials of a kind whose figures count
+KEPT = 20  # trials
 FILE = "measured.json"
-WORLD_CPUS = 1.0  # a world never measured: its step thread's whole CPU
-WORLD_GB = 1.6  # and its memory with no camera
-# and what a camera adds: a world's scene in its device's renderer, which no trial's containers hold, where it is the
-# first of its world there. Measured, a camera trial counts its own
-# containers alone (rtb/render/start.py). Until 1 December 2026 each world drew its own camera, 3.6 GB.
+TARGET = "target"  # its key there
+# A world never measured. Assumed: its step thread's whole CPU, and its memory with no camera
+WORLD_CPUS = 1.0
+WORLD_GB = 1.6
+# Its scene in the renderer, if it is the first of its world there (measured on the house: 2.0)
 CAMERA_GB = 2.0
 
 
 def key(robot: str, robots: int, world: str | None, camera: str | None) -> str:
-    """A kind's name: "turtlebot3 x1 in house, camera on turtlebot3: front 640 x 480 at 10 Hz, by a GPU's renderer"."""
+    """A kind's name: "turtlebot3 x1 in house, camera on turtlebot3: front 640 x 480 at 10 Hz, by a GPU's renderer
+    [7fe55468]"."""
     return f"{robot} x{robots} in {world or 'no world'}, " + (f"camera on {camera}" if camera else "no camera")
 
 
 @dataclass(frozen=True)
 class Board:
-    """What a robot's own computer may take: its container's limits (rtb/hosts/realtime's `Realtime`)."""
+    """The limits of a robot's own computer (rtb/hosts/realtime's `Realtime`)."""
 
     cpus: float
     memory_gb: float
-    world_cpus: float = 0.0  # what its world runs beside the physics for it: a firmware, a devices process
+    world_cpus: float = 0.0  # what its world runs for it beside the physics: a firmware, a devices process
 
 
 def unmeasured(board: Board, robots: int, camera: bool) -> Use:
-    """What a kind never seen is counted at (the module's text)."""
+    """What a kind never measured is counted at."""
     return unmeasured_boards((board,) * robots, camera)
 
 
 def unmeasured_boards(boards: tuple[Board, ...], camera: bool) -> Use:
-    """One shared world and the full cost of each robot, including scripted peers."""
+    """The same for unlike robots in one world, scripted peers included."""
     cpus = sum(b.cpus for b in boards)
     return Use(world_cpus=WORLD_CPUS + sum(b.world_cpus for b in boards), robot_cpus=cpus,
                memory_gb=WORLD_GB + (CAMERA_GB if camera else 0.0) + sum(b.memory_gb for b in boards),
-               # Probe at most a pair together on an unmeasured device. Estimates give way to observations.
-               draw_s=PROBE_DRAW if camera else 0.0, boot_cpus=cpus)
+               # A guess, for a camera on a device never measured
+               draw_s=PROBE_DRAW if camera else 0.0)
 
 
 def _draw_key(device: str, kind: str) -> str:
@@ -75,13 +66,12 @@ def _box_key(solver: str) -> str:
     return f"box/{solver}"
 
 
-def _reduced(parallel: int) -> int:
-    return max(1, int(parallel * BACK_OFF))
+def _recorded(seen: dict, kind: str, device: str | None, trial: str, solver: str | None) -> bool:
+    keys = [kind, *([_draw_key(device, kind)] if device else ()), *([_box_key(solver)] if solver else ())]
+    return any(row.get("trial") == trial for key in keys for row in seen.get(key, ()))
 
 
 class Kinds:
-    """The measured kinds, in `folder`'s file."""
-
     def __init__(self, folder: Path):
         self.path = Path(folder) / FILE
         try:
@@ -98,45 +88,35 @@ class Kinds:
             return {}
         for key, rows in found.items():
             if key.startswith("draw/"):
-                found[key] = [r for r in rows if isinstance(r, dict) and "limit" in r and "draw_s" in r]
+                found[key] = [r for r in rows if isinstance(r, dict) and "draw_s" in r]
         return found
 
+    def share(self) -> float:
+        """The machine's target as its last keeper left it, 0 for none."""
+        return max((row.get("share", 0.0) for row in self.seen.get(TARGET, ())), default=0.0)
+
     def use(self, kind: str) -> Use | None:
-        """What trials of `kind` used here at their busiest, or None with none on record."""
-        # A box measurement alone cannot determine the cost of a world.
+        """The most its trials used here; None with none on record."""
+        # One with a box's figures alone says nothing of a world
         rows = [row for row in self.seen.get(kind, ()) if row.get("world_cpus") and row.get("memory_gb")]
         if not rows:
             return None
         most = {name: max(row.get(name, 0.0) for row in rows)
-                for name in ("world_cpus", "robot_cpus", "memory_gb", "draw_s", "boot_cpus", "box_cpus",
-                             "box_memory_gb")}
+                for name in ("world_cpus", "robot_cpus", "memory_gb", "draw_s")}
         return Use(trials=len(rows), **most)
 
-    def with_box(self, use: Use, solver: str | None, boxes: int = 1) -> Use:
-        """Overlay solver-scoped per-box CPU/memory peaks scaled by `boxes` so solvers never cross-pollute.
-
-        When `solver` is given and has not been measured yet, clears inherited per-kind box figures so
-        `room.box_cpus`/`room.box_memory` conservatively reserve the full promised `Share` until this solver is
-        observed. When `solver` is None, preserves legacy per-kind behavior.
-        """
-        if not solver:
-            return use
-        if boxes <= 0:
-            return replace(use, box_cpus=0.0, box_memory_gb=0.0)
-        rows = [r for r in self.seen.get(_box_key(solver), ()) if isinstance(r, dict)]
-        if not rows:
-            return replace(use, box_cpus=0.0, box_memory_gb=0.0)
-        return replace(
-            use,
-            box_cpus=max(float(r.get("box_cpus", 0.0)) for r in rows) * boxes,
-            box_memory_gb=max(float(r.get("box_memory_gb", 0.0)) for r in rows) * boxes,
-        )
+    def _with_box(self, use: Use, solver: str, boxes: int) -> Use:
+        """`use` with this `solver`'s own figures for its boxes, so that one solver's never count for another's."""
+        rows = self.seen.get(_box_key(solver))
+        return use if not rows else replace(
+            use, box_cpus=statistics.median(r["box_cpus"] for r in rows) * boxes,
+            box_memory_gb=max(r["box_memory_gb"] for r in rows) * boxes)
 
     def priced(self, ask: Ask) -> Ask:
-        """Reserve median drawing service and solver-scoped box bounds. A miss limits sharing while that workload
-        is present. A clean run admitted under the current limit proves one increase. Never slow an active trial."""
+        """`ask` at what its solver's boxes and its cameras were measured to cost. After a late camera they count as
+        never measured until a clean trial."""
         if ask.solver:
-            ask = replace(ask, use=self.with_box(ask.use, ask.solver, len(ask.boxes)))
+            ask = replace(ask, use=self._with_box(ask.use, ask.solver, len(ask.boxes)))
         rows = self.seen.get(_draw_key(ask.device, ask.kind), ()) if ask.device else ()
         if not rows:
             return ask
@@ -144,58 +124,39 @@ class Kinds:
         cost = statistics.median(costs) if costs else ask.use.draw_s
         last = rows[-1]
         measured = last.get("what") == What.COUNTED and last["draw_s"] is not None
-        return replace(ask, use=replace(ask.use, draw_s=cost), camera_limit=last["limit"], draw_measured=measured)
+        return replace(ask, use=replace(ask.use, draw_s=cost), draw_measured=measured)
 
     def recorded(self, ask: Ask, ident: str) -> bool:
-        """Was this completion already sampled before a keeper restart and a lost acknowledgement?"""
-        return self._recorded(self.seen, ask.kind, ask.device, ident, ask.solver)
-
-    @staticmethod
-    def _recorded(seen: dict, kind: str, device: str | None, ident: str, solver: str | None = None) -> bool:
-        keys = [kind]
-        if device:
-            keys.append(_draw_key(device, kind))
-        if solver:
-            keys.append(_box_key(solver))
-        return any(row.get("trial") == ident for key in keys for row in seen.get(key, ()))
+        """Whether this trial's end is already on record: its owner may say it again after a keeper's restart."""
+        return _recorded(self.seen, ask.kind, ask.device, ident, ask.solver)
 
     def add(self, kind: str, used: Use | None, *, device: str | None = None, draw_s: float | None = None,
-            what: What = What.OTHER, parallel: int = 1, trial: str | None = None,
-            admitted_limit: int | None = None, solver: str | None = None, boxes: int = 1) -> str | None:
-        """Count one observation. On an I/O warning the local sample can be superseded by a fresh read."""
+            what: What = What.OTHER, trial: str | None = None, solver: str | None = None, boxes: int = 1,
+            share: float | None = None) -> str | None:
+        """Add one trial's figures, and the target's `share` after it. Returns why the file was not written, if it
+        wasn't."""
         if type(draw_s) not in (float, int) or not math.isfinite(draw_s) or draw_s <= 0:
             draw_s = None
         sample = device and (draw_s is not None or what in (What.CAMERA_LATE, What.CAMERA_FAILED))
-        if used is None and not sample:
+        if used is None and not sample and share in (None, self.share()):
             return None
 
         def updated(seen):
-            if trial is not None and self._recorded(seen, kind, device, trial, solver):
+            if trial is not None and _recorded(seen, kind, device, trial, solver):
                 return seen
             rows = seen.copy()
+            if share is not None:
+                rows[TARGET] = [{"share": share}]
             if used is not None:
                 row = {k: v for k, v in asdict(used).items() if k != "trials"}
                 rows[kind] = [*seen.get(kind, []), {**row, "trial": trial}][-KEPT:]
                 if solver and boxes > 0 and (used.box_cpus > 0.0 or used.box_memory_gb > 0.0):
-                    bkey = _box_key(solver)
-                    brow = {
-                        "box_cpus": used.box_cpus / boxes,
-                        "box_memory_gb": used.box_memory_gb / boxes,
-                        "trial": trial,
-                    }
-                    rows[bkey] = [*seen.get(bkey, []), brow][-KEPT:]
+                    key = _box_key(solver)
+                    rows[key] = [*seen.get(key, []), {"box_cpus": used.box_cpus / boxes,
+                                                      "box_memory_gb": used.box_memory_gb / boxes, "trial": trial}][-KEPT:]
             if sample:
                 key = _draw_key(device, kind)
-                history = seen.get(key, [])
-                limit = history[-1]["limit"] if history else None
-                if what == What.CAMERA_LATE:
-                    reduced = _reduced(parallel)
-                    limit = min(limit, reduced) if limit else reduced
-                elif (what == What.COUNTED and draw_s is not None and limit is not None
-                      and admitted_limit == limit and parallel == limit):
-                    limit += 1
-                row = {"draw_s": draw_s, "what": what, "parallel": parallel, "trial": trial, "limit": limit}
-                rows[key] = [*history, row][-KEPT:]
+                rows[key] = [*seen.get(key, []), {"draw_s": draw_s, "what": what, "trial": trial}][-KEPT:]
             return rows
 
         seen = partial = None
@@ -203,7 +164,7 @@ class Kinds:
             with machine.file_lock(self.path.with_suffix(".lock")):
                 seen = self._read() or self.seen
                 self.seen = updated(seen)
-                if self.seen is seen:  # a peer recorded this completion first
+                if self.seen is seen:  # another keeper recorded this end first
                     return None
                 fd, partial = tempfile.mkstemp(dir=self.path.parent, prefix=f".{FILE}.", suffix=".partial")
                 with os.fdopen(fd, "w", encoding="utf-8") as out:
@@ -211,7 +172,7 @@ class Kinds:
                     out.write(json.dumps(self.seen, indent=1))
                 os.replace(partial, self.path)
         except OSError as why:
-            if seen is None:  # even a failed lock or read leaves the sample in this keeper
+            if seen is None:  # this keeper still learns it
                 self.seen = updated(self.seen)
             if partial is not None:
                 try:
@@ -222,8 +183,8 @@ class Kinds:
         return None
 
     def use_of(self, kind: str, said: dict | None) -> Use:
-        """What a trial of `kind` is counted to use: what its kind was measured to use here, or what its owner
-        `said` of one never seen (rtb/keeper/client.py's `Ask.said`)."""
+        """What a trial of `kind` is counted to use: as measured, or what its owner `said`, with its robots' figures
+        from other worlds here if there are any."""
         measured = self.use(kind)
         if measured is not None:
             if not measured.draw_s and said and said.get("draw_s"):
@@ -231,6 +192,9 @@ class Kinds:
             return measured
         if said is None:
             raise KeyError(f"no trial of {kind!r} was measured here, and its owner did not say what one may use")
+        robots = kind.partition(" in ")[0]
+        elsewhere = [u for k in self.seen if k.partition(" in ")[0] == robots and (u := self.use(k))]
+        if elsewhere:
+            said = {**said, **{name: max(getattr(u, name) for u in elsewhere) for name in ("robot_cpus", "memory_gb")}}
         return Use(**{name: float(said[name]) for name in ("world_cpus", "robot_cpus", "memory_gb")},
-                   draw_s=float(said.get("draw_s", 0.0)), boot_cpus=float(said.get("boot_cpus", 0.0)),
-                   box_cpus=float(said.get("box_cpus", 0.0)), box_memory_gb=float(said.get("box_memory_gb", 0.0)))
+                   draw_s=float(said.get("draw_s", 0.0)))

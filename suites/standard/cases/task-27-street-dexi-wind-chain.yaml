@@ -1,6 +1,4 @@
 id: task-27-street-dexi-wind-chain
-engine: mujoco
-physics: calibrated
 world: street
 robot:
   name: dexi3
@@ -9,6 +7,7 @@ robot:
 objects:
 - name: parcel
   shape: box
+  material: cardboard
   size:
   - 0.22
   - 0.22
@@ -44,27 +43,41 @@ perturbations:
   - -0.7
   - 0.0
 tasks:
-- say: 'Step 1/4 (DEXI 3 outdoors in crosswind): Take off from the mat and locate the parcel near the
-    cafe or florist (within 2.2 m).'
+- say: >-
+    Step 1/4 (DEXI 3 outdoors in crosswind): Take off from the orange charging mat and find the parcel, a light
+    brown box standing at the door of either the flower shop, further along your side of the street, or the
+    cafe, across the road. Hover within 2.2 m of it, measured across the ground, with the parcel in the camera's
+    view.
   category: find
   limit_s: 180.0
   hold_s: 1.5
   success:
-    near:
-      a: robot
-      b: parcel
-      d: 2.2
-      xy: true
-  milestones:
-  - name: locate_parcel
-    weight: 1.0
-    check:
-      near:
+    all:
+    - near:
         a: robot
         b: parcel
         d: 2.2
         xy: true
-- say: 'Step 2/4: Acquire and follow the sidewalk walker at 0.8-3.6 m for at least 8 seconds in crosswind.'
+    - in_view:
+        entity: parcel
+        max_m: 8.0
+  milestones:
+  - name: locate_parcel
+    weight: 1.0
+    check:
+      all:
+      - near:
+          a: robot
+          b: parcel
+          d: 2.2
+          xy: true
+      - in_view:
+          entity: parcel
+          max_m: 8.0
+- say: >-
+    Step 2/4: Find the person who is walking about the street and fly along behind them as they walk, 1.5 to 3.6
+    m away and with them in the camera's view most of the time, for at least 8 seconds in one go. They stop if
+    you come closer, and the time they stand still doesn't count.
   category: follow
   limit_s: 180.0
   hold_s: 1.5
@@ -79,6 +92,8 @@ tasks:
       min_s: 8.0
       lost_s: 3.5
       after_acquire: true
+      seen_s: 0.5
+      from_start_m: 2.0
   milestones:
   - name: track_walker_8s
     weight: 1.0
@@ -93,7 +108,11 @@ tasks:
         min_s: 8.0
         lost_s: 3.5
         after_acquire: true
-- say: 'Step 3/4: Fly to verify the bakery frontage along the street.'
+        seen_s: 0.5
+        from_start_m: 2.0
+- say: >-
+    Step 3/4: Fly to the bakery, on the cafe's side of the street, and hover right in front of it, over the
+    sidewalk.
   category: go
   limit_s: 180.0
   hold_s: 1.5
@@ -108,7 +127,9 @@ tasks:
       inside:
         entity: robot
         region: bakery_front
-- say: 'Step 4/4: Return in crosswind and land cleanly on the charging mat.'
+- say: >-
+    Step 4/4: Return in crosswind and land on the orange charging mat where you took off, with the drone's
+    middle over it.
   category: dock
   limit_s: 180.0
   hold_s: 2.0

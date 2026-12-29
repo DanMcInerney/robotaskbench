@@ -1,6 +1,4 @@
 id: task-16-hospital-rush-rounds
-engine: mujoco
-physics: calibrated
 world: suites/standard/worlds/hospital_ward.yaml
 robot:
   name: turtlebot3
@@ -47,8 +45,11 @@ realism:
 safety:
   near_miss_m: 0.55
 tasks:
-- say: 'Step 1/4 (TurtleBot3 hospital courier, rush hour with 4 live staff): Navigate into
-    the corridor and visit Patient Room A without bumping any staff.'
+- say: >-
+    Step 1/4 (TurtleBot3 hospital courier, rush hour with 4 live staff): You start on the orange charging mat in
+    the nurse station. Drive out into the corridor and all the way into Patient Room A without bumping any
+    staff. Room A is the next room along: as you leave the nurse station, its door is the first on the right, on
+    the same side of the corridor.
   category: go
   limit_s: 180.0
   hold_s: 1.5
@@ -57,20 +58,15 @@ tasks:
       entity: robot
       region: room_a
   milestones:
-  - name: enter_corridor
-    weight: 0.35
-    check:
-      inside:
-        entity: robot
-        region: corridor
   - name: visit_room_a
-    weight: 0.65
+    weight: 1.0
     check:
       inside:
         entity: robot
         region: room_a
-- say: 'Step 2/4: Continue from Patient Room A to Patient Room B while yielding cleanly to
-    staff.'
+- say: >-
+    Step 2/4: Continue from Patient Room A into Patient Room B, all the way in, while yielding cleanly to staff.
+    As you leave Room A, its door is the next on the right.
   category: go
   limit_s: 180.0
   hold_s: 1.5
@@ -85,7 +81,9 @@ tasks:
       inside:
         entity: robot
         region: room_b
-- say: 'Step 3/4: Proceed from Patient Room B to the hospital Pharmacy.'
+- say: >-
+    Step 3/4: Drive from Patient Room B into the hospital pharmacy, all the way in. The pharmacy is across the
+    corridor from the nurse station, at the other end of the corridor from Room B.
   category: go
   limit_s: 180.0
   hold_s: 1.5
@@ -100,7 +98,9 @@ tasks:
       inside:
         entity: robot
         region: pharmacy
-- say: 'Step 4/4: Return to the nurse station and park cleanly on the charging mat.'
+- say: >-
+    Step 4/4: Return to the nurse station, across the corridor, and park on the orange charging mat where you
+    started.
   category: dock
   limit_s: 180.0
   hold_s: 2.0

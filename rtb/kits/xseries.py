@@ -1,91 +1,33 @@
-"""The DYNAMIXEL X series as register files: the two models RTB's robots carry, built from one control table, and
-the firmware's rules they share. Each model is a
-`Device` on rtb/kits/dynamixel.py's bus, which holds the codec, the instructions and the bus's time. This text is the
-one place for what the models do as built.
+"""The DYNAMIXEL X series as register files on dynamixel.py's bus: one control table (`X_SERIES`) and each model's own
+items.
 
-**The X series** (`XSeries`): one control table (`X_SERIES`, the e-Manual's, the items every model here has) with each
-model's own items and factory values (`x_table`), and the firmware's rules every model shares:
-- **Velocity Limit (44):** a write of Goal Velocity (104) with |goal| beyond the limit is refused with Data Limit error
-  6, and the old goal stays. In a SYNC WRITE the refusal is invisible: a broadcast gets
-  no status.
-- **Goal PWM (100) at power-up is the servo's PWM Limit (36)** (assumed: the e-Manual lists no default and gives the
-  range ±PWM Limit; a change of Operating Mode resets it to the limit), and Goal Current (102),
-  where the model has it, its Current Limit (38) (assumed, by the same reading).
-- **The supply** (`supply`, where the physics writes Present Input Voltage, 144): outside the Min and Max Voltage
-  Limits (34, 32) with the Input Voltage bit (0) in Shutdown (63), the Input Voltage Error latches in Hardware Error
-  Status (70) and the torque goes off, held off (a Torque Enable write is answered, with the alert, and changes nothing;
-  assumed) until a REBOOT or power-up (stated: the e-Manual's Shutdown). Outside the mask nothing happens, Hardware
-  Error Status included. The e-Manual's text sets the bit
-  whatever the mask (both research notes), but the maker's code says otherwise: `robotd` writes Shutdown 52 to a
-  factory-fresh XL330 and reboots it, a reboot it says "exists to clear" the servo's hardware-error alert, and logs an
-  error if the servo still reports one afterwards (`duck-control/src/bus.rs:348-371`); its vet book reads the latched
-  alerts every 10 s ("a latch holds until a reboot", `robotd/src/main.rs:4031`) and counts the trips between reads
-  (`robotd/src/vetbook.rs:567-571`). Every beta runs its 7.4 V pack above the XL330's 7.0 V Max Voltage Limit, so a
-  bit set outside the mask would log that error at every swap and keep an alert on every servo; the code wins.
-- **Multi-turn**: the firmware takes Present Position afresh from its absolute encoder, within one turn, at every
-  power-up and REBOOT (stated: the e-Manual and the protocol page). `turn_resets` counts them, and the physics' half of
-  a model rebases its turn count when it changes (rtb/kits/xl430.py's `XL430.sense`).
+The Microduck's `XL330M288` and the Burger's `XL430W250` have what their robots' programs use. ALOHA's and Stretch's
+servos have the firmware in full (`Firmware`), but for indirect addresses, overheating, Startup Configuration, Drive
+Mode's bits 1 and 3, the external port's pins and a change of Protocol Version.
 
-**The models**, each the e-Manual's control table and factory values. ROBOTIS's code
-(Dynamixel2Arduino 0.6.2's `actuator.h`, DynamixelSDK 4.0.3's `dynamixel.model` and tables) confirms the model numbers
-and the layouts, which tests/test_dynamixel.py checks against both; **no code source confirms the XL330-M288's factory
-values**. They rest on the e-Manual alone, but for its ID 1, Baud Rate 1
-(57,600) and Return Delay 250, which `robotd`'s handling of a factory-fresh servo confirms
-(`duck-control/src/bus.rs:162-163, 272-274`), and its Shutdown, which `robotd`'s code implies holds the Input Voltage
-bit (above). Firmware Version 46 on both (assumed; FAST SYNC READ needs v46 on the X330s). v52 and v53 are both in the
-field on the X330s, and nothing found settles which ships now.
-- `XL330M288` (1200, the Microduck's): Present Current (126) in 1 mA, Goal Current (102) and Current Limit (38); PWM
-  Slope (62); at firmware 46 the X330s' 20 indirect entries (168-227; 28 from V53, the e-Manual). Its supply as the
-  e-Manual says, but for the 4 November
-  exception (**The supply**, above): rated 3.7-6.0 V, Min and Max Voltage Limits 3.5 and 7.0 V, Shutdown 53 with the
-  Input Voltage bit in it. Its Position D Gain is the e-Manual's 0 (assumed).
-- `XL430W250` (1060): Present Load (126) in 0.1 %, no Goal Current or Current Limit.
-- **The XL430-W250-T** (`XL430W250`, the Burger's wheels) also carries what its physics reads and writes:
-  - **Drive Mode (10), bit 0 reverses the direction** (stated): goals, present position, velocity and load are
-    sign-flipped between the register file and the physics, which reads and writes the physics' frame through the
-    properties and `sense`.
-  - **What the physics reads** (its properties): `torque`, `mode`, `drive_mode`, `goal_velocity`,
-    `profile_acceleration`, `velocity_gains`, `pwm_limit`, `goal_pwm`, `velocity_limit` and `turn_resets`; **what it
-    writes** (`sense`): present position (multi-turn in velocity mode), velocity, load, input voltage and temperature,
-    in register units. The servo's own dynamics (its profile, PI loop and motor) are the kit's, not this
-    module's.
-  The XL330-M288's physics half is rtb/kits/xl330.py's.
-
-Not modelled (each a gap, not a claim): the indirect addresses and data (they raise), Shadow (Secondary) ID, Bus
-Watchdog's timeout, Hardware Error Status's other causes (overload, overheating, electrical shock, encoder), Realtime
-Tick, the Moving and Moving Status registers, Present PWM and the trajectories (they read 0), Homing Offset's effect
-(the XL330's Present PWM and Homing Offset are its physics half's, rtb/kits/xl330.py), what changing
-Operating Mode resets, and every value's range check but Goal Velocity's limit.
-
-**Servo model assumptions**
-6. Goal PWM starts at the servo's own PWM Limit and is among what the physics reads: both cap velocity mode's PWM.
-7. Bus Watchdog is the e-Manual's 1 byte, not Dynamixel2Arduino's 2: the servo's table is the e-Manual's, the firmware
-   never touches the item, and tests/test_dynamixel.py declares the difference.
-8. Firmware version 46 and Model Information 0: not stated; only PING's answer carries the first, and nothing reads it.
-
-**Register behavior**
-10. One table for the series, each model its own items and values, the XL430's checked to the item: **The X series**
-    and **The models**, above.
-14. The input-voltage rule after `robotd`'s code, the only cause of Hardware Error Status modelled: **The supply**,
-    above.
+Values are the e-Manual's (at its commit 0807b1b5), which "stated" means. Layouts also match Dynamixel2Arduino 0.6.2's
+`actuator.h` and DynamixelSDK 4.0.3's tables. The XL330-M288's factory values have no code source.
 """
 
 from __future__ import annotations
 
 from dataclasses import replace
 
-from .dynamixel import DATA_LIMIT, R, RW, Device, Item
+from .dynamixel import DATA_LIMIT, DATA_RANGE, R, RW, Device, Item
 
-INPUT_VOLTAGE_ERROR = 0x01  # Hardware Error Status's bit, and Shutdown's
+INPUT_VOLTAGE_ERROR, OVERLOAD_ERROR = 0x01, 0x20  # Hardware Error Status's bits, and Shutdown's
+CURRENT_MODE, VELOCITY_MODE, POSITION_MODE, EXTENDED_MODE, CURRENT_POSITION_MODE, PWM_MODE = 0, 1, 3, 4, 5, 16
+REVERSE, TIME_PROFILE = 0x01, 0x04  # Drive Mode's bits
+WATCHDOG_ERROR = 0xFF  # Bus Watchdog's -1
 PULSES_PER_REV = 4096  # Present Position's pulses a turn, every model here
 
 
 # --------------------------------------------------------------------------------------------------- the X series
-PER_MODEL = None  # an initial value each model gives (`x_table`)
-X_SERIES = (  # the e-Manual's items every model here has, with the factory values they share
+PER_MODEL = None  # each model gives its own (`x_table`)
+X_SERIES = (  # the items every model here has
     Item("MODEL_NUMBER", 0, 2, R, PER_MODEL),
     Item("MODEL_INFORMATION", 2, 4, R),  # not stated: 0
-    Item("FIRMWARE_VERSION", 6, 1, R, 46),  # not stated; RTB's assumption (only PING's answer carries it)
+    Item("FIRMWARE_VERSION", 6, 1, R, 46),  # assumed; FAST SYNC READ needs 46 on the X330s
     Item("ID", 7, 1, RW, 1),
     Item("BAUD_RATE", 8, 1, RW, 1),
     Item("RETURN_DELAY_TIME", 9, 1, RW, 250),
@@ -117,7 +59,7 @@ X_SERIES = (  # the e-Manual's items every model here has, with the factory valu
     Item("FEEDFORWARD_2ND_GAIN", 88, 2, RW, 0),
     Item("FEEDFORWARD_1ST_GAIN", 90, 2, RW, 0),
     Item("BUS_WATCHDOG", 98, 1, RW, 0),
-    Item("GOAL_PWM", 100, 2, RW, 0, signed=True),  # at power-up the PWM Limit (`XSeries.power_up`; assumed)
+    Item("GOAL_PWM", 100, 2, RW, 0, signed=True),  # at power-up the PWM Limit
     Item("GOAL_VELOCITY", 104, 4, RW, 0, signed=True),  # not stated: 0, still
     Item("PROFILE_ACCELERATION", 108, 4, RW, 0),
     Item("PROFILE_VELOCITY", 112, 4, RW, 0),
@@ -134,20 +76,22 @@ X_SERIES = (  # the e-Manual's items every model here has, with the factory valu
     Item("PRESENT_TEMPERATURE", 146, 1, R, 0),
     Item("BACKUP_READY", 147, 1, R, 0),
 )
-CURRENT = (  # the X330s': Present Current at 126, 1 mA
+CURRENT = (  # Present Current at 126: 1 mA on the X330s, 2.69 mA on the XMs
     Item("CURRENT_LIMIT", 38, 2, RW, PER_MODEL),
-    Item("GOAL_CURRENT", 102, 2, RW, 0, signed=True),  # at power-up the Current Limit (`XSeries.power_up`; assumed)
+    Item("GOAL_CURRENT", 102, 2, RW, 0, signed=True),  # at power-up the Current Limit
     Item("PRESENT_CURRENT", 126, 2, R, 0, signed=True),
 )
-LOAD = (Item("PRESENT_LOAD", 126, 2, R, 0, signed=True),)  # the 430s': Present Load at 126, 0.1 %
+LOAD = (Item("PRESENT_LOAD", 126, 2, R, 0, signed=True),)  # the XL430's and XC430's, 0.1 %
 PWM_SLOPE = (Item("PWM_SLOPE", 62, 1, RW, PER_MODEL),)  # the X330s'
-X430_INDIRECT = ((168, 252, "Indirect Address and Data 1-28"), (578, 662, "Indirect Address and Data 29-56"))
-X330_INDIRECT = ((168, 228, "Indirect Address and Data 1-20"),)  # firmware before V53 (the e-Manual)
+EXTERNAL_PORT = (*(Item(f"EXTERNAL_PORT_MODE_{i}", 55 + i, 1, RW, 3) for i in (1, 2, 3)),  # the X540s'
+                 *(Item(f"EXTERNAL_PORT_DATA_{i}", 150 + 2 * i, 2, RW, 0) for i in (1, 2, 3)))
+SPARE = (Item("INDIRECT_DATA_56", 661, 1, RW, 0),)  # stretch_body keeps a flag of its own there
+X430_INDIRECT = ((168, 252, "Indirect Address and Data 1-28"), (578, 661, "Indirect Address and Data 29-56"))
+X330_INDIRECT = ((168, 228, "Indirect Address and Data 1-20"),)  # 28 pairs from firmware V53 (e-Manual)
 
 
 def x_table(*groups: tuple[Item, ...], **factory: int) -> tuple[Item, ...]:
-    """One model's control table: `X_SERIES` with its own `groups` of items, in address order, and its factory values
-    by item name, which must give every value `PER_MODEL` leaves to it and name no item it does not have."""
+    """One model's control table in address order: `X_SERIES`, its own `groups`, and its factory values by item name."""
     items = sorted((*X_SERIES, *(item for group in groups for item in group)), key=lambda item: item.addr)
     unknown = factory.keys() - {item.name for item in items}
     missing = {item.name for item in items if item.initial is PER_MODEL} - factory.keys()
@@ -157,15 +101,15 @@ def x_table(*groups: tuple[Item, ...], **factory: int) -> tuple[Item, ...]:
 
 
 class XSeries(Device):
-    """The X series' firmware rules, which every model here shares (the module's text): the Velocity Limit, Goal PWM
-    and Goal Current at power-up, and the supply's shutdown."""
+    turn_resets = 0  # power-ups and REBOOTs so far, at each of which the encoder starts again within one turn (stated)
 
-    turn_resets = 0  # power-ups and REBOOTs so far: the physics rebases its turns at each change
+    @property
+    def sign(self) -> int:
+        """Register = sign × physics."""
+        return -1 if self.value("DRIVE_MODE") & REVERSE else 1
 
     def power_up(self) -> None:
-        """Every RAM item to its initial value, Goal PWM to the servo's own PWM Limit and Goal Current to its Current
-        Limit (assumed: the e-Manual lists no default for either and gives each range as ± the limit); the encoder
-        read afresh, within one turn."""
+        """Goal PWM and Goal Current start at the servo's limits (assumed: the e-Manual lists no default)."""
         super().power_up()
         self.set("GOAL_PWM", self.value("PWM_LIMIT"))
         if "GOAL_CURRENT" in self.ITEMS:
@@ -173,9 +117,8 @@ class XSeries(Device):
         self.turn_resets += 1
 
     def refuse(self, items: list[Item]) -> int:
-        """The Velocity Limit's refusal. After a shutdown the torque stays off, whatever the write (until a REBOOT or
-        power-up: the e-Manual; that the write is answered, with only the alert, is assumed), held here, inside the
-        write's group, so the other side of the tables never sees it on."""
+        """Goal Velocity beyond the limit is refused (inferred from error 6). After a shutdown the torque stays off
+        until a REBOOT or power-up (stated), and the write is still answered (assumed)."""
         if self.value("HARDWARE_ERROR_STATUS"):
             self.set("TORQUE_ENABLE", 0)
         if self.ITEMS["GOAL_VELOCITY"] in items and abs(self.value("GOAL_VELOCITY")) > self.value("VELOCITY_LIMIT"):
@@ -183,9 +126,9 @@ class XSeries(Device):
         return 0
 
     def supply(self, volts: int) -> None:
-        """Present Input Voltage (0.1 V units) as the physics reads the supply. Outside the voltage limits with the
-        Input Voltage bit in Shutdown, the error latches and the torque goes off; outside the mask nothing happens
-        (the module's text)."""
+        """0.1 V. Outside the limits, with its bit in Shutdown, the error latches and the torque goes off. Without the
+        bit nothing latches, though the e-Manual says it does: `robotd` clears it that way (duck-control/src/bus.rs),
+        and the Microduck's 7.4 V pack is above the XL330's 7.0 V limit."""
         self.set("PRESENT_INPUT_VOLTAGE", volts)
         inside = self.value("MIN_VOLTAGE_LIMIT") <= volts <= self.value("MAX_VOLTAGE_LIMIT")
         if not inside and self.value("SHUTDOWN") & INPUT_VOLTAGE_ERROR:
@@ -193,70 +136,215 @@ class XSeries(Device):
             self.set("TORQUE_ENABLE", 0)
 
 
-class XL330M288(XSeries):
-    """The XL330-M288-T, model 1200: the Microduck's 15 servos."""
+HIDDEN = (  # past the last item, at 662
+    Item("ENCODER", 664, 4, R, signed=True),  # its count, over turns: the physics'
+    Item("TURNS", 668, 4, R, signed=True),  # what has been taken off it
+    Item("TORQUE_ONS", 672, 4, R),  # times torque came on: a quick off and on would pass between two physics steps
+    Item("PACKETS", 676, 4, R),  # instruction packets heard, for the Bus Watchdog
+)
+RANGES = {  # on every model; each adds its own
+    "ID": (0, 252), "BAUD_RATE": (0, 7), "RETURN_DELAY_TIME": (0, 254), "DRIVE_MODE": (0, 13), "PROTOCOL_VERSION": (1, 2),
+    "HOMING_OFFSET": (-1_044_479, 1_044_479), "MOVING_THRESHOLD": (0, 1023), "TEMPERATURE_LIMIT": (0, 100),
+    "PWM_LIMIT": (0, 885), "VELOCITY_LIMIT": (0, 1023), "MAX_POSITION_LIMIT": (0, 4095), "MIN_POSITION_LIMIT": (0, 4095),
+    "STARTUP_CONFIGURATION": (0, 3), "TORQUE_ENABLE": (0, 1), "LED": (0, 1), "STATUS_RETURN_LEVEL": (0, 2),
+    **{f"{loop}_GAIN": (0, 16383) for loop in ("VELOCITY_I", "VELOCITY_P", "POSITION_D", "POSITION_I", "POSITION_P",
+                                              "FEEDFORWARD_2ND", "FEEDFORWARD_1ST")},
+    "BUS_WATCHDOG": (0, 127), "PROFILE_ACCELERATION": (0, 32767), "PROFILE_VELOCITY": (0, 32767),
+    "GOAL_POSITION": (-1_048_575, 1_048_575),
+}
+GOALS = ("GOAL_PWM", "GOAL_CURRENT", "GOAL_VELOCITY", "GOAL_POSITION")
+GAINS = ("VELOCITY_I_GAIN", "VELOCITY_P_GAIN", "POSITION_D_GAIN", "POSITION_I_GAIN", "POSITION_P_GAIN",
+         "FEEDFORWARD_2ND_GAIN", "FEEDFORWARD_1ST_GAIN")
 
-    NOT_MODELLED = X330_INDIRECT
-    # the e-Manual's factory values; Position D Gain 0 against robotd's "the factory D gain is not zero" (assumed)
-    TABLE = x_table(CURRENT, PWM_SLOPE, MODEL_NUMBER=1200, TEMPERATURE_LIMIT=70, MAX_VOLTAGE_LIMIT=70,
-                    MIN_VOLTAGE_LIMIT=35, CURRENT_LIMIT=1750, VELOCITY_LIMIT=445, PWM_SLOPE=140, SHUTDOWN=53,
-                    VELOCITY_I_GAIN=1600, VELOCITY_P_GAIN=180, POSITION_D_GAIN=0, POSITION_P_GAIN=400)
+
+def homing(offset: int, mode: int) -> int:
+    """Homing Offset as `mode` applies it: position mode ignores one beyond 1,024 (stated)."""
+    return 0 if mode == POSITION_MODE and abs(offset) > 1024 else offset
 
 
-class XL430W250(XSeries):
-    """The XL430-W250-T, model 1060 (the e-Manual's control table and factory values, from the OpenCR note): the
-    Burger's wheels, with what their physics reads and writes."""
+class Firmware(XSeries):
+    """The firmware in full, over the present registers that xservo.py's physics writes.
 
-    PULSES_PER_REV = PULSES_PER_REV
-    RPM_PER_UNIT = 0.229  # Goal and Present Velocity, and Velocity Limit
+    A value outside an item's range is Data Range error 4, one beyond a limit it was given Data Limit error 6 (the
+    protocol page's definitions). When no packet comes for the Bus Watchdog's time with torque on, the servo stops and
+    the register holds -1, which refuses goals until 0 is written (stated)."""
+
+    HIDDEN = HIDDEN
     NOT_MODELLED = X430_INDIRECT
-    TABLE = x_table(LOAD, MODEL_NUMBER=1060, TEMPERATURE_LIMIT=72, MAX_VOLTAGE_LIMIT=140, MIN_VOLTAGE_LIMIT=60,
-                    VELOCITY_LIMIT=265, SHUTDOWN=52, VELOCITY_I_GAIN=1000, VELOCITY_P_GAIN=100, POSITION_D_GAIN=4000,
-                    POSITION_P_GAIN=640)
-
-    # ------------------------------------------------------------------------- what the physics reads and writes
-    @property
-    def sign(self) -> int:
-        """-1 in reverse Drive Mode (bit 0), else 1: register = sign × physics."""
-        return -1 if self.value("DRIVE_MODE") & 1 else 1
+    COUNTS_PACKETS = True
+    PHYSICS = frozenset({"REALTIME_TICK", "MOVING", "MOVING_STATUS", "PRESENT_PWM", "PRESENT_CURRENT", "PRESENT_LOAD",
+                         "PRESENT_VELOCITY", "PRESENT_POSITION", "VELOCITY_TRAJECTORY", "POSITION_TRAJECTORY",
+                         "PRESENT_INPUT_VOLTAGE", "PRESENT_TEMPERATURE"})
+    MODES = frozenset({VELOCITY_MODE, POSITION_MODE, EXTENDED_MODE, PWM_MODE})
+    RANGES = RANGES
+    CURRENT_POSITION_GAINS: dict[str, int] = {}  # where current-based position's differ from the table's (not stated)
 
     @property
     def mode(self) -> int:
         return self.value("OPERATING_MODE")
 
     @property
-    def drive_mode(self) -> int:
-        return self.value("DRIVE_MODE")
+    def present_position(self) -> int:
+        """In the order of Interbotix's driver (xs_driver.cpp). Worked out when read, so a new offset shows at once."""
+        return self.sign * (self.value("ENCODER") - self.value("TURNS") + homing(self.value("HOMING_OFFSET"), self.mode))
+
+    def power_up(self) -> None:
+        super().power_up()
+        self._mode_gains()
+        self.single_turn()
+
+    def single_turn(self) -> None:
+        """Take whole turns off: at power-up, REBOOT, a change to position mode and torque on in it (stated)."""
+        count, sign = self.value("ENCODER"), self.sign
+        self.set("TURNS", count - sign * (sign * count % PULSES_PER_REV))
+
+    def stay(self) -> None:
+        """Goals that hold it where it is. Inferred: stretch_body stops a joint by turning its torque off and on."""
+        self.set("GOAL_POSITION", self.present_position)
+        self.set("GOAL_VELOCITY", 0)
+        if self.mode == PWM_MODE:
+            self.set("GOAL_PWM", 0)
+        if self.mode == CURRENT_MODE:
+            self.set("GOAL_CURRENT", 0)
+
+    def shut_down(self, error: int) -> None:
+        """A hardware error the physics found latches, and takes the torque off if Shutdown has its bit."""
+        if self.value("SHUTDOWN") & error:
+            with self.group():
+                self.set("HARDWARE_ERROR_STATUS", self.value("HARDWARE_ERROR_STATUS") | error)
+                self.set("TORQUE_ENABLE", 0)
+
+    def _mode_gains(self) -> None:
+        own = self.CURRENT_POSITION_GAINS if self.mode == CURRENT_POSITION_MODE else {}
+        for name in GAINS:
+            self.set(name, own.get(name, self.ITEMS[name].initial))
+
+    def follows(self, dev_id: int) -> bool:
+        return dev_id == self.value("SECONDARY_ID") <= 252 and dev_id != self.id
+
+    def heard(self) -> None:
+        self.set("PACKETS", (self.value("PACKETS") + 1) & 0xFFFFFFFF)
+
+    def read(self, addr: int, n: int) -> tuple[int, bytes]:
+        code, data = super().read(addr, n)
+        position = self.ITEMS["PRESENT_POSITION"].addr
+        if code or addr >= position + 4 or addr + n <= position:
+            return code, data
+        now = bytearray(self.mem[:])
+        now[position:position + 4] = self.present_position.to_bytes(4, "little", signed=True)
+        return 0, bytes(now[addr:addr + n])
+
+    def write(self, addr: int, data: bytes) -> int:
+        with self.group():
+            torque, mode = self.torque, self.mode
+            code = super().write(addr, data)
+            if code:
+                return code
+            if self.mode != mode:
+                self._mode_changed()
+            if self.torque and not torque:
+                if self.mode == POSITION_MODE:
+                    self.single_turn()
+                self.stay()
+                self.set("TORQUE_ONS", (self.value("TORQUE_ONS") + 1) & 0xFFFFFFFF)
+        return 0
+
+    def _mode_changed(self) -> None:  # all of it stated
+        self._mode_gains()
+        self.set("PROFILE_VELOCITY", 0)
+        self.set("PROFILE_ACCELERATION", 0)
+        if self.mode == CURRENT_POSITION_MODE:
+            self.set("PWM_LIMIT", self.ITEMS["PWM_LIMIT"].initial)
+        self.set("GOAL_PWM", self.value("PWM_LIMIT"))
+        if "GOAL_CURRENT" in self.ITEMS:
+            self.set("GOAL_CURRENT", self.value("CURRENT_LIMIT"))
+        if self.mode == POSITION_MODE:
+            self.single_turn()
+
+    def refuse(self, items: list[Item]) -> int:
+        names = {item.name for item in items}
+        for name in names & self.RANGES.keys():
+            low, high = self.RANGES[name]
+            if not low <= self.value(name) <= high:
+                return DATA_RANGE
+        if "OPERATING_MODE" in names and self.mode not in self.MODES:
+            return DATA_RANGE
+        if self.value("BUS_WATCHDOG") == WATCHDOG_ERROR and not names.isdisjoint(GOALS):
+            return DATA_RANGE
+        for goal, limit in (("GOAL_PWM", "PWM_LIMIT"), ("GOAL_CURRENT", "CURRENT_LIMIT")):
+            if goal in names and abs(self.value(goal)) > self.value(limit):
+                return DATA_LIMIT
+        if "GOAL_POSITION" in names and self.mode == POSITION_MODE and not (
+                self.value("MIN_POSITION_LIMIT") <= self.value("GOAL_POSITION") <= self.value("MAX_POSITION_LIMIT")):
+            return DATA_LIMIT
+        return super().refuse(items)
+
+
+class XM540W270(Firmware):
+    """Model 1120 (emanual.robotis.com/docs/en/dxl/x/xm540-w270/): ALOHA's arm and Stretch 3's wrist pitch."""
+
+    MODES = Firmware.MODES | {CURRENT_MODE, CURRENT_POSITION_MODE}
+    RANGES = {**RANGES, "DRIVE_MODE": (0, 15), "MAX_VOLTAGE_LIMIT": (95, 160), "MIN_VOLTAGE_LIMIT": (95, 160),
+              "CURRENT_LIMIT": (0, 2047), **{f"EXTERNAL_PORT_MODE_{i}": (0, 3) for i in (1, 2, 3)}}
+    TABLE = x_table(CURRENT, SPARE, EXTERNAL_PORT, MODEL_NUMBER=1120, TEMPERATURE_LIMIT=80, MAX_VOLTAGE_LIMIT=160,
+                    MIN_VOLTAGE_LIMIT=95, CURRENT_LIMIT=2047, VELOCITY_LIMIT=128, SHUTDOWN=52, VELOCITY_I_GAIN=1920,
+                    VELOCITY_P_GAIN=100, POSITION_D_GAIN=0, POSITION_P_GAIN=800)
+
+
+class XM430W350(Firmware):
+    """Model 1020 (emanual.robotis.com/docs/en/dxl/x/xm430-w350/): ALOHA's last joints and Stretch 3's wrist roll."""
+
+    MODES = XM540W270.MODES
+    RANGES = {**RANGES, "MAX_VOLTAGE_LIMIT": (95, 160), "MIN_VOLTAGE_LIMIT": (95, 160), "CURRENT_LIMIT": (0, 1193)}
+    CURRENT_POSITION_GAINS = {"POSITION_D_GAIN": 4700}  # a comment in stretch_body 0.7.31's wrist_roll.py
+    TABLE = x_table(CURRENT, SPARE, MODEL_NUMBER=1020, TEMPERATURE_LIMIT=80, MAX_VOLTAGE_LIMIT=160,
+                    MIN_VOLTAGE_LIMIT=95, CURRENT_LIMIT=1193, VELOCITY_LIMIT=200, SHUTDOWN=52, VELOCITY_I_GAIN=1920,
+                    VELOCITY_P_GAIN=100, POSITION_D_GAIN=0, POSITION_P_GAIN=800)
+
+
+class XC430W240(Firmware):
+    """Model 1080 (emanual.robotis.com/docs/en/dxl/x/xc430-w240/): Stretch 3's wrist yaw and one of its head's two."""
+
+    RANGES = {**RANGES, "MAX_VOLTAGE_LIMIT": (60, 160), "MIN_VOLTAGE_LIMIT": (60, 160)}
+    TABLE = x_table(LOAD, SPARE, MODEL_NUMBER=1080, TEMPERATURE_LIMIT=80, MAX_VOLTAGE_LIMIT=160, MIN_VOLTAGE_LIMIT=60,
+                    VELOCITY_LIMIT=306, SHUTDOWN=52, VELOCITY_I_GAIN=1920, VELOCITY_P_GAIN=100, POSITION_D_GAIN=0,
+                    POSITION_P_GAIN=700)
+
+
+XL430_FACTORY = dict(MODEL_NUMBER=1060, TEMPERATURE_LIMIT=72, MAX_VOLTAGE_LIMIT=140, MIN_VOLTAGE_LIMIT=60, VELOCITY_LIMIT=265,
+                     SHUTDOWN=52, VELOCITY_I_GAIN=1000, VELOCITY_P_GAIN=100, POSITION_D_GAIN=4000, POSITION_P_GAIN=640)
+
+
+class XL430W250Full(Firmware):
+    """Model 1060 (emanual.robotis.com/docs/en/dxl/x/xl430-w250/): Stretch 3's. The Burger's is `XL430W250`."""
+
+    RANGES = {**RANGES, "MAX_VOLTAGE_LIMIT": (60, 140), "MIN_VOLTAGE_LIMIT": (60, 140)}
+    TABLE = x_table(LOAD, SPARE, **XL430_FACTORY)
+
+
+class XL330M288(XSeries):
+    """Model 1200: the Microduck's 15 servos."""
+
+    NOT_MODELLED = X330_INDIRECT
+    # Position D Gain 0 is the e-Manual's (assumed: robotd says "the factory D gain is not zero")
+    TABLE = x_table(CURRENT, PWM_SLOPE, MODEL_NUMBER=1200, TEMPERATURE_LIMIT=70, MAX_VOLTAGE_LIMIT=70,
+                    MIN_VOLTAGE_LIMIT=35, CURRENT_LIMIT=1750, VELOCITY_LIMIT=445, PWM_SLOPE=140, SHUTDOWN=53,
+                    VELOCITY_I_GAIN=1600, VELOCITY_P_GAIN=180, POSITION_D_GAIN=0, POSITION_P_GAIN=400)
+
+
+class XL430W250(XSeries):
+    """Model 1060: the Burger's wheels, with what their physics reads and writes."""
+
+    NOT_MODELLED = X430_INDIRECT
+    TABLE = x_table(LOAD, **XL430_FACTORY)
 
     @property
     def goal_velocity(self) -> int:
-        """Goal Velocity in the physics' direction, 0.229 rpm units."""
+        """In the physics' direction, 0.229 rpm units."""
         return self.sign * self.value("GOAL_VELOCITY")
 
-    @property
-    def profile_acceleration(self) -> int:
-        return self.value("PROFILE_ACCELERATION")
-
-    @property
-    def velocity_gains(self) -> tuple[int, int]:
-        """(P, I) as the registers hold them: KVP = P / 128, KVI = I / 65,536."""
-        return self.value("VELOCITY_P_GAIN"), self.value("VELOCITY_I_GAIN")
-
-    @property
-    def pwm_limit(self) -> int:
-        return self.value("PWM_LIMIT")
-
-    @property
-    def goal_pwm(self) -> int:
-        return self.value("GOAL_PWM")
-
-    @property
-    def velocity_limit(self) -> int:
-        return self.value("VELOCITY_LIMIT")
-
     def sense(self, position: int, velocity: int, load: int, voltage: int, temperature: int) -> None:
-        """The physics' reading, in register units and the physics' direction: position in pulses (multi-turn),
-        velocity in 0.229 rpm, load in 0.1 % of stall, input voltage in 0.1 V, temperature in °C."""
+        """From the physics, in its direction: pulses over turns, 0.229 rpm, 0.1 % of stall, 0.1 V and °C."""
         s = self.sign
         self.set("PRESENT_LOAD", s * load)
         self.set("PRESENT_VELOCITY", s * velocity)

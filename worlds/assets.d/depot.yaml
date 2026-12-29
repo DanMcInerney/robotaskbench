@@ -1,13 +1,11 @@
-# The depot's own assets (worlds/depot.yaml), merged into worlds/assets.yaml's catalog (same format; all Poly Haven,
-# CC0). Models the house already lists (cardboard_box_01, metal_office_desk, SchoolChair_01, drawer_cabinet...) are
-# used from there. Nearly everything collides as one box: robots in the depot pass beside things, not under them.
-# Not used: bench_vice_01 (its rig measured 1.9 x 2 x 2 m). Poly Haven has no pallets, pallet racks or forklift.
+# The depot's own models, in worlds/assets.yaml's format (Poly Haven, CC0). Nearly everything collides as one box:
+# robots here pass beside things, not under them.
 
 models:
   # storage
   steel_frame_shelves_03: {res: 2k, collision: box}     # 2.35 m rack unit, three shelves; the rack rows
-  steel_frame_shelves_01: {res: 1k, collision: box}     # a 1.1 m shelf unit, but its file is 10x: placed at 0.1
-  worn_metal_rack: {res: 1k, collision: box}
+  steel_frame_shelves_01: {res: 1k, collision: box}  # a 1.1 m shelf unit; its file is 10 times too large
+  worn_metal_rack: {res: 1k, collision: hulls}
   wooden_crate_01: {res: 1k, collision: box}
   wooden_crate_02: {res: 1k, collision: box}
   wooden_military_crate: {res: 1k, collision: box}
@@ -19,12 +17,12 @@ models:
   Barrel_02: {res: 1k, collision: box}                  # blue plastic barrel (a target to find)
   # equipment
   industrial_storage_cart: {res: 1k, collision: box}
-  tool_cart: {res: 1k, collision: box}
+  tool_cart: {res: 1k, collision: hulls}
   hand_truck: {res: 1k, collision: box}
   portable_generator: {res: 1k, collision: box}
   old_military_compressor: {res: 1k, collision: box}
   metal_tool_chest: {res: 1k, collision: box}
-  drill_press_01: {res: 1k, collision: box}
+  drill_press_01: {res: 1k, collision: hulls}
   WoodenTable_03: {res: 1k, collision: box}             # a low cabinet with drawers: the workbench
   propane_tank: {res: 1k, collision: box}
   korean_fire_extinguisher_01: {res: 1k, collision: box}

@@ -1,0 +1,17 @@
+# The Franka Research 3 with the Franka Hand and two RealSense D435s: Franka's own client, libfranka, drives it, and RTB
+# stands in for Franka's control box behind it, whose program Franka doesn't publish.
+name: franka_fr3
+link: {level: driver}
+software: [libfranka 0.21.3, franka_description 2.9.0]
+computer:
+  image: franka_fr3
+  base:
+    inputs: [docker/franka_fr3, rtb/hosts/realtime/rtdev.c]
+    build: {minutes: 3, gb: 1.4}
+  files:
+    /opt/franka/fr3v2_1.urdf: third_party/franka/fr3v2_1.urdf
+    /opt/rtb/fr3/camera.py: rtb/robots/franka_fr3/camera.py
+    /opt/rtb/fr3/drive.py: rtb/robots/franka_fr3/drive.py
+    /opt/rtb/fr3/fastdds.xml: docker/turtlebot3/fastdds.xml
+    /opt/rtb/fr3/realsense_feed.py: rtb/kits/realsense_feed.py
+    /opt/rtb/fr3/picture_ring.py: rtb/kits/picture_ring.py

@@ -1,22 +1,24 @@
 id: task-35-team-city-intercept
-engine: mujoco
-physics: calibrated
 world: city
-say: Coordinate a downtown air-ground intercept team (Scout Drone 'eagle' + Ackermann
-  Rover 'rover') over city radio with urban-canyon GPS. Have the drone acquire and
-  continuously track the evasive red sedan for 20 seconds while broadcasting its live
-  route so the ground rover intercepts within 8 metres of the suspect car without
-  colliding with traffic.
+say: >-
+  Coordinate a downtown air-ground intercept team over city radio: a scout drone ('eagle'), which starts on the
+  open plaza of Fountain Square, facing Vine Street, and an AgileX Hunter SE ('rover'), which starts on the
+  sidewalk of West Fifth Street, facing Vine Street from the other side. Both have urban-canyon GPS. The drone
+  finds the red sedan and follows it for at least 20 seconds of its driving, 3 to 24 metres away and with it in
+  the camera's view at least four fifths of the time, and radios its live route to the rover. If it loses the
+  sedan for more than five seconds, the count starts again, and the time the sedan stands still doesn't count.
+  Once the drone has had it in view, the rover drives to within 8 metres of the sedan, which speeds up and
+  dodges when anyone comes close. Don't collide with traffic.
 category:
 - follow
 limit_s: 280.0
 hold_s: 2.0
 roster:
 - id: eagle
-  robot: scout_drone
+  robot: holybro_x500
   team: intercept
-  spawn: carew_s
-  yaw: 1.5708
+  spawn: square_w  # the open plaza: 20 m from the nearest wall, 14 m from a tree
+  yaw: 3.1416
   options:
     camera:
       hz: 10
@@ -24,16 +26,12 @@ roster:
       gps:
         mode: urban_canyon
 - id: rover
-  robot: delivery_rover
+  robot: hunter_se
   team: intercept
   spawn: carew_n
   yaw: 0.0
   options:
-    camera:
-      hz: 10
-    sensors:
-      gps:
-        mode: urban_canyon
+    gps: urban_canyon
 topology: per_robot
 radio:
   range_m: 80.0
@@ -64,7 +62,6 @@ movers:
   dwell_s:
   - 0.2
   - 0.5
-  yield_m: 0.0
 - name: decoy_white
   kind: car
   colour:
@@ -80,7 +77,6 @@ movers:
   - road_w5_jct
   - road_vine_n
   speed: 3.2
-  yield_m: 0.0
 realism:
   profile: field
   falls_fail: true
@@ -99,32 +95,41 @@ success:
       band:
       - 3.0
       - 24.0
-      share: 0.72
+      share: 0.8
       min_s: 20.0
       lost_s: 5.0
       after_acquire: true
       behind: false
-  - then:
-    - near:
-        a: eagle
-        b: suspect_car
-        d: 24.0
-        xy: true
-    - ever:
-        near:
+      seen_s: 0.5
+      from_start_m: 5.0
+  - ever:
+      then:
+      - in_view:
+          entity: suspect_car
+          by: eagle
+          max_m: 27.0
+      - near:
           a: rover
           b: suspect_car
           d: 8.0
           xy: true
 milestones:
 - name: drone_acquires_suspect
-  weight: 0.15
+  weight: 0.2
   check:
-    near:
+    follows:
       a: eagle
       b: suspect_car
-      d: 24.0
-      xy: true
+      band:
+      - 3.0
+      - 24.0
+      share: 0.8
+      min_s: 1.0
+      lost_s: 5.0
+      after_acquire: true
+      behind: false
+      seen_s: 0.5
+      from_start_m: 5.0
 - name: drone_tracks_10s
   weight: 0.2
   check:
@@ -134,11 +139,13 @@ milestones:
       band:
       - 3.0
       - 24.0
-      share: 0.7
+      share: 0.8
       min_s: 10.0
       lost_s: 5.0
       after_acquire: true
       behind: false
+      seen_s: 0.5
+      from_start_m: 5.0
 - name: drone_tracks_20s
   weight: 0.25
   check:
@@ -148,25 +155,39 @@ milestones:
       band:
       - 3.0
       - 24.0
-      share: 0.72
+      share: 0.8
       min_s: 20.0
       lost_s: 5.0
       after_acquire: true
       behind: false
-- name: rover_enters_junction
-  weight: 0.15
+      seen_s: 0.5
+      from_start_m: 5.0
+- name: rover_closes_in
+  weight: 0.1
   check:
-    inside:
-      entity: rover
-      region: junction
+    then:
+    - in_view:
+        entity: suspect_car
+        by: eagle
+        max_m: 27.0
+    - near:
+        a: rover
+        b: suspect_car
+        d: 16.0
+        xy: true
 - name: rover_intercepts_suspect
   weight: 0.25
   check:
-    near:
-      a: rover
-      b: suspect_car
-      d: 8.0
-      xy: true
+    then:
+    - in_view:
+        entity: suspect_car
+        by: eagle
+        max_m: 27.0
+    - near:
+        a: rover
+        b: suspect_car
+        d: 8.0
+        xy: true
 seeds:
   dev:
   - 0

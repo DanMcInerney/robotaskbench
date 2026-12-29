@@ -1,53 +1,31 @@
-"""The baked people and pet (rtb/blender/people.py), their visual model (rtb/blender/visual.py) and how the cameras pose
-them (rtb/render/part.py).
+"""The people's and the pet's model (rtb/places/people.py) and how a picture poses them (rtb/mujoco/people.py)."""
 
-These need Blender 5.2 and the Rocketbox files in the cache (`python -m rtb.blender.people` downloads them, about
-290 MB); they skip when either is missing. The first run bakes the library and exports its visual model (about a
-minute); later runs reuse them. Nothing here draws a picture.
-"""
-
+import hashlib
 import json
 import math
+from contextlib import closing
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
 
-from rtb.blender import blender_exe
+from rtb.places.people import MODEL, library_info, people_visual
 
-
-def _ready() -> str | None:
-    if blender_exe() is None:
-        return "Blender is not installed"
-    from rtb.blender import people
-
-    if not people._complete(people.source_dir(), people.wanted_files()):
-        return "the Rocketbox files are not downloaded (python -m rtb.blender.people)"
-    return None
-
-
-pytestmark = pytest.mark.skipif(_ready() is not None, reason=str(_ready()))
 DT = 0.1
 MOVERS = [{"name": "resident", "kind": "person"}, {"name": "guest", "kind": "person", "character": "man_track"},
           {"name": "cat", "kind": "pet"}]
 
 
-def _frames():
-    """A person walks east at 1 m/s for 3 s then stands for 1 s; a pet walks north at 0.5 m/s throughout."""
-    out = []
-    for k in range(41):
-        t = k * DT
-        px = 1.0 + min(t, 3.0)
-        out.append({"t": round(t, 3), "movers": {"resident": [px, 2.0, 0.0], "cat": [4.0, 1.0 + 0.5 * t, math.pi / 2]}})
-    return out
-
-
 @pytest.fixture(scope="module")
 def people():
-    from rtb.blender import people
-    from rtb.blender.visual import build_people_visual
+    return people_visual(), library_info()["characters"]
 
-    visual = build_people_visual()
-    return visual, people.library_info()["characters"], people.CHARACTERS
+
+def test_a_machine_with_an_empty_cache_unpacks_the_model_its_name_pins(tmp_path, monkeypatch):
+    monkeypatch.setenv("RTB_CACHE", str(tmp_path))
+    out = people_visual()
+    assert (out / "done").exists() and [p.name for p in out.parent.iterdir()] == [MODEL]
+    assert hashlib.sha256((out / "model.npz").read_bytes()).hexdigest().startswith(MODEL.removeprefix("people-"))
 
 
 def _poses(visual) -> dict[str, np.ndarray]:
@@ -61,27 +39,24 @@ def _poses(visual) -> dict[str, np.ndarray]:
 
 
 def test_each_mover_gets_a_character_of_its_kind_and_people_differ(people):
-    from rtb.render.part import choose
+    from rtb.mujoco.people import choose
 
-    _, info, _ = people
+    _, info = people
     chars = choose(MOVERS, info)
-    assert set(chars) == {"resident", "guest", "cat"}
-    assert info[chars["resident"]]["kind"] == info[chars["guest"]]["kind"] == "person"
-    assert info[chars["cat"]]["kind"] == "pet"
-    assert chars["guest"] == "man_track"  # named in the case; the others avoid it
-    assert chars["resident"] != chars["guest"]
+    assert {name: info[c]["kind"] for name, c in chars.items()} == {m["name"]: m["kind"] for m in MOVERS}
+    assert chars["guest"] == "man_track" != chars["resident"], "the case names the guest's, and the others avoid it"
 
 
 def test_poses_stand_on_the_floor_at_their_height_facing_minus_y(people):
-    visual, info, wanted = people
+    visual, info = people
     poses, bad = _poses(visual), []
-    for character, c in info.items():
+    for c in info.values():
         for pose in c["poses"] + [c["idle"]]:
             if pose not in poses:
                 bad.append(f"{pose}: not in the visual model")
                 continue
             v = poses[pose]
-            lo, hi, target = v.min(axis=0), v.max(axis=0), wanted[character]["height"]
+            lo, hi, target = v.min(axis=0), v.max(axis=0), c["height_m"]
             idle = pose == c["idle"]
             if abs(lo[2]) > 1e-3:
                 bad.append(f"{pose}: lowest point at z = {lo[2]:.4f}, not on the floor")
@@ -90,7 +65,7 @@ def test_poses_stand_on_the_floor_at_their_height_facing_minus_y(people):
                 bad.append(f"{pose}: {hi[2] - lo[2]:.3f} m tall, not {target} m")
             if np.abs((lo + hi)[:2] / 2).max() > (0.15 if idle else 0.4):
                 bad.append(f"{pose}: not centred on its place ({((lo + hi)[:2] / 2).round(3)})")
-            if wanted[character]["kind"] == "person":
+            if c["kind"] == "person":
                 feet = v[v[:, 2] < lo[2] + 0.05]
                 if idle and not feet[:, 1].mean() < v[:, 1].mean() - 0.01:  # toes point forward
                     bad.append(f"{pose}: the feet are not toward -y")
@@ -99,47 +74,30 @@ def test_poses_stand_on_the_floor_at_their_height_facing_minus_y(people):
     assert not bad, bad
 
 
-def test_walk_phase_follows_distance_and_a_still_mover_idles(people):
-    """A camera's part shows one pose of each mover at its place, turned to its heading, the rest parked under the
-    floor: the walk pose for the distance walked, and the idle pose once still for 0.3 s. Posed in a world's scene
-    that holds the people's images (scene.py's `World.people`), stood in for: nothing here draws."""
-    from collections import defaultdict
-    from types import SimpleNamespace
+def test_a_walkers_pose_follows_the_distance_it_has_walked_and_a_still_one_idles(people):
+    """East at 1 m/s for 3 s, and then it stands. The picture has one of its poses where it is, turned to its heading,
+    and the rest under the floor."""
+    from rtb.core.case import load_case
+    from rtb.mujoco.people import cast
+    from rtb.mujoco.picture import PARK_Z, TrialPicture
+    from rtb.mujoco.plant import MujocoPlant
 
-    from rtb.render.model import PARK_Z
-    from rtb.render.part import Part, choose
-
-    visual, info, _ = people
-    frames = _frames()
-    world = SimpleNamespace(people=True, open_sky=False, objects=np.zeros(0, object), people_mats=defaultdict(int))
-    rm = Part(world, [{"width": 64, "height": 48, "fovy": 60.0}], movers=MOVERS, people=visual)
-    picks = choose(MOVERS, info)
-    m, d = rm.model, rm.data
-    for name in ("resident", "cat"):
-        assert "walker" in rm.movers[name], name
-    dist = {"resident": 0.0, "cat": 0.0}
-    still_since: dict = {"resident": None, "cat": None}
-    for k, fr in enumerate(frames):
-        rm.pose([[0, 0, 1.5, 1, 0, 0, 0, 1, 0, 0, 0, 1]], fr["movers"], t=fr["t"])
-        for name in ("resident", "cat"):
-            c = info[picks[name]]
-            n, stride = len(c["poses"]), c["stride_m"]
-            x, y, yaw = fr["movers"][name]
-            bodies = rm.movers[name]["bodies"]
-            shown = [i for i, b in enumerate(bodies) if d.xpos[m.body(b).id][2] > PARK_Z / 2]
-            assert len(shown) == 1, f"{name} frame {k}: {len(shown)} poses above the floor"
-            b = m.body(bodies[shown[0]]).id
-            assert np.allclose(d.xpos[b], [x, y, 0.0], atol=1e-4)
-            r = d.xmat[b].reshape(3, 3)
-            assert np.allclose(r[:2, 0], [math.cos(yaw + math.pi / 2), math.sin(yaw + math.pi / 2)], atol=1e-4)
-            if k > 0:
-                px, py, _ = frames[k - 1]["movers"][name]
-                step = math.hypot(x - px, y - py)
-                dist[name] += step
-                still_since[name] = None if step > 0.01 else (still_since[name] if still_since[name] is not None
-                                                              else frames[k - 1]["t"])
-            if k == 0 or (still_since[name] is not None and fr["t"] - still_since[name] > 0.3 + 1e-6):
-                assert shown[0] == n, f"{name} frame {k}: pose {shown[0]}, expected idle"
-            elif still_since[name] is None:
-                want = int(dist[name] / stride * n) % n
-                assert (shown[0] - want) % n in (0, 1, n - 1), f"{name} frame {k}: walk pose {shown[0]}, not {want}"
+    with closing(MujocoPlant(direct_dev=True)) as plant:
+        plant.reset(load_case("cases/h1-go.yaml"), 0)
+        picture, (body, who) = TrialPicture(plant.model), next(iter(cast(plant.model).items()))
+        mine, character = picture._bodies == body, people[1][who]
+        xpos, xquat = plant.data.xpos.copy(), plant.data.xquat.copy()
+    n, last_moved = len(character["poses"]), -math.inf
+    for k in range(41):
+        t = k * DT
+        walked, yaw = min(t, 3.0), 0.7
+        xpos[body], xquat[body] = [1 + walked, 2, 0], [math.cos(yaw / 2), 0, 0, math.sin(yaw / 2)]
+        poses = picture.poses(SimpleNamespace(xpos=xpos, xquat=xquat, time=t))[mine]
+        (shown,), = np.nonzero(poses[:, 2] > PARK_Z / 2)
+        np.testing.assert_allclose(poses[shown], [1 + walked, 2, 0, math.cos(yaw / 2 + math.pi / 4), 0, 0,
+                                                  math.sin(yaw / 2 + math.pi / 4)], atol=1e-6)
+        last_moved = t if 0 < t <= 3.0 + 1e-6 else last_moved
+        if t - last_moved > 0.3 + 1e-6:
+            assert shown == n, f"t {t:.1f}: pose {shown}, not the idle"
+        elif t > 0:
+            assert (shown - int(walked / character["stride_m"] * n)) % n in (0, 1, n - 1), f"t {t:.1f}: pose {shown}"

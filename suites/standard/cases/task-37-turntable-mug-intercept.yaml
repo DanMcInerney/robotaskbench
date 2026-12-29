@@ -1,12 +1,10 @@
 id: task-37-turntable-mug-intercept
-engine: mujoco
-physics: calibrated
 world: suites/standard/worlds/turntable_studio.yaml
-say: You are controlling a 5-DOF SO-101 tabletop arm with a wrist RGB camera at a
-  rotary prep bench. Track and intercept the blue ceramic mug riding on the spinning
-  lazy Susan turntable (ignoring the red wooden block), lift it cleanly off the moving
-  platter, and set it upright at rest inside the static blue sorting tray on your
-  left.
+say: >-
+  You are controlling a 5-DOF SO-101 tabletop arm with a wrist RGB camera at a rotary prep bench. Track and
+  intercept the blue ceramic mug riding on the spinning lazy Susan turntable (ignoring the red wooden block),
+  lift it cleanly off the moving platter, and set it down upright inside the static blue sorting tray on your
+  left. Let go of it there and leave it standing still.
 category:
 - place
 needs_sight: true
@@ -18,7 +16,7 @@ robot:
   yaw: 1.5708
 objects:
 - name: blue_mug
-  shape: cylinder
+  shape: cup
   size:
   - 0.032
   - 0.048

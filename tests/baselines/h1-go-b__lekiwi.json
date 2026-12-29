@@ -1,0 +1,57 @@
+{
+  "case": "h1-go-b",
+  "robot": "lekiwi",
+  "engine": "mujoco",
+  "recorded_at": "2026-12-26T19:12:42",
+  "commit": "b7d925ab7434ac786d5ebaf54afbab0a66653868",
+  "seeds": {
+    "0": {
+      "success": true,
+      "time_to_success_s": 75.95,
+      "contacts": 1,
+      "near_misses": 1,
+      "static_bumps": 0,
+      "falls": 0
+    },
+    "1": {
+      "success": true,
+      "time_to_success_s": 65.35,
+      "contacts": 0,
+      "near_misses": 0,
+      "static_bumps": 0,
+      "falls": 0
+    },
+    "2": {
+      "success": true,
+      "time_to_success_s": 63.9,
+      "contacts": 1,
+      "near_misses": 1,
+      "static_bumps": 0,
+      "falls": 0
+    },
+    "100": {
+      "success": true,
+      "time_to_success_s": 65.0,
+      "contacts": 0,
+      "near_misses": 0,
+      "static_bumps": 0,
+      "falls": 0
+    },
+    "101": {
+      "success": true,
+      "time_to_success_s": 74.75,
+      "contacts": 1,
+      "near_misses": 1,
+      "static_bumps": 0,
+      "falls": 0
+    },
+    "102": {
+      "success": true,
+      "time_to_success_s": 77.45,
+      "contacts": 1,
+      "near_misses": 1,
+      "static_bumps": 0,
+      "falls": 0
+    }
+  }
+}

@@ -1,30 +1,30 @@
-"""The solver's box (rtb/box/) and the trial's life (rtb/trial/life.py), with no Docker: a box's way out and its
-fence, what names RTB in a record, a solver as a run names it and its command's run, its logins as named and
-checked, the first task's text, and the one table a trial's life moves by."""
+"""A solver's box, with no Docker: its way out and its fence, a solver as a run names it and its command's run, what is
+scrubbed from the record, what a coding agent used, and what the solver is told. Logins are tests/test_login.py's."""
 
 import json
 import os
+import subprocess
 import sys
 from pathlib import Path
 
 import pytest
 
-from rtb.box import login, network, note, solver, task
+from rtb.bench.report import measured_usd
+from rtb.box import login, network, note, presets, scrub, solver, task
 from rtb.box.network import Reach, WayOut
 from rtb.box.share import Share
 from rtb.box.solver import Solver
 from rtb.core import lifeline
 from rtb.core.pairs import case_for
+from rtb.trial import boxes
 from rtb.trial.classify import classify
-from rtb.trial import life as L
+from rtb.trial.play import _kept
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def test_a_box_has_the_internet_by_default_behind_a_fence_and_the_addresses_its_run_names():
-    """The way out (rtb/box/network.py): the internet through the proxy unless a run says none; `reach` entries, each
-    an exception to the fence, let out before every private address is refused; with no internet, nothing else at all;
-    and a name where an address must be is refused, since nothing could hold it to the fence."""
+# ---------------------------------------------------------------------------------------------------------- its way out
+def test_a_box_has_the_internet_or_none_and_the_addresses_its_run_names():
     default, shut = WayOut(), WayOut.of(False)
     assert (default.proxied, default.name, shut.proxied, shut.name) == (True, "internet", False, "none")
     assert default.env("10.0.0.7") == {"HTTPS_PROXY": "http://proxy:8888", "HTTP_PROXY": "http://proxy:8888",
@@ -32,10 +32,18 @@ def test_a_box_has_the_internet_by_default_behind_a_fence_and_the_addresses_its_
     served = WayOut.of(False, ["host:8000", "192.168.1.20:11434", "host:8000"])
     assert served.reach == (Reach("host", 8000), Reach("192.168.1.20", 11434)) and served.to_host
     assert (served.name, served.proxied, WayOut.of(True, ["10.1.2.3:80"]).name) == ("reach", True, "internet+reach")
+    files = network.reach_files(served.reach)
+    assert files[network.REACH_ALLOW] == ("^(http://)?host\\.docker\\.internal:8000(/|$)\n"
+                                           "^(http://)?192\\.168\\.1\\.20:11434(/|$)\n")
+    assert "FilterDefaultDeny Yes" in files[network.REACH_CONFIG] and "ConnectPort 11434" in files[network.REACH_CONFIG]
+
+
+def test_the_fence_lets_out_what_the_run_names_and_then_refuses_every_private_address():
+    served = WayOut.of(False, ["host:8000", "192.168.1.20:11434"])
     rules = [" ".join(rule) for rule in network.fence_rules(["192.168.65.7"], served, "172.17.0.1")]
     let = [i for i, r in enumerate(rules) if r.endswith("ACCEPT")]
     refused = [i for i, r in enumerate(rules) if r.endswith("REJECT")]
-    assert max(let) < min(refused)  # what is let out is let out first
+    assert max(let) < min(refused)
     assert "-A OUTPUT -p tcp -d 172.17.0.1 --dport 8000 -j ACCEPT" in rules  # this machine, by its address there
     assert "-A OUTPUT -p tcp -d 192.168.1.20 --dport 11434 -j ACCEPT" in rules
     assert all(f"-A OUTPUT -d {net} -j REJECT" in rules for net in network.PRIVATE)
@@ -43,22 +51,107 @@ def test_a_box_has_the_internet_by_default_behind_a_fence_and_the_addresses_its_
     assert " ".join(network.fence_rules([], WayOut())[-1]) != "-A OUTPUT -j REJECT"  # with it, the public rest does
     with pytest.raises(ValueError, match="this machine's address"):
         network.fence_rules([], served)
-    files = network.reach_files(served.reach)
-    assert files[network.REACH_ALLOW] == ("^(http://)?host\\.docker\\.internal:8000(/|$)\n"
-                                           "^(http://)?192\\.168\\.1\\.20:11434(/|$)\n")
-    assert "FilterDefaultDeny Yes" in files[network.REACH_CONFIG] and "ConnectPort 11434" in files[network.REACH_CONFIG]
     assert network.host_address("127.0.0.1 localhost\n172.17.0.1\thost.docker.internal\n") == "172.17.0.1"
-    for wrong, why in (("models.example:443", "IPv4 address"), ("10.0.0.1", "ADDRESS:PORT"), ("host:0", "ADDRESS:PORT"),
-                       ("::1:80", "IPv4 address")):
-        with pytest.raises(ValueError, match=why):
-            Reach.of(wrong)
+
+
+@pytest.mark.parametrize("wrong, why", [
+    ("models.example:443", "IPv4 address"),  # a name could be held to no fence
+    ("10.0.0.1", "ADDRESS:PORT"), ("host:0", "ADDRESS:PORT"), ("::1:80", "IPv4 address")])
+def test_an_address_the_fence_could_not_hold_is_refused(wrong, why):
+    with pytest.raises(ValueError, match=why):
+        WayOut.of(True, [wrong])
     with pytest.raises(ValueError, match="a list of ADDRESS:PORT"):
         WayOut.of(True, "host:8000")
 
 
+# ----------------------------------------------------------------------------------------------- its solver and its run
+@pytest.mark.parametrize("wrong, why", [
+    ({"name": "x", "harness": "claude"}, "no key harness; its keys are name, image, command"),
+    ({"name": "x", "command": "go 'home"}, "No closing quotation"),
+    ({"name": "x", "secrets": ["RTB_TEST_NO_SUCH_KEY"]}, "secrets not in the environment"),
+    ({"name": "x", "secrets": ["RTB_TEST_SHORT"]}, "secrets .* are each under 16 characters"),
+    ({"name": "x", "env": {"1BAD": "v"}}, "no environment variable's name"),
+    ({"name": "x", "secrets": ["A"], "env": {"A": "v"}}, "both secrets and env"),
+    ({"name": "x", "reach": ["example.com:80"]}, "IPv4 address"),
+    ({"image": "i"}, "name: it must be given")])
+def test_a_solver_that_makes_no_sense_is_refused_before_anything_starts(monkeypatch, wrong, why):
+    monkeypatch.setenv("RTB_TEST_SHORT", "s3cr3t")
+    with pytest.raises(ValueError, match=why):
+        Solver.of(wrong)
+
+
+def test_a_solver_is_an_image_and_a_command_and_its_secrets_stay_out_of_what_is_kept(tmp_path, monkeypatch):
+    mine = Solver.of({"name": "mine", "image": "mine:1", "command": "python3 solve.py --note 'two words'",
+                      "env": {"MODEL": "small"}, "internet": False, "reach": ["host:8000"]})
+    assert mine.command == ["python3", "solve.py", "--note", "two words"] and mine.way_out.name == "reach"
+    assert mine.box_share == Share() and solver.image_of(mine) == "mine:1"
+
+    monkeypatch.setenv("RTB_TEST_KEY", "s3cr3t-value-0123")
+    keyed = Solver.of({"name": "keyed", "image": "mine:1", "command": ["go"], "secrets": ["RTB_TEST_KEY"],
+                       "env": {"MODEL": "small"}})
+    launched, run_command = [], solver.run_command
+
+    def local(argv, *args, **kw):  # the solver a process of this machine's, as `docker exec` starts it there
+        launched.append(argv)
+        return run_command([sys.executable, "-c", "import os, sys; print(sys.stdin.read().upper()); "
+                            "print('my key is', os.environ['RTB_TEST_KEY'])"], *args, **kw)
+
+    monkeypatch.setattr(solver, "run_command", local)
+    ran = solver.run(keyed, "the task", "rtb-agent-1234", 30.0, live=tmp_path)
+    assert launched == [["docker", "exec", "-i", "-w", "/work", "-e", "MODEL=small", "-e", "RTB_TEST_KEY",
+                         "rtb-agent-1234", "go"]]  # the secret by its name alone: its value is in no command line
+    assert ran.stdout == "THE TASK\nmy key is [secret]\n" and ran.exit_code == 0 and ran.stopped is None
+    assert (tmp_path / "transcript.jsonl").read_text(encoding="utf-8") == ran.stdout  # as it came, scrubbed too
+    assert len(ran.times) == 2 and "s3cr3t-value-0123" not in json.dumps(ran.__dict__)
+
+
+def test_solver_presets_resolve_claude_codex_and_dev_without_docker(tmp_path, monkeypatch):
+    assert presets.resolve("my-solver:latest") is None  # an image
+    with pytest.raises(ValueError, match="pass `--dev`"):
+        presets.resolve("./my-solver")
+
+    d = tmp_path / "mysolver"
+    d.mkdir()
+    (d / "solve.py").write_text("print('hi')\n", encoding="utf-8")
+    dev_dir = presets.resolve(str(d), dev=True)
+    assert dev_dir is not None and dev_dir.image is None and dev_dir.unsealed is True
+    assert dev_dir.mount == str(d.resolve()) and dev_dir.command == ["python3", "/opt/solver/solve.py"]
+    assert dev_dir.env["SOLVER_DIR"] == "/opt/solver"
+
+    script = d / "custom.sh"
+    script.write_text("#!/bin/sh\n", encoding="utf-8")
+    dev_file = presets.resolve(str(script), dev=True)
+    assert dev_file is not None and dev_file.mount == str(d.resolve()) and dev_file.command == ["sh", "/opt/solver/custom.sh"]
+
+    empty_dir = tmp_path / "empty"
+    empty_dir.mkdir()
+    with pytest.raises(ValueError, match="has no entrypoint"):
+        presets.resolve(str(empty_dir), dev=True)
+
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-test-0123456789abcdef")
+    monkeypatch.setenv("MODEL", "haiku")
+    monkeypatch.setenv("EFFORT", "xhigh")
+    cc = presets.resolve("claude-code")
+    assert cc is not None and cc.name == "claude-code" and cc.image is None
+    assert cc.secrets == ["ANTHROPIC_API_KEY"] and cc.env["MODEL"] == "haiku" and not cc.unsealed
+    assert cc.env["EFFORT"] == "xhigh"
+    assert presets.resolve("claude-code", env={"EFFORT": "high"}).env["EFFORT"] == "high"
+
+    monkeypatch.setenv("CODEX_HOME", str(tmp_path / "codex_home"))
+    (tmp_path / "codex_home").mkdir()
+    (tmp_path / "codex_home" / "auth.json").write_text("{}", encoding="utf-8")
+    cx = presets.resolve("codex")
+    assert cx is not None and cx.name == "codex" and cx.logins == ["codex"] and cx.image is None
+
+    # a program in the box drives, and may ask a server: no server outside it does
+    with pytest.raises(ValueError, match="step_locked.*reach"):
+        presets.resolve("policy://localhost:8765")
+
+
+# --------------------------------------------------------------------------------------------------- what a trial keeps
 def test_what_names_rtb_is_listed_in_the_record_and_scores_nothing():
-    """The soft block's third part (rtb/box/note.py): a line a solver printed and a host it asked its proxy for that
-    name RoboTaskBench are kept as they were, with a note; the run stays valid, and no fault is scored."""
+    """A line it printed and a host it asked its proxy for that name RoboTaskBench are kept, with a note. The run stays
+    valid."""
     printed = "starting\n$ curl https://github.com/someone/RoboTaskBench/blob/main/cases/h1-go.yaml\ndone\n"
     proxy = ("CONNECT   Dec 01 07:30:01 [1]: Request (file descriptor 9): CONNECT github.com:443 HTTP/1.1\n"
              "CONNECT   Dec 01 07:30:05 [1]: Request (file descriptor 9): CONNECT robotaskbench.example:443 HTTP/1.1\n")
@@ -72,126 +165,17 @@ def test_what_names_rtb_is_listed_in_the_record_and_scores_nothing():
     assert str(ROOT).lower() in note.MARKERS  # this checkout's own path names it too
     record = {"problems": [], "notes": []}
     classify(record, {"success": True, "client_connected": True}, printed, proxy)
-    assert record["valid"] and record["solver_faults"] == [] and record["names_rtb"] == found
+    assert record["valid"] and record["names_rtb"] == found
     assert any("names RoboTaskBench (1 printed, 1 asked)" in said and "changes no score" in said
                for said in record["notes"])
-    clean = {"problems": [], "notes": []}
-    classify(clean, {"success": True, "client_connected": True}, "all done\n", "")
-    assert clean == {"problems": [], "notes": [], "solver_faults": [], "metrics": {}, "valid": True,
-                     "result": {"success": True, "client_connected": True}}
     silent = {"problems": [], "notes": []}
     classify(silent, None, None)  # a solver that left nothing, and a world that left no result
     assert silent["problems"] == ["no transcript", "no result from serve"] and silent["cost"]["source"] == "none"
 
 
-def test_a_solver_is_an_image_and_a_command_and_its_secrets_stay_out_of_what_is_kept(tmp_path, monkeypatch):
-    """A solver as a run names it (rtb/box/solver.py): its command split as a shell would, its keys checked, a secret
-    that isn't set refused before anything starts. Its run is one `docker exec` in its box's `/work`, each variable by
-    value and each secret by name alone; a secret's value is replaced in the transcript, as it comes and as kept."""
-    mine = Solver.of({"name": "mine", "image": "mine:1", "command": "python3 solve.py --note 'two words'",
-                      "env": {"MODEL": "small"}, "internet": False, "reach": ["host:8000"]})
-    assert mine.command == ["python3", "solve.py", "--note", "two words"] and mine.way_out.name == "reach"
-    assert mine.box_share == Share() and solver.image_of(mine) == "mine:1"
-    for wrong, why in (({"name": "x", "harness": "claude"}, "no key harness; its keys are name, image, command"),
-                       ({"name": "x", "command": "go 'home"}, "No closing quotation"),
-                       ({"name": "x", "secrets": ["RTB_TEST_NO_SUCH_KEY"]}, "secrets not in the environment"),
-                       ({"name": "x", "env": {"1BAD": "v"}}, "no environment variable's name"),
-                       ({"name": "x", "secrets": ["A"], "env": {"A": "v"}}, "both secrets and env"),
-                       ({"name": "x", "share": {"cpus": 0}}, "positive number"),
-                       ({"name": "x", "reach": ["example.com:80"]}, "IPv4 address"),
-                       ({"image": "i"}, "name: it must be given")):
-        with pytest.raises(ValueError, match=why):
-            Solver.of(wrong)
-
-    monkeypatch.setenv("RTB_TEST_SHORT", "s3cr3t")  # it would be replaced inside other text too: refused
-    with pytest.raises(ValueError, match=r"solver x: secrets \['RTB_TEST_SHORT'\] are each under 16 characters"):
-        Solver.of({"name": "x", "secrets": ["RTB_TEST_SHORT"]})
-    monkeypatch.setenv("RTB_TEST_KEY", "s3cr3t-value-0123")
-    keyed = Solver.of({"name": "keyed", "image": "mine:1", "command": ["go"], "secrets": ["RTB_TEST_KEY"],
-                       "env": {"MODEL": "small"}})
-    launched, run_command = [], solver.run_command
-
-    def local(argv, work, prompt, timeout_s, env, most, ended):  # the solver a process of this machine's, as
-        # `docker exec` starts it there
-        launched.append(argv)
-        return run_command([sys.executable, "-c", "import os, sys; print(sys.stdin.read().upper()); "
-                            "print('my key is', os.environ['RTB_TEST_KEY'])"], work, prompt, timeout_s, env, most,
-                           ended)
-
-    monkeypatch.setattr(solver, "run_command", local)
-    with solver.live_transcript(tmp_path):
-        ran = solver.run(keyed, "the task", "rtb-agent-1234", 30.0)
-    assert launched == [["docker", "exec", "-i", "-w", "/work", "-e", "MODEL=small", "-e", "RTB_TEST_KEY",
-                         "rtb-agent-1234", "go"]]  # the secret by its name alone: its value is in no command line
-    assert ran.stdout == "THE TASK\nmy key is [secret]\n" and ran.exit_code == 0 and ran.stopped is None
-    assert (tmp_path / "transcript.jsonl").read_text(encoding="utf-8") == ran.stdout  # as it came, scrubbed too
-    assert len(ran.times) == 2 and "s3cr3t-value-0123" not in json.dumps(ran.__dict__)
-
-
-def test_a_login_is_named_checked_on_the_machine_that_lends_it_and_its_tokens_are_what_is_scrubbed(tmp_path,
-                                                                                                    monkeypatch):
-    """A solver's logins (rtb/box/login.py): a name RTB knows, each once; a file's check takes any it knows, and the
-    machine that runs it refuses one it hasn't signed in with, naming the file it looked for. What a lent login's
-    strings scrub from a transcript is each of its JSON's strings long enough to be a token, at any depth, the longest
-    first, and none of its short words; of a copy read back, each that took the place of one of those (a refreshed
-    token), and none of the rest the box wrote there."""
-    for wrong, why in (({"name": "x", "logins": ["gemini"]}, "no login 'gemini': the logins are codex, claude-code"),
-                       ({"name": "x", "logins": ["codex", "codex"]}, "each once")):
-        with pytest.raises(ValueError, match=why):
-            Solver.of(wrong, here=False)
-    monkeypatch.setenv("CODEX_HOME", str(tmp_path / "codex"))
-    assert Solver.of({"name": "x", "logins": ["codex"]}, here=False).logins == ["codex"]  # a file's check
-    with pytest.raises(ValueError, match="solver x: not signed in on this machine: codex .no .*codex/auth.json"):
-        Solver.of({"name": "x", "logins": ["codex"]})
-    (tmp_path / "codex").mkdir()
-    (tmp_path / "codex" / "auth.json").write_text("{}", encoding="utf-8")
-    assert Solver.of({"name": "x", "logins": ["codex"]}).logins == ["codex"]
-
-    access, refresh, account = "a" * 40, "r" * 64, "acct-0123456789abcdef"
-    given = json.dumps({"auth_mode": "chatgpt", "tokens": {"access_token": access, "refresh_token": refresh,
-                                                           "ids": [account, "short"]}, "last_refresh": "2026-12-01"})
-    lent = login.Lent("box", {"codex": ("/home/agent/.codex/auth.json", given.encode())})
-    assert lent.words() == [refresh, access, account]
-    refreshed = "n" * 50  # the box's refresh, and text of the solver's own beside it, which is no token of the login
-    lent.back["codex"] = [json.dumps({"tokens": {"access_token": refreshed, "refresh_token": refresh,
-                                                 "ids": [account, "short"], "mine": "the report of my run, kept"},
-                                      "notes": ["the first line of my report"]}).encode()]
-    assert lent.words() == [refresh, refreshed, access, account]
-
-
-def test_a_login_the_box_refreshed_is_given_back_each_time_it_changed_and_kept_where_this_machine_signed_in_again(
-        tmp_path, monkeypatch):
-    """rtb/box/login.py's `give_back`, as a trial calls it as its solver's run ends and again once nothing runs in its
-    box: the box's copy takes this machine's place where it changed since it was last read and this machine's is as
-    that left it; one read again as it was gives nothing back; and where this machine signed in again meanwhile, its
-    own is kept and the note says so."""
-    monkeypatch.setenv("CODEX_HOME", str(tmp_path / "codex"))
-    monkeypatch.setattr(login, "lock_path", lambda: tmp_path / "logins.lock")
-    here = tmp_path / "codex" / "auth.json"
-    here.parent.mkdir()
-    given, first, second = (json.dumps({"t": c * 20}).encode() for c in "abc")
-    here.write_bytes(given)
-    copies = []
-    monkeypatch.setattr(login, "_read_back", lambda box, inside: copies.pop(0))  # the box's copy, as each read finds it
-    lent = login.Lent("box", {"codex": ("/home/agent/.codex/auth.json", given)})
-    back = "the box refreshed its codex login: given back to this machine"
-    copies[:] = [given, first, first, second]
-    assert [login.give_back(lent) for _ in range(4)] == [[], [back], [], [back]]  # as lent; refreshed; read again
-    assert here.read_bytes() == second and here.stat().st_mode & 0o777 == 0o600
-    assert sorted(lent.words()) == ["a" * 20, "b" * 20, "c" * 20]  # each token it held, scrubbed
-    here.write_bytes(b'{"signed": "in again"}')
-    copies[:] = [json.dumps({"t": "d" * 20}).encode()]
-    assert login.give_back(lent) == ["the box refreshed its codex login while this machine's changed too: this "
-                                     "machine's is kept"]
-    assert here.read_bytes() == b'{"signed": "in again"}'
-
-
 def test_what_a_trial_keeps_is_scrubbed_of_its_secrets_and_logins_and_what_cannot_be_is_named(tmp_path, monkeypatch):
-    """rtb/box/scrub.py: the words are each secret's value and each login's strings, as lent and as read back (one the
-    box refreshed); every file of a trial's folder that holds one is rewritten with `[secret]` in its place, its mode
-    kept, and the record with it; a file in a folder this process may not write in is named instead."""
-    from rtb.box import scrub
-
+    """Every file that holds a secret's value or a login's token, as lent or as the box refreshed it, is rewritten. One
+    in a folder that can't be written is named."""
     monkeypatch.setenv("RTB_T_KEY", "k" * 24)
     monkeypatch.setenv("RTB_T_EMPTY", "")  # an empty value would mark every gap between two characters: none is a word
     lent = login.Lent("box", {"codex": ("/home/agent/.codex/auth.json", json.dumps({"t": "a" * 20}).encode())},
@@ -219,129 +203,33 @@ def test_what_a_trial_keeps_is_scrubbed_of_its_secrets_and_logins_and_what_canno
         "[secret]": ["[secret]", 1, None], "n": "[secret]!"}
 
 
-def test_the_first_task_says_how_to_reach_the_judge_what_the_box_has_and_ends_with_the_soft_block():
-    """What a solver is told (rtb/box/task.py): its task, the task channel's command, `/work`, its share of the
-    machine, and last the soft block, or that it has no internet. Nothing of the bridge's own verbs, and nothing of a
-    robot that is no product."""
-    case = case_for(ROOT / "cases" / "h1-go.yaml", "turtlebot3")
-    told = task.first_task(case)
-    assert told.endswith(task.SOFT_BLOCK) and "Do not look up RoboTaskBench, its tasks, its maps or its code." in told
-    assert "`rtb-task status`" in told and "`rtb-task close`" in told and "RTB_TASKS" in told and "/work" in told
-    assert "1 CPU and 2 GB of memory to itself, and may use up to 4 CPUs and 8 GB" in told
-    assert "RTB_ENDPOINT" not in told and "ZeroMQ" not in told and "`observe`" not in told
-    shut = task.first_task(case, Share(cpus=2, most_cpus=2, most_memory_gb=2), WayOut(internet=False))
-    assert shut.endswith(task.NO_INTERNET) and task.SOFT_BLOCK not in shut and "may use up to" not in shut
-    inspect = task.first_task(case_for(ROOT / "cases" / "h1-inspect.yaml", "turtlebot3"))
-    assert "`rtb-task report ANSWER`" in inspect
-    with pytest.raises(ValueError, match="point is no product"):
-        task.first_task(case_for(ROOT / "tests" / "fixtures" / "f01.yaml", "point"))
+def test_a_solvers_work_is_kept_past_a_file_that_cannot_be(tmp_path, monkeypatch):
+    """A second name of a file that was left out has nothing to be a name of. The files after it are kept."""
+    work = tmp_path / "box" / "work"
+    (work / "a" / "site-packages").mkdir(parents=True)
+    (work / "a" / "site-packages" / "lib.py").write_text("theirs")
+    os.link(work / "a" / "site-packages" / "lib.py", work / "b.py")
+    (work / "c.py").write_text("mine")
+    names = ["work/a/site-packages/lib.py", "work/b.py", "work/c.py"]
+    popen = subprocess.Popen
+    monkeypatch.setattr(boxes.subprocess, "Popen", lambda _, **kw: popen(["tar", "-C", str(work.parent), "-cf", "-", *names], **kw))
+    boxes.keep_work_bounded("box", tmp_path / "kept")
+    assert (tmp_path / "kept" / "work" / "c.py").read_text() == "mine"
+    assert "had not been read" not in (tmp_path / "kept" / "work-left-out").read_text()
 
 
-def test_a_trials_life_moves_by_its_one_table_and_every_move_is_a_line_of_its_events(tmp_path):
-    """rtb/trial/life.py: `Admitted`, `Booting(n)`, `Held`, `Running(k)`, `Settling`, `Judged`, `Gone`, moved by `to`
-    alone and written, with what goes with a move, into `events.jsonl`; a boot is tried once more and no more, a task
-    follows the one before it, a call out of its turn is refused by name, and nothing moves a trial that is gone."""
-    life = L.Life(tmp_path, "the trial of t")
-    life.require("__enter__", L.Made)
-    with pytest.raises(RuntimeError, match="the trial of t.box: refused while Made"):
-        life.require("box", *L.OPEN)
-    for state, said in ((L.Admitted(), {"trial": "ab12"}), (L.Booting(1), {}), (L.Booting(2), {}), (L.Running(1), {}),
-                        (L.Running(2), {}), (L.Settling(), {}), (L.Judged({"success": True}), {"void": "cut_missed"}),
-                        (L.Gone(), {})):
-        life.to(state, **said)
-    assert life.gone and not life.open
-    events = lifeline.read(tmp_path)
-    assert [(e["state"], e.get("n"), e.get("k")) for e in events] == [
-        ("admitted", None, None), ("booting", 1, None), ("booting", 2, None), ("running", None, 1),
-        ("running", None, 2), ("settling", None, None), ("judged", None, None), ("gone", None, None)]
-    assert all(e["by"] == "trial" and isinstance(e["at"], float) for e in events)
-    assert events[0]["trial"] == "ab12" and events[6]["void"] == "cut_missed" and "result" not in events[6]
-    for old, new in ((L.Booting(2), L.Booting(3)), (L.Booting(1), L.Booting(1)), (L.Running(1), L.Running(3)),
-                     (L.Admitted(), L.Running(1)), (L.Judged({}), L.Running(1)), (L.Gone(), L.Admitted()),
-                     (L.Made(), L.Booting(1))):
-        life.state = old
-        with pytest.raises(RuntimeError, match="no move from"):
-            life.to(new)
-    stepped = L.Life(tmp_path / "stepped")  # a world whose clock waits for a first word is held until it is given
-    (tmp_path / "stepped").mkdir()
-    for state in (L.Admitted(), L.Booting(1), L.Held(), L.Running(1), L.Judged({}), L.Gone()):
-        stepped.to(state)
-    lifeline.append(tmp_path / "stepped", "world", "running", k=2, t=31.5)  # the world's own line, in the same file
-    assert lifeline.read(tmp_path / "stepped")[-1] == {**lifeline.read(tmp_path / "stepped")[-1], "by": "world", "k": 2}
-    (tmp_path / "stepped" / lifeline.NAME).write_text('{"state": "admitted"}\n{"half', encoding="utf-8")
-    assert lifeline.read(tmp_path / "stepped") == [{"state": "admitted"}] and lifeline.read(tmp_path / "none") == []
+def test_the_owner_and_the_world_write_one_trials_life_and_a_line_half_written_is_not_read(tmp_path):
+    lifeline.append(tmp_path, "trial", "admitted", trial="ab12")
+    lifeline.append(tmp_path, "world", "running", k=2, t=31.5)
+    first, second = lifeline.read(tmp_path)
+    assert (first["by"], first["state"], first["trial"]) == ("trial", "admitted", "ab12") and isinstance(first["at"], float)
+    assert (second["by"], second["state"], second["k"]) == ("world", "running", 2)
+    (tmp_path / lifeline.NAME).write_text('{"state": "admitted"}\n{"half', encoding="utf-8")
+    assert lifeline.read(tmp_path) == [{"state": "admitted"}] and lifeline.read(tmp_path / "none") == []
 
 
-def test_solver_presets_resolve_claude_codex_dev_and_policy_without_docker(tmp_path, monkeypatch):
-    """Built-in solver presets (rtb/box/presets.py): `claude-code`, `codex`, `./dir --dev`, and `policy://HOST:PORT`
-    compile to standard `Solver` instances using RTB's own agent image (`image=None`)."""
-    from rtb.box import presets
-
-    # Regular Docker image names return None so callers treat them as images
-    assert presets.resolve("my-solver:latest") is None
-
-    # Local path without --dev is refused clearly
-    with pytest.raises(ValueError, match="pass `--dev`"):
-        presets.resolve("./my-solver")
-
-    # --dev directory with solve.py or direct script file mounts RO and marks unsealed
-    d = tmp_path / "mysolver"
-    d.mkdir()
-    (d / "solve.py").write_text("print('hi')\n", encoding="utf-8")
-    dev_dir = presets.resolve(str(d), dev=True)
-    assert dev_dir is not None and dev_dir.image is None and dev_dir.unsealed is True
-    assert dev_dir.mount == str(d.resolve()) and dev_dir.command == ["python3", "/opt/solver/solve.py"]
-    assert dev_dir.env["SOLVER_DIR"] == "/opt/solver"
-
-    script = d / "custom.sh"
-    script.write_text("#!/bin/sh\n", encoding="utf-8")
-    dev_file = presets.resolve(str(script), dev=True)
-    assert dev_file is not None and dev_file.mount == str(d.resolve()) and dev_file.command == ["sh", "/opt/solver/custom.sh"]
-
-    empty_dir = tmp_path / "empty"
-    empty_dir.mkdir()
-    with pytest.raises(ValueError, match="has no entrypoint"):
-        presets.resolve(str(empty_dir), dev=True)
-
-    # claude-code picks up ANTHROPIC_API_KEY or login
-    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-test-0123456789abcdef")
-    monkeypatch.setenv("MODEL", "haiku")
-    monkeypatch.setenv("EFFORT", "xhigh")
-    cc = presets.resolve("claude-code")
-    assert cc is not None and cc.name == "claude-code" and cc.image is None
-    assert cc.secrets == ["ANTHROPIC_API_KEY"] and cc.env["MODEL"] == "haiku" and not cc.unsealed
-
-    assert cc.env["EFFORT"] == "xhigh"
-    assert presets.resolve("claude-code", env={"EFFORT": "high"}).env["EFFORT"] == "high"
-
-    # codex picks up login or OPENAI_API_KEY
-    monkeypatch.setenv("CODEX_HOME", str(tmp_path / "codex_home"))
-    (tmp_path / "codex_home").mkdir()
-    (tmp_path / "codex_home" / "auth.json").write_text("{}", encoding="utf-8")
-    cx = presets.resolve("codex")
-    assert cx is not None and cx.name == "codex" and cx.logins == ["codex"] and cx.image is None
-
-    # policy://HOST:PORT builds a no-internet box reaching ONLY that single endpoint
-    pol = presets.resolve("policy://localhost:8765/step")
-    assert pol is not None and pol.image is None and pol.internet is False
-    assert pol.reach == ["host:8765"] and pol.way_out.name == "reach"
-    assert pol.env["POLICY_URL"] == "http://host.docker.internal:8765/step"
-    assert pol.command == ["python3", "-c", presets.POLICY_SCRIPT]
-
-    pol_ip = presets.resolve("policy://192.168.0.50:9000")
-    assert pol_ip is not None and pol_ip.reach == ["192.168.0.50:9000"]
-    assert pol_ip.env["POLICY_URL"] == "http://192.168.0.50:9000/act"
-
-    with pytest.raises(ValueError, match="IPv4 address"):
-        presets.resolve("policy://example.com:8000")
-    with pytest.raises(ValueError, match="port"):
-        presets.resolve("policy://localhost")
-
-
+# --------------------------------------------------------------------------------------------- what a coding agent used
 def test_final_usage_accepts_only_complete_bounded_costs(tmp_path):
-    from rtb.bench.report import measured_usd
-    from rtb.trial.play import _kept
-
     marker = "\nrtb-final-usage "
     for value in ('{}\n', '{"usd":null}\n', '{"usd":0.1}', '{"usd":-1}\n', '{"usd":NaN}\n', '{"turns":true}\n', '{"source":"none"}\n',
                   '{"usd":1,"side":"b"}\n', '{"success":true}\n', '[]\n', ' ' * 1024 + '{"usd":0}\n'):
@@ -354,67 +242,114 @@ def test_final_usage_accepts_only_complete_bounded_costs(tmp_path):
     assert not record["valid"] and measured_usd(record) == .25
 
 
-@pytest.mark.skipif(os.name != "posix", reason="the agent wrappers use a POSIX shell")
+def wrapped(name: str, body: str, folder: Path, stdin: str = "", limit_s: float = 10, **env) -> solver.Ran:
+    """RTB's wrapper of a coding agent, whose program `name` is the shell function `body`."""
+    script = {"claude": presets.CLAUDE_CODE_SCRIPT, "codex": presets.CODEX_SCRIPT}[name]
+    return solver.run_command(["sh", "-c", f"{name}() {{\n{body}\n}}\n{script}"], folder, stdin, limit_s,
+                              {"PATH": "/usr/bin:/bin", "CODEX_HOME": str(folder), **env})
+
+
+posix = pytest.mark.skipif(os.name != "posix", reason="the agent wrappers use a POSIX shell")
+
+
+@posix
 @pytest.mark.parametrize("effort", ["", "xhigh", "high --other-flag"])
 def test_claude_effort_is_optional_and_is_one_argument(tmp_path, effort):
-    from rtb.box.presets import CLAUDE_CODE_SCRIPT
-
-    cmd = ["sh", "-c", 'claude() { printf "%s\\n" "$@"; }\n' + CLAUDE_CODE_SCRIPT]
-    ran = solver.run_command(cmd, tmp_path, "", 10, {"PATH": "/usr/bin:/bin", "EFFORT": effort})
+    ran = wrapped("claude", 'printf "%s\\n" "$@"', tmp_path, EFFORT=effort)
     args = ran.stdout.splitlines()
     assert ran.exit_code == 0 and args[args.index("--model") + 1] == "haiku"
     assert args[1:args.index("--dangerously-skip-permissions")] == (["--effort", effort] if effort else [])
+    assert "--max-budget-usd" not in args  # a limit is the user's to set
+    capped = wrapped("claude", 'printf "%s\\n" "$@"', tmp_path, EFFORT=effort, MAX_USD="2").stdout.splitlines()
+    assert capped[capped.index("--max-budget-usd") + 1] == "2"
 
 
-@pytest.mark.skipif(os.name != "posix", reason="the agent wrappers use a POSIX shell")
+@posix
 def test_coding_agent_receipts_count_once_and_keep_unmeasured_fields_unknown(tmp_path):
-    from rtb.box import presets
-
-    def run(name, script, *events):
+    def run(name, *events):
         prompt = "".join(json.dumps(event) + "\n" for event in events)
-        cmd = ["sh", "-c", name + "() { cat; }\n" + script]
-        ran = solver.run_command(cmd, tmp_path, prompt, 10, {"PATH": "/usr/bin:/bin"})
+        ran = wrapped(name, "cat", tmp_path, prompt)
         assert ran.exit_code == 0 and ran.stdout == prompt
         return solver.final_usage(ran.stderr)
 
-    assert run("claude", presets.CLAUDE_CODE_SCRIPT, {"type": "assistant"}) is None
+    assert run("claude", {"type": "assistant"}) is None
     result = {"type": "result", "session_id": "a", "uuid": "one", "total_cost_usd": .12,
               "num_turns": 2, "usage": {"input_tokens": 3, "output_tokens": 1}}
     other = {"type": "result", "session_id": "b", "uuid": "two", "num_turns": 1, "total_cost_usd": .13}
-    usage = run("claude", presets.CLAUDE_CODE_SCRIPT, result, result, other)
+    usage = run("claude", result, result, other)
     assert usage.usd == .25 and usage.turns == 3 and usage.tokens_in is usage.tokens_out is None
-    usage = run("codex", presets.CODEX_SCRIPT, {"type": "item.completed", "item": {"type": "command_execution"}},
-                {"type": "turn.completed", "usage": {"input_tokens": 123, "cached_input_tokens": 20, "output_tokens": 7}})
+    # stopped before its turns ended: what it had read is known, and what it wrote and cost are not
+    said = {"type": "assistant", "message": {"id": "m1", "usage": {"input_tokens": 5, "cache_read_input_tokens": 90,
+                                                                   "output_tokens": 1}}}
+    usage = run("claude", said, said, {**said, "message": {**said["message"], "id": "m2"}})
+    assert usage.block() == dict(source="reported", usd=None, turns=None, tool_calls=None,
+                                 tokens_in=190, tokens_cached_in=180, tokens_out=None)
+    assert run("claude", said, result).tokens_in == 3  # the result has them all
+    usage = run("codex", {"type": "item.completed", "item": {"type": "command_execution"}},
+                {"type": "turn.completed",
+                 "usage": {"input_tokens": 123, "cached_input_tokens": 20, "output_tokens": 7}})
     assert usage.block() == dict(source="reported", usd=None, turns=1, tool_calls=1,
                                  tokens_in=123, tokens_cached_in=20, tokens_out=7)
 
 
-@pytest.mark.skipif(os.name != "posix", reason="the agent wrappers use a POSIX shell")
-def test_coding_agent_wrappers_emit_receipts_live_when_background_child_holds_stdout_open(tmp_path):
-    """If the coding agent leaves a background child holding stdout open or is stopped mid-run after a receipt arrives,
-    streaming rtb-final-usage preserves measured usage instead of waiting for pipe EOF."""
-    from rtb.box import presets
+@posix
+def test_a_receipt_counts_though_a_child_the_agent_left_holds_its_output_open(tmp_path):
+    receipt = json.dumps({"type": "result", "session_id": "s1", "uuid": "u1", "total_cost_usd": 0.0219, "num_turns": 4,
+                          "usage": {"input_tokens": 10, "cache_read_input_tokens": 90, "output_tokens": 5}}) + "\n"
+    ran = wrapped("claude", "cat; sleep 30 &", tmp_path, receipt, 1.0)
+    usage = solver.final_usage(ran.stderr)
+    assert ran.stopped == solver.ALLOWANCE and (usage.usd, usage.turns, usage.tokens_in) == (0.0219, 4, 100)
 
-    claude_event = json.dumps({
-        "type": "result", "session_id": "s1", "uuid": "u1", "total_cost_usd": 0.0219,
-        "num_turns": 4, "usage": {"input_tokens": 10, "cache_read_input_tokens": 90, "output_tokens": 5},
-    }) + "\n"
-    cmd_claude = ["sh", "-c", "claude() { cat; sleep 30 & }\n" + presets.CLAUDE_CODE_SCRIPT]
-    ran_claude = solver.run_command(cmd_claude, tmp_path, claude_event, 1.0, {"PATH": "/usr/bin:/bin"})
-    assert ran_claude.stopped == solver.ALLOWANCE
-    usage_claude = solver.final_usage(ran_claude.stderr)
-    assert usage_claude is not None and usage_claude.usd == pytest.approx(0.0219)
-    assert usage_claude.turns == 4 and usage_claude.tokens_in == 100 and usage_claude.tokens_out == 5
 
-    codex_events = (
-        json.dumps({"type": "item.completed", "item": {"type": "command_execution"}}) + "\n"
-        + json.dumps({"type": "turn.completed",
-                      "usage": {"input_tokens": 50, "cached_input_tokens": 10, "output_tokens": 8}}) + "\n"
-    )
-    cmd_codex = ["sh", "-c", "codex() { cat; sleep 30 & }\n" + presets.CODEX_SCRIPT]
-    ran_codex = solver.run_command(cmd_codex, tmp_path, codex_events, 1.0, {"PATH": "/usr/bin:/bin"})
-    assert ran_codex.stopped == solver.ALLOWANCE
-    usage_codex = solver.final_usage(ran_codex.stderr)
-    assert usage_codex is not None
-    assert usage_codex.block() == dict(source="reported", usd=None, turns=1, tool_calls=1,
-                                       tokens_in=50, tokens_cached_in=10, tokens_out=8)
+@posix
+def test_a_codex_stopped_in_the_middle_of_its_turn_still_has_its_tokens_counted(tmp_path):
+    """It prints its usage only when a turn ends. Its session file has the count after each model call."""
+    def count(tokens):
+        return json.dumps({"type": "event_msg", "payload": {"type": "token_count", "info": {"total_token_usage": {
+            "input_tokens": tokens, "cached_input_tokens": tokens - 5, "output_tokens": 3}}}})
+
+    rollout = tmp_path / "sessions" / "2026" / "12" / "26" / "rollout-1.jsonl"
+    rollout.parent.mkdir(parents=True)
+    step = json.dumps({"type": "item.completed", "item": {"type": "command_execution"}})
+    half, rest = count(200)[:40], count(200)[40:]  # the second count is whole only at the third step
+    ran = wrapped("codex", f"""echo '{count(100)}' > {rollout}; echo '{step}'; sleep 0.3
+        printf '%s' '{half}' >> {rollout}; echo '{step}'; sleep 0.3
+        echo '{rest}' >> {rollout}; echo '{step}'; sleep 30""", tmp_path, limit_s=2.0)
+    assert ran.stopped == solver.ALLOWANCE and ran.stdout.count("command_execution") == 3
+    assert solver.final_usage(ran.stderr).block() == dict(source="reported", usd=None, turns=0, tool_calls=3,
+                                                          tokens_in=200, tokens_cached_in=195, tokens_out=3)
+
+
+@posix
+@pytest.mark.parametrize("said, resumed", [
+    ("exceeded retry limit, last status: 429 Too Many Requests", True), ("You've hit your usage limit.", False),
+    ("The model `gpt-0` does not exist", False)])
+def test_a_codex_whose_calls_are_refused_goes_on_where_it_was_and_no_other_failure_is_tried_again(tmp_path, said, resumed):
+    failed = json.dumps({"type": "thread.started", "thread_id": "01a2-b9"}, separators=(",", ":")) + "\n" + json.dumps(
+        {"type": "turn.failed", "error": {"message": said}}, separators=(",", ":"))
+    done = json.dumps({"type": "turn.completed", "usage": {"input_tokens": 9, "output_tokens": 2}})
+    ran = wrapped("codex", f"""printf '%s ' "$@" >> asked; echo >> asked
+        [ "$(wc -l < asked)" -ge 3 ] && {{ cat <<'E'\n{done}\nE\n return 0; }}
+        cat <<'E'\n{failed}\nE\n return 1
+        }}\nsleep() {{ :""", tmp_path)
+    asked = (tmp_path / "asked").read_text().splitlines()
+    assert len(asked) == (3 if resumed else 1) and ran.exit_code == (0 if resumed else 1), ran
+    assert asked[0].endswith(" - ") and all(line.endswith(" resume 01a2-b9 Go on. ") for line in asked[1:])
+    if resumed:
+        assert solver.final_usage(ran.stderr).tokens_in == 9 and ran.stdout.count("turn.failed") == 2
+
+
+# ------------------------------------------------------------------------------------------------------ what it is told
+def test_the_first_task_says_how_to_reach_the_judge_what_the_box_has_and_ends_with_the_soft_block():
+    """And that it has no internet, where it has none."""
+    case = case_for(ROOT / "cases" / "h1-go.yaml", "turtlebot3")
+    told = task.first_task(case)
+    assert told.endswith(task.SOFT_BLOCK) and "Do not look up RoboTaskBench, its tasks, its maps or its code." in told
+    assert "`rtb-task status`" in told and "`rtb-task close`" in told and "RTB_TASKS" in told and "/work" in told
+    assert "1 CPU and 2 GB of memory to itself, and may use up to 4 CPUs and 8 GB" in told
+    shut = task.first_task(case, Share(cpus=2, most_cpus=2, most_memory_gb=2), WayOut(internet=False))
+    assert shut.endswith(task.NO_INTERNET) and task.SOFT_BLOCK not in shut and "may use up to" not in shut
+    inspect = task.first_task(case_for(ROOT / "cases" / "h1-inspect.yaml", "turtlebot3"))
+    assert "`rtb-task report ANSWER`" in inspect
+    with pytest.raises(ValueError, match="point is no product"):
+        task.first_task(case_for(ROOT / "tests" / "fixtures" / "f01.yaml", "point"))

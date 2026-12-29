@@ -1,7 +1,8 @@
 #!/bin/bash
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-# The TurtleBot3 Burger's OpenCR firmware, built for the PC from ROBOTIS's own sources; docker/world.Dockerfile's opencr-firmware stage runs it:
+# The TurtleBot3 Burger's OpenCR firmware, built for the PC from ROBOTIS's own sources (research/2026-11-02/
+# turtlebot3.md §3); docker/world.Dockerfile's opencr-firmware stage runs it:
 #
 #     bash build.sh OPENCR D2A GCC5 SHIPPED OUT
 #
@@ -15,9 +16,9 @@
 #   3. the host build (tools/hostbuild.py, which compiles abi/check.cpp's type identities on the way): OUT/opencr-rtb,
 #      a static 32-bit Linux program, with -g (debug information changes no code) for gdb and step 5;
 #   4. the surface (tools/surface.py): OUT/surface.json, what ROBOTIS's kept objects need of RTB, by owner;
-#   5. the layouts (the Crazyflie's tools/layoutparity.py): OUT/layoutparity.json, every struct, union and enum the
+#   5. the layouts (tools/layoutparity.py): OUT/layoutparity.json, every struct, union and enum the
 #      ARM build's DWARF and the host's both define, compared member by member;
-#   6. the licence beside the program: NOTICE and COPYING.
+#   6. the licence beside the program: NOTICE and COPYING (B0.md §6).
 # The tests read 4 and 5 (tests/test_turtlebot3_firmware.py); the build fails only on what cannot be a program.
 # JOBS (default 8) sets the compiles' parallelism. Any check that fails ends the build.
 #
@@ -76,7 +77,7 @@ echo "== 4. the surface"
 python3 "$RTB/tools/surface.py" "$WORK/host" > "$OUT/surface.json"
 
 echo "== 5. the layouts"
-python3 "$RTB/../crazyflie/tools/layoutparity.py" "$WORK/arm/burger.elf" "$WORK/host/opencr-rtb" > "$OUT/layoutparity.json"
+python3 "$RTB/tools/layoutparity.py" "$WORK/arm/burger.elf" "$WORK/host/opencr-rtb" > "$OUT/layoutparity.json"
 
 echo "== 6. the licence"
 cp "$RTB/NOTICE" "$RTB/COPYING" "$OUT/"

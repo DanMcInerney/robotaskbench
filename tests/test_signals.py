@@ -1,4 +1,5 @@
-"""Unit tests for zero-MITM upstream rate-limit/quota/overload signal detection (`rtb/box/signals.py`)."""
+"""What RTB hears of a provider's rate limits, spent quotas and overloads in what a solver prints
+(rtb/box/signals.py)."""
 
 from __future__ import annotations
 
@@ -6,78 +7,86 @@ import json
 
 import pytest
 
-from rtb.box.signals import SignalKind, inspect_line, parse_retry_after, summarize_upstream
+from rtb.box.signals import SignalKind, SolverSignal, inspect_line, parse_retry_after, summarize_upstream
+
+LIMITED, SPENT, BUSY = SignalKind.RATE_LIMIT, SignalKind.QUOTA_EXHAUSTED, SignalKind.OVERLOADED
 
 
-def test_parse_retry_after_extracts_headers_seconds_ms_and_hours():
-    assert parse_retry_after("Retry-After: 36") == 36.0
-    assert parse_retry_after("You've exceeded the rate limit, please slow down and try again after 60.616 seconds.") == pytest.approx(60.616)
-    assert parse_retry_after("Please retry in 1500ms") == pytest.approx(1.5)
-    assert parse_retry_after("Usage limit reached, resets in 4h 12m") == pytest.approx(4 * 3600 + 12 * 60)
-    assert parse_retry_after("No duration mentioned here") is None
+@pytest.mark.parametrize("said, seconds", [
+    ("Retry-After: 36", 36.0),
+    ("retry-after: 36 429", 36.0),  # the number after it is something else
+    ("You've exceeded the rate limit, please slow down and try again after 60.616 seconds.", 60.616),
+    ("Please retry in 1500ms", 1.5),
+    ("Usage limit reached, resets in 4h 12m", 4 * 3600 + 12 * 60),
+    ("or try again in 3 days 4 hours and 12 minutes.", (3 * 24 + 4) * 3600 + 12 * 60),
+    ("No duration mentioned here", None)])
+def test_the_wait_a_provider_asks_for_is_read_from_its_words(said, seconds):
+    assert parse_retry_after(said) == (None if seconds is None else pytest.approx(seconds))
 
 
-def test_codex_429_stderr_and_json_events():
-    stderr_line = (
-        'ERROR codex_api::endpoint::responses: error=http 429 Too Many Requests: '
-        'Some({"error": {"message": "You\'ve exceeded the rate limit, try again after 42.5 seconds.", "code": "rate_limit_exceeded"}})'
-    )
-    sig = inspect_line(stderr_line, source="stderr")
-    assert sig is not None
-    assert sig.kind is SignalKind.RATE_LIMIT
-    assert sig.provider == "openai"
-    assert sig.retry_after_s == pytest.approx(42.5)
-    assert sig.fatal is False
-
-    turn_ok = inspect_line(json.dumps({"type": "turn.completed", "usage": {"input_tokens": 100}}), source="stdout")
-    assert turn_ok is not None and turn_ok.kind is SignalKind.TURN_HEALTHY
+def retry(status, wait_ms, error) -> dict:
+    """Claude Code's word of a call it retries: code.claude.com/docs/en/headless (`system/api_retry`)."""
+    return {"type": "system", "subtype": "api_retry", "attempt": 1, "max_retries": 10, "retry_delay_ms": wait_ms,
+            "error_status": status, "error": error}
 
 
-def test_claude_stream_json_rate_limit_and_quota_events():
-    rl_event = json.dumps({
-        "type": "error",
-        "error": {"type": "rate_limit_error", "message": "Rate limit exceeded, retry-after: 18"},
-    })
-    sig = inspect_line(rl_event, source="stdout")
-    assert sig is not None
-    assert sig.kind is SignalKind.RATE_LIMIT
-    assert sig.retry_after_s == 18.0
-    assert sig.fatal is False
-
-    spend_cap = json.dumps({
-        "type": "error",
-        "error": {"type": "rate_limit_error", "code": "enforced_spend_limit_reached", "message": "Workspace spend limit reached"},
-    })
-    sig_cap = inspect_line(spend_cap, source="stdout")
-    assert sig_cap is not None
-    assert sig_cap.kind is SignalKind.QUOTA_EXHAUSTED
-    assert sig_cap.fatal is True
+def failed(message: str, **error) -> dict:
+    return {"type": "error", "error": {"type": "rate_limit_error", "message": message, **error}}
 
 
-def test_long_horizon_429_promoted_to_fatal_quota_exhausted():
-    line = "ERROR: HTTP 429 Too Many Requests: usage limit reached, resets in 4h 30m"
-    sig = inspect_line(line, source="stderr")
-    assert sig is not None
-    assert sig.kind is SignalKind.QUOTA_EXHAUSTED
-    assert sig.fatal is True
-    assert sig.retry_after_s == pytest.approx(4.5 * 3600)
+def result(said: str) -> dict:
+    """Claude Code's last event of a run that a limit ended: code.claude.com/docs/en/errors."""
+    return {"type": "result", "subtype": "success", "is_error": True, "result": said}
 
 
-def test_stdout_prose_does_not_false_positive():
-    # Agent printing Python code or prose mentioning "429" on stdout must NOT trigger a throttle signal
-    assert inspect_line("Checking if HTTP 429 handling works in my robot script", source="stdout") is None
-    assert inspect_line("def handle_rate_limit(): return 429", source="stdout") is None
+@pytest.mark.parametrize("line, source, heard", [  # heard: its kind, the wait, and whether it is fatal; or nothing
+    ('ERROR codex_api::endpoint::responses: error=http 429 Too Many Requests: Some({"error": {"message": "You\'ve '
+     'exceeded the rate limit, try again after 42.5 seconds.", "code": "rate_limit_exceeded"}})', "stderr",
+     (LIMITED, 42.5, False)),
+    ("ERROR: HTTP 429 Too Many Requests: usage limit reached, resets in 4h 30m", "stderr", (SPENT, 4.5 * 3600, True)),
+    ('ERROR: some/model: HTTP 402: {"error":{"message":"Insufficient credits. Add more using https://openrouter.ai/'
+     'settings/credits","code":402}}', "stderr", (SPENT, None, True)),
+    ({"error": {"message": "Insufficient credits", "code": 402}}, "stdout", (SPENT, None, True)),
+    (failed("Rate limit exceeded, retry-after: 18"), "stdout", (LIMITED, 18.0, False)),
+    (failed("Workspace spend limit reached", code="enforced_spend_limit_reached"), "stdout", (SPENT, None, True)),
+    (retry(429, 1500, "rate_limit"), "stdout", (LIMITED, 1.5, False)),
+    (retry(529, 32000, "overloaded"), "stdout", (BUSY, 32.0, False)),
+    (retry(401, 500, "authentication_failed"), "stdout", None),  # it still retries: no refusal for good
+    (retry(None, 500, "unknown"), "stdout", None),
+    (result("You've hit your session limit · resets 3:45pm"), "stdout", (SPENT, None, True)),
+    (result("You've hit your org's monthly spend limit"), "stdout", (SPENT, None, True)),
+    ({"type": "turn.completed", "usage": {"input_tokens": 100}}, "stdout", None),
+    ("Checking if HTTP 429 handling works in my robot script", "stdout", None),  # an agent's own words, or its code
+    ("def handle_rate_limit(): return 429", "stdout", None),
+    ("rtb-task: no answer on /run/rtb/tasks: [Errno 104] Connection reset by peer", "stderr", None)])
+def test_a_solvers_output_tells_of_its_providers_limits_and_nothing_else(line, source, heard):
+    signal = inspect_line(line if isinstance(line, str) else json.dumps(line), source=source)
+    if heard is None:
+        assert signal is None
+    else:
+        assert (signal.kind, signal.retry_after_s, signal.fatal) == heard
+        assert "codex" not in str(line) or signal.provider == "openai"
 
 
-def test_summarize_upstream_distinguishes_recovered_vs_unrecovered():
-    sig = inspect_line("ERROR: exceeded retry limit, last status: 429 Too Many Requests", source="stderr")
-    assert sig is not None
+def test_a_line_of_rtb_task_signal_is_heard_as_the_solvers_own_word():
+    told = {"kind": "rate_limit", "retry_after_s": 12.0, "provider": None, "detail": "busy", "fatal": False,
+            "requested_fatal": True, "source": "task_channel", "t_s": 3.0}
+    sig = inspect_line(json.dumps({"ok": True, "signal": told}), t_s=1.5)
+    assert (sig.kind, sig.retry_after_s, sig.source, sig.fatal) == (LIMITED, 12.0, "task_channel", False)
 
-    recovered = summarize_upstream([sig], exit_code=0, stopped=None)
-    assert recovered is not None and recovered["unrecovered"] is False
 
-    failed = summarize_upstream([sig], exit_code=1, stopped=None)
-    assert failed is not None and failed["unrecovered"] is True and failed["kind"] == "rate_limit"
+def test_the_gravest_that_a_provider_said_is_what_a_trial_is_marked_with():
+    told = [inspect_line(f"ERROR: {said}", source="stderr") for said in ("HTTP 529", "HTTP 429", "HTTP 503")]
+    said = summarize_upstream(told)
+    assert (said["kind"], said["fatal"], said["count"]) == ("rate_limit", False, 3)
+    assert summarize_upstream([*told, inspect_line("ERROR: 401 unauthorized", source="stderr")])["fatal"]
+    assert summarize_upstream([]) is None
 
-    timed_out = summarize_upstream([sig], exit_code=None, stopped="allowance")
-    assert timed_out is not None and timed_out["unrecovered"] is True
+
+@pytest.mark.parametrize("refused, lines, waited", [
+    ([5.0], [1.0, 5.0, 17.5, 40.0], 12.5),  # to the next line it printed
+    ([5.0, 6.0, 9.0], [1.0, 5.0, 6.0, 9.0, 20.0], 15.0), ([5.0, 5.0, 6.0], [1.0, 20.0], 15.0),  # one wait, told thrice
+    ([5.0, 30.0], [5.0, 8.0, 30.0], 33.0), ([5.0], [], 55.0)])  # to its end
+def test_how_long_a_solver_waited_is_told_by_what_it_printed_next(refused, lines, waited):
+    said = [SolverSignal(LIMITED, t_s=t) for t in refused]
+    assert summarize_upstream(said, lines, 60.0)["waited_s"] == waited

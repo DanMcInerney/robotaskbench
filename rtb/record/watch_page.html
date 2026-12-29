@@ -68,7 +68,7 @@
     <div class="card"><div id="outcome"></div><div id="decided" class="mute"></div></div>
     <div id="sides"></div>
     <h2>Selected</h2>
-    <div id="inspect" class="card mute">Click anything: a robot, a pellet, an object, a person, a goal, the world.</div>
+    <div id="inspect" class="card mute">Click anything: a robot, an object, a person, a goal, the world.</div>
     <h2>Show</h2>
     <div id="toggles"></div>
     <h2>Events</h2>
@@ -91,9 +91,9 @@ const D = /*WATCH_DATA*/null;
 const F = D.frames, N = F.t.length, W = D.world_map;
 const SPEEDS = [0.25, 0.5, 1, 2, 4, 8];
 const FLOOR_TOP = 0.15;  // m: a static box whose top is under this is floor (paving, a road, a mat), drawn flat
-const KIND_COLOURS = { start: "#555", shot: "#f39c12", hit: "#c0392b", pellet: "#b9770e", contact: "#8e44ad",
+const KIND_COLOURS = { start: "#555", contact: "#8e44ad",
   pop: "#c0392b", pick: "#16a085", drop: "#16a085", near_misses: "#d68910", static_bumps: "#7f8c8d", falls: "#2c3e50",
-  falls_on: "#2c3e50", disqualified: "#000", stage: "#27ae60", success: "#27ae60", decision: "#111", end: "#111",
+  falls_on: "#2c3e50", disqualified: "#000", success: "#27ae60", decision: "#111", end: "#111",
   task: "#2980b9", settling: "#7f8c8d" };
 const S = { i: 0, playing: false, speed: 1, mode: "top", follow: null, sel: null,
   show: { trails: true, regions: false, goals: true, labels: true, contacts: true, map: false, world: true },
@@ -394,21 +394,6 @@ function things(i) {  // what is drawn at frame i, each with its depth (for the 
       label(who + (s.flyer ? ` · ${fmt(z, 2)} m up` : "") + (fallen ? " · fallen" : ""), q, s.colour, -r - 5, true);
     } });
   }
-  for (const p of F.pellets[i] || []) {
-    const [shooter, t0, mx, my, mz, px, py, pz, stopped, struck] = p;
-    const a = cam.p(mx, my, cam.top ? 0 : mz), b = cam.p(px, py, cam.top ? 0 : pz); if (!a || !b) continue;
-    const col = (sideOf[shooter] || {}).colour || "#f39c12";
-    out.push({ d: Math.min(a[2], b[2]) - 0.02, kind: "pellet", name: `${shooter}'s pellet fired at ${fmt(t0)} s`, q: b, r: 6, p, draw: () => {
-      const fresh = tNow() - t0 < 1.0;
-      if (fresh) { ctx.strokeStyle = "#ffcc33"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
-        ctx.strokeStyle = col; ctx.lineWidth = 1; ctx.stroke(); }
-      if (stopped !== null) {  // its mark
-        ctx.strokeStyle = struck && sideOf[struck.split("/")[0]] ? "#c0392b" : "#333"; ctx.lineWidth = 2.5;
-        ctx.beginPath(); ctx.moveTo(b[0] - 6, b[1] - 6); ctx.lineTo(b[0] + 6, b[1] + 6); ctx.moveTo(b[0] + 6, b[1] - 6); ctx.lineTo(b[0] - 6, b[1] + 6); ctx.stroke();
-        label(struck ? `hit ${struck}` : "pellet stopped", b, "#c0392b", 16, true);
-      } else { ctx.fillStyle = "#ffcc33"; ctx.beginPath(); ctx.arc(b[0], b[1], 3, 0, 7); ctx.fill(); }
-    } });
-  }
   return out;
 }
 function drawContacts(i) {
@@ -482,7 +467,7 @@ function drawTimeline() {
   tctx.fillStyle = "#bbb"; tctx.fillRect(6, h / 2 - 3, x(tNow()) - 6, 6);
   for (const ev of D.events) {
     const X = x(ev.t), col = ev.side && sideOf[ev.side] ? sideOf[ev.side].colour : (KIND_COLOURS[ev.kind] || "#555");
-    const big = ["hit", "pop", "decision", "disqualified", "success", "end", "start"].includes(ev.kind);
+    const big = ["pop", "decision", "disqualified", "success", "end", "start"].includes(ev.kind);
     // the big ones the whole height; the rest a short tick, side a's above the bar and b's below it
     const lane = ev.side === "b" ? [h / 2 + 4, h - 2] : ev.side ? [2, h / 2 - 4] : [h / 2 - 6, h / 2 + 6];
     tctx.fillStyle = col;
@@ -558,7 +543,7 @@ cv.addEventListener("wheel", ev => {
 }, { passive: false });
 function pick(ev) {
   const r = cv.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top;
-  // under the pointer, the nearest: a robot, its parts, a pellet or a small object (a knife) before a person or a
+  // under the pointer, the nearest: a robot, its parts or a small object (a knife) before a person or a
   // large object (a pad) a robot may stand on
   const rank = it => it.kind === "mover" || (it.kind === "object" && objShapes[it.name].reach > BIG_M) ? 1 : 0;
   const off = it => hyp(it.q[0] - x, it.q[1] - y);
@@ -599,7 +584,7 @@ const compass = yaw => { const deg = (90 - yaw * 180 / Math.PI + 720) % 360;
 function kv(rows) { return `<table class="kv">${rows.filter(r => r).map(([k, v]) => `<tr><td>${esc(k)}</td><td>${v}</td></tr>`).join("")}</table>`; }
 function inspect() {
   const box = $("inspect"), i = S.i, sel = S.sel;
-  if (!sel) { box.className = "card mute"; box.innerHTML = "Click anything: a robot, a pellet, an object, a person, a goal, the world."; return; }
+  if (!sel) { box.className = "card mute"; box.innerHTML = "Click anything: a robot, an object, a person, a goal, the world."; return; }
   box.className = "card"; let html = "";
   if (sel.kind === "robot") {
     const s = sideOf[sel.name], p = robotAt(sel.name, i), run = F.sides[sel.name]?.[i] || {};
@@ -636,10 +621,6 @@ function inspect() {
     html = `<b>${esc(mv.name)}</b> · ${esc(mv.kind)}` + kv([["position", `x ${fmt(v[0])} · y ${fmt(v[1])} m`], ["speed", `${fmt(speedOf(arr, i))} m/s`],
       ["heading", compass(v[2])], ["touching", esc(touchesOf(mv.name, i))],
       ...D.sides.map(s => { const q = robotAt(s.entity, i); return [`to ${s.entity}`, `${fmt(hyp(q[0] - v[0], q[1] - v[1]))} m across`]; })]);
-  } else if (sel.kind === "pellet") {
-    const [shooter, t0, mx, my, mz, px, py, pz, stopped, struck] = sel.p;
-    html = `<b>${esc(sel.name)}</b>` + kv([["muzzle", `${fmt(mx)}, ${fmt(my)}, ${fmt(mz)}`], ["now", `${fmt(px)}, ${fmt(py)}, ${fmt(pz)}`],
-      ["stopped", stopped === null ? "in flight" : `at ${fmt(stopped)} s`], ["on", esc(struck || (stopped === null ? "–" : "the world"))]]);
   } else if (sel.kind === "goal") {
     const g = sel.goal, s = sideOf[sel.side], p = robotAt(s.entity, i);
     html = `<b>${esc(g.kept_out ? "kept out of" : "goal")}: ${esc(g.region)}</b> · side ${esc(s.entity)}` + kv([
@@ -672,14 +653,13 @@ function setupPanel() {
     : `${fmt(D.sim_time_s)} s of ${fmt(D.limit_s, 0)} s`;
   if (D.void) $("decided").textContent = D.void.why || D.void.failure;
   $("sides").innerHTML = D.sides.map(s => {
-    const sc = s.score || {}, st = s.stages || [];
+    const sc = s.score || {};
     const label = s.entity === "robot" ? "the robot" : s.scripted ? s.entity : "side " + s.entity;
     const header = `<div class="card"><b><span class="sw" style="background:${s.colour}"></span>${esc(label)}</b> · ${esc(s.agent)}`;
     if (s.scripted) return header + `<div class="mute">${esc(s.kit)} · follows a scripted route</div></div>`;
     return header + kv([
       [D.void ? "observed goal" : "success", s.success ? `yes${s.time_to_success_s !== null ? `, its goal first held at ${fmt(s.time_to_success_s)} s` : ""}` : (s.time_to_success_s !== null ? `no (its goal held at ${fmt(s.time_to_success_s)} s)` : "no")],
       D.void ? null : ["score", sc.value !== undefined ? `${fmt(sc.value, 3)} · progress ${fmt(sc.progress, 4)} · parts ${sc.parts_done}/${sc.of}` : "–"],
-      st.length ? ["stages", st.map(x => `${esc(x.name)} ${x.t === null ? "<span class=mute>–</span>" : fmt(x.t) + " s"}`).join(" · ")] : null,
       s.disqualified_by ? ["disqualified", `at ${fmt(s.disqualified_by.t)} s: ${esc(s.disqualified_by.event)} with ${esc(s.disqualified_by.with)}`] : null,
       ["path", `${fmt(s.path_m)} m · ${s.commands_sent === null ? "commands on its own wire" : (s.commands_sent ?? "–") + " commands"}`]]) +
       (s.eye ? `<img class="eye" data-e="${esc(s.entity)}" alt="the camera's pictures are read from the trial's folder beside this page: the page has been moved from it"><div class="mute">` +

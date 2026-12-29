@@ -1,14 +1,8 @@
-"""Where RTB's tree is (`REPO`): the checkout it runs from, or for an installed package (a wheel: `uvx --from PATH rtb`,
-`uv tool install git+URL`) a copy of the tree the wheel ships, laid out as the repository is. Standard library only:
-a firmware stage's image imports it with no numpy (rtb/kits/firmware_build.py).
+"""Where RTB's tree is (`REPO`): the checkout, or an installed package's copy laid out as the repository is, since
+Docker builds from it and files are named by their place in it. Standard library only: a firmware image has no numpy.
 
-A world image holds the repository at its root (docker/tree.Dockerfile), Docker builds from it, and cases, worlds,
-firmware and the tests' fixtures are named by their place in it, so an installed package needs the same tree on disk.
-Its wheel carries the tree's data under rtb/_tree/ (pyproject.toml's force-include), and the package's first use lays
-the code and that data out as a repository in RTB_HOME (by default XDG_DATA_HOME's `rtb`, ~/.local/share/rtb), in a
-folder of its own for each build of the package (`installed_key`: a hash of the wheel's RECORD, every file's hash), so
-two versions never share one. What a run writes beside it (runs/, the fetched assets, the caches) goes in that folder
-too; `rtb run --out` writes a run's results where the user says.
+A wheel carries the tree's data under rtb/_tree/, and its first use lays that and the code out in RTB_HOME, a folder for
+each build. What a run writes goes there too.
 """
 
 from __future__ import annotations
@@ -20,7 +14,7 @@ import tempfile
 from pathlib import Path
 
 PACKAGE = Path(__file__).resolve().parents[1]  # rtb/
-SHIPPED = PACKAGE / "_tree"  # an installed package's data; none in a checkout
+SHIPPED = PACKAGE / "_tree"  # an installed package's data
 HOME = "RTB_HOME"
 DIST = "robotaskbench"
 
@@ -30,21 +24,20 @@ def is_checkout(root: Path) -> bool:
 
 
 def home() -> Path:
-    """Where an installed package keeps its trees: RTB_HOME, or XDG_DATA_HOME's `rtb`."""
     if os.environ.get(HOME):
         return Path(os.environ[HOME]).expanduser()
     return Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share") / "rtb"
 
 
 def installed_key() -> str:
-    """The installed build's fingerprint: a hash of its RECORD, which lists every file of the wheel with its hash."""
+    """The build's fingerprint: a hash of the wheel's RECORD, which has every file's hash."""
     from importlib.metadata import PackageNotFoundError, distribution
 
     try:
         record = distribution(DIST).read_text("RECORD") or ""
     except PackageNotFoundError:
         record = ""
-    if not record:  # a copy of the package on a path, never installed: its own files, hashed
+    if not record:  # a copy of the package on a path, never installed
         h = hashlib.sha256()
         for path in sorted(p for p in PACKAGE.rglob("*") if p.is_file() and "__pycache__" not in p.parts):
             h.update(str(path.relative_to(PACKAGE)).encode() + b"\0" + path.read_bytes())
@@ -53,9 +46,8 @@ def installed_key() -> str:
 
 
 def laid_out(key: str) -> Path:
-    """The installed tree for `key` under `home()`, laid out first if it isn't there: the shipped data, and the package
-    beside it as `rtb/` (Docker copies it into the images), made in a folder of its own and renamed into place, so a
-    process that finds it finds it whole."""
+    """The installed tree for `key`, laid out first if it isn't there, in a folder of its own that is then renamed, so
+    that whoever finds it finds it whole."""
     tree = home() / f"tree-{key}"
     if (tree / "pyproject.toml").is_file():
         return tree
@@ -66,7 +58,7 @@ def laid_out(key: str) -> Path:
         shutil.copytree(PACKAGE, making / "rtb", ignore=shutil.ignore_patterns("_tree", "__pycache__"))
         try:
             making.rename(tree)
-        except OSError:  # another process laid it out first
+        except OSError:  # another process was first
             if not (tree / "pyproject.toml").is_file():
                 raise
     finally:

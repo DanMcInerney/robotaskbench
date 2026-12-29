@@ -1,13 +1,15 @@
 # The reBot B601-DM: LeRobot on the arm's PC, over the CAN bus of its Damiao motors.
 name: b601
 link: {level: device}
+software: [LeRobot 0.7.0, motorbridge 0.5.6]
 computer:
   image: b601
   base:
     inputs: [docker/b601, rtb/hosts/realtime/rtdev.c]
-    from_world: true
     build: {minutes: 2, gb: 2.7}
   files:
-    /opt/rtb/b601/feed.py: rtb/kits/zmq_feed.py
-    /opt/rtb/b601/picture_ring.py: rtb/kits/picture_ring.py
+    # LeRobot's environment looks in Python's own folder. A file in the login's home would make that home root's.
+    /usr/lib/python3.12/pyrealsense2/__init__.py: rtb/kits/realsense_sdk.py
+    /usr/lib/python3.12/pyrealsense2/picture_ring.py: rtb/kits/picture_ring.py
+    /usr/lib/python3.12/pyrealsense2-2.56.5+rtb.dist-info/METADATA: rtb/kits/realsense_sdk.METADATA
 model: {pinned: body}

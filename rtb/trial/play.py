@@ -1,63 +1,14 @@
-"""A trial played to its record: a case and a seed, each side by a solver in its box or by the house.
+"""A trial played to its record: a case and a seed, each side by a solver in its box or by the house (no box).
 
-`play` is a lone robot's trial, and `play_match` a match or roster, each side a solver or the house (a player: a `Solver`, or
-the house's level, rtb/core/runner.py's `HOUSE_LEVELS`). The house plays with no box: the world drives its robot
-itself, and its record has no solver's transcript, task channel or way out. Both go the same way:
+1. Set-up: the world, the robots and the boxes come up. An error here is `NotStarted`: no solver spent anything. It is
+   a void, run again, if the fault is the machine's and may pass (`MachineUnready`); otherwise it is invalid.
+2. One ready line for all: the clock starts, then every solver's command at once.
+3. No solver ends another. Once the trial ends, each has `ENDED_GRACE_S` to report what it spent, and is then stopped.
+4. The trial is torn down, and its record is judged (classify.py) and written.
 
-1. The trial as run is written (`trial.json`), the solvers' images and the tree's own are looked for
-   (rtb/install/images.py), each solver's first task is written (rtb/box/task.py: `prompt.txt` in its side's
-   `solver/`, a match's in `a/` and `b/`), and the trial is started
-   (rtb/trial/trial.py): the world, the robots, a box for each solver on its robot's network, with its way out and
-   the logins its solver names (rtb/box/login.py), lent before any clock starts.
-2. **One ready line:** every box is up, the trial starts the world's clock for all (`start_clock`; on the real-time
-   host the world's ready line starts it), and each solver's command is launched in its box, the task on its stdin
-   (rtb/box/solver.py), a match's two at once, each in a thread of its own.
-3. **Neither ends the other.** Each solver runs to its own exit or its wall-clock allowance, whatever the other does:
-   one that exits early, fails or overruns ends its own side's part alone, and the world goes on until the trial ends
-   (the last close and its window, a match's decision, or the limit). **The trial's end ends them all:** each solver
-   still running then has rtb/box/solver.py's `ENDED_GRACE_S` to report what it spent and exit, and is then stopped
-   (`_played`), so a trial that is over keeps nothing of the machine's waiting on a solver.
-4. The result is waited for, the trial is left, and the record is classified (rtb/trial/classify.py) and written
-   (`result.json`).
-
-A pair that cannot attempt its case (`pairs.na_result`) starts nothing: its record holds the N/A result alone.
-
-**Whether a solver started** is said here, since this is where its command is launched. An error in the trial's
-setup, before the launch (`_setup`: the images, the networks, the world, the boxes), is `NotStarted`, and the record is
-then invalid with its cost known to be zero (`Usage.not_started`). One that is the machine's and may pass
-(rtb/core/ending.py's `MachineUnready`, by its type) makes the record a void, named by its `failure`, and a run
-runs the trial again (rtb/bench/queue.py): a robot that didn't boot (`boot_failed`), no room in time (`no_room`), no
-answer from Docker, `nvidia-smi` or the keeper (`no_answer`), a GPU that is gone (`gpu_lost`), no network for it
-(`network_unavailable`), a world killed for memory before it was ready (`memory_killed`), and one whose container was
-removed under it then (`world_gone`). What would only fail
-again (a missing image, a case that isn't one, a trial this machine could never hold, a world that crashed as it
-started) is invalid, and no void. An error from the launch on leaves this module: its solver may have spent. RTB's
-own judging failing after the solvers ran is no such error (`judged`): the record is kept, void and so run again
-(`unjudged`), or scored where a solver's own failure was found first.
-
-A world that ends with no result says why in the trial's folder (rtb/core/ending.py): the record keeps it
-(`world_ended`, a crash's traceback with it) beside the problem it is. It voids nothing by itself, since a solver may
-have crashed it, but where Docker says the kernel killed it for memory (`memory_killed`) or has its container no
-more (`world_gone`): no solver does either.
-
-**A match's record** has the match's fields, the world's record (`result`: each side's result, the outcome, what
-decided it), and `sides.a` and `sides.b`, each with its `player` (the solver's name, or `house:<level>`) and, for a
-solver's, classified as a lone trial's is: its exit, its wall time, its problems and notes, what of it names RTB, its
-validity, and a fault the trial scored against its box (its disk's cap: `scored`, in its side's result too). Each
-side's cost is in its side's result (`side_cost`): what its solver reported, and nothing for the house. The match is
-valid when every solver's side is and the trial found it not void.
-
-**Twin boxes.** A match's boxes have one share and one way out (rtb/box/share.py, network.py): where two solvers'
-differ the match is refused by name, since a side with more would have an edge that is not its solver's. Each has its
-own image, command, variables and secrets.
-
-The trial's folder is its record (rtb/record): trial.json and result.json from here, events.jsonl (its life,
-rtb/trial/life.py), what the world wrote in `world/`, the robot's pictures in `eyes/` and its programs' logs in
-`robot/`, and each solver's `solver/` (a match's in its side's folder): prompt.txt (the first task as given),
-transcript.jsonl and transcript.times (what the solver printed, and when each of its lines came; both written as they
-come too, to follow the solver at work), agent_stderr.txt (streamed live and kept even when the solver is stopped),
-work/ (its `/work`) and proxy.log (what it asked the internet for).
-"""
+A world that ended with no result is a void only if memory ran out or its container was removed, since a solver may have
+crashed it. A match's boxes have one share and one way out, so that no side has an edge that is not its solver's. A
+match is valid when both sides are."""
 
 from __future__ import annotations
 
@@ -68,26 +19,28 @@ import time
 from collections.abc import Callable, Iterable
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack, contextmanager
-from contextvars import ContextVar, copy_context
+from contextvars import copy_context
 from dataclasses import asdict
 from functools import partial
 from pathlib import Path
 
 from ..box import login, scrub
 from ..box import solver as box
-from ..box.solver import Solver, live_transcript
+from ..box.signals import summarize_upstream
+from ..box.solver import Solver
 from ..box.task import first_task
 from ..core import cachefile, stopping
 from ..core.case import SIDES, load_case
-from ..core.ending import MachineUnready, Stopped
+from ..hosts.room import MachineUnready
+from ..core.ending import Stopped
 from ..core.pairs import case_for, na_result
 from ..core.provenance import stamp
 from ..core.usage import Usage
-from ..core.voids import void_of, voids_of
+from ..core.voids import no_verdict, voids_of
 from ..hosts.teardown import owner
-from ..record import RESULT, world
+from ..record import RESULT
 from ..record import solver as solver_folder
-from ..record import write_trial as record_trial
+from ..record.inputs import write_trial as record_trial
 from . import trial as T
 from .classify import classify, stopped_by_owner, unsaved_notes
 
@@ -95,34 +48,8 @@ SOLVER_MARGIN_S = 180.0  # wall-clock allowance beyond the time limit before a s
 HOUSE = "house"  # in a record: a side the house played is `house:<level>`
 
 
-def play(case_path: str | Path, robot: str, seed: int, player: Solver | str, out_dir: Path, *,
-         camera: bool | None = None, run: dict | None = None,
-         limit_s: float | None = None, time_scale: float | None = None) -> dict:
-    """One trial of the case `case_path` names, a file's path or a chain's text (rtb/core/case_arg.py), on `robot`,
-    played by `player`: a solver in its box, or the house at its level. `camera`: None, the robot's camera as its case
-    gives it; False, none drawn. `run`: the run it is one of, as its `trial.json` names it. Its record."""
-    level = house_level(player)
-    if level is None:
-        player.check()
-    case = load_case(case_path)
-    if case.is_multi_robot:
-        raise ValueError(f"{case.id} has named players: `play_match` plays it")
-    case = case_for(case, robot).with_limit(limit_s, time_scale=time_scale).timed()
-    out_dir.mkdir(parents=True, exist_ok=True)
-    write_trial(out_dir, case, seed, {r.entity: r.name for r in case.robots}, {"robot": player}, camera, run)
-    if (na := na_result(case, robot, seed, sealed=True)) is not None:
-        return not_run(player, na, out_dir)
-    try:
-        with owner():  # SIGTERM stops it as Ctrl-C does, and neither cuts its end short (rtb/hosts/teardown.py)
-            if level is not None:
-                return _play_house(case_path, case, robot, seed, level, out_dir, camera, limit_s, time_scale)
-            return _play(case_path, case, robot, seed, player, out_dir, camera, limit_s, time_scale)
-    except NotStarted as e:
-        return _not_started(player, case, robot, seed, out_dir, e)
-
-
 def house_level(player: Solver | str) -> str | None:
-    """The house's level that plays (`HOUSE_LEVELS`), or None for a solver; any other text is refused by name."""
+    """The house's level that plays, or None for a solver."""
     from ..core.runner import HOUSE_LEVELS
 
     if isinstance(player, Solver):
@@ -134,34 +61,30 @@ def house_level(player: Solver | str) -> str | None:
 
 
 def player_name(player: Solver | str) -> str:
-    """How a record names its player: the solver's name, `house:<level>`, or a test bed's `tool`."""
     return player.name if isinstance(player, Solver) else player if player == T.TOOL else f"{HOUSE}:{player}"
 
 
 def _config(player: Solver | str) -> dict:
-    """The record's `config`: the solver's, whole, or the house's name."""
     return asdict(player) if isinstance(player, Solver) else {"name": player_name(player)}
 
 
 def _network(player: Solver | str) -> str | None:
-    """The player's way out by its name: none for the house, which has no box."""
+    """The player's way out; none for the house, which has no box."""
     return player.way_out.name if isinstance(player, Solver) else None
 
 
 def write_record(record: dict, out_dir: Path) -> None:
-    """The trial's `result.json` (rtb/record), the only place it's written: its result and what made it
-    (rtb/core/provenance.py), the stamp of the process that made the record: a record written again (a run's own,
-    brought from the machine that played it, rtb/bench/run.py) keeps its own."""
+    """Write the trial's `result.json`, the only place it is written. A record brought from the machine that played it
+    keeps that machine's stamp."""
     for key, value in stamp().items():
         record.setdefault(key, value)
-    cachefile.rewrite(out_dir / RESULT, json.dumps(record, indent=2).encode("utf-8"))  # whole, whoever reads it
+    cachefile.rewrite(out_dir / RESULT, json.dumps(record, indent=2).encode("utf-8"))
 
 
 def write_trial(out_dir: Path, case, seed: int, robots: dict[str, str], players: dict, camera: bool | None,
                 run: dict | None) -> None:
-    """The trial's `trial.json` (rtb/record's `write_trial`), its players a solver, the house at a level or a test
-    bed's tool: each solver whole as it was given, with its image's id where this machine has the image (its name alone
-    where not, and then no trial starts)."""
+    """Write the trial's `trial.json`: each solver whole as given, with its image's id, or its name where this machine
+    lacks it (and then no trial starts)."""
     def image(solver: Solver) -> str:
         try:
             return box.version(solver)
@@ -174,8 +97,7 @@ def write_trial(out_dir: Path, case, seed: int, robots: dict[str, str], players:
 
 
 class NotStarted(RuntimeError):
-    """The trial's setup failed before any solver was launched: none spent anything. `void` is the void its record
-    carries, for a start the machine failed (the module's text), and None for any other, not run again."""
+    """The trial's set-up failed before any solver was launched. `void`, if the machine failed it: run again."""
 
     def __init__(self, why: str, void: dict | None = None):
         super().__init__(why)
@@ -190,28 +112,15 @@ class NotStarted(RuntimeError):
 
 @contextmanager
 def _setup():
-    """A trial's setup, everything before its solvers' launch: an error in it is NotStarted, and a `MachineUnready`
-    one a void."""
+    """An error in the block is `NotStarted`."""
     try:
         yield
     except Exception as e:
         raise NotStarted.of(e) from e
 
 
-def _not_started(player: Solver | str, case, robot: str, seed: int, out_dir: Path, error: NotStarted) -> dict:
-    """The record of a trial whose solver never started: invalid, with a cost known to be zero; for a start the machine
-    failed, a void (`NotStarted.void`), which the run runs again (rtb/bench/queue.py)."""
-    void = error.void
-    record = {"config": _config(player), "player": player_name(player), "case": case.id, "robot": robot,
-              "seed": seed, "network": _network(player), "limit_s": case.limit(), "valid": False,
-              "problems": [f"the solver never started: {error}"], "notes": [], "metrics": {},
-              "result": {"void": void} if void is not None else None, "cost": Usage.not_started().block()}
-    write_record(record, out_dir)
-    return record
-
-
 def not_run(player: Solver | str, na: dict, out_dir: Path | None = None) -> dict:
-    """The record of a pair that is N/A (`pairs.na_result`): valid, since nothing went wrong, and scored nowhere."""
+    """The record of a pair that cannot attempt its case: valid, and scored nowhere."""
     record = {"config": _config(player), "player": player_name(player), "case": na["case"], "robot": na["robot"],
               "seed": na["seed"], "valid": True, "network": _network(player), "problems": [], "notes": [],
               "metrics": {}, "result": na}
@@ -222,13 +131,11 @@ def not_run(player: Solver | str, na: dict, out_dir: Path | None = None) -> dict
 
 def _launch(solver: Solver, task: str, container: str, lent: login.Lent, folder: Path, allowance_s: float,
             ended: threading.Event) -> tuple:
-    """A solver's command, run in its box with the logins its trial lent it, to its end, or stopped
-    `box.ENDED_GRACE_S` after `ended` is set: what it left (`Ran`) or the error that kept it from running, and its wall
-    time. An operator's stop is the trial's, and raised."""
+    """Run a solver's command in its box to its end, or stop it a grace after `ended` is set. What it left or the error
+    that kept it from running, and its wall time. An operator's stop is raised."""
     t0 = time.perf_counter()
     try:
-        with live_transcript(folder):
-            ran = box.run(solver, task, container, allowance_s, ended, lent)
+        ran = box.run(solver, task, container, allowance_s, ended, lent, live=folder)
         return ran, None, round(time.perf_counter() - t0, 2)
     except stopping.Stopped:
         raise
@@ -236,56 +143,25 @@ def _launch(solver: Solver, task: str, container: str, lent: login.Lent, folder:
         return None, e, round(time.perf_counter() - t0, 2)
 
 
-OVER_LOOK_S = 0.2  # how often `_played` looks whether the trial is over
-
-
-_ON_VOID: ContextVar[Callable[[dict], None] | None] = ContextVar("rtb_on_void", default=None)
-
-
-@contextmanager
-def observing_voids(callback: Callable[[dict], None] | None):
-    """Report the world's own verdict before solver grace, cleanup and artifact transfer."""
-    token = _ON_VOID.set(callback)
-    try:
-        yield
-    finally:
-        _ON_VOID.reset(token)
-
-
-def world_ended(result: Path | dict | None) -> None:
-    """Observe the atomic world result during solver grace, or the verdict if the solver exited first."""
-    if (notify := _ON_VOID.get()) is None:
-        return
-    if isinstance(result, Path):
-        if not result.exists():
-            return
-        result = json.loads(result.read_bytes())
-    if found := void_of(result):
-        notify(found)
+OVER_LOOK_S = 0.2
 
 
 def _played(trial, launches: dict[str, Callable[[threading.Event], tuple]]) -> dict[str, tuple]:
-    """Each side's solver launched at once, each in a thread of its own, and waited for (`_launch`, given the event
-    its runner watches): once the trial is over (`Trial.over`: the world's result is written, or the world has
-    stopped), each still running has `box.ENDED_GRACE_S` to exit before it is stopped. Each runs in a copy of this
-    thread's context, so an operator's stop of the trial reaches every solver. What each left, by side."""
+    """Launch each side's solver in a thread of its own, and wait for them all; once the trial is over, `ended` tells
+    their runners. Each has a copy of this thread's context, so an operator's stop reaches every solver."""
     ended = threading.Event()
     with ThreadPoolExecutor(max_workers=len(launches)) as pool:
         playing = {side: pool.submit(copy_context().run, launch, ended) for side, launch in launches.items()}
         while not all(future.done() for future in playing.values()):
             if not ended.is_set() and trial.over():
                 ended.set()
-                if _ON_VOID.get() is not None:
-                    world_ended(world(trial.out_dir) / RESULT)
             stopping.sleep(OVER_LOOK_S)
         return {side: future.result() for side, future in playing.items()}
 
 
 def _kept(played: tuple, mine: dict, folder: Path) -> None:
-    """What a solver's run left, in its side's record and folder: its transcript as it came (transcript.jsonl), when
-    each line came (transcript.times: a line each, seconds of wall time from the solver's launch, which the record's
-    `agent_started_at` gives in seconds since the epoch) and its stderr (agent_stderr.txt, streamed live and kept even
-    when the solver was stopped); its exit and its wall time."""
+    """Keep what a solver's run left in its side's record and folder. A line of transcript.times is the seconds from the
+    solver's launch (`agent_started_at`, epoch) to that line of its transcript."""
     ran, error, wall_s = played
     mine["agent_wall_s"] = wall_s
     if isinstance(error, stopping.Stopped):
@@ -299,141 +175,57 @@ def _kept(played: tuple, mine: dict, folder: Path) -> None:
         mine["notes"].append(f"the solver printed {ran.dropped} characters past the most that is kept: dropped")
     (folder / "transcript.jsonl").write_text(ran.stdout, encoding="utf-8")
     (folder / "transcript.times").write_text("".join(f"{t:.3f}\n" for t in ran.times), encoding="utf-8")
-    if ran.stderr is not None:
-        (folder / "agent_stderr.txt").write_text(ran.stderr, encoding="utf-8")
-        if usage := box.final_usage(ran.stderr):
-            mine["cost"] = usage.block()
+    (folder / "agent_stderr.txt").write_text(ran.stderr, encoding="utf-8")
+    if usage := box.final_usage(ran.stderr):
+        mine["cost"] = usage.block()
     if ran.stopped == box.ALLOWANCE:
         mine["notes"].append("the solver overran its wall-clock allowance and was stopped")
     elif ran.stopped == box.ENDED:
         mine["notes"].append(f"the solver was still running {box.ENDED_GRACE_S:g} s after the trial ended, and was "
                              "stopped")
-    mine["notes"].extend(ran.notes)  # what its logins did (rtb/box/login.py)
+    mine["notes"].extend(ran.notes)
     mine["agent_exit"] = ran.exit_code
     if ran.stopped is not None:
         mine["agent_stopped"] = ran.stopped
-    from ..box import signals as sigs
-
-    if (upstream := sigs.summarize_upstream(
-        ran.signals, transcript=ran.stdout, stderr=ran.stderr, exit_code=ran.exit_code, stopped=ran.stopped
-    )) is not None:
+    if upstream := summarize_upstream(ran.signals, ran.times, ran.seconds):
         mine["upstream"] = upstream
 
 
-def _build(case) -> None:
-    """Provision every distinct kit, including robots the world drives itself."""
-    for name in dict.fromkeys(spec.name for spec in case.robots):
-        T.build(robot=name)
-
-
-def _play(case_path: str | Path, case, robot: str, seed: int, solver: Solver, out_dir: Path,
-          camera: bool | None, limit_s: float | None, time_scale: float | None) -> dict:
-    """A lone robot's trial with a solver (the module's text). A robot with a camera has it: the world draws it, and
-    the robot's own interface sends the pictures."""
-    share, way_out, trial = solver.box_share, solver.way_out, None
-    try:
-        with ExitStack() as stack:
-            with _setup():
-                _build(case)
-                record = {"config": asdict(solver), "player": solver.name, "case": case.id, "robot": robot,
-                          "seed": seed, "network": way_out.name, "way_out": way_out.block(), "limit_s": case.limit(),
-                          "solver_version": box.version(solver), "share": share.block(), "problems": [],
-                          "notes": [], **({"unsealed": True} if solver.unsealed else {})}
-                if solver.unsealed:
-                    record["notes"].append(f"unsealed --dev trial: {solver.mount} mounted read-only at /opt/solver")
-                box.command_of(solver)  # an image with no command of its own, and none named: refused before it
-                # all of it before the trial: on the real-time host the solver's clock starts at the world's ready line
-                task = first_task(case, share, way_out)
-                mine = solver_folder(out_dir)
-                mine.mkdir(parents=True, exist_ok=True)
-                (mine / "prompt.txt").write_text(task, encoding="utf-8")
-                trial = stack.enter_context(T.Trial(case_path, seed, out_dir, robot=robot, way_out=way_out,
-                                                    share=share, images=box.image_of(solver), logins=solver.logins,
-                                                    mounts=solver.mount, camera=camera,
-                                                    limit_s=limit_s, time_scale=time_scale, solver=solver.box_key()))
-                record["camera"] = bool(trial.cameras)
-                record["link"] = asdict(trial.link) if trial.link else None
-                container = trial.box()  # made in the robot's boot, on the real-time host
-                trial.start_clock()  # a clock that waits for a first word mustn't wait for the solver's
-            played = _played(trial, {"robot": partial(_launch, solver, task, container, trial.lent["robot"], mine,
-                                                      case.limit() + SOLVER_MARGIN_S)})
-            _kept(played["robot"], record, mine)
-            result = judged(trial, record, wait_s=T.FIRST_REQUEST_TIMEOUT_S + case.limit() + case.claim_window_s + 30)
-        keep_ending(record, trial.ended)
-        record["notes"].extend(trial.given_back.get("robot", []))  # its logins read once more as it ended
-        record["ip_fragments"] = trial.fragments["robot"]  # read as the box went: the robot sends none
-        classify(record, result, read(mine / "transcript.jsonl"), read(mine / "proxy.log") or "")
-        return _save(record, out_dir, scrub.words(solver.secrets, [trial.lent["robot"]]))
-    except BaseException:
-        _scrubbed_anyway(out_dir, solver.secrets, trial.lent.values() if trial is not None else ())
-        raise
-
-
 def _scrubbed_anyway(out_dir: Path, secrets: list[str], loans: Iterable[login.Lent]) -> None:
-    """The folder of a trial that ended any other way than with its record (its operator stopped it, or RTB's judging
-    or its teardown failed), scrubbed of its words all the same (`_save`'s): what is in it is kept, and a run's
-    machine sends it to the run (rtb/bench/machine.py). Until 2 December 2026 only a trial that ended with its record
-    was, and a token its solver left in `/work` was kept as it was. A failure here is said, and the trial's own end is
-    what is raised."""
+    """Scrub the folder of a trial that ended without a record: it is kept too, and may be sent on. A failure here is
+    only printed, so the caller hears the trial's own."""
     try:
         words = scrub.words(secrets, loans)
         if words:
             scrub.folder(out_dir, words)
-    except Exception as why:  # noqa: BLE001 (said: the trial's end is what its caller hears)
+    except Exception as why:  # noqa: BLE001 (printed)
         print(f"the trial's folder {out_dir} could not be scrubbed of its secrets: {type(why).__name__}: {why}",
               file=sys.stderr, flush=True)
 
 
-def _play_house(case_path: str | Path, case, robot: str, seed: int, level: str, out_dir: Path,
-                camera: bool | None, limit_s: float | None, time_scale: float | None) -> dict:
-    """A lone robot's trial the house plays at `level`, with no box: the world drives the robot and starts its own
-    clock (the module's text)."""
-    with ExitStack() as stack:
-        with _setup():
-            _build(case)
-            record = {"config": _config(level), "player": player_name(level), "case": case.id, "robot": robot,
-                      "seed": seed, "network": None, "limit_s": case.limit(), "problems": [],
-                      "notes": []}
-            trial = stack.enter_context(T.Trial(case_path, seed, out_dir, robot=robot, players={"robot": level},
-                                                camera=camera, limit_s=limit_s, time_scale=time_scale))
-            record["camera"] = bool(trial.cameras)
-            record["link"] = asdict(trial.link) if trial.link else None
-            trial.start_clock()
-        result = judged(trial, record, wait_s=T.FIRST_REQUEST_TIMEOUT_S + case.limit() + case.claim_window_s + 30)
-    keep_ending(record, trial.ended)
-    classify(record, result, None, house=True)
-    return _save(record, out_dir)
-
-
 def read(path: Path) -> str | None:
-    """A file of the trial's as text, or None where there is none."""
     return path.read_text(encoding="utf-8", errors="replace") if path.exists() else None
 
 
 def judged(trial, record: dict, wait_s: float) -> dict | None:
-    """The trial's result (`Trial.result`). Where RTB's own judging failed, what the run had by then
-    (`trial.Unjudged`), with a note: its solvers have run, so the record still keeps what they reported of their
-    cost."""
+    """The trial's result, or what there was when RTB's own judging failed: its solvers have run, and the record keeps
+    what they spent."""
     try:
-        result = trial.result(wait_s=wait_s)
-        world_ended(result)
-        return result
+        return trial.result(wait_s=wait_s)
     except T.Unjudged as e:
         record["notes"].append(f"RTB's judging of the run failed: {e}")
         return e.as_result()
 
 
 def keep_ending(record: dict, ended: Stopped | None) -> None:
-    """How a world that ended with no result did (`ended`), in the record and, in words, among its problems."""
     if ended is not None:
         record["world_ended"] = ended.block()
         record["problems"].append(f"the world ended with no result: {ended.said()}")
 
 
 def _save(record: dict, out_dir: Path, words: list[str] = ()) -> dict:
-    """Write the classified record, the trial's result.json; the world's own stays as the world wrote it, but that
-    neither keeps a secret's value or a login's string (`words`), and nor does any file of the trial's folder: each is
-    scrubbed of them first (rtb/box/scrub.py), and the record's notes name what was."""
+    """Write the classified record, after scrubbing it and every file of the trial's folder of `words`: the secrets'
+    values and the logins' strings. The notes name what was."""
     if words:
         record = scrub.record(record, words)
         rewritten, stuck = scrub.folder(out_dir, words)
@@ -447,13 +239,12 @@ def _save(record: dict, out_dir: Path, words: list[str] = ()) -> dict:
     return record
 
 
-# ------------------------------------------------------------------------------------------------------- a match
 def players_of(given, entities=SIDES) -> dict:
-    """Assign one player to each active robot. A single solver config launches a separate box for each."""
-    if isinstance(given, Solver):
+    """Each side's player. One given alone plays every side."""
+    if isinstance(given, (Solver, str)):
         return {side: given for side in entities}
     if not isinstance(given, dict) or given.keys() != set(entities):
-        raise ValueError(f"a match takes a player for each side of {list(entities)}, a solver or the house's level, got "
+        raise ValueError(f"a trial takes a player for each side of {list(entities)}, a solver or the house's level, got "
                          f"{given!r}")
     return {side: given[side] for side in entities}
 
@@ -462,162 +253,160 @@ def solvers_of(players: dict) -> dict[str, Solver]:
     return {side: player for side, player in players.items() if isinstance(player, Solver)}
 
 
-def check_match(case, players) -> None:
-    """Raise, by name, for a match these players cannot play: before anything is built."""
-    from ..core.runner import HOUSE_LEVELS
-
-    players = players_of(players, case.solver_entities)
-    solvers = list(solvers_of(players).values())
-    levels = [player for player in players.values() if not isinstance(player, Solver)]
-    why = (f"the house has no level {sorted(set(levels) - set(HOUSE_LEVELS))}; its levels are {sorted(HOUSE_LEVELS)}"
-           if set(levels) - set(HOUSE_LEVELS)
-           else "its boxes are twins, and its solvers' differ in their share, their internet or their reach: give "
-                "both the same" if len({(s.box_share, s.way_out) for s in solvers}) > 1
-           else T.refusal(case, {side: T.SOLVER if isinstance(player, Solver) else player
-                                 for side, player in players.items()}))
-    if why:
+def check_players(case, players: dict) -> None:
+    """Refuse players this trial cannot have, before anything is built."""
+    levels = {side: house_level(player) for side, player in players.items()}
+    solvers = solvers_of(players).values()
+    for solver in solvers:
+        solver.check()
+    if len({(s.box_share, s.way_out) for s in solvers}) > 1:
+        raise ValueError(f"{case.id}: its boxes are twins, and its solvers' differ in their share, their internet or their "
+                         "reach: give both the same")
+    if (case.is_multi_robot or case.scripted) and (
+            why := T.refusal(case, {side: level or T.SOLVER for side, level in levels.items()})):
         raise ValueError(f"{case.id}: {why}")
 
 
 def side_cost(record: dict, side: str) -> dict:
-    """One side's cost block in a match's record: its result's, or its own record's when there is no result to carry it
-    (classify.py; a match whose solvers never started)."""
+    """One side's cost in a match's record: its result's, or its own where there is no result."""
     result = ((record.get("result") or {}).get("sides") or {}).get(side) or {}
     return result.get("cost") or record["sides"][side].get("cost") or {}
 
 
 def _attribute_scored(result: dict, containers: dict[str, str]) -> list[str]:
-    """The trial's scored faults (`Trial.result`'s `scored`, at the top of its result: a container stopped past its
-    disk's cap, named), each into the result of the side whose box it names (`result.sides.<side>.scored`), where
-    classify.py notes it as a lone trial's; the notes of any that names neither side's, for the match's own."""
-    by_name = {name: side for side, name in containers.items()}
+    """Give each fault the trial scored (a box past its disk's cap) to the side whose box it names; the notes of any
+    that names none."""
+    by_name = {name: result["sides"][side] for side, name in containers.items()}
     left = []
     for s in result.get("scored", []):
-        side = by_name.get(s.get("name"))
-        if side is None:
+        if (side := by_name.get(s["name"])) is None:
             left.append(f"{s['failure']}: {s['why']}")
         else:
-            result["sides"][side].setdefault("scored", []).append(s)
+            side.setdefault("scored", []).append(s)
     return left
 
 
-def play_match(case_path: Path, seed: int, players, out_dir: Path, *, camera: bool | None = None,
-               run: dict | None = None, limit_s: float | None = None, time_scale: float | None = None) -> dict:
-    """One match, each side played as `players` says (`players_of`): a solver in its box, or the house; `camera` and
-    `run` as `play`'s. Its record."""
-    case = load_case(case_path).with_limit(limit_s, time_scale=time_scale)
-    if not case.is_multi_robot:
-        raise ValueError(f"{case.id} has one solver: `play` plays it")
+def play(case_path: str | Path, seed: int, players, out_dir: Path, *, robot: str | None = None, camera: bool | None = None,
+         run: dict | None = None, limit_s: float | None = None, time_scale: float | None = None) -> dict:
+    """Play one trial and return its record. `robot` is a lone case's; a match's or a roster's names its own. `players`:
+    see `players_of`. `camera`: None, as the case has it; False, none drawn. `run`: the run it is one of."""
+    case = load_case(case_path)
+    lone = not case.is_multi_robot
+    if lone != (robot is not None):
+        raise ValueError(f"{case.id} has one solver: its trial names its robot" if lone else f"{case.id} names its own robots")
+    case = (case_for(case, robot) if lone else case).with_limit(limit_s, time_scale=time_scale)
+    case = case.timed() if lone else case
     players = players_of(players, case.solver_entities)
-    solvers = solvers_of(players)
-    for solver in solvers.values():
-        solver.check()
-    check_match(case, players)
+    check_players(case, players)
     views = {view.robot.entity: view for view in case.sides()}
     out_dir.mkdir(parents=True, exist_ok=True)
     write_trial(out_dir, case, seed, {r.entity: r.name for r in case.robots}, players, camera, run)
-    first = next(iter(solvers.values()), None)
-    way_out = first.way_out.name if first is not None else None
-    named = {side: player.name if isinstance(player, Solver) else f"{HOUSE}:{player}" for side, player in players.items()}
-    if (na := na_result(views["a"] if case.match is not None else case, case.kit, seed, sealed=True)) is not None:
-        return not_run(first if first is not None else next(iter(players.values())), na, out_dir)
-    kits = [view.robot.name for view in views.values()]
-    record = {"config": asdict(first) if first is not None else {"name": HOUSE}, "case": case.id,
-              **({"robot": case.kit} if case.match is not None else {"robot": "+".join(kits), "roster": kits}),
-              "seed": seed, "match": not case.cooperative, "network": way_out, "limit_s": case.limit_s,
-              "players": named, "problems": [], "notes": [],
-              "sides": {side: {"player": named[side], "network": way_out if side in solvers else None,
-                               "limit_s": case.limit_s, "problems": [], "notes": []} for side in views}}
+    first = next(iter(solvers_of(players).values()), None)
+    body = case if case.match is None else views["a"]
+    if (na := na_result(body, robot or case.kit, seed, sealed=True)) is not None:
+        return not_run(first or next(iter(players.values())), na, out_dir)
+
+    limit = case.limit() if lone else case.limit_s
+    sides = {side: {"player": player_name(player), "network": _network(player), "limit_s": limit, "problems": [], "notes": []}
+             for side, player in players.items()}
+    record = {"case": case.id, "seed": seed}
+    if lone:  # its one side's record is the trial's
+        record = sides["robot"] = {**record, "config": _config(players["robot"]), "robot": robot, **sides["robot"]}
+    else:
+        kits = [view.robot.name for view in views.values()]
+        record |= {"config": _config(first) if first else {"name": HOUSE}, "match": not case.cooperative,
+                   **({"robot": case.kit} if case.match is not None else {"robot": "+".join(kits), "roster": kits}),
+                   "network": _network(first), "limit_s": limit, "problems": [], "notes": [], "sides": sides,
+                   "players": {side: player_name(player) for side, player in players.items()}}
     try:
-        with owner():  # SIGTERM stops it as Ctrl-C does, and neither cuts its end short (rtb/hosts/teardown.py)
-            return _play_match(case_path, case, views, seed, players, out_dir, record, camera, limit_s, time_scale)
-    except NotStarted as e:  # no solver started: a cost known to be zero on every side
-        record["problems"].append(f"the solvers never started: {e}")
-        record["result"] = {"void": e.void} if e.void is not None else None  # the machine's: run again
-        for side in views:
-            record["sides"][side]["cost"] = Usage.not_started().block()
-        record["valid"] = False
+        with owner():  # SIGTERM stops it as Ctrl-C does, and neither cuts its end short
+            return _play(case_path, case, views, seed, players, out_dir, record, sides,
+                         {"robot": robot, "camera": camera, "limit_s": limit_s, "time_scale": time_scale})
+    except NotStarted as e:
+        for side in sides.values():
+            side["cost"] = Usage.not_started().block()
+        record["problems"].append(f"the solver never started: {e}")
+        record |= {"valid": False, "metrics": {}, "result": {"void": e.void} if e.void is not None else None}
         write_record(record, out_dir)
         return record
 
 
-def _play_match(case_path: Path, case, views: dict, seed: int, players: dict, out_dir: Path, record: dict,
-                camera: bool | None, limit_s: float | None, time_scale: float | None) -> dict:
-    solvers = solvers_of(players)
+def _play(case_path: str | Path, case, views: dict, seed: int, players: dict, out_dir: Path, record: dict, sides: dict,
+          asked: dict) -> dict:
+    """Set up, run and judge the trial. `sides` is each side's part of the `record`; a lone robot's is the record."""
+    lone, solvers = sides.get("robot") is record, solvers_of(players)
+    first = next(iter(solvers.values()), None)
     trial, secrets = None, [name for solver in solvers.values() for name in solver.secrets]
     try:
-        first = next(iter(solvers.values()), None)
-        share = first.box_share if first is not None else None
         with ExitStack() as stack:
             with _setup():
-                _build(case)
-                record["solver_version"] = {side: box.version(solver) for side, solver in solvers.items()}
-                if first is not None:
-                    record["share"] = share.block()  # each box's, the same for both
-                    record["way_out"] = first.way_out.block()
+                for name in dict.fromkeys(spec.name for spec in case.robots):
+                    T.build(robot=name)
                 tasks = {}
                 for side, solver in solvers.items():
-                    box.command_of(solver)  # an image with no command, and none named: refused before the trial
+                    box.command_of(solver)  # refuses an image with no command
                     if solver.unsealed:
-                        record["unsealed"] = True
-                        record["sides"][side]["unsealed"] = True
-                        record["sides"][side]["notes"].append(
-                            f"unsealed --dev trial: {solver.mount} mounted read-only at /opt/solver")
-                    view = views[side].with_options({"camera": False}) if camera is False else views[side]
-                    tasks[side] = first_task(view, share, first.way_out)
+                        record["unsealed"] = sides[side]["unsealed"] = True
+                        sides[side]["notes"].append(f"unsealed --dev trial: {solver.mount} mounted read-only at /opt/solver")
+                    # before the trial: on the real-time host the solver's clock starts at the world's ready line
+                    tasks[side] = first_task(views[side], solver.box_share, solver.way_out, asked["camera"])
                     solver_folder(out_dir, side).mkdir(parents=True, exist_ok=True)
                     (solver_folder(out_dir, side) / "prompt.txt").write_text(tasks[side], encoding="utf-8")
-                match_solver = box.box_key(solvers.values())
+                if first is not None:
+                    versions = {side: box.version(solver) for side, solver in solvers.items()}
+                    record |= {"solver_version": versions["robot"] if lone else versions, "share": first.box_share.block(),
+                               "way_out": first.way_out.block()}
                 trial = stack.enter_context(T.Trial(
-                    case_path, seed, out_dir,
-                    players={side: T.SOLVER if side in solvers else players[side] for side in views},
+                    case_path, seed, out_dir, **asked,
+                    players={side: T.SOLVER if side in solvers else level for side, level in players.items()},
                     images={side: box.image_of(solver) for side, solver in solvers.items()},
                     logins={side: solver.logins for side, solver in solvers.items()},
-                    mounts={side: solver.mount for side, solver in solvers.items() if solver.mount},
-                    camera=camera, limit_s=limit_s, time_scale=time_scale, solver=match_solver,
-                    **({"share": share, "way_out": first.way_out} if first is not None else {})))
-                if case.match is not None:
-                    record["link"] = asdict(trial.link) if trial.link else None
-                else:
-                    for side, view in views.items():
-                        link = trial.links[side]
-                        record["sides"][side].update(robot=view.robot.name, link=asdict(link) if link else None)
-                containers = {side: trial.box(side) for side in solvers}
-                trial.start_clock()  # one ready line for all: their start-ups are on the clock alike
-            allowance = case.limit_s + SOLVER_MARGIN_S
-            played = _played(trial, {side: partial(_launch, solvers[side], tasks[side], containers[side],
-                                                   trial.lent[side], solver_folder(out_dir, side), allowance)
-                                     for side in solvers}
-                             ) if solvers else {}
-            result = judged(trial, record, wait_s=T.FIRST_REQUEST_TIMEOUT_S + case.limit_s + case.claim_window_s + 30)
+                    mounts={side: solver.mount for side, solver in solvers.items()}, solver=box.box_key(solvers.values()),
+                    **({"share": first.box_share, "way_out": first.way_out} if first is not None else {})))
+                record["camera"] = bool(trial.cameras)
+                for side, view in views.items():
+                    sides[side] |= {"robot": view.robot.name if not lone else record["robot"],
+                                    "link": asdict(link) if (link := trial.sides[side].link) else None}
+                containers = {side: trial.box(side) for side in solvers}  # all up before any clock starts
+                trial.start_clock()
+            limit = record["limit_s"]
+            played = _played(trial, {side: partial(_launch, solver, tasks[side], containers[side],
+                                                   trial.sides[side].lent, solver_folder(out_dir, side),
+                                                   limit + SOLVER_MARGIN_S)
+                                     for side, solver in solvers.items()}) if solvers else {}
+            result = judged(trial, record, wait_s=T.FIRST_WORD_S + limit + case.claim_window_s + 30)
         keep_ending(record, trial.ended)
-        results = (result or {}).get("sides") or {}  # none from a world that left no result: its void is all there is
-        if results.keys() == views.keys():
+        results = {"robot": result} if lone else (result or {}).get("sides") or {}
+        if not lone and results.keys() == sides.keys():
             record["notes"] += _attribute_scored(result, containers)
-        elif result and not result.get("void"):
+        elif not lone and result and not result.get("void"):
             record["problems"].append("the world did not report the requested robots")
-        for side in views:
-            mine = record["sides"][side]
-            if side not in played:  # the house's: nothing of its own to classify
-                mine["valid"] = True
-                continue
-            mine["ip_fragments"] = trial.fragments[side]
-            _kept(played[side], mine, solver_folder(out_dir, side))
-            mine["notes"].extend(trial.given_back.get(side, []))  # its logins read once more as it ended
-            classify(mine, results.get(side), read(solver_folder(out_dir, side) / "transcript.jsonl"),
-                     read(solver_folder(out_dir, side) / "proxy.log") or "")
-            if case.cooperative:
-                record.setdefault("solver_faults", []).extend(f"{side}: {fault}" for fault in mine["solver_faults"])
-            mine.pop("result")  # the same dict as the record's `result.sides.<side>`
-        if result is None:
-            record["problems"].append("no result from serve")
-        else:
-            record["problems"] += [f"void, {void['failure']}: {void['why']}" for void in voids_of(result)]
-            record["problems"] += stopped_by_owner(result)
-            record["notes"] += unsaved_notes(result)
-        record["result"] = result
-        record["valid"] = not record["problems"] and all(record["sides"][side]["valid"] for side in views)
-        return _save(record, out_dir, scrub.words(secrets, [trial.lent[side] for side in solvers]))
+        for side, mine in sides.items():
+            folder = solver_folder(out_dir, side)
+            if side in played:
+                mine["ip_fragments"] = trial.sides[side].fragments
+                _kept(played[side], mine, folder)
+                mine["notes"].extend(trial.sides[side].given_back)
+            classify(mine, results.get(side), read(folder / "transcript.jsonl"), read(folder / "proxy.log") or "",
+                     house=side not in solvers)
+        if not lone:
+            _judge_match(record, result)
+        return _save(record, out_dir, scrub.words(secrets, trial.loans))
     except BaseException:
-        _scrubbed_anyway(out_dir, secrets, trial.lent.values() if trial is not None else ())
+        _scrubbed_anyway(out_dir, secrets, trial.loans if trial is not None else ())
         raise
+
+
+def _judge_match(record: dict, result: dict | None) -> None:
+    """The match's verdict, from its sides', each already classified."""
+    for mine in record["sides"].values():
+        mine.pop("result")
+    if result is None:
+        record["problems"].append("no result from serve")
+        result = no_verdict("the world left no result")
+    else:
+        record["problems"] += [f"void, {void['failure']}: {void['why']}" for void in voids_of(result)]
+        record["problems"] += stopped_by_owner(result)
+        record["notes"] += unsaved_notes(result)
+    record["result"] = result
+    record["valid"] = not record["problems"] and all(mine["valid"] for mine in record["sides"].values())

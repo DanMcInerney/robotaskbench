@@ -1,4 +1,4 @@
-"""`python -m rtb.trial`: a trial's world, served in this process (rtb/trial/world.py, whose text has its options)."""
+"""`python -m rtb.trial`: a trial's world, served in this process (world.py)."""
 
 import sys
 

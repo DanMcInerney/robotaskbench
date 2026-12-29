@@ -1,26 +1,23 @@
 ---
 name: rtb-debug-failure
-description: Diagnose why an RTB trial failed using rtb autopsy, physics contact/torque dumps, diagnostic filmstrips, rtb studio, and time-travel rtb fork replay.
+description: Find out why an RTB trial failed, from what its checks say, pictures of it and its replay, and try again from a moment of it.
 ---
 
-# RTB Skill: Debug a Failing Trial
+# Find out why a trial failed
 
-Isolate the exact physical, check, or protocol root cause of any failed trial without ad-hoc probe scripts.
-
-## Workflow
-
-1. **Run root-cause autopsy + diagnostic filmstrip:**
+1. **Read the autopsy:**
    ```bash
    rtb autopsy <trial_dir> --filmstrip diagnosis.png --json
    ```
-   Or MCP `rtb_autopsy`. Inspect `diagnosis` (`contact_stall`, `near_miss`, `safety_disqualified`, `claim_broken`, `never_moved`, `solver_error`, `limit_reached`), `physics.stall_pair`, `stl.lowest_final_leaves`, `wire`, and `solver_stderr_tail`.
-2. **Time-travel fork right before the failure:**
+   `headline` says how the run ended. Each of `steps` says whether it was met, the checks that were not (`unmet`: what each needed, the value it `reached`, the `best` it got and when) and what happened inside it (`events`: a thing dropped, a collision, a long stand, a person in the way, radio lost). Then `died` (robot programs that crashed), `wire` and `solver_stderr_tail`. For raw contacts and motor loads of the last seconds, read `world/physics.bin` (`rtb.record.capture.read_physics_dump`).
+2. **Try again from just before it failed:**
    ```bash
    rtb fork <trial_dir>@<t_seconds> --solver house --out runs/fork_fix --json
    ```
-   Or MCP `rtb_fork` (`--solver auto|house|still|policy://...`). Restores exact `mjSTATE_FULLPHYSICS` from `world/keyframes.mjstate` at `<t_seconds>` and replays forward.
-3. **Inspect interactively, export, or diff:**
+   `--solver` is `auto`, `house`, `still` or `policy://...`. The world starts exactly as it was at that second.
+3. **Look at it, export it, or compare two runs:**
    ```bash
-   rtb studio <trial_dir> --rrd trial.rrd --mcap trial.mcap --html studio.html --no-serve
+   rtb studio <trial_dir>          # <trial_dir>.studio.html
+   rtb dev export <trial_dir>      # <trial_dir>.mcap, for Foxglove
    rtb diff <run_a> <run_b> --json
    ```

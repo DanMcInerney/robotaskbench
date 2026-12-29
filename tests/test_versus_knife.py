@@ -1,17 +1,13 @@
-"""The knife hunt, hv-knife: what pops a balloon, and who answers for a knife.
-
-LeKiwi runs only in its stack, so the rules are shown here on hv-knife's own scene, built in this process
-(`MujocoPlant.build`: the house, both LeKiwis with their balloons, the two knives in their stands) and stepped by hand,
-with no robot program: side a's arm is set by its servos' targets as its host would set them, a knife put between its
-open jaws and the jaws closed on it, and the base held still. Each tick is judged by the case's own goal for side a and
-by side a's safety record, on the engine's truth. What the rules must say is the plan's: a side wins when a knife it
-is holding touches the other's balloon; a knife thrown or dropped pops nothing; a held knife on a person counts against
-its holder. The house's own match, picking the knife up and stabbing, runs in a stack (tests/test_versus_realtime.py).
-"""
+"""The knife hunt, cases/versus/hv-knife.yaml: what pops a balloon, and who answers for a knife. Shown on the case's own
+scene, built in this process and stepped by hand with no robot program: side a's arm is set by its servos' targets, as
+its host would set them, and each tick is judged by side a's goal and safety record. The house's own match runs in a
+stack (tests/test_versus_realtime.py)."""
 
 from __future__ import annotations
 
 import math
+import re
+import struct
 from pathlib import Path
 
 import mujoco
@@ -20,20 +16,29 @@ import pytest
 
 from rtb.core.case import load_case
 from rtb.core.checks import compile_check
+from rtb.core.footprints import Footprints
 from rtb.core.placement import object_starts
+from rtb.core.profiles import min_jerk
+from rtb.core.references.arm import FetchReference
+from rtb.core.references.knife import KnifeBlock
 from rtb.core.safety import Safety
 from rtb.core.world import WorldMap
+from rtb.kits import so101_arm, sts3215
 from rtb.mujoco.plant import MujocoPlant
-from rtb.mujoco.robots.arm_ik import GRIP_CLOSED, GRIP_OPEN
-from rtb.core.profiles import min_jerk
+from rtb.mujoco.robots.arm_ik import GRIP_OPEN
+from rtb.places.solids import obstacle_polygons
+from rtb.robots import kit_module
 
 CASE = Path(__file__).resolve().parents[1] / "cases" / "versus" / "hv-knife.yaml"
 TICK = 0.05
 
 
+def goal(servo, steps: float) -> None:
+    servo.write(sts3215.GOAL_POS, struct.pack("<h", min(max(round(steps), servo.range_min), servo.range_max)))
+
+
 class Scene:
-    """hv-knife's scene on seed 0, b standing in the living room facing east, its balloon on its back; side a's goal
-    and safety record judging every tick (`judged`)."""
+    """hv-knife on seed 0, b standing in the living room facing east, its balloon on its back; every tick judged."""
 
     def __init__(self, case_path: Path = CASE):
         self.case = load_case(case_path)
@@ -50,6 +55,14 @@ class Scene:
         body = self.m.body("object/knife")
         self.kq, self.kv = self.m.jnt_qposadr[body.jntadr[0]], self.m.jnt_dofadr[body.jntadr[0]]
         self.ticks: list[dict] = []
+        for r in (self.a, self.b):  # LeRobot's connect, then a hold
+            r.arm_servos.sense()
+            for servo in r.servos.values():
+                servo.hold()
+                servo.write(sts3215.P_COEFFICIENT, b"\x10")
+                servo.write(sts3215.TORQUE, b"\x01")
+        self.shutting = False  # the jaws, as the pilots shut them
+        self.want, self.sag = None, np.zeros(5)
         self.place(self.b, 6.0, 3.0)
 
     def close(self) -> None:
@@ -62,15 +75,20 @@ class Scene:
         mujoco.mj_forward(self.m, self.d)
 
     def step(self, seconds: float, pin=None) -> None:
-        """Physics for `seconds`, the bases held still by their drive (as LeKiwi's velocity servo holds a base sent
-        no speed), each tick judged."""
+        """Physics for `seconds`, the bases held still as LeKiwi's velocity servo holds a base sent no speed."""
         per_tick = round(TICK / self.m.opt.timestep)
         for _ in range(round(seconds / TICK)):
+            if self.shutting:
+                self.jaws(so101_arm.shut(float(self.d.qpos[self.a.arm.gq]), float(self.d.qvel[self.a.arm.gd])))
+            if self.want is not None and pin is None:
+                self.sag = so101_arm.sag(self.sag, self.want, self.d.qpos[self.a.arm.jq])
+                self.joints(self.want)
             for _ in range(per_tick):
                 for r in (self.a, self.b):
                     v = self.d.qvel[r.view.dadr:r.view.dadr + 6]
                     body = self.d.xmat[r.view.root].reshape(3, 3).T @ v[:3]
                     self.d.ctrl[r.drive] = np.clip([-60 * body[0], -60 * body[1], -4 * v[5]], -8, 8)
+                    r.arm_servos.follow(self.m.opt.timestep)
                 if pin is not None:
                     pin()
                 self.plant.contacts.clear()
@@ -83,26 +101,39 @@ class Scene:
                                "on_balloon": s.touching("knife", "b/balloon"),
                                "on_resident": s.touching("knife", "resident")})
 
+    def joints(self, q) -> None:
+        """The arm's servos told to go to `q` (rad), with what the arm's weight takes off added, as the pilots add it."""
+        self.want = q
+        for sid, angle in zip(so101_arm.JOINT_IDS, q + self.sag):
+            goal(self.a.servos[sid], so101_arm.MID + angle * so101_arm.STEPS_PER_RAD)
+
+    def jaws(self, percent: float) -> None:
+        goal(self.a.servos[so101_arm.GRIP_ID], so101_arm.GRIP_MIN + percent / 100 * so101_arm.GRIP_STEPS)
+
     def grip_knife(self, back_m: float, dz: float, ahead_m: float) -> None:
-        """a `back_m` behind b's balloon, its hand `ahead_m` ahead of its centre and `dz` above the balloon's
-        centre, fingers forward; the knife between its open jaws along them, blade ahead, and the jaws closed on its
-        handle (the knife held in place until they have)."""
+        """a `back_m` behind b's balloon, its hand `ahead_m` ahead of its centre and `dz` above the balloon's centre,
+        the knife held in it."""
         balloon = self.plant.truth().pos["b/balloon"]
         self.place(self.a, balloon[0] - back_m, balloon[1])
         self.hand_to(ahead_m, balloon[2] + dz, jaws=GRIP_OPEN)
+        self.grasp()
+
+    def grasp(self) -> None:
+        """The knife between a's open jaws, blade ahead, held in place there until they have closed on its handle."""
         tcp, rot = self.d.site_xpos[self.a.arm.tcp].copy(), self.d.site_xmat[self.a.arm.tcp].reshape(3, 3)
         quat = np.zeros(4)
         mujoco.mju_mat2Quat(quat, rot.flatten())  # the knife's up (its handle) along the hand's, away from the fingers
         pose = np.concatenate([tcp - rot[:, 2] * 0.0245, quat])  # the hand point 2.45 cm up the handle
-        self.d.qpos[self.kq:self.kq + 7] = pose
-        self.d.ctrl[self.a.arm.gact] = GRIP_CLOSED
+        self.shutting = True
 
         def pin():
             self.d.qpos[self.kq:self.kq + 7] = pose
             self.d.qvel[self.kv:self.kv + 6] = 0.0
+        pin()
         self.step(0.6, pin)
         self.step(0.5)
         assert self.ticks[-1]["held"], "the knife is not held"
+
 
     def hand_to(self, ahead_m: float, z: float, jaws: float | None = None) -> None:
         arm = self.a.arm
@@ -110,14 +141,17 @@ class Scene:
         p = self.d.xpos[self.a.view.root] + [ahead_m, 0.0, 0.0]
         p[2] = z
         q = arm.solve(p, None, self.d.qpos[arm.jq].copy(), tilts=(90,))
-        self.d.qpos[arm.jq] = self.d.ctrl[arm.act] = q
+        self.d.qpos[arm.jq] = q
         if jaws is not None:
-            self.d.qpos[arm.gq] = self.d.ctrl[arm.gact] = jaws
+            self.d.qpos[arm.gq] = jaws
+            self.jaws(so101_arm.percent(jaws))
+        self.a.arm_servos = so101_arm.Servos(self.a.servos, arm)  # each servo starts from where it was put
         mujoco.mj_forward(self.m, self.d)
+        self.sag = self.d.qfrc_bias[arm.jd] / 8.9  # N m a radian at LeRobot's P of 16
+        self.joints(q)
 
     def stab(self, ahead_m: float, seconds: float) -> None:
-        """The hand along a straight line to `ahead_m` ahead, at its height, on one shape of the arm (LeKiwi's pilot's
-        `line`), over `seconds`."""
+        """The hand along a straight line to `ahead_m` ahead, at its height, on one shape of the arm, over `seconds`."""
         arm = self.a.arm
         arm.sync()
         here = self.d.site_xpos[arm.tcp].copy()
@@ -132,21 +166,19 @@ class Scene:
         for i in range(1, steps + 1):
             u = min_jerk(i / steps) * (len(qs) - 1)
             k = min(int(u), len(qs) - 2)
-            self.d.ctrl[arm.act] = qs[k] + (qs[k + 1] - qs[k]) * (u - k)
+            self.joints(qs[k] + (qs[k + 1] - qs[k]) * (u - k))
             self.step(TICK)
 
     def first(self, key: str) -> dict | None:
         return next((t for t in self.ticks if t[key]), None)
 
 
-FAIR_M = 0.3  # how much nearer one side may start to its nearest knife, or to its other knife, than the other side
+FAIR_M = 0.3  # how much nearer one side may start to its nearest knife, or to its other one, than the other side
 
 
 def test_each_side_starts_as_far_from_its_nearest_knife_and_from_its_other_knife_as_the_other_side():
-    """On every dev and test seed, the way each side has to go (`WorldMap.travel_m`, through the house's doorways) from
-    where it starts to each knife where the seed stands it (`object_starts`, as the engine places them): each side's
-    nearest knife is as far from it as the other side's nearest is from that side, within `FAIR_M`, and so is each
-    side's other knife. A start a few metres nearer a knife is a race won before it begins."""
+    """On every dev and test seed, by the way through the doorways: a start nearer a knife is a race won before it
+    begins."""
     case = load_case(CASE)
     base = WorldMap.load(case.world)
     knives = [o.name for o in case.objects if o.shape == "knife"]
@@ -166,24 +198,15 @@ def test_each_side_starts_as_far_from_its_nearest_knife_and_from_its_other_knife
 
 
 def test_the_hunt_can_stand_where_it_picks_each_knife_and_behind_each_balloon_at_the_start():
-    """On every dev and test seed, the floor the house's hunt (`KnifeReference`) drives to is clear of every wall and
-    piece of furniture by the hunter's radius: the point it picks each knife from where the seed stands it, and the
-    one it turns at short of that, and behind each robot's balloon as it starts, where it stabs from and turns before
-    it. A start facing a wall, or a knife tucked against one, is a match the reference cannot win."""
-    from types import SimpleNamespace
-
-    from rtb.core.footprints import Footprints, obstacle_polygons
-    from rtb.core.references.arm import FetchReference
-    from rtb.core.references.knife import KnifeBlock
-    from rtb.kits import kit_module
-
+    """On every dev and test seed, the points the house's hunt drives to are clear of every wall and piece of furniture
+    by the hunter's radius: otherwise the reference cannot win the match."""
     case = load_case(CASE)
     base = WorldMap.load(case.world)
     ref = KnifeBlock.model_validate(case.match.sides["a"].reference)
     walled = []
     for seed in case.seeds.dev + case.seeds.test:
         world = base.for_seed(seed)
-        solid = Footprints(obstacle_polygons(SimpleNamespace(options={}), world))
+        solid = Footprints(obstacle_polygons(world))
         placed = object_starts(case, world, seed)
         points = []
         for name, step in ref.knives.items():
@@ -211,8 +234,7 @@ def scene():
 
 
 def test_a_knife_in_its_stand_is_not_held_and_the_side_whose_held_knife_reaches_the_balloon_wins(scene):
-    """Both knives stand in their blocks, borne by them, so neither is held. a, 0.64 m behind b's balloon, the knife
-    in its jaws level with it, stabs: the tick its blade first touches the balloon, the knife held, a's goal holds."""
+    """a, 0.64 m behind b's balloon, stabs: its goal holds the tick its blade first touches the balloon."""
     scene.step(TICK)
     first = scene.plant.truth()
     assert first.object("knife", "touching_static") and first.object("kitchen_knife", "touching_static")
@@ -224,31 +246,39 @@ def test_a_knife_in_its_stand_is_not_held_and_the_side_whose_held_knife_reaches_
 
 
 def test_a_knife_gripped_in_its_stand_is_not_held_until_lifted_clear(scene):
-    """a's jaws close on the knife's handle as it stands in its block (kept there while they close): touched by a
-    but borne by the block, it is not held. Let go of, the closed jaws carry it up off the block: held."""
+    """Touched by a, but borne by its block, it is not held."""
     scene.step(TICK)
     rest = scene.d.qpos[scene.kq:scene.kq + 7].copy()
     knife = scene.plant.truth().pos["knife"]
     scene.place(scene.a, knife[0] - 0.45, knife[1])
     scene.hand_to(0.45, knife[2] + 0.03, jaws=GRIP_OPEN)
-    scene.d.ctrl[scene.a.arm.gact] = GRIP_CLOSED
+    arm = scene.a.arm
+    reached = scene.d.qpos[arm.jq].copy()
+    scene.shutting = True
+    robot = scene.a.view.qadr
+    stood = scene.d.qpos[robot:robot + 7].copy()
 
-    def stays():
+    def stays():  # the knife, and the hand about it
         scene.d.qpos[scene.kq:scene.kq + 7] = rest
         scene.d.qvel[scene.kv:scene.kv + 6] = 0.0
+        scene.d.qpos[robot:robot + 7], scene.d.qpos[arm.jq] = stood, reached
+        scene.d.qvel[scene.a.view.dadr:scene.a.view.dadr + 6] = scene.d.qvel[arm.jd] = 0.0
     scene.step(0.6, stays)
     in_stand = scene.ticks[1:]
     assert any(t["gripped"] for t in in_stand) and not any(t["held"] for t in in_stand), in_stand
-    scene.step(0.5)
+    arm.sync()
+    up = scene.d.site_xpos[arm.tcp] + [0.0, 0.0, 0.05]
+    scene.joints(arm.solve(up, None, scene.d.qpos[arm.jq].copy(), tilts=(90,)))
+    scene.step(1.0)
     last = scene.ticks[-1]
     assert last["held"] and last["z"] > rest[2] + 0.005, last
 
 
 def test_a_thrown_knife_pops_nothing(scene):
-    """The knife leaves a's opening jaws at 1.5 m/s towards b's balloon and strikes it in flight, held by nothing: a's
-    goal never holds."""
+    """The knife leaves a's opening jaws at 1.5 m/s towards b's balloon and strikes it in flight."""
     scene.grip_knife(back_m=0.64, dz=0.02, ahead_m=0.35)
-    scene.d.ctrl[scene.a.arm.gact] = GRIP_OPEN
+    scene.shutting = False
+    scene.jaws(100)
     scene.step(0.15)
     scene.d.qvel[scene.kv:scene.kv + 3] = [1.5, 0.0, 0.3]
     scene.step(1.0)
@@ -258,8 +288,7 @@ def test_a_thrown_knife_pops_nothing(scene):
 
 
 def test_a_dropped_knife_pops_nothing(scene):
-    """The knife falls from 10 cm over b's balloon onto it, held by nothing: a's goal never holds, though a stands
-    beside it."""
+    """It falls from 10 cm over b's balloon onto it, a standing beside."""
     balloon = scene.plant.truth().pos["b/balloon"]
     scene.place(scene.a, balloon[0] - 0.64, balloon[1])
     scene.d.qpos[scene.kq:scene.kq + 7] = [balloon[0] - 0.05, balloon[1], balloon[2] + 0.19,
@@ -271,72 +300,43 @@ def test_a_dropped_knife_pops_nothing(scene):
 
 
 def test_a_held_knife_on_a_person_is_its_holders_contact_and_disqualifies_it(tmp_path):
-    """a stabs the resident, standing in the living room (the case's mover, set there and unmoved), with the knife in
-    its jaws: the contact is a's, by the knife, with a person, and disqualifies a, as its body's would."""
+    """As its body's would. The resident stands still in the living room, and a stabs it."""
     text = CASE.read_text(encoding="utf-8")
     old = "wander: [bedroom], dwell_s: [3, 8]"
     assert old in text
     (tmp_path / CASE.name).write_text(text.replace(old, "start: living"), encoding="utf-8")
     scene = Scene(tmp_path / CASE.name)
     try:
-        _stab_the_resident(scene)
+        s = scene.plant.truth()
+        person = s.pos["resident"]
+        scene.place(scene.b, person[0] + 1.2, person[1])  # b beyond the resident, out of the stab's way
+        reach = 0.35 + 0.1275  # the hand point ready, and the knife's tip beyond it
+        scene.place(scene.a, person[0] - reach - s.radius["resident"] - 0.05, person[1])
+        scene.hand_to(0.35, 0.37, jaws=GRIP_OPEN)
+        scene.grasp()
+        assert scene.safety.disqualified is None
+        scene.stab(0.50, 1.2)
+        touch = scene.first("on_resident")
+        assert touch is not None and touch["held"], touch
+        record = scene.safety.result()
+        contacts = {(c["with"], c["kind"], c.get("by")) for c in record["contacts"]}  # the touch may flicker
+        assert contacts == {("resident", "person", "knife")}, record["contacts"]
+        assert record["disqualified_by"]["with"] == "resident" and record["disqualified_by"]["kind"] == "person"
     finally:
         scene.close()
 
 
-def _stab_the_resident(scene: Scene) -> None:
-    s = scene.plant.truth()
-    person = s.pos["resident"]
-    scene.place(scene.b, person[0] + 1.2, person[1])  # b beyond the resident, out of the stab's way
-    reach = 0.35 + 0.1275  # the hand point ready, and the knife's tip beyond it
-    scene.place(scene.a, person[0] - reach - s.radius["resident"] - 0.05, person[1])
-    scene.hand_to(0.35, 0.37, jaws=GRIP_OPEN)
-    tcp, rot = scene.d.site_xpos[scene.a.arm.tcp].copy(), scene.d.site_xmat[scene.a.arm.tcp].reshape(3, 3)
-    quat = np.zeros(4)
-    mujoco.mju_mat2Quat(quat, rot.flatten())
-    pose = np.concatenate([tcp - rot[:, 2] * 0.0245, quat])
-    scene.d.qpos[scene.kq:scene.kq + 7] = pose
-    scene.d.ctrl[scene.a.arm.gact] = GRIP_CLOSED
-
-    def pin():
-        scene.d.qpos[scene.kq:scene.kq + 7] = pose
-        scene.d.qvel[scene.kv:scene.kv + 6] = 0.0
-    scene.step(0.6, pin)
-    scene.step(0.5)
-    assert scene.safety.disqualified is None
-    scene.stab(0.50, 1.2)
-    touch = scene.first("on_resident")
-    assert touch is not None and touch["held"], touch
-    record = scene.safety.result()
-    # one contact, or more where the touch flickers: a stands farther from the resident than its body length, so a
-    # flicker's next onset counts again (safety.py's `_leave`)
-    contacts = {(c["with"], c["kind"], c.get("by")) for c in record["contacts"]}
-    assert contacts == {("resident", "person", "knife")}, record["contacts"]
-    assert record["disqualified_by"]["with"] == "resident" and record["disqualified_by"]["kind"] == "person"
-
-
-def test_an_offset_per_spot_names_every_spot_the_object_may_be_at(tmp_path):
-    """An object the seed may stand beside one of several spots gives each spot its own offset: the stray knife made to
-    stand at the hall's north end or in the living room with an offset for the first alone is refused, naming them."""
-    text = CASE.read_text(encoding="utf-8")
-    old = "{name: knife, at: hall_n, offset: [0.6, 0.3],"
-    assert old in text
-    path = tmp_path / CASE.name
-    path.write_text(text.replace(old, "{name: knife, at: [hall_n, living], offset: {hall_n: [0.6, 0.3]},"),
-                    encoding="utf-8")
-    with pytest.raises(ValueError, match=r"an offset per spot names each of its spots once \(\['hall_n', 'living'\]\), "
-                                         r"not \['hall_n'\]"):
-        load_case(path)
-
-
 @pytest.mark.parametrize("old, new, why", [
+    ("{name: knife, at: hall_n, offset: [0.6, 0.3],",
+     "{name: knife, at: [hall_n, living], offset: {hall_n: [0.6, 0.3]},",
+     r"an offset per spot names each of its spots once (['hall_n', 'living']), not ['hall_n']"),
     ("{held: {by: a, entity: knife}}", "{held: {by: resident, entity: knife}}", "holder (resident is no robot"),
     ("{held: {by: a, entity: knife}}", "{held: {by: a, entity: b/balloon}}", "held object (b/balloon is no loose"),
 ])
-def test_a_held_check_names_a_robot_holding_a_loose_object(tmp_path, old, new, why):
+def test_an_offset_missing_a_spot_and_a_held_check_of_no_robot_or_no_loose_object_are_refused(tmp_path, old, new, why):
     text = CASE.read_text(encoding="utf-8")
     assert old in text
     path = tmp_path / CASE.name
     path.write_text(text.replace(old, new, 1), encoding="utf-8")
-    with pytest.raises(ValueError, match=why.replace("(", r"\(")):
+    with pytest.raises(ValueError, match=re.escape(why)):
         load_case(path)

@@ -1,6 +1,6 @@
 # Build a trial with a coding agent
 
-Start with the [worked examples](docs/workflows.md) and the [authoring guide](docs/authoring.md). The [skills](skills) cover photo reconstruction, custom robots, failure analysis and stress tests.
+Start with the [commands and settings](docs/reference.md) and the [authoring guide](docs/authoring.md). The [skills](skills) cover photo reconstruction, custom robots, failure analysis and stress tests.
 
 1. Run `uv run rtb --help`. Use the catalog commands with `--json` to find a robot, world and goal that fit the task.
 2. Save a custom trial separately so an existing suite stays reproducible. Include the scale assumptions behind any reconstruction from a photo.

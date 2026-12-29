@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
 # 32-bit x86 programs in a firmware stage that can't run them itself. An x86-64 machine runs a stage's 32-bit programs
-# (ARM's 2016 toolchain for the OpenCR, the Crazyflie's libm-check) as they are. An ARM64 machine builds the stage for
+# (ARM's 2016 toolchain for the OpenCR) as they are. An ARM64 machine builds the stage for
 # x86-64 through BuildKit's QEMU (rtb/kits/firmware_build.py), whose emulator runs x86-64 programs only, so there they
 # run under Ubuntu's qemu-i386 instead, inside the stage. Here nothing changes, as the probe runs:
 #
@@ -11,8 +11,8 @@
 #                                   execs as the kernel would, so a program's children must be wrapped too)
 #     sh run32.sh exec PROGRAM ARG...   run a 32-bit x86 program, under QEMU where it must
 #
-# QEMU's floating point is IEEE-exact, so what a program computes is what it computes on x86-64, and each stage checks
-# its own results all the same (the OpenCR's pin, the Crazyflie's libm against the drone's).
+# QEMU's floating point is IEEE-exact, so what a program computes is what it computes on x86-64, and the stage checks
+# its own result all the same (the OpenCR's pin).
 set -eu
 QEMU_VERSION=1:8.2.2+ds-0ubuntu1  # Ubuntu noble's release build, which the archive keeps (a build tool here only)
 QEMU=/usr/bin/qemu-i386-static

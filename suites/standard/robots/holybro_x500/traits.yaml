@@ -1,0 +1,63 @@
+name: holybro_x500
+product: Holybro X500 V2
+notes:
+- PX4 is its own build for simulators. The parts that fly the drone are the code a Pixhawk runs.
+- The body and what its sensors read are RTB's. Holybro sells the kit without a camera or a downward sensor. The camera is
+  RTB's own, and the downward sensor stands for an ARK Flow.
+- The battery is PX4's simulated one, 18 minutes a pack, full again each time the motors are disarmed.
+- "Checked in simulation only: it has not been compared with a flight of a real X500."
+bridge: px4_sitl
+root_body: base_link
+model_file: model.xml
+footprint_radius_m: 0.37
+height_m: 0.35
+mass_kg: 2.0643
+timestep_s: 0.002
+locomotion:
+  kind: rotor
+  max_speed_mps: 9.0
+  max_yaw_rate_rad_s: 2.6
+  max_climb_mps: 3.0
+  cruise_z_m: 1.6
+sensors:
+- name: front
+  kind: camera
+  body: base_link
+  hz: 10
+  extra: {pos: [0.116, 0, -0.03], yaw_deg: 0, pitch_deg: -14, fovy: 78}
+- {name: imu, kind: imu, body: base_link, hz: 250}
+- {name: gps, kind: gps, body: base_link, hz: 5, extra: {mode: field}}
+- name: down  # an ARK Flow, which has the range sensor and the flow camera: 0.08 to 30 m (docs.px4.io, ARK Flow)
+  kind: rangefinder
+  body: base_link
+  hz: 50
+  extra:
+    beams: [{name: down, pitch_deg: -90}]
+    fov_deg: 12
+    z_offset_m: -0.08
+    mount_radius_m: 0
+    min_range_m: 0.08
+    max_range_m: 30
+    noise_std: 0.01
+- {name: flow, kind: optical_flow, body: base_link, hz: 50}
+extra:
+  px4:
+    airframe: 4019_x500_v2  # Holybro's, as PX4 ships it: every gain and default below it is that file's
+    compass: true
+    cells: 4
+    endurance_s: 1080  # Holybro: about 18 minutes of hover on a 5000 mAh pack, with nothing carried
+    gyro_walk: 0.00005  # rad/s per root second, as a flight controller's IMU has within a flight
+    params:
+      # Which output each motor is wired to, as an owner sets it in QGroundControl.
+      {PWM_MAIN_FUNC1: 101, PWM_MAIN_FUNC2: 102, PWM_MAIN_FUNC3: 103, PWM_MAIN_FUNC4: 104,
+       # What it hovers at, as PX4 has an owner set it from a first hover: this body needs 0.73 of its throttle.
+       MPC_THR_HOVER: 0.72,
+       # PX4's instructions for the ARK Flow.
+       SENS_FLOW_MINHGT: 0.08, SENS_FLOW_MAXHGT: 25, SENS_FLOW_MAXR: 7.4, EKF2_RNG_A_HMAX: 10, EKF2_RNG_QLTY_T: 0.2}
+    rotor:  # PX4's Gazebo model of the X500: its motors, and the range of speeds its airframe gives them
+      thrust_n_s2: 8.54858e-6
+      idle_rad_s: 150
+      max_rad_s: 1000
+      speeds_up_s: 0.0125
+      slows_down_s: 0.025
+      drag_n_s2_per_m: 8.06428e-5

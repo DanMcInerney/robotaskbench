@@ -4,6 +4,7 @@ trial."""
 
 from __future__ import annotations
 
+import json
 import subprocess
 from pathlib import Path
 
@@ -11,9 +12,10 @@ import pytest
 
 import rtb
 from rtb import __main__ as cli
-from rtb.bench import run as RUN
+from rtb import exits
+from rtb.bench import bench, run as RUN
+from rtb.core import pairs
 
-pytestmark = pytest.mark.contract
 SOLVER = "{name: mine, internet: false, image: i, command: go"
 BENCH = "name: b\nrobots: [lekiwi]\nsolver: %s\ntrials:\n  - %s\n"
 
@@ -117,7 +119,7 @@ def test_a_refusal_of_many_faults_says_the_first_and_how_many_more():
         rtb.check({"name": "b", "trials": [{"case": "h1-go"}], **{f"key{i}": 1 for i in range(8)}})
     assert str(refused.value) == "the bench file: " + "; ".join(
         f"key{i}: there is no such key" for i in range(5)) + "; and 3 more"
-    assert cli.said(KeyError()) == "KeyError"
+    assert exits.said(KeyError()) == "KeyError"
 
 
 @pytest.mark.parametrize("command, judges", [("play", "run_episode"), ("gates", "run_gates")])
@@ -134,19 +136,81 @@ def test_an_error_of_rtbs_own_ends_no_verdict_with_its_traceback(monkeypatch, ca
     assert "Traceback" in err and "a bug of RTB's own" in err
 
 
-def test_a_robot_or_world_that_is_not_there_and_a_case_given_for_a_bench_file_are_refused_in_one_line(capsys):
-    """Every refusal is one line on stderr, `rtb: ...`, never argparse's usage. One that names a case where a bench
-    file goes (a chain's text, a listed case's id) says where a case is given."""
+def test_a_robot_world_or_file_that_is_not_there_is_refused_in_one_line(capsys):
+    """Every refusal is one line on stderr, `rtb: ...`, never argparse's usage."""
     assert line(capsys, "robots", "nosuch").startswith("rtb: no robot nosuch; the robots: ")
     assert line(capsys, "robots", "--world", "nosuch").startswith("rtb: no world 'nosuch'")
-    for case in ("house@hall/0: go:kitchen", "h1-go"):
-        assert "that names a case, which a bench file gives as an entry's `case:`" in line(capsys, "check", case)
-    assert "names a case" not in line(capsys, "check", "nosuch.yaml")
+    assert line(capsys, "check", "nosuch.yaml").startswith("rtb: no bench file or mission nosuch.yaml: ")
+
+
+PARKING = "suites/standard/cases/task-14-lot-ackermann-parking.yaml"
+
+
+@pytest.mark.parametrize("named,robot", [
+    (PARKING, "hunter_se"), ("task-14-lot-ackermann-parking", "hunter_se"), ("h1-go", "turtlebot3"),
+    ("house@hall/0: go:kitchen", "lekiwi")])
+def test_one_mission_goes_wherever_a_bench_file_does(capsys, named, robot):
+    """By its file, its id or its text: one trial of it, on its own robot at seed 0. Its robot and seed can be chosen,
+    and only one mission's can. Until 26 December 2026 the real clock took bench files alone, and answered a mission's file with
+    fifteen fields it lacked."""
+    assert cli.main(["check", named, "--json"]) == 0
+    [trial] = json.loads(capsys.readouterr().out)["trials"]
+    assert (trial["robot"], trial["seed"]) == (robot, 0)
+    [chosen] = bench.plan(bench.requested(named, None, robot="microduck", seed=3))
+    assert (chosen.robot, chosen.seed, chosen.case) == ("microduck", 3, trial["case"])
+
+
+@pytest.mark.parametrize("command", ["check", "run", "up"])
+def test_each_command_takes_a_suites_name_and_one_missions_robot_and_seed(monkeypatch, capsys, command):
+    """Every one that takes a bench file. `rtb up` refused `--robot`, and a suite's name although its help offers one."""
+    from rtb.trial import bed
+
+    class Reached(Exception):
+        """The command came to play this trial."""
+
+    def played(self):
+        [trial] = self.planned
+        raise Reached(trial.case, trial.robot, trial.seed)
+
+    def brought_up(named, case, seed, **_):
+        raise Reached(named.host_ref(), case.robot.name, seed)
+
+    monkeypatch.setattr(RUN.Run, "start", played)
+    monkeypatch.setattr(bed, "testbed", brought_up)
+    ask = [command, "h1-go", "--robot", "microduck", "--seed", "3"]
+    if command == "check":
+        assert cli.main([*ask, "--json"]) == 0
+        [trial] = json.loads(capsys.readouterr().out)["trials"]
+        assert (trial["robot"], trial["seed"]) == ("microduck", 3)
+        assert cli.main(["check", "standard-smoke"]) == 0
+        return
+    assert cli.main([*ask, *(["--solver", "house", "--no-tui"] if command == "run" else [])]) == 2
+    assert "Reached" in (said := capsys.readouterr().err) and "'microduck', 3)" in said, said
+    if command == "up":
+        assert "standard-smoke has 7 trials" in line(capsys, "up", "standard-smoke", "--trial", "99")
+
+
+def test_the_house_refuses_a_mission_it_has_no_way_to_play_before_anything_starts(capsys):
+    """It follows a case's `reference`, and a suite's missions have none. Until 26 December 2026 the trial booted its robot, and
+    the world then crashed with a KeyError."""
+    for text in ("standard", PARKING):
+        assert "which has no `reference` for it to follow" in line(capsys, "run", text, "--solver", "house")
+    assert bench.plan(bench.load(PARKING), solver="idle")
+
+
+def test_a_robot_or_a_seed_is_not_taken_for_many_missions(capsys):
+    """Nor for a team, whose robots are its file's. The options that only the locked clock has are refused on the other."""
+    assert "chosen for one mission, and standard-smoke lists its own" in line(capsys, "run", "standard-smoke", "--seed", "1")
+    team = next(path for path, robots in pairs.missions() if len(robots) > 1)
+    assert "give it no `robots`" in line(capsys, "run", str(team), "--robot", "lekiwi")
+    with pytest.raises(SystemExit):
+        cli.main(["run", PARKING, "--camera"])
+    assert "a run on the real clock records what each robot's own cameras see" in " ".join(capsys.readouterr().err.split())
 
 
 def test_a_refusals_traceback_is_shown_only_when_asked_for(monkeypatch, capsys):
-    assert "no bench file nosuch.yaml" in line(capsys, "check", "nosuch.yaml")
-    monkeypatch.setenv(cli.DEBUG, "1")
+    assert "no bench file or mission nosuch.yaml" in line(capsys, "check", "nosuch.yaml")
+    monkeypatch.setenv(exits.DEBUG, "1")
     assert cli.main(["check", "nosuch.yaml"]) == 2
     assert "Traceback" in capsys.readouterr().err
 
@@ -186,18 +250,16 @@ def test_a_refusal_names_what_there_is_or_the_form_it_takes(monkeypatch, capsys,
     chain = tmp_path / "chain.yaml"
     chain.write_text("name: c\nrobots: [lekiwi]\ntrials:\n  - {case: \"house: go:kitchen\"}\n", encoding="utf-8")
     assert "a chain says where it starts: WORLD@SPOT" in line(capsys, "check", chain)
-    for command in (("dev", "world"), ("dev", "render"), ("worlds",)):
-        assert "no world 'hous'; the worlds are city, depot, house, " in line(capsys, *command, "hous")
+    assert "no world 'hous'; the worlds are city, depot, house, " in line(capsys, "worlds", "hous")
     monkeypatch.setattr(doctor, "docker_info", lambda: pytest.fail("it began"))
     assert cli.main(["doctor", "--profile", "--robot", "lekiwii"]) == 2
-    assert "no robot 'lekiwii': RTB's are b601, " in capsys.readouterr().err
+    assert "no robot 'lekiwii': RTB's are aloha, b601, " in capsys.readouterr().err
 
 
 def test_a_solvers_image_that_is_not_here_or_has_no_command_is_refused_before_anything_runs(monkeypatch, capsys,
                                                                                                tmp_path):
     """Until 1 December 2026 a run found an image with no command of its own only as each of its trials began, and
     each ended not judged."""
-    from rtb.bench import hosts
     from rtb.box import solver
 
     asked = []
@@ -208,11 +270,10 @@ def test_a_solvers_image_that_is_not_here_or_has_no_command_is_refused_before_an
         said = ("sha256:0a\n" if "{{.Id}}" in cmd else "null\n") if held else ""
         return subprocess.CompletedProcess(cmd, 0 if held else 1, said, "")
 
-    for module in (hosts, solver):
-        monkeypatch.setattr(module, "subprocess", type("", (), {"run": docker}))
+    monkeypatch.setattr(solver, "subprocess", type("", (), {"run": docker}))
     bench = tmp_path / "bench.yaml"
     bench.write_text("name: b\nrobots: [lekiwi]\ntrials:\n  - {case: h1-go}\n", encoding="utf-8")
-    assert "the solver's image nosuch is not on this machine" in line(capsys, "run", bench, "--solver", "nosuch")
+    assert "the solver's image nosuch isn't on this machine" in line(capsys, "run", bench, "--solver", "nosuch")
     assert "solver bare: it names no command, and its image bare has none" in line(
         capsys, "run", bench, "--solver", "bare")
     assert [cmd[-1] for cmd in asked] == ["nosuch", "bare", "bare"]
@@ -224,7 +285,7 @@ def test_an_option_that_takes_one_value_is_refused_by_name_when_given_twice(caps
     """`--robot` takes one robot in these commands. Given twice, argparse kept the last and said nothing: `rtb dev
     baseline --all --robot a --robot b` recorded b's alone and said every pair was recorded."""
     with pytest.raises(SystemExit) as ended:
-        cli.main([*command, "--robot", "lekiwi", "--robot", "crazyflie"])
+        cli.main([*command, "--robot", "lekiwi", "--robot", "b601"])
     err = capsys.readouterr().err
     assert ended.value.code == 2 and "--robot takes one value here and was given twice" in err
 
@@ -286,7 +347,7 @@ def test_solver_presets_cli_and_bench_checks(tmp_path, capsys, monkeypatch):
     import json
 
     monkeypatch.delenv("RTB_JSON", raising=False)
-    for ok_solver in ("claude-code", "codex", "policy://localhost:8000"):
+    for ok_solver in ("claude-code", "codex"):
         checked = rtb.check({"name": "p", "robots": ["turtlebot3"], "solver": ok_solver,
                              "trials": [{"case": "h1-go", "seeds": [0]}]})
         assert checked.code == 0
@@ -314,10 +375,10 @@ def test_solver_presets_cli_and_bench_checks(tmp_path, capsys, monkeypatch):
 
     shared = tmp_path / "shared.yaml"
     source = Path("suites/standard/cases/task-33-team-dexi-home-retrieve.yaml")
-    shared.write_text(source.read_text().replace("topology: per_robot", "topology: per_team"))
+    shared.write_text(source.read_text().replace("carrier", "boot-1"))  # a name that the trial's own files have
     bench_path.write_text(f"name: shared\ntrials: [{{case: '{shared}', seeds: [0]}}]\n")
     assert cli.main(["check", str(bench_path), "--require-runnable", "--json"]) == 2
-    assert "per_team" in json.loads(capsys.readouterr().out)["trials"][0]["worker_limitation"]
+    assert "'boot-1' conflicts" in json.loads(capsys.readouterr().out)["trials"][0]["worker_limitation"]
     bench_path.write_text("name: p\nrobots: [turtlebot3]\ntrials: [{case: h1-go, seeds: [0]}]\n")
 
     # Local path without --dev refused
@@ -328,10 +389,3 @@ def test_solver_presets_cli_and_bench_checks(tmp_path, capsys, monkeypatch):
         cli.main(["run", str(bench_path), "--dev"])
     assert exited.value.code == 2
     capsys.readouterr()
-
-    # --dev on remote host refused before anything starts
-    d = tmp_path / "devsolver"
-    d.mkdir()
-    (d / "solve.py").write_text("print('ok')\n", encoding="utf-8")
-    said = line(capsys, "run", bench_path, "--solver", str(d), "--dev", "--on", "lab:rtb")
-    assert "runs on `here` alone" in said, said

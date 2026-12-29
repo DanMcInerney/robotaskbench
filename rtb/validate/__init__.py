@@ -1,30 +1,13 @@
-"""`rtb dev validate`: RTB's models against recordings of real robots, with no robot (docs/physical-validation.md).
+"""`rtb dev validate`: RTB's models against recordings of real robots (docs/physical-validation.md).
 
-Each replay puts one of RTB's models at a recorded state, drives it open loop with the recorded inputs, and compares
-it with the recording at several horizons (rtb/robots/crazyflie/kit.py, servos.py). A row of a kit's table is one
-quantity at one horizon: RTB's error, beside the error of holding the state the window started at, each the median over
-the windows with the 90th percentile beside it (table.py). Where the held state's error is the smaller, the model says
-less than no model at all.
+Each replay puts a model at a recorded state, drives it open loop with the recorded inputs, and compares it with the
+recording: a servo at several horizons (servos.py), an arm over whole episodes (so101.py, aloha.py). Where holding the
+first state would err less, the model says less than no model.
 
-The tables, committed under validate/:
-- `crazyflie.csv`: the Crazyflie's plant (rtb/robots/crazyflie/plant.py) against NanoBench's 85 flights that leave the
-  floor (set `all`), and against the three stretches of them committed under validate/extract/nanobench/ (`extract`);
-- `so101.csv` uses whole held-out SO-101 episodes from the committed extract.
-- `servos.csv`: the XL330 (the Microduck's) and the STS3215 (LeKiwi's arm) against BAM's bench logs, `all` only: the
-  logs carry no licence, so no extract of them is committed.
-For fetched datasets, `<kit>-notes.json`: what the replays keep of each recording (a flight's imbalance, its thrust against
-the weight; a servo's error by gain and by goal), written with the `all` rows.
-
-`rtb dev validate` measures the committed extracts and compares them with the table: it fails when a
-row's error rose by more than 5 %, or when the table is not what this tree measures (`table.worse`). `--set all`
-measures every recording as well, which `--fetch` downloads first (about 150 MB under the cache, sources.py), and
-takes about four minutes. `--write` writes what it measured into the tables instead of comparing; with `--set all`
-it also cuts the Crazyflie's extract again from the fetched flights (`crazyflie.EXTRACT`).
-
-Not covered: LeKiwi's drive and arm, which no public recording can be replayed against
-(none says how the base moved, and an arm's calibration is each unit's own); the Burger, the Pupper and the
-Microduck as whole robots, of which no public logs exist; the makers' parameter tables.
-"""
+The tables are committed under validate/. `so101.csv` and `aloha.csv` come from the committed extracts, to which nothing
+was fitted. `servos.csv` needs `--set all` and logs that `--fetch` downloads: they carry no licence, so no extract of
+them is committed. Not covered, for want of a usable public recording: LeKiwi's drive and arm, and the Burger and the
+Microduck as whole robots."""
 
 from __future__ import annotations
 
@@ -35,8 +18,7 @@ from pathlib import Path
 from . import sources
 from .table import FOLDER, Row, read, rounded, show, worse, write
 
-KITS = {"crazyflie": (sources.NANOBENCH,), "servos": (sources.BAM_XL330, sources.BAM_STS3215), "so101": ()}
-SETS = ("extract", "all")
+KITS = {"servos": (sources.BAM_XL330, sources.BAM_STS3215), "so101": (), "aloha": ()}
 EXTRACT = FOLDER / "extract"
 
 
@@ -51,17 +33,14 @@ def _progress(kit: str):
 
 
 def measure(kit: str, set_name: str, progress=None) -> tuple[list[Row], dict]:
-    """A kit's rows over one set of recordings, and its notes; sources.Missing if the set is `all` and the recordings
-    are not fetched."""
-    if kit == "crazyflie":
-        from . import crazyflie
-
-        folder = EXTRACT / crazyflie.SOURCE if set_name == "extract" else sources.need(sources.NANOBENCH)
-        return crazyflie.measure(crazyflie.flights(folder), set_name, progress=progress)
     if kit == "so101":
         from . import so101
 
         return so101.measure(EXTRACT / "so101" / "held-out.npz", progress), {}
+    if kit == "aloha":
+        from . import aloha
+
+        return aloha.measure(EXTRACT / "aloha" / "episodes.npz", progress), {}
     if kit == "servos":
         from . import servos
 
@@ -75,45 +54,21 @@ def measure(kit: str, set_name: str, progress=None) -> tuple[list[Row], dict]:
     raise ValueError(f"no kit {kit!r}: {', '.join(KITS)}")
 
 
-def cut_extract() -> list[Path]:
-    """The Crazyflie's committed extract cut again from the fetched flights (`crazyflie.EXTRACT`), NanoBench's licence
-    beside it; a stretch no longer named is removed."""
-    from . import crazyflie
-
-    src = sources.need(sources.NANOBENCH)
-    out = EXTRACT / crazyflie.SOURCE
-    out.mkdir(parents=True, exist_ok=True)
-    written = []
-    for name, first in crazyflie.EXTRACT:
-        p = out / f"{name}_rows{first}-{first + crazyflie.EXTRACT_ROWS - 1}.csv"
-        p.write_text(crazyflie.cut(src / f"{name}.csv", first), encoding="utf-8")
-        written.append(p)
-    for stale in set(out.glob("*.csv")) - set(written):
-        stale.unlink()
-    (out / "LICENSE").write_bytes((src / "LICENSE").read_bytes())
-    return written
-
-
 def run(kits=None, set_name: str | None = None, fetch: bool = False, write_tables: bool = False, out=print) -> int:
-    """`rtb dev validate` (the module's text): 0 when every kit's table holds (or was written), 1 when a row got worse,
-    and 2 when recordings to measure were not fetched and nothing measured got worse: until 30 November 2026 that was
-    1 too, which a CI job read as a model that got worse."""
+    """0 when every kit's table holds or was written, 1 when a row got worse, 2 when recordings were not fetched."""
     kits = list(kits or KITS)
     set_name = set_name or ("all" if fetch else "extract")
     sets = ("all", "extract") if set_name == "all" else ("extract",)
     if fetch:
         for source in dict.fromkeys(s for kit in kits for s in KITS[kit]):
             out(f"{source.name}: {sources.fetch(source)} ({source.licence})")
-    if write_tables and "all" in sets and "crazyflie" in kits:
-        for p in cut_extract():
-            out(f"cut {p.relative_to(FOLDER.parent)}")
     code, unread = 0, False
     for kit in kits:
         measured, notes = [], {}
         for s in sets if KITS[kit] else ("extract",):
             try:
                 rows, notes[s] = measure(kit, s, _progress(kit))
-            except sources.Missing as e:  # not fetched: nothing was measured, which is no verdict (rtb/exits.py)
+            except sources.Missing as e:  # nothing was measured, which is no verdict (rtb/exits.py)
                 out(f"{kit}: {e}")
                 unread = True
                 continue

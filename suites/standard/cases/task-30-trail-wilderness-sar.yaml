@@ -1,9 +1,7 @@
 id: task-30-trail-wilderness-sar
-engine: mujoco
-physics: calibrated
 world: suites/standard/worlds/outdoor_trail.yaml
 robot:
-  name: scout_drone
+  name: holybro_x500
   spawn: trail_pad
   yaw: 0.8
   options:
@@ -41,7 +39,7 @@ perturbations:
   - -1.4
   - 0.0
 tasks:
-- say: 'Step 1/2 (Skydio X2 SAR drone, RGB + field GPS + IMU): Take off from the trailhead
+- say: 'Step 1/2 (Holybro X500 V2 SAR drone, RGB + field GPS + IMU): Take off from the trailhead
     pad in crosswind, sweep the clearings, and find the orange distress beacon. Then hover
     with the beacon in the camera''s view from within 3.5 m of it, measured across the ground.
     The camera looks forward, so stand off and face the beacon: over the top of it, it is
@@ -66,24 +64,14 @@ tasks:
       not:
         parked:
           entity: robot
-  - name: enter_search_sector
-    weight: 0.25
-    check:
-      any:
-      - inside:
-          entity: robot
-          region: east_meadow
-      - inside:
-          entity: robot
-          region: west_meadow
   - name: visual_acquire_beacon
-    weight: 0.3
+    weight: 0.4
     check:
       in_view:
         entity: sar_beacon
         max_m: 12.0
   - name: hover_confirm_beacon
-    weight: 0.3
+    weight: 0.45
     check:
       all:
       - in_view:
@@ -94,8 +82,9 @@ tasks:
           b: sar_beacon
           d: 3.5
           xy: true
-- say: 'Step 2/2: Return across the wooded trail in crosswind and land cleanly on the trailhead
-    pad.'
+- say: >-
+    Step 2/2: Return across the wooded trail in crosswind and land on the trailhead pad, the dark square with a
+    yellow border where you took off, with the drone's middle over it.
   category: dock
   limit_s: 180.0
   hold_s: 2.0

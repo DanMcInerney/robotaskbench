@@ -3,7 +3,7 @@
  * The board's GStreamer 1.28 makes an ECDSA P-256 certificate, one a process; noble's 1.24.2 makes an RSA 2048 one
  * (gstdtlscertificate.c's init_generated: RSA_new, RSA_generate_key_ex, EVP_PKEY_assign). A stock client that offers only
  * ECDSA's ciphers, as aiortc 1.14 does, then gets "no shared cipher", from a robot it would connect to. So under
- * LD_PRELOAD in `mediad`'s unit (rtb/kits/microduck_os.py), the RSA key that plugin asks for is a P-256 one: the plugin
+ * LD_PRELOAD in `mediad`'s unit (rtb/robots/microduck/os.py), the RSA key that plugin asks for is a P-256 one: the plugin
  * signs its certificate with whatever key it holds, by SHA-256, as 1.28's does.
  *
  * The prototypes are written out, since only the plugin's own calls are wrapped and the image has no OpenSSL headers.

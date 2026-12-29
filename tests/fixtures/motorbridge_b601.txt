@@ -1,11 +1,11 @@
-# The bytes motorbridge 0.5.6 (the wheel LeRobot 0.7.0's `rebot` extra installs) wrote to a Damiao USB-CAN bridge's tty,
-# one line a read of the tty: the read's time (ns from the bridge's start) and its bytes, in hex. Recorded on 29 November
-# 2026 by driving the bridge as LeRobot's RebotB601Follower does on its DM
-# profile (motor ids 1-7 answering on id + 0x10; 4340P x3, then 4310 x4): disable_all; ensure_mode, MIT on the six
-# joints and FORCE_POS on the gripper; enable_all; three cycles of send_mit (goals 0.3, -0.5, -0.4, 0.2, 0.1, -0.1 rad,
-# velocity 0, the profile's kp and kd: 45/12 x3, 8/1, 9/1, 8/1) and send_force_pos (-2.0 rad, 900 degrees/s, ratio 0.07),
-# each followed by request_feedback x7 and poll_feedback_once; then disable_all. The bridge it drove was
-# rtb/kits/damiao.py's `Bridge` behind a pty (probes/serve_raw.py). tests/test_damiao.py replays it.
+# The bytes motorbridge 0.5.6 (the wheel LeRobot 0.7.0's `rebot` extra installs) wrote to a Damiao USB-CAN bridge's
+# tty, one line a read of the tty: the read's time (ns from the bridge's start) and its bytes, in hex. Recorded while
+# the bridge was driven as LeRobot's RebotB601Follower drives it on its DM profile (motor ids 1-7 answering on id +
+# 0x10; 4340P x3, then 4310 x4): disable_all; ensure_mode, MIT on the six joints and FORCE_POS on the gripper;
+# enable_all; three cycles of send_mit (goals 0.3, -0.5, -0.4, 0.2, 0.1, -0.1 rad, velocity 0, the profile's kp and kd:
+# 45/12 x3, 8/1, 9/1, 8/1) and send_force_pos (-2.0 rad, 900 degrees/s, ratio 0.07), each followed by request_feedback
+# x7 and poll_feedback_once; then disable_all. The bridge it drove was rtb/kits/damiao.py's `Bridge` behind a pty.
+# tests/test_damiao.py replays it.
 214455704 55aa1e03010000000a000000000100000000080000fffffffffffffffd00
 216516199 55aa1e03010000000a000000000200000000080000fffffffffffffffd00
 218572198 55aa1e03010000000a000000000300000000080000fffffffffffffffd00

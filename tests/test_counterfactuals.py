@@ -1,27 +1,27 @@
-"""Exercise the real referee with alternate histories. No GPU, solver login or network."""
+"""What a robot earns that did nothing: not by closing every task, nor by a shove of the case's own."""
+
+from __future__ import annotations
 
 from contextlib import closing
-from pathlib import Path
 
+import numpy as np
 import pytest
-import yaml
+from casefiles import ROOT
 
-from rtb import record
 from rtb.bench import bench
 from rtb.bench.suites import resolve_suite_bench
 from rtb.core.agents import DoNothing
-from rtb.core.case import ShockSpec, load_case
+from rtb.core.case import Realism, ShockSpec, load_case
 from rtb.core.episode import Driver, Episode, drive
 from rtb.core.runner import run_episode
 from rtb.core.voids import voids_of
-from rtb.exits import Refused
+from rtb.core.world import WorldMap
 from rtb.mujoco.plant import MujocoPlant
-from rtb.record.fork import fork_trial
 
-TIDY = Path("suites/standard/cases/task-09-house-two-item-tidy.yaml")
+TIDY = load_case(ROOT / "suites/standard/cases/task-09-house-two-item-tidy.yaml").legs()[0]
 
 
-class _ClaimOnly(Driver):
+class Closes(Driver):
     closes = True
 
     def __init__(self, side):
@@ -31,86 +31,68 @@ class _ClaimOnly(Driver):
         return True
 
 
-@pytest.fixture(scope="module")
-def official():
-    return list(bench.plan(bench.load(resolve_suite_bench("standard"))))
-
-
 @pytest.mark.parametrize("shard", range(8))
-def test_claiming_every_assignment_without_acting_earns_nothing(official, shard):
-    # Exercise all sides, including the worlds the current boxed worker cannot dispatch.
-    # Shard the plan to keep collection cheap on each worker.
-    for row in official[shard::8]:
-        case = load_case(row.case)
-        with closing(MujocoPlant(direct_dev=True, headless_physics=True)) as plant, \
-                closing(Episode(plant, case, row.seed)) as ep:
-            drivers = [_ClaimOnly(side) for side in ep.sides]
-            drive(ep, *drivers)
-            result = ep.result(*["claim"] * len(drivers))
-            assert not voids_of(result), row
-            assert not result["success"] and result["score"]["value"] == 0, row
-            sides = result["sides"].values() if case.is_multi_robot else [result]
-            for side in sides:
-                assert side["first_motion_t"] is None, row
-                assert not side["success"] and side["score"]["value"] == 0, row
-            assert len(result.get("tasks", [])) == len(case.tasks or []), row
+def test_closing_every_task_of_every_mission_at_once_earns_nothing(shard):
+    for trial in bench.plan(bench.load(resolve_suite_bench("standard")))[shard::8]:
+        case = load_case(trial.case)
+        with closing(MujocoPlant(direct_dev=True)) as plant, closing(Episode(plant, case, trial.seed)) as ep:
+            drive(ep, *map(Closes, ep.sides))
+            result = ep.result(*["closes"] * len(ep.sides))
+        assert not voids_of(result) and len(result.get("tasks", [])) == len(case.tasks or []), trial
+        sides = result["sides"].values() if case.is_multi_robot else [result]
+        assert all(side["first_motion_t"] is None for side in sides), trial
+        for judged in (result, *sides):
+            assert not judged["success"] and judged["score"]["value"] == 0, trial
 
 
-class _Once(DoNothing):
+class Once(DoNothing):
     speaks = "raw"
 
-    def __init__(self, cmd):
-        self.cmd = cmd
+    def __init__(self, *commands):
+        self.commands = list(commands)
 
     def act(self, obs, truth=None):
-        cmd, self.cmd = self.cmd, None
-        return [] if cmd is None else [cmd]
+        sent, self.commands = self.commands, []
+        return sent
 
 
-def test_identical_shove_cannot_be_credited_to_a_stop_or_expired_neutral_command():
-    base = load_case(TIDY).legs()[0]
+def shoved(limit_s: float, *shoves: ShockSpec):
+    return TIDY.model_copy(update={"limit_s": limit_s, "part": None,
+                                   "realism": TIDY.realism.model_copy(update={"shocks": list(shoves)})})
+
+
+def test_a_shove_is_not_credited_to_a_robot_that_was_told_to_stand_still():
     shove = ShockSpec(t_s=2.5, accel_g=(-1.05, 0, 0), duration_s=0.65)
-    case = base.model_copy(update={"limit_s": 3.5, "part": None,
-                                  "realism": base.realism.model_copy(update={"shocks": [shove]})})
 
-    def play(cmd):
-        with closing(MujocoPlant(direct_dev=True, headless_physics=True)) as plant:
-            result = run_episode(plant, case, 0, _Once(cmd), counted=True)
+    def play(*commands):
+        with closing(MujocoPlant(direct_dev=True)) as plant:
+            result = run_episode(plant, shoved(3.5, shove), 0, Once(*commands), counted=True)
             return plant.data.qpos.tobytes(), result["first_motion_t"], result["score"]["value"]
 
-    idle = play(None)
+    idle = play()
     assert idle[1:] == (None, 0)
-    assert play({"verb": "stop"}) == idle
-    assert play({"verb": "move_by_speed", "vx": 0., "ttl_s": .1}) == idle
-    moved, t, score = play({"verb": "move_by_speed", "vx": -.35, "ttl_s": 2.1})
-    assert moved != idle[0] and 0 < t < shove.t_s and score > 0
+    for still in ({"verb": "drive", "linear": 0., "angular": 0.}, {"verb": "joints", "translate_mobile_base": 0.}):
+        state, *earned = play(still)
+        assert state != idle[0] and earned == [None, 0], still  # it reached the wheels, and moved nothing
+    _, t, score = play({"verb": "joints", "translate_mobile_base": -.25})
+    assert 0 < t < shove.t_s and score > 0
 
 
-def test_fork_during_settling_and_after_handoff_preserves_both_task_histories(tmp_path):
-    class ClaimAtLimit(_Once):
-        closes = True
+def test_a_shove_with_a_region_waits_until_its_robot_is_there_and_then_ends():
+    """What the ground of a place does to a robot, it does as the robot walks on it."""
+    world = WorldMap.load(TIDY.world)
+    here, away = (next(n for n, r in world.regions.items() if r.contains(world.spot(TIDY.robot.spawn)[:2]) is inside)
+                  for inside in (True, False))
+    shoves = [ShockSpec(t_s=0.5, region=r, accel_g=(0, 0.3, 0), duration_s=0.1, label=r) for r in (here, away)]
+    with closing(MujocoPlant(direct_dev=True)) as plant:
+        run_episode(plant, shoved(1.5, *shoves), 0, Once(), counted=True)
+        fired = plant.report()["realism_engine"]["shocks_fired"]
+        assert np.allclose(plant.data.xfrc_applied, 0)
+    assert [(s["label"], round(s["t_s"], 1)) for s in fired] == [(here, 0.5)]
+    nowhere = shoved(1.5, shoves[0].model_copy(update={"region": "the_moon"}))
+    assert "region the_moon" in nowhere.check_names(world)
 
-    config = yaml.safe_load(TIDY.read_text())
-    for task, duration in zip(config["tasks"], [1., 3.], strict=True):
-        task.update(limit_s=duration, hold_s=.25)
-    path = tmp_path / "case.yaml"
-    path.write_text(yaml.safe_dump(config))
-    case = load_case(path)
-    src = tmp_path / "original"
-    with closing(MujocoPlant(render=False, record_dir=src, direct_dev=True)) as plant:
-        drive_once = ClaimAtLimit({"verb": "move_by_speed", "vx": -.2, "ttl_s": .5})
-        original = run_episode(plant, case, 0, drive_once, out_dir=src)
-        plant.save(src)
-        record.write_trial(src, case, 0, robots={"robot": case.robot.name}, players={"robot": "idle"})
-    assert 2 < original["tasks"][1]["given_t"] < 3
-    for checkpoint in (2, 3):
-        fork = fork_trial(src, checkpoint, agent=ClaimAtLimit(None), out_dir=tmp_path / str(checkpoint))
-        assert fork["fork_restored_s"] == pytest.approx(checkpoint)
-        assert fork["tasks"] == original["tasks"]
-        assert fork["sim_time_s"] == original["sim_time_s"]
-        assert not fork["leaderboard_eligible"]
-    with pytest.raises(Refused, match="output directory"):
-        fork_trial(src, 2, out_dir=src)
-    (record.world(src) / "commands.jsonl").write_text("")
-    with pytest.raises(Refused, match="incomplete"):
-        fork_trial(src, 2, out_dir=tmp_path / "missing")
+
+def test_a_number_of_the_cases_own_replaces_its_realism_profiles_even_when_it_is_zero():
+    numbers = Realism(profile="harsh", control_delay_ms=0.0, battery_sag_pct=0.0).numbers()
+    assert (numbers["control_delay_ms"], numbers["battery_sag_pct"]) == (0.0, 0.0) and numbers["pose_noise_m"] > 0

@@ -1,11 +1,9 @@
 """A solver for LeKiwi to start from: LeRobot's own client (`LeKiwiClient`, lerobot[lekiwi] 0.6.1) to the robot's host
-at ROBOT_HOST, as LeRobot's examples drive it (lifted from tests/test_seal.py's LeKiwi client).
+at ROBOT_HOST, as LeRobot's examples drive it.
 
-LeRobot's loop at 30 a second: observe, then act. It drives the base straight ahead at `--speed` for `--seconds` of
-the world's clock (the task channel's `status`, never the wall's: LeKiwi reports only its wheels' speeds, which veer when
-integrated, so it goes by the time), stops, holds the arm where it found it, and closes the episode on its task channel, the Unix
-socket at RTB_TASKS, `{"op": "close"}`. 13 s at 0.25 m/s is w01's (tests/fixtures/w01.yaml): from the
-hall into the living room. Its last line is a JSON report of what it did.
+It drives straight ahead at `--speed` for `--seconds`, stops, holds the arm where it found it, and closes the episode on
+its task channel. It goes by the world's clock (the channel's `status`), since LeKiwi reports only its wheels' speeds.
+The defaults take it from the hall into the living room. Its last line is a JSON report.
 
     docker build -t my-solver rtb/examples/lekiwi               # this folder's Dockerfile: FROM rtb-solver-base
     rtb run rtb/examples/lekiwi/bench.yaml --solver my-solver
@@ -25,7 +23,8 @@ HZ = 30.0
 
 
 def tell(request: dict) -> dict:
-    """One request on the task channel (the Unix socket at RTB_TASKS: one JSON object a line each way), and its answer."""
+    """One request on the task channel (the Unix socket at RTB_TASKS: one JSON object a line each way), and its
+    answer."""
     with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as channel:
         channel.settimeout(30.0)
         channel.connect(os.environ["RTB_TASKS"])
@@ -38,7 +37,7 @@ def main() -> None:
     a.add_argument("--speed", type=float, default=0.25, help="straight ahead, m/s (default 0.25)")
     a.add_argument("--rest-s", type=float, default=1.0, help="stopped this long before the close (default 1)")
     args = a.parse_args()
-    task = sys.stdin.read()  # the prompt: the case's sentence, its limit, and how to reach the robot and the task channel
+    task = sys.stdin.read()  # the prompt: the case's sentence, its limit, how to reach the robot
     print(json.dumps({"task": task.strip().splitlines()[0][:200] if task.strip() else ""}), flush=True)
 
     def ask(op: str) -> dict:

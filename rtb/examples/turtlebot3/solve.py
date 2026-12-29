@@ -1,11 +1,9 @@
 """A solver for the TurtleBot3 Burger to start from: a ROS 2 node (rclpy) on the robot's own topics, as on the robot's
-remote computer, on ROS_DOMAIN_ID 30 as ROBOTIS's setup sets it (lifted from tests/test_seal.py's rclpy client).
+remote computer, on ROS_DOMAIN_ID 30 as ROBOTIS's setup sets it.
 
-It switches the motors on (/motor_power), drives straight ahead by its odometry (/odom) with geometry_msgs/TwistStamped
-on /cmd_vel, stops, waits until its odometry is at rest, and closes the episode on its task
-channel, the Unix socket at RTB_TASKS, `{"op": "close"}`. `--metres`: how far (3.5 is w01's, tests/fixtures/w01.yaml: from the hall into
-the living room). Everything it waits on is what the robot reports, never the wall's clock; a deadline only ends a run
-that would never get there. Its last line is a JSON report of what it did.
+It switches the motors on, drives `--metres` straight ahead by its odometry, stops, waits until it is at rest, and
+closes the episode on its task channel. The default takes it from the hall into the living room. It waits on what the
+robot reports, never on the wall's clock. Its last line is a JSON report.
 
     docker build -t my-solver rtb/examples/turtlebot3           # this folder's Dockerfile: FROM rtb-solver-base
     rtb run rtb/examples/turtlebot3/bench.yaml --solver my-solver
@@ -34,7 +32,8 @@ WAIT_S = 120.0
 
 
 def tell(request: dict) -> dict:
-    """One request on the task channel (the Unix socket at RTB_TASKS: one JSON object a line each way), and its answer."""
+    """One request on the task channel (the Unix socket at RTB_TASKS: one JSON object a line each way), and its
+    answer."""
     with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as channel:
         channel.settimeout(30.0)
         channel.connect(os.environ["RTB_TASKS"])
@@ -42,8 +41,8 @@ def tell(request: dict) -> dict:
         return json.loads(channel.makefile("r", encoding="utf-8").readline())
 
 def motors_on() -> str:
-    """/motor_power, by the `ros2` command line as an operator calls it. A new client's first call can go unanswered (the
-    robot's Fast DDS drops a response to an asker it hasn't found yet, as on a real Burger), so it is asked again."""
+    """Switches the motors on (/motor_power) as an operator does. It asks again when a call goes unanswered, as a new
+    client's first one can on a real Burger too."""
     deadline = time.monotonic() + WAIT_S
     while True:
         try:
@@ -60,7 +59,7 @@ def main() -> None:
     a = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     a.add_argument("--metres", type=float, default=3.5, help="how far to drive straight ahead (default 3.5)")
     metres = a.parse_args().metres
-    task = sys.stdin.read()  # the prompt: the case's sentence, its limit, and how to reach the robot and the task channel
+    task = sys.stdin.read()  # the prompt: the case's sentence, its limit, how to reach the robot
     print(json.dumps({"task": task.strip().splitlines()[0][:200] if task.strip() else ""}), flush=True)
     power = motors_on()
     rclpy.init()
@@ -73,7 +72,7 @@ def main() -> None:
         return m.header.stamp.sec + m.header.stamp.nanosec * 1e-9
 
     def drive_until(v: float, done, what: str) -> Odometry:
-        # at each odometry message (20 a second of the robot's clock) the command again, as a teleop sends it
+        # the command again at each odometry message (20 a second of the robot's clock), as a teleop sends it
         seen, deadline = len(odom), time.monotonic() + WAIT_S
         while True:
             rclpy.spin_once(node, timeout_sec=0.05)

@@ -1,6 +1,4 @@
 id: task-10-hospital-pharmacy-loop
-engine: mujoco
-physics: calibrated
 world: suites/standard/worlds/hospital_ward.yaml
 robot:
   name: stretch3
@@ -50,8 +48,10 @@ realism:
 safety:
   near_miss_m: 0.55
 tasks:
-- say: 'Step 1/4 (Hello Robot Stretch 3 clinical logistics): Navigate from the nurse station
-    to the pharmacy without ever touching hospital staff.'
+- say: >-
+    Step 1/4 (Hello Robot Stretch 3 clinical logistics): You start on the orange charging mat in the nurse
+    station. Drive into the pharmacy without ever touching hospital staff. As you leave the nurse station, the
+    pharmacy is across the corridor, a little to the right.
   category: go
   limit_s: 180.0
   hold_s: 1.5
@@ -66,10 +66,12 @@ tasks:
       inside:
         entity: robot
         region: pharmacy
-- say: 'Step 2/4: Grasp the cyan medication pack in the pharmacy and deliver + release it
-    cleanly inside Patient Room A.'
+- say: >-
+    Step 2/4: Pick up the cyan medication pack, which is standing on the pharmacy floor, carry it to Patient
+    Room A, set it down inside and let go of it. Room A is next door to the nurse station: as you leave the
+    pharmacy, it is across the corridor and to the left.
   category: carry
-  limit_s: 180.0
+  limit_s: 280.0
   hold_s: 2.0
   success:
     all:
@@ -101,7 +103,10 @@ tasks:
           held:
             by: robot
             entity: med_pack
-- say: 'Step 3/4: Navigate from Patient Room A to inspect the hospital equipment bay.'
+- say: >-
+    Step 3/4: Drive from Patient Room A into the hospital equipment bay, all the way in, and stop there for a
+    moment. The bay is next door to the pharmacy: as you leave Room A, it is across the corridor and to the
+    right.
   category: go
   limit_s: 180.0
   hold_s: 1.5
@@ -116,7 +121,8 @@ tasks:
       inside:
         entity: robot
         region: equipment_bay
-- say: 'Step 4/4: Return to the nurse station and park cleanly on the charging mat.'
+- say: >-
+    Step 4/4: Return to the nurse station and park on the orange charging mat where you started.
   category: dock
   limit_s: 180.0
   hold_s: 2.0

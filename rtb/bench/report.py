@@ -1,30 +1,9 @@
-"""A run's report: report.json and report.md in the run's folder, from
-its trials' records.
+"""A run's report, report.json and report.md, from its trials' records.
 
-**Each trial's outcome** (`outcome`): a lone trial `passed` or `failed`, a match `judged`; `not judged` (its record
-does not count: every try was void, it could not be played, it was stopped, or it was skipped); or `n/a` (its robot
-cannot attempt its case, so it never ran). A lone trial's success and score are the referee's (a disqualification for
-a person or a pet is no success, at 0), and a solver's fault makes them no success, at 0 (rtb/core/referee.py's
-`counted`). A
-match's is its result's: the side that won, or a draw, and what decided it.
-
-**For each trial entry and robot,** over its lone trials: how many were planned, how many ran and were judged, how
-many succeeded with the Wilson interval of that share (95 %), the median time of the successes, the mean time as a
-share of the robot's reference (the result's `time_ratio`: the house's time where it was recorded), the mean graded
-score, the contacts and near misses, the trials not judged, the void tries run again, and what the solvers reported
-spending in every try, void ones too. **Matches are apart:** each entry's trials, each side's player, and how many
-each player won, lost and drew.
-
-**The verdict** is over the lone trials, against the file's pass mark: passed where at least that share of those
-planned succeeded however the ones not judged would have gone, failed where fewer did however those would have, and no
-verdict where they could turn it (rtb/exits.py's codes: 0, 1, 2). A file of matches alone has no pass mark to meet:
-it passes where every match was judged, and has no verdict where one was not. Nothing to judge at all (every trial
-N/A) is no verdict.
-
-**What depends on the machines is apart** (`machines`): which machine played each trial, its void tries and the run's
-wall time. The rest is the outcome of the file's trials, which another run of the same file on any machines should
-give again: a trial's times may differ there by what a real-time clock lets them.
-"""
+A trial is `not judged` when its record does not count (void every time, stopped or skipped), and `n/a` when its robot
+cannot attempt its case. A disqualification, or a fault of the solver's, scores 0. The verdict is passed or failed only
+where the trials not judged could not turn it. What depends on the machine is apart (`machine`): another run of the same
+file should give the rest again."""
 
 from __future__ import annotations
 
@@ -39,32 +18,24 @@ from ..core.referee import counted
 from ..exits import Exit
 from .bench import HOUSE
 
-OUTCOMES = ("passed", "failed", "judged", "not judged", "n/a")
-
 
 def plural(n: int, one: str, many: str | None = None) -> str:
-    """`n` of a thing, said: "1 trial", "2 trials"; "1 void try", "2 void tries" given `many`."""
     return f"{n} {one if n == 1 else many or one + 's'}"
 
 
-def wilson(k: int, n: int, z: float = 1.96) -> tuple[float, float] | None:
-    """The Wilson score interval of k successes in n tries, 95 % by default; None for no tries."""
+def wilson(k: int, n: int) -> tuple[float, float] | None:
+    """The Wilson score interval of k successes in n tries, at 95 %."""
     if n == 0:
         return None
+    z = 1.96
     p, d = k / n, 1 + z * z / n
     c = (p + z * z / (2 * n)) / d
     h = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d
     return (round(c - h, 3), round(c + h, 3))
 
 
-def cost_of(record: dict) -> dict:
-    """A trial's cost block: its result's, or the record's where there is no result to carry it."""
-    return (record.get("result") or {}).get("cost") or record.get("cost") or {}
-
-
 def _usd(cost: dict, player) -> float | None:
-    """One player's cost in dollars: 0 for the house (it spends nothing), what a solver reported or 0 for one never
-    started, None where nobody said."""
+    """0 for the house or one never started, else what the solver reported; None where nobody said."""
     if isinstance(player, str) and player.split(":")[0] == HOUSE:
         return 0.0
     usd = cost.get("usd")
@@ -72,10 +43,7 @@ def _usd(cost: dict, player) -> float | None:
 
 
 def measured_usd(record: dict) -> float | None:
-    """What one try of a trial cost in dollars as far as anyone said: what its solver reported,
-    0 for the house or a solver that never started, and None where nobody said. A match counts both sides. A
-    try whose machine was lost (rtb/bench/queue.py's `lost`) names only the plan's players: 0 where the house played
-    every side, and unknown where a solver did."""
+    """What one try cost, every side's together."""
     if record.get("match") or record.get("roster"):
         from ..trial.play import side_cost
 
@@ -85,27 +53,30 @@ def measured_usd(record: dict) -> float | None:
     if "player" not in record:
         players = (record.get("players") or {}).values()
         return 0.0 if players and all(str(p).split(":")[0] == HOUSE for p in players) else None
-    return _usd(cost_of(record), record.get("player"))
+    return _usd((record.get("result") or {}).get("cost") or record.get("cost") or {}, record.get("player"))
 
 
 def spent_usd(record: dict) -> float | None:
-    """What a trial cost in dollars in all its tries: its record's and each void try's before it; None where any of
-    them is unknown."""
+    """What a trial cost in all its tries, None where any is unknown."""
     usds = [measured_usd(record), *(t.get("cost_usd") for t in record.get("void_tries") or ())]
     return None if None in usds else round(sum(usds), 6)
 
 
+def refused(record: dict) -> dict | None:
+    """What the model's provider refused a solver of the trial's: the `kind`, and how long it waited (`waited_s`)."""
+    said = [played["upstream"] for played in (record, *(record.get("sides") or {}).values()) if played.get("upstream")]
+    return max(({"kind": s["kind"], "waited_s": s.get("waited_s")} for s in said), key=lambda s: s["waited_s"] or 0,
+               default=None)
+
+
 def in_a_line(reasons) -> str:
-    """`reasons` as one line of a report: of each, the first line that says anything, which names what went wrong. A
-    trial no machine could play carries the whole traceback after that line (rtb/bench/machine.py `failed`): it stays
-    in the trial's own record, and a report that lists every trial says each in a line."""
+    """The first line of each of `reasons` that says anything, on one line."""
     firsts = (next((" ".join(line.split()) for line in str(reason).splitlines() if line.strip()), "")
               for reason in reasons or ())
     return "; ".join(first for first in firsts if first)
 
 
 def outcome(record: dict | None) -> tuple[str, str]:
-    """A trial's outcome (the module's text) and why, in words: one line (`in_a_line`)."""
     if record is None:
         return "not judged", "it never ran"
     result = record.get("result") or {}
@@ -113,49 +84,44 @@ def outcome(record: dict | None) -> tuple[str, str]:
         return "n/a", in_a_line(result.get("reasons")) or "its robot cannot attempt the case"
     tries = len(record.get("void_tries") or ())
     again = f" (after {tries} void {'try' if tries == 1 else 'tries'})" if tries else ""
+    if by := refused(record):
+        again += (f" ({by['kind']} by its model's provider"
+                  + (")" if by["waited_s"] is None else f": it waited {by['waited_s']:g} s)"))
     if not record.get("valid"):
         return "not judged", (in_a_line(record.get("problems")) or "its record does not count") + again
     if record.get("match"):
         won = result.get("outcome")
         said = "a draw" if won == "draw" else f"side {won} won" if won else "no outcome"
         return "judged", f"{said}, {result.get('decided_by')}{again}"
-    success, score = counted(result, record.get("solver_faults") or [])
+    success, score = counted(result)
     scored = "" if score is None else f", score {score:.4f}"
     if success:
         took = result.get("time_to_success_s")
         return "passed", f"succeeded{'' if took is None else f' in {took:.1f} s'}{scored}{again}"
-    faults = record.get("solver_faults") or []
     claim = result.get("claim")
-    why = (f"solver fault: {in_a_line(faults)}" if faults else "its close was not confirmed"
-           if claim is not None and not claim.get("verified") else "it did not succeed")
+    why = "it closed with the goal not met" if claim and claim.get("verified") is False else "it did not succeed"
     return "failed", why + scored + again
 
 
 def trial_row(said: dict, state: str, record: dict | None, why: str | None = None) -> dict:
-    """One trial in the report: the run's word for it (`Planned.said`), where it stands, and what its record says."""
     result = (record or {}).get("result") or {}
     got, because = ("not judged", f"skipped: {in_a_line([why])}") if state == "skipped" else outcome(record)
-    success, score = counted(result, (record or {}).get("solver_faults") or []) if record and not said.get("na") \
+    success, score = counted(result) if record and not said.get("na") \
         and record.get("valid") and not record.get("match") else (None, None)
     safety = result.get("safety") or {}
     winner_score = result.get("winner_score") if got == "judged" else None
-    if winner_score is not None:
-        winner = result["outcome"]
-        members = said.get("arena_teams", {}).get(winner, [winner])
-        sides = record.get("sides") or {}
-        if any(sides.get(e, {}).get("solver_faults") for e in members):
-            winner_score = 0.0
     return {**said, "outcome": got, "why": because, "success": success, "score": score,
             **({"winner_score": winner_score} if winner_score is not None else {}),
+            **({"upstream": by} if record and (by := refused(record)) else {}),
             "time_s": result.get("time_to_success_s") if success else None, "time_ratio": result.get("time_ratio"),
             "contacts": len(safety.get("contacts") or ()), "near_misses": len(safety.get("near_misses") or ()),
             "winner": result.get("outcome"), "decided_by": result.get("decided_by"),
             "cost_usd": spent_usd(record) if record else 0.0 if state == "skipped" else None,  # skipped: never tried
-            "machine": (record or {}).get("machine_name"), "void_tries": len((record or {}).get("void_tries") or ())}
+            "void_tries": len((record or {}).get("void_tries") or ())}
 
 
 def _versus(row: dict) -> bool:
-    """A cooperative roster has named players but one shared goal."""
+    """A cooperative roster has one shared goal."""
     return row.get("roster_match", False) or (not row.get("roster") and bool(row["players"].keys() - {"robot"}))
 
 
@@ -197,16 +163,10 @@ def _matches(rows: list[dict]) -> list[dict]:
         for r in group:
             if r["outcome"] != "judged":
                 continue
-            # An arena may name a team or an individual. Keep the verdict but don't invent losses
-            # for a custom participant or a name shared by a team and an individual.
             winner = r["winner"]
-            team = r.get("arena_teams", {}).get(winner)
-            if winner != "draw" and (winner in r["players"]) == bool(team):
-                continue
-            winners = team or [winner]
             for side, player in r["players"].items():
                 tally = by_player.setdefault(player, {"won": 0, "lost": 0, "drew": 0})
-                tally["drew" if winner == "draw" else "won" if side in winners else "lost"] += 1
+                tally["drew" if winner == "draw" else "won" if side == winner else "lost"] += 1
         out.append({"entry": entry, "case": group[0]["label"], "robot": group[0]["robot"], "planned": len(group),
                     "judged": sum(r["outcome"] == "judged" for r in group),
                     "not_judged": sum(r["outcome"] == "not judged" for r in group), "by_player": by_player,
@@ -217,8 +177,7 @@ def _matches(rows: list[dict]) -> list[dict]:
 
 
 def verdict(rows: list[dict], pass_mark: float) -> tuple[bool | None, str]:
-    """The run's verdict over its lone trials, against `pass_mark`, or over its matches where it has no lone trial
-    (the module's text), and its tally in words."""
+    """Whether the run passed (None: no verdict), and its tally in words."""
     lone = [r for r in rows if not _versus(r) and r["outcome"] != "n/a"]
     if not lone:
         played = [r for r in rows if _versus(r)]
@@ -237,15 +196,14 @@ def verdict(rows: list[dict], pass_mark: float) -> tuple[bool | None, str]:
     return passed, f"{k} of {len(lone)} {label} succeeded" + (f" ({', '.join(aside)})" if aside else "")
 
 
-def build(head: dict, rows: list[dict], machines: dict, pass_mark: float) -> dict:
-    """The report (the module's text): `head` says what ran (the file, its hash, RTB's tree, the solver),
-    `rows` each trial's `trial_row`, `machines` what depends on them."""
+def build(head: dict, rows: list[dict], machine: dict, pass_mark: float) -> dict:
+    """`head`: what ran. `rows`: each trial's `trial_row`. `machine`: what depends on it."""
     passed, tally = verdict(rows, pass_mark)
     return {**head, "pass_mark": pass_mark, "verdict": {True: "passed", False: "failed", None: "no verdict"}[passed],
             "tally": tally, "code": int({True: Exit.PASSED, False: Exit.FAILED, None: Exit.NO_VERDICT}[passed]),
             "lone": _lone(rows), "matches": _matches(rows),
-            "trials": [{k: v for k, v in row.items() if k not in ("machine", "void_tries")} for row in rows],
-            "spent_usd": round(sum(r["cost_usd"] or 0 for r in rows), 4), "machines": machines}
+            "trials": [{k: v for k, v in row.items() if k != "void_tries"} for row in rows],
+            "spent_usd": round(sum(r["cost_usd"] or 0 for r in rows), 4), "machine": machine}
 
 
 def _ci(ci) -> str:
@@ -257,7 +215,6 @@ def _g(value, unit: str = "") -> str:
 
 
 def markdown(report: dict) -> str:
-    """The report as report.md says it."""
     lines = [f"# {report['bench']['name']}", "",
              f"{report['verdict'].upper() if report['verdict'] != 'passed' else 'Passed'}: {report['tally']}; the pass "
              f"mark is {report['pass_mark']:g}. The benchmark hash {report['bench']['hash']}"
@@ -266,6 +223,9 @@ def markdown(report: dict) -> str:
         lines += [f"Assignment or shared match budgets scaled by {scale:g}×. Compare only with the same limits.", ""]
     if override := report.get("limit_override_s"):
         lines += [f"Custom timing of {override:g} s per assignment or shared match. Compare only with the same limits.", ""]
+    if waits := [t["upstream"]["waited_s"] or 0 for t in report["trials"] if "upstream" in t and t["outcome"] != "not judged"]:
+        lines += [f"The model's provider refused calls in {plural(len(waits), 'trial')}. The world went on while each solver "
+                  f"waited, {max(waits):g} s at most, so their scores may be low.", ""]
     if report["lone"]:
         lines += ["| Entry | Robot | Planned | N/A | Judged | Succeeded | Median time | Time / reference | Mean score | "
                   "Contacts | Near misses | Not judged | Void tries | Cost |",
@@ -292,23 +252,12 @@ def markdown(report: dict) -> str:
     lines += ["## Trials", ""]
     for t in report["trials"]:
         lines.append(f"- `{t['id']}`: {t['outcome']}, {t['why']}")
-    machines = report["machines"]
-    lines += ["", "## Machines", "", f"{machines.get('wall_s', 0):.0f} s of wall time"
-              + (f"; {machines['stopped']}" if machines.get("stopped") else "") + "."]
-    for name, m in (machines.get("by_machine") or {}).items():
-        lines.append(f"- {name}: {plural(m['trials'], 'trial')}, {plural(m['void_tries'], 'void try', 'void tries')}"
-                     + (f"; {m['left']}" if m.get("left") else ""))
-    for key, snap in sorted((machines.get("adaptive") or {}).items()):
-        if not isinstance(snap, dict):
-            continue
-        if snap.get("unbounded") and not snap.get("congestions") and not snap.get("retries"):
-            continue
-        lines.append(
-            f"- adaptive `{key}`: state={snap.get('state')}, limit={snap.get('limit')}, "
-            f"w_max={snap.get('w_max')}, throttles={snap.get('congestions', 0)}, "
-            f"retries={snap.get('retries', 0)}"
-            + (f", fatal={snap['fatal_reason']}" if snap.get("fatal_reason") else "")
-        )
+    machine = report["machine"]
+    lines += ["", f"{machine.get('wall_s', 0):.0f} s of wall time"
+              + (f"; {machine['stopped']}" if machine.get("stopped") else "") + "."]
+    if limit := machine.get("rate_limit"):
+        lines.append(f"The model's provider refused calls, so by its end the run played at most "
+                     f"{plural(limit['at_once'], 'trial')} at once.")
     return "\n".join(lines) + "\n"
 
 
@@ -318,8 +267,7 @@ def write(folder: Path, report: dict) -> None:
 
 
 def junit(report: dict) -> str:
-    """The trials as a JUnit report, XML that any reader takes whatever its texts hold: a failed trial a failure, one
-    not judged an error, an N/A one skipped."""
+    """JUnit XML: a failed trial a failure, one not judged an error, an N/A one skipped."""
     trials = report["trials"]
     counts = {"tests": len(trials), "failures": sum(t["outcome"] == "failed" for t in trials),
               "errors": sum(t["outcome"] == "not judged" for t in trials),

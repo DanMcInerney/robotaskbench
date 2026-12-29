@@ -1,13 +1,6 @@
-"""A kinematic plant with no physics engine: a speed-limited point robot among the case's movers.
-
-It exists so the case format, movers, checks, runner and agents can be tested in milliseconds, and so a runtime can be
-developed against the plant interface before an engine is running (an outside runtime's first tier). It ignores walls.
-
-Robot option `camera: {"hz": 5, "width": 64, "height": 48}` (every key optional) adds a synthetic front camera: the
-capability `camera.front`, and from the first frame on an observation `camera` holding a PNG, in the contract the
-engines' cameras follow (rtb/core/bridge.py). The picture is two bands, the sky coloured by heading and the floor by
-position, so a test can tell what the robot was doing when the frame was taken. Unknown camera keys are refused.
-"""
+"""A plant with no physics engine: speed-limited point robots among the case's movers, for tests in milliseconds. It
+ignores walls. A robot's option `camera: {"hz": 5, "width": 64, "height": 48}` adds a synthetic front camera: the sky is
+coloured by heading and the floor by position, which tell a test when a picture was taken."""
 
 from __future__ import annotations
 
@@ -26,20 +19,13 @@ from ..core.commands import DEFAULT_TTL_S
 from ..core.plant import Plant
 from ..core.png import png
 from ..core.world import WorldMap
-from ..kits.sheet import Pace
 
 ARRIVE_M = 0.15
-# The point's pace (rtb/core/estimate.py), as a kit's sheet gives its own. The speed is the plant's default top speed,
-# which the point holds from its first step. `start_s` is the mean of what its reference took beyond the way's length
-# over that speed in three tasks on the flat map (27 November 2026, the same on every seed): 2.85 s in f01 (17.85 s
-# over 9.0 m, a hold of 2 s), and 1.85 s and 0.82 s in f02's two (16.85 s over 9.0 m and 15.15 s over 8.6 m, a hold
-# of 1 s). It gives the three within 6.5%.
-PACE = Pace(start_s=1.8, speed_mps=0.6)
 CAMERA_DEFAULTS = {"hz": 5.0, "width": 64, "height": 48}
 
 
 def camera_options(option) -> dict | None:
-    """The camera option as a full {hz, width, height}, or None when the robot has no camera."""
+    """The camera option in full, or None when the robot has no camera."""
     if option is None or option is False:
         return None
     if not isinstance(option, dict):
@@ -58,7 +44,6 @@ def camera_options(option) -> dict | None:
 
 
 def encode_png(rgb: np.ndarray) -> bytes:
-    """A PNG of an (height, width, 3) uint8 array, from the standard library's zlib and struct alone."""
     h, w, _ = rgb.shape
 
     rows = b"".join(b"\x00" + rgb[y].tobytes() for y in range(h))  # filter type 0 (none) on every row
@@ -67,8 +52,6 @@ def encode_png(rgb: np.ndarray) -> bytes:
 
 @dataclass(frozen=True)
 class _Hold:
-    """Standing still: no command, a stop or a hold, or a speed whose time is up."""
-
     active: ClassVar[str] = "hold"
 
 
@@ -93,17 +76,13 @@ class _BySpeed:
 
 
 class _Body:
-    """One point robot: its pose and the command it is carrying out (`state`: holding, heading to a point, or moving
-    by a speed until it expires, when it holds; each state's `active` is the observation's). It has no mover or
-    table: every command moves it from any state to any, so a table would hold every pair."""
-
     def __init__(self, xy, yaw: float):
         self.pose = np.array([*xy, 0.0, yaw])
         self.state: _Hold | _ToPoint | _BySpeed = _HOLD
 
     def command(self, cmd: dict, t: float) -> dict:
         v = cmd["verb"]
-        try:  # malformed arguments are refused, as the engines' adapters do, instead of raising into the episode
+        try:  # malformed arguments are refused, as the engines' adapters do
             if v == "move_to_point":
                 self.state = _ToPoint(np.array([cmd["x"], cmd["y"]], dtype=float))
             elif v == "move_by_speed":
@@ -150,8 +129,7 @@ class _Body:
 
 
 class KinematicPlant(Plant):
-    """Every robot of the case is a point of the same radius and top speed, the solvers first (a lone solver's `robot`,
-    or a match's `a` and `b`); only a lone solver has a camera."""
+    """Every robot is a point of the same radius and top speed; only a lone solver has a camera."""
 
     engine = "fake"
 
@@ -164,7 +142,7 @@ class KinematicPlant(Plant):
         return {"base.planar"} | ({"camera.front"} if self.camera else set())
 
     def reset(self, case: Case, seed: int) -> dict:
-        """The first observation: the first solver's (a lone solver's, or side a's)."""
+        """The first observation, the first solver's."""
         self.case, self.world = case, WorldMap.load(case.world)
         self.t = 0.0
         # the solvers first, as the movers are given the robots
@@ -175,10 +153,9 @@ class KinematicPlant(Plant):
         if any(r.options for r in case.robots if r.entity != "robot"):
             raise ValueError("fake plant: robot options are a lone solver's alone (its camera)")
         self.camera = None if case.is_multi_robot else camera_options(case.robot.options.get("camera"))
-        self.frame: dict | None = None  # the latest camera frame; none until the first is taken
+        self.frame: dict | None = None  # none until the first is taken
         self.frames = 0
         self.next_frame_t = 1.0 / self.camera["hz"] if self.camera else math.inf
-        # a lone solver's observation as before; a match/roster's sides each observe their own (Episode asks for them)
         return self.observe() if not case.is_multi_robot else self.observe(solvers[0].entity)
 
     def _body(self, robot: str) -> _Body:
@@ -196,12 +173,12 @@ class KinematicPlant(Plant):
             for body in self.bodies.values():
                 body.move(self.t, h, self.max_speed)
             self.t = round(self.t + h, 9)
-            self.movers.step(self.t, h, [(b.pose[:2], self.robot_radius) for b in self.bodies.values()])
+            self.movers.step(self.t, h, [(b.pose[:3], self.robot_radius) for b in self.bodies.values()])
             if self.t >= self.next_frame_t - 1e-9:
                 self._take_frame()
 
     def _take_frame(self) -> None:
-        """Photograph the solver's state now; the next frame is due one period later (missed periods are skipped)."""
+        """Draws the solver's state now. The next frame is due a period later: missed ones are skipped."""
         pose = self.bodies["robot"].pose
         w, h = self.camera["width"], self.camera["height"]
         sky = colorsys.hsv_to_rgb((pose[3] / math.tau) % 1.0, 0.8, 0.9)

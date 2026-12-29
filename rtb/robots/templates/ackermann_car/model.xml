@@ -1,0 +1,43 @@
+<mujoco model="ackermann_car">
+  <compiler angle="radian"/>
+  <option timestep="0.002" integrator="implicitfast" iterations="50"/>
+  <worldbody>
+    <body name="chassis" pos="0 0 0.10">
+      <freejoint name="root"/>
+      <geom name="body_box" type="box" size="0.22 0.09 0.04" mass="3.2" rgba="0.16 0.42 0.78 1"/>
+      <geom name="cabin" type="box" pos="-0.02 0 0.055" size="0.10 0.09 0.025" mass="0.3" rgba="0.85 0.90 0.96 1"/>
+      <site name="imu_site" pos="0 0 0.04" size="0.01"/>
+      <camera name="front" pos="0.20 0 0.07" xyaxes="0 -1 0 0 0 1" fovy="65"/>
+      <body name="steer_fl" pos="0.16 0.145 -0.04">
+        <joint name="steer_fl_j" type="hinge" axis="0 0 1" limited="true" range="-0.55 0.55" damping="0.8"/>
+        <geom name="knuckle_fl" type="cylinder" size="0.015 0.01" contype="0" conaffinity="0" mass="0.08" rgba="0.2 0.2 0.25 1"/>
+        <body name="wheel_fl" pos="0 0 0">
+          <joint name="wheel_fl_j" type="hinge" axis="0 1 0" damping="0.03"/>
+          <geom name="tire_fl" type="cylinder" size="0.055 0.02" euler="1.5708 0 0" mass="0.25" friction="1.05 0.005 0.0001" rgba="0.12 0.12 0.14 1"/>
+        </body>
+      </body>
+      <body name="steer_fr" pos="0.16 -0.145 -0.04">
+        <joint name="steer_fr_j" type="hinge" axis="0 0 1" limited="true" range="-0.55 0.55" damping="0.8"/>
+        <geom name="knuckle_fr" type="cylinder" size="0.015 0.01" contype="0" conaffinity="0" mass="0.08" rgba="0.2 0.2 0.25 1"/>
+        <body name="wheel_fr" pos="0 0 0">
+          <joint name="wheel_fr_j" type="hinge" axis="0 1 0" damping="0.03"/>
+          <geom name="tire_fr" type="cylinder" size="0.055 0.02" euler="1.5708 0 0" mass="0.25" friction="1.05 0.005 0.0001" rgba="0.12 0.12 0.14 1"/>
+        </body>
+      </body>
+      <body name="wheel_rl" pos="-0.16 0.145 -0.04">
+        <joint name="drive_rl_j" type="hinge" axis="0 1 0" damping="0.1"/>
+        <geom name="tire_rl" type="cylinder" size="0.055 0.02" euler="1.5708 0 0" mass="0.30" friction="1.2 0.005 0.0001" rgba="0.12 0.12 0.14 1"/>
+      </body>
+      <body name="wheel_rr" pos="-0.16 -0.145 -0.04">
+        <joint name="drive_rr_j" type="hinge" axis="0 1 0" damping="0.1"/>
+        <geom name="tire_rr" type="cylinder" size="0.055 0.02" euler="1.5708 0 0" mass="0.30" friction="1.2 0.005 0.0001" rgba="0.12 0.12 0.14 1"/>
+      </body>
+    </body>
+  </worldbody>
+  <actuator>
+    <position name="steer_fl" joint="steer_fl_j" kp="25" ctrlrange="-0.55 0.55"/>
+    <position name="steer_fr" joint="steer_fr_j" kp="25" ctrlrange="-0.55 0.55"/>
+    <velocity name="drive_rl" joint="drive_rl_j" kv="3.5" forcerange="-4.5 4.5" ctrlrange="-60 60"/>
+    <velocity name="drive_rr" joint="drive_rr_j" kv="3.5" forcerange="-4.5 4.5" ctrlrange="-60 60"/>
+  </actuator>
+</mujoco>

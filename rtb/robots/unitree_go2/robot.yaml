@@ -1,0 +1,12 @@
+# The Unitree Go2: Unitree's own services, topics and messages, by its SDK, with RTB's programs behind them.
+name: unitree_go2
+link: {level: device}
+software: [unitree_sdk2 be1afa82]
+computer:
+  image: unitree_go2
+  base:
+    inputs: [docker/unitree_go2, rtb/hosts/realtime/rtdev.c]
+    build: {minutes: 1, gb: 1.4}
+  files:
+    /opt/rtb/go2/port.sh: rtb/robots/unitree_g1/port.sh
+model: {menagerie: [unitree_go2], mounted: true}

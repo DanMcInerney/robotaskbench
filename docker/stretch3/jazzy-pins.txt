@@ -1,0 +1,15 @@
+# The ROS 2 Jazzy builds the Stretch 3's image adds to its base, for docker/ros2/jazzy.sh, which reads them beside itself in
+# place of docker/ros2/jazzy-pins.txt: that file's snapshot, and its form (package, amd64 build, arm64 build). `angles`,
+# `filters` and `laser-geometry` come with `laser-filters`.
+# snapshot: 2026-10-05
+ros-jazzy-angles 1.16.1-1noble.20260225.231445 1.16.1-1noble.20260305.211211
+ros-jazzy-control-msgs 5.10.0-1noble.20260911.141005 5.10.0-1noble.20260911.125441
+ros-jazzy-diagnostic-updater 4.2.7-1noble.20260912.163704 4.2.7-1noble.20260911.112913
+ros-jazzy-dynamixel-sdk 4.0.3-1noble.20260225.231459 4.0.3-1noble.20260305.212314
+ros-jazzy-filters 2.2.2-1noble.20260911.124353 2.2.2-1noble.20260911.101715
+ros-jazzy-joint-state-publisher 2.4.3-1noble.20260912.164308 2.4.3-1noble.20260911.135113
+ros-jazzy-laser-filters 2.0.10-5noble.20260915.190358 2.0.10-5noble.20260916.111526
+ros-jazzy-laser-geometry 2.7.2-1noble.20260915.190032 2.7.2-1noble.20260916.080327
+ros-jazzy-rplidar-ros 2.1.0-4noble.20260911.143221 2.1.0-4noble.20260911.135910
+ros-jazzy-tf-transformations 1.1.1-1noble.20260225.142630 1.1.1-1noble.20260305.203523
+ros-jazzy-xacro 2.1.1-1noble.20260519.011123 2.1.1-1noble.20260519.011649

@@ -1,0 +1,19 @@
+# DroneBlocks' DEXI 3, the indoor drone: its Raspberry Pi runs DroneBlocks' own ROS 2 programs, and PX4, in the world's
+# container at the other end of the Pi's serial ports, flies it.
+name: dexi3
+link: {level: device}
+software: [PX4 v1.16.1, dexi_bringup ce6fc4cb, dexi_offboard c4227f68, micro-ROS agent 81c801d9]
+computer:
+  image: dexi3
+  base:
+    inputs: [docker/dexi3, rtb/hosts/realtime/rtdev.c]
+    build: {minutes: 4, gb: 0.9}
+  files:
+    /opt/rtb/dexi3/camera.py: rtb/robots/dexi3/camera.py
+    /opt/rtb/dexi3/ros_camera_feed.py: rtb/kits/ros_camera_feed.py
+    /opt/rtb/dexi3/picture_ring.py: rtb/kits/picture_ring.py
+    /opt/rtb/dexi3/router.py: rtb/robots/dexi3/router.py
+    /opt/rtb/dexi3/drive.py: rtb/robots/dexi3/drive.py
+    /opt/rtb/dexi3/fastdds.xml: rtb/robots/dexi3/fastdds.xml
+    /opt/rtb/dexi3/dexi-config.yaml: rtb/robots/dexi3/dexi-config.yaml
+sdks: [mavsdk]

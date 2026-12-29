@@ -1,25 +1,10 @@
-"""What the keeper measures, each second: one sampler for every
-container of every trial, one stall canary for the machine, and the machine's own load, memory and disk. Until
-1 December 2026 each trial brought a canary and two samplers of its own, in containers of their own.
+"""What the keeper measures each second: every trial's containers, found by their labels (wire.py), one stall canary for
+the machine, and the machine's own load, memory and disk. The gate reads the samples and the canary's lines from the
+trial's folder.
 
-- **A trial's containers** are found by the labels they carry (wire.py's `LABELS`): the keeper's own, the trial's, and the
-  part each plays (a world, a robot, a box, anything else). Nothing here knows a robot or a solver.
-- **Each container that names a file** (`SAMPLE`) is sampled into it, in the trial's own folder under the keeper's,
-  as its sampler container did before: the same lines (rtb/hosts/realtime/cgsample.py's), which the gate reads.
-- **The machine's canary** (rtb/hosts/realtime/canary.py, as it was) runs once, on the CPUs a trial may run on
-  (placing.py's `watched`), and each of its lines is copied into the folder of every trial that has room then.
-- **What each trial used** over the last second, its world's CPUs and its robots', and what its containers hold of
-  their memory, is told to the keeper (`Keeper.measured`), which keeps the most of each for the trial's kind.
-- **The machine:** its busy CPUs less the trials' own (what other programs use), its free memory, and what is free
-  on Docker's disk, which is the keeper's own root's, since the keeper is a container.
-- **Where each container runs** is put right as the layout moves and as a trial comes up (`Engine.place`): a
-  world's on the worlds' cores once its trial is up, on the rest while it boots (keeper.py's text says why), and
-  any other on the rest. A trial the keeper does not hold (one a keeper before it held, whose owner has not taken
-  its line up again yet) is left where it runs: the layout counts it nowhere, and until 2 December 2026 its robots
-  and boxes were moved onto a rest of one CPU.
-
-`Measuring.look()` is one second's work. It reads the machine through `Probe`, which a test stands in for.
-"""
+It also puts each container where its part runs now: a world on the worlds' cores once its trial is up, everything else
+on the rest. One of a trial the keeper doesn't hold is left where it runs until its owner is back, since the layout has
+no room for it."""
 
 from __future__ import annotations
 
@@ -37,40 +22,38 @@ from ..hosts.realtime import canary as canary_file
 from ..hosts.realtime import cgsample
 from . import placing
 from .engine import Engine, EngineError
-from .keeper import Keeper, Up, Waiting
+from .keeper import Keeper, State
 from .room import Machine
-from .wire import BOX, KEEPER, OTHER, PART, ROBOT, SAMPLE, SLOT, TRIAL, TRIALS, WORLD
+from .wire import BOX, KEEPER, OTHER, PART, ROBOT, SAMPLE, TRIAL, TRIALS, WORLD
 
-CANARY = "canary.jsonl"  # in the keeper's folder: the machine's canary's own lines
-CANARY_MOST = 1 << 20  # bytes of the canary's own file, read and copied, past which it is started again from empty
-OTHERS_SMOOTH = 0.3  # how much of each second's reading goes into what other programs are counted to use
-DISK_LOOK_S = 30.0  # how often Docker's disk is asked how much is free
+CANARY = "canary.jsonl"
+CANARY_MOST = 1 << 20  # bytes, past which the canary's own file starts again from empty
+OTHERS_SMOOTH = 0.3  # the weight of each new reading of what other programs use
+DISK_LOOK_S = 30.0
 
 
 @dataclass
 class Seen:
-    """A container the keeper watches: its trial, its part, its cgroup, and the last reading of its CPU time."""
-
     ident: str
     trial: str
     part: str
     cgroup: str | None
     usage_us: int | None = None
-    cpus: str | None = None  # where it was last put
+    cpus: str | None = None
 
 
 class Probe:
-    """The machine, as the keeper's container reads it: the host's /proc and cgroups (it has the host's cgroup
-    namespace), and its own root for Docker's disk."""
+    """The machine, as the keeper's container reads it: it has the host's /proc and cgroup namespace, and its own root
+    is on Docker's disk."""
 
     def cpu_times(self) -> tuple[int, int]:
-        """The machine's CPU time so far, (busy, all), in ticks."""
+        """(busy, all) so far, in ticks."""
         with open("/proc/stat", encoding="ascii") as f:
             ticks = [int(x) for x in f.readline().split()[1:]]
         return sum(ticks) - ticks[3] - ticks[4], sum(ticks)
 
     def memory_gb(self) -> tuple[float, float]:
-        """The machine's memory, (all, available now), in GB."""
+        """(all, available now)."""
         found = {}
         with open("/proc/meminfo", encoding="ascii") as f:
             for line in f:
@@ -102,18 +85,16 @@ class Probe:
 
 @dataclass
 class Measuring:
-    """The keeper's measuring (the module's text), for the keeper `ident` whose folder is `folder`."""
-
     keeper: Keeper
     engine: Engine
     folder: Path
     ident: str
     cores: tuple[placing.Core, ...]
     probe: Probe = field(default_factory=Probe)
-    clock: Callable[[], float] = time.monotonic  # what each second's look is timed by (a test gives its own)
+    clock: Callable[[], float] = time.monotonic
     seen: dict[str, Seen] = field(default_factory=dict)
     samplers: dict[str, threading.Thread] = field(default_factory=dict)
-    sampled: dict[str, str] = field(default_factory=dict)  # each sampled container's trial
+    sampled: dict[str, str] = field(default_factory=dict)
     others: float = 0.0
     _times: tuple[int, int] | None = None
     _at: float | None = None
@@ -124,9 +105,8 @@ class Measuring:
     _headed: set = field(default_factory=set)
     _placing: threading.Lock = field(default_factory=threading.Lock)
 
-    # ------------------------------------------------------------------------------------------- the canary
     def start_canary(self) -> None:
-        """The machine's one canary, as a child on the CPUs a trial may run on (the module's text)."""
+        """The machine's one canary, as a child on the CPUs a trial may run on."""
         watched = placing.layout(self.cores, 0.0).watched
         out = self.folder / CANARY
         out.write_text("", encoding="ascii")
@@ -146,8 +126,8 @@ class Measuring:
             self._canary = None
 
     def _copy_canary(self, trials: list[str]) -> None:
-        """The canary's new lines, into each of `trials`' folders (`canary_file.OUT`): a trial's first line there
-        also says what the canary's own first line did (its CPUs, its period, its priority)."""
+        """Add the canary's new lines to each trial's folder. A trial's first line also has what the canary's first
+        said: its CPUs, period and priority."""
         try:
             with open(self.folder / CANARY, "rb") as f:
                 f.seek(self._canary_read)
@@ -162,9 +142,9 @@ class Measuring:
         for line in whole.decode("utf-8", "replace").splitlines():
             try:
                 lines.append(json.loads(line))
-            except ValueError:  # the first line after the file was cut short under its writer
+            except ValueError:  # cut short as the file was emptied
                 continue
-        if self._canary_read > CANARY_MOST:  # read to here: the canary's next line starts the file again
+        if self._canary_read > CANARY_MOST:
             try:
                 os.truncate(self.folder / CANARY, 0)
                 self._canary_read = 0
@@ -185,16 +165,14 @@ class Measuring:
                         f.write(json.dumps({**line, **(self._canary_head if first and n == 0 else {})}) + "\n")
             except OSError:
                 pass
-        self._headed &= set(trials) | {t for t in self._headed if t in self.keeper.trials}
+        self._headed &= set(self.keeper.trials)
 
-    # ------------------------------------------------------------------------------------------- one second
     def look(self) -> None:
-        """One second's measuring (the module's text)."""
         now = self.clock()
         try:
             listed = self.engine.containers({KEEPER: self.ident})
         except (OSError, EngineError):
-            listed = None  # no answer this second: what was seen stays, and is read again
+            listed = None  # what was seen stays, and is read again
         if listed is not None:
             self._found(listed)
         used: dict[str, dict[str, float]] = {}
@@ -234,52 +212,43 @@ class Measuring:
         self.keeper.look(Machine(self.cores, self.others, total, free, self._disk[1]))
         self.place()
         self._copy_canary([ident for ident, trial in list(self.keeper.trials.items())
-                           if not isinstance(trial.state, Waiting)])
+                           if trial.state is not State.WAITING])
 
     def _found(self, listed: list[dict]) -> None:
-        """The containers that carry the keeper's label now: the new ones are watched, and sampled where they name
-        a file; the ones that have gone are forgotten."""
-        # Warm containers carry a slot label, never a trial label (which also grants removal).
-        with self.keeper.changed:
-            active = {t.slot: t.ident for t in self.keeper.trials.values() if t.slot and isinstance(t.state, Up)}
+        """Watch the new containers, sample those that name a file, and forget those that have gone."""
         there = set()
         for row in listed:
             ident, labels = row["Id"], row.get("Labels") or {}
-            trial = labels.get(TRIAL) or active.get(labels.get(SLOT))
+            trial = labels.get(TRIAL)
             if not trial:
                 continue
             there.add(ident)
             if ident in self.seen:
-                if self.seen[ident].trial == trial:
-                    continue
-                del self.seen[ident]  # no CPU delta may cross a warm reset
+                continue
             cgroup = self.probe.cgroup(ident) if row.get("State") == "running" else None
             if cgroup is None:
-                continue  # not started yet, or over already: looked for again the next second
+                continue
             sample = labels.get(SAMPLE)
             if sample:
                 out = self.folder / TRIALS / trial / sample
                 out.parent.mkdir(parents=True, exist_ok=True)
                 thread = threading.Thread(target=cgsample.sample, args=(ident, str(out)), daemon=True)
-                thread.start()  # first: one with no thread to be had (the process limit) is tried the next second
+                thread.start()  # first: one that can't start (the process limit) is tried again the next second
                 self.samplers[ident], self.sampled[ident] = thread, trial
             self.seen[ident] = Seen(ident, trial, labels.get(PART, OTHER), cgroup)
         for ident in [ident for ident in self.seen if ident not in there]:
             del self.seen[ident]
         for ident in [ident for ident, thread in self.samplers.items() if not thread.is_alive()]:
-            del self.samplers[ident], self.sampled[ident]  # it ended with its container
+            del self.samplers[ident], self.sampled[ident]
 
     def settle(self, trial: str, wait_s: float = 3.0) -> None:
-        """Wait for the samplers of `trial`'s containers to write their last lines, `wait_s` at the most: each ends
-        within a second of its container's going, and its owner copies the files once this returns."""
+        """Wait for a removed trial's samplers to write their last lines: its owner then copies the files."""
         deadline = time.monotonic() + wait_s
         for ident, thread in list(self.samplers.items()):
             if self.sampled.get(ident) == trial:
                 thread.join(max(0.0, deadline - time.monotonic()))
 
     def place(self) -> None:
-        """Each watched container where the layout has its part now (the module's text): asked each second, and by
-        the keeper's door as a trial comes up."""
         layout = self.keeper.layout()
         if layout is None:
             return
@@ -289,7 +258,7 @@ class Measuring:
         with self._placing:
             for one in list(self.seen.values()):
                 if one.trial not in held:
-                    continue  # the module's text: left where it runs until its owner is back
+                    continue
                 want = worlds if one.part == WORLD and not self.keeper.booting(one.trial) else rest
                 if want and one.cpus != want:
                     try:

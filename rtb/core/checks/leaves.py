@@ -1,40 +1,40 @@
-"""`Check`, the leaves that read a tick's `State` alone and take no part in a place or a thing (at_rest, motors_stopped,
-parked, after, hit, loaded, on_pad, fired), and the logical combinators all, any and not."""
+"""`Check`, the leaves that name no place and no other thing, and all, any, count and not."""
 
 from __future__ import annotations
 
 import math
+from collections.abc import Iterator, Sequence
 
 import numpy as np
 
 from .state import State
 
-# The most a leaf that does not hold shows of its progress, and a run whose goal was never met: one step of a record's
-# four decimals short of done. A leaf measures how far there is to go with a simpler shape than its verdict uses (two
-# footprints meet before the bodies touch), so its measure alone can read as finished.
+# The most that an unmet goal shows of its progress: a leaf's measure is simpler than its verdict, and could read as 1.
 SHORT_OF_DONE = 1.0 - 1e-4
 
 
 class Check:
-    """A node of a check tree. Called once a tick (never twice, and never outside the referee's tick), it answers
-    whether it holds (`_eval`) and keeps that as `now`. On its first known evaluation it also keeps `start_value`, and
-    `_baseline` records what its progress is measured from.
+    """A node of a check tree, called exactly once a tick.
 
-    `progress(s)` reads only what was kept, the trackers and the positions in `s`: it moves no verdict. A node is in
-    one of three states: *kept* (true at its start and still true: `None`, it earns
-    nothing and costs nothing), *broken* (true at its start, false now: 0.0) or *open* (false at its start: 1.0 once
-    it holds, else what `_open` says; `None` leaves it out of its parent; a `not` is never open). An open leaf that
-    does not hold shows SHORT_OF_DONE at most, whatever its measure says. A combinator (`composed`) shows what its
-    parts earned: a part that only decides (a hold's time, a sighting) earns nothing of its own, so the parts that
-    earn can be complete while it is not, and the referee keeps a goal that was never met short of done itself
-    (`PartialScoreTracker.progress`)."""
+    `progress(s)` moves no verdict. A node that was true at its start earns None (left out) while it stays true and 0.0
+    once it breaks. One that was false earns 1.0 once it holds, else what `_open` says, for a leaf at most
+    SHORT_OF_DONE."""
 
+    op = ""  # a leaf's name in a case file
+    parts: Sequence[Check] = ()  # what a combinator is made of
+    turns = False  # a combinator that wants its part not to hold
+    names: tuple[str, ...] = ()  # the arguments that name an entity
+    graded = False  # whether its margin comes nearer as the robot does
     now: bool | None = None
     start_value: bool | None = None
-    composed = False  # a combinator: its progress is its parts'
+
+    def nodes(self, wanted: bool = True) -> Iterator[tuple[Check, bool]]:
+        """This check and all under it, outermost first, each with whether it is wanted to hold."""
+        yield self, wanted
+        for part in self.parts:
+            yield from part.nodes(wanted != self.turns)
 
     def __call__(self, s: State) -> bool:
-        """A verdict needs positive evidence. Combinators read sample() to distinguish pending from false."""
         return self.sample(s) is True
 
     def sample(self, s: State) -> bool | None:
@@ -48,19 +48,13 @@ class Check:
     def _eval(self, s: State) -> bool | None:  # pragma: no cover - interface
         raise NotImplementedError
 
-    def _known(self) -> bool:
-        return self.now is not None
-
     def _baseline(self, s: State) -> None:
-        """Called once, at the first known evaluation: record what `_open` measures progress from."""
+        """Called once, at the first known evaluation: records what `_open` measures progress from."""
 
     def _open(self, s: State) -> float | None:
-        """The progress of a node false at its start and not holding: a binary node earns nothing until it holds."""
         return 0.0
 
     def _held(self, s: State) -> float | None:
-        """The progress of a node false at its start and holding now: 1.0, but a combinator holds by what its parts
-        earned (`_open`), which a `not` among them does not add to."""
         return 1.0
 
     def progress(self, s: State) -> float | None:
@@ -71,32 +65,56 @@ class Check:
         if self.now:
             return self._held(s)
         earned = self._open(s)
-        return earned if earned is None or self.composed else min(earned, SHORT_OF_DONE)
+        return min(earned, SHORT_OF_DONE) if self.op and earned is not None else earned
 
     def margin(self, s: State) -> float:
-        """Continuous signed Signal Temporal Logic (STL) robustness margin `rho(t) in R`:
-        `>= 0` when holding, `< 0` when failing. Never alters binary truth or graded scores."""
+        """The signed margin of Signal Temporal Logic, >= 0 when holding. It alters no verdict and no score."""
         return 1.0 if self.now else -1.0
 
+    def label(self) -> str:
+        return self.op
 
-class _Decides:
-    """A check that only decides success: it never earns progress (time passing is not progress, and whether a mover is
-    in view at an instant is mostly the world's doing)."""
+    def need(self) -> str:
+        return self.label()
 
-    def progress(self, s: State) -> float | None:
-        return None
+    def reached(self, margin: float) -> str:
+        return "yes" if margin >= 0 else "no"
+
+
+class _Nearing(Check):
+    """A leaf whose progress is the share gone of what was left to do at its start."""
+
+    graded = True
+    first: float | None = None  # what was left then
+
+    def left(self, s: State) -> float | None:  # pragma: no cover - interface
+        """None where the world does not say."""
+        raise NotImplementedError
+
+    def _baseline(self, s):
+        self.first = self.left(s)
+
+    def _open(self, s):
+        left = self.left(s)
+        if left is None or self.first is None or self.first <= 1e-4:
+            return 0.0
+        return 1.0 - min(1.0, left / self.first)
+
+
+def length(m: float) -> str:
+    return f"{m * 1000:.1f} mm" if m < 0.01 else f"{m * 100:.3g} cm" if m < 0.995 else f"{m:.2f} m"
 
 
 class _AtRest(Check):
-    """True while the entity moves slower than `speed` (m/s, default 0.02), measured between this tick and the last
-    one it was checked on. Pending the first time, and after a gap in checking of more than GAP_S (a later part of a
-    `then` is only checked once the ones before it are done). Its start value is True whatever the first ticks say: things
-    spawn still, and a plant settling or an agent's first command is not a start that was moving. So it is kept while it
-    holds and broken if it fails at the verdict."""
+    """True while the entity moves slower than `speed` (m/s), pending at first and after a gap of more than GAP_S. It
+    counts as true at the start: things spawn still, and settle."""
+
+    op = "at_rest"
+    names = ("entity",)
 
     GAP_S = 0.15
 
-    def __init__(self, world, entity, speed=0.02):
+    def __init__(self, world, entity, speed=0.02, ctx=None):
         self.entity, self.speed = entity, float(speed)
         self.last: tuple[float, np.ndarray] | None = None
         self._speed_mps: float | None = None
@@ -111,103 +129,73 @@ class _AtRest(Check):
         return self._speed_mps < self.speed
 
     def margin(self, s: State) -> float:
-        if self._speed_mps is None:
-            return -1.0
-        return self.speed - self._speed_mps
+        return -1.0 if self._speed_mps is None else self.speed - self._speed_mps
 
     def _baseline(self, s):
         self.start_value = True
 
+    def label(self):
+        return f"at_rest({self.entity}<{self.speed:g})"
+
+    def need(self):
+        return f"{self.entity} at rest"
+
+    def reached(self, margin):
+        return "moving" if margin <= -1.0 else f"moving at {self.speed - margin:.2f} m/s"
+
 
 class _MotorsStopped(Check):
-    """True while a robot's motors are off (the truth's `motors_stopped` fact; absent: the body does not fly). The case
-    checks that the entity is a robot (`Case.check_names`)."""
+    """By its kit's own state. False for a body that does not fly."""
 
-    def __init__(self, world, entity):
+    op = "motors_stopped"
+    names = ("entity",)
+
+    def __init__(self, world, entity, ctx=None):
         self.entity = entity
 
     def _eval(self, s):
         return bool(s.robot(self.entity, "motors_stopped", False))
 
+    def label(self):
+        return f"motors_stopped({self.entity})"
+
 
 class _Parked(_AtRest):
-    """`at_rest` for a body that has stopped for good: still, not fallen, and for a flyer (a truth with
-    `motors_stopped`) landed with its motors off. A ground body's truth has no `motors_stopped`, so it is parked when it
-    is at rest and upright; a hover a hand's breadth up, or a body on its back, is not parked. The case checks that the
-    entity is a robot (`Case.check_names`). Its start value is `at_rest`'s: True."""
+    """`at_rest` for a robot that has stopped for good: not fallen, and a flyer landed with its motors off."""
 
-    def __init__(self, world, entity, speed=0.1):
+    op = "parked"
+
+    def __init__(self, world, entity, speed=0.1, ctx=None):
         super().__init__(world, entity, speed)
 
     def _eval(self, s):
-        still = super()._eval(s)  # always evaluated, since it keeps the last position
-        return still and not s.robot(self.entity, "fallen", False) and bool(s.robot(self.entity, "motors_stopped", True))
+        still = super()._eval(s)  # always evaluated: it keeps the last position
+        return still and self._stands(s)
+
+    def _stands(self, s) -> bool:
+        return not s.robot(self.entity, "fallen", False) and bool(s.robot(self.entity, "motors_stopped", True))
 
     def margin(self, s: State) -> float:
-        m = super().margin(s)
-        if s.robot(self.entity, "fallen", False):
-            m = min(m, -1.0)
-        if not bool(s.robot(self.entity, "motors_stopped", True)):
-            m = min(m, -1.0)
-        return m
+        return super().margin(s) if self._stands(s) else min(super().margin(s), -1.0)
+
+    def label(self):
+        return f"parked({self.entity})"
+
+    def need(self):
+        return f"{self.entity} parked"
+
+    def reached(self, margin):
+        return "moving, fallen or its motors running" if margin <= -1.0 else super().reached(margin)
 
 
-class _Hit(_Decides, Check):
-    """True in a tick in which a pellet the robot `shooter` fired stopped on `target` (the shooter's truth fact
-    `struck`: rtb/mujoco/pellets.py), or on one of its attachments (`<target>/<name>`: rtb/mujoco/attachments.py),
-    which is the robot as its parts are in a contact (rtb/core/safety.py). It holds for that tick alone, so a goal
-    takes it in an `ever`. The case checks that the shooter is a robot (`Case.check_names`)."""
+class _After(Check):
+    op = "after"
 
-    def __init__(self, world, shooter, target):
-        self.shooter, self.target = shooter, target
-
-    def _eval(self, s):
-        return any(e.split("/", 1)[0] == self.target for e in s.robot(self.shooter, "struck", ()) or ())
-
-
-class _Loaded(_Decides, Check):
-    """True while the robot's launcher holds a BB (its fact `rounds`: the magazine's and the chambered one; a robot
-    without one, never). The hunt's stage after a supply pad."""
-
-    def __init__(self, world, entity):
-        self.entity = entity
-
-    def _eval(self, s):
-        return int(s.robot(self.entity, "rounds", 0) or 0) > 0
-
-    def margin(self, s: State) -> float:
-        return float(int(s.robot(self.entity, "rounds", 0) or 0)) - 0.5
-
-
-class _OnPad(Check):
-    """True while the robot's centre is over one of the match's supply pads, as the pads' service judges it (its fact
-    `on_pad`, the pad's name: rtb/mujoco/supply.py's `Supply.on_pad`, the one owner of where a pad is); never on a plant
-    without pads. The hunt's first stage, with `motors_stopped`: a drone that stage holds for is one the pad serves.
-    The case checks that the entity is a robot and that the match has a `supply` (`Case.check_names`)."""
-
-    def __init__(self, world, entity):
-        self.entity = entity
-
-    def _eval(self, s):
-        return s.robot(self.entity, "on_pad") is not None
-
-
-class _Fired(_Decides, Check):
-    """True once a BB has left the robot's barrel this episode (its fact `shots`; a dry trip of the hammer is none)."""
-
-    def __init__(self, world, entity):
-        self.entity = entity
-
-    def _eval(self, s):
-        return int(s.robot(self.entity, "shots", 0) or 0) > 0
-
-    def margin(self, s: State) -> float:
-        return float(int(s.robot(self.entity, "shots", 0) or 0)) - 0.5
-
-
-class _After(_Decides, Check):
-    def __init__(self, world, seconds):
+    def __init__(self, world, seconds, ctx=None):
         self.seconds = float(seconds)
+
+    def progress(self, s: State) -> float | None:
+        return None  # time passes by itself: it only decides success
 
     def _eval(self, s):
         return s.t >= self.seconds
@@ -215,40 +203,29 @@ class _After(_Decides, Check):
     def margin(self, s: State) -> float:
         return s.t - self.seconds
 
+    def label(self):
+        return f"after({self.seconds:g}s)"
 
-class _Upright(Check):
-    """True while `entity`'s vertical up-axis z component stays within `max_deg` of vertical (`up_z >= cos(max_deg)`)."""
 
-    def __init__(self, world, entity, max_deg=25.0):
+class _Upright(_Nearing):
+    op = "upright"
+    names = ("entity",)
+
+    def __init__(self, world, entity, max_deg=25.0, ctx=None):
         self.entity = entity
         self.max_deg = float(max_deg)
         if not 0.0 <= self.max_deg <= 180.0:
             raise ValueError(f"upright: max_deg must be in [0, 180], got {max_deg!r}")
         self.min_up_z = math.cos(math.radians(self.max_deg))
-        self._start_up_z: float | None = None
 
-    def _baseline(self, s: State) -> None:
-        self._start_up_z = self._up_z(s)
-
-    def _open(self, s: State) -> float:
-        if self._start_up_z is None:
-            return 0.0
-        span = self.min_up_z - self._start_up_z
-        if span <= 1e-4:
-            return 0.0
-        return float(min(1.0, max(0.0, (self._up_z(s) - self._start_up_z) / span)))
+    def left(self, s: State) -> float:
+        return max(0.0, self.min_up_z - self._up_z(s))
 
     def _up_z(self, s: State) -> float:
-        val = s.robot(self.entity, "up_z")
-        if val is not None:
-            return float(val)
-        obj_facts = s.extra.get("objects", {}).get(self.entity)
-        if isinstance(obj_facts, dict) and "up_z" in obj_facts:
-            return float(obj_facts["up_z"])
-        extra_up = s.extra.get("up_z", {})
-        if isinstance(extra_up, dict) and self.entity in extra_up:
-            return float(extra_up[self.entity])
-        return -1.0 if s.robot(self.entity, "fallen", False) else 1.0
+        up_z = s.robot(self.entity, "up_z", s.extra.get("objects", {}).get(self.entity, {}).get("up_z"))
+        if up_z is None:
+            return -1.0 if s.robot(self.entity, "fallen", False) else 1.0
+        return float(up_z)
 
     def _eval(self, s: State) -> bool:
         return self._up_z(s) >= self.min_up_z - 1e-9
@@ -256,79 +233,51 @@ class _Upright(Check):
     def margin(self, s: State) -> float:
         return self._up_z(s) - self.min_up_z
 
+    def label(self):
+        return f"upright({self.entity}<={self.max_deg:g}deg)"
 
-class _Aligned(Check):
-    """True while `entity`'s planar heading (`yaw`) aligns with `yaw_deg` or `with_entity` (+ `offset_deg`) within `tol_deg`.
+    def need(self):
+        return f"{self.entity} within {self.max_deg:g} degrees of upright"
 
-    `symmetry_deg` sets rotational equivalence (360 for directional heading, 180 for line-parallel alignment such as
-    cutlery or rectangular trays, 90 for square symmetry).
-    """
+    def reached(self, margin):
+        return f"tilted {math.degrees(math.acos(max(-1.0, min(1.0, margin + self.min_up_z)))):.0f} degrees"
 
-    def __init__(
-        self,
-        world,
-        entity,
-        yaw_deg=None,
-        with_entity=None,
-        offset_deg=0.0,
-        tol_deg=20.0,
-        symmetry_deg=360.0,
-    ):
-        self.entity = entity
+
+class _Aligned(_Nearing):
+    """True while the entity's yaw is within `tol_deg` of `yaw_deg`, or of `with_entity`'s plus `offset_deg`.
+    `symmetry_deg` is the turn that changes nothing: 360 for a heading, 180 for a tray, 90 for a square."""
+
+    op = "aligned"
+    names = ("entity", "with_entity")
+
+    def __init__(self, world, entity, yaw_deg=None, with_entity=None, offset_deg=0.0, tol_deg=20.0, symmetry_deg=360.0,
+                 ctx=None):
+        self.entity, self.with_entity = entity, with_entity
         self.yaw_deg = None if yaw_deg is None else float(yaw_deg)
-        self.with_entity = with_entity
-        self.offset_deg = float(offset_deg)
-        self.tol_deg = float(tol_deg)
-        self.symmetry_deg = float(symmetry_deg)
-        if (self.yaw_deg is None) == (self.with_entity is None):
+        self.offset_deg, self.tol_deg, self.symmetry_deg = float(offset_deg), float(tol_deg), float(symmetry_deg)
+        if (yaw_deg is None) == (with_entity is None):
             raise ValueError("aligned: give exactly one of `yaw_deg` or `with_entity`")
         if not 0.0 < self.tol_deg <= 180.0:
             raise ValueError(f"aligned: tol_deg must be in (0, 180], got {tol_deg!r}")
         if not 0.0 < self.symmetry_deg <= 360.0:
             raise ValueError(f"aligned: symmetry_deg must be in (0, 360], got {symmetry_deg!r}")
-        self._start_err_deg: float | None = None
 
     @staticmethod
-    def _entity_yaw_deg(s: State, name: str) -> float | None:
-        ryaw = s.robot(name, "yaw")
-        if ryaw is not None:
-            return math.degrees(float(ryaw))
-        ofacts = s.extra.get("objects", {}).get(name)
-        if isinstance(ofacts, dict) and "yaw" in ofacts:
-            return math.degrees(float(ofacts["yaw"]))
-        frames = s.extra.get("object_frames", {})
-        if isinstance(frames, dict) and name in frames:
-            r = frames[name]
-            return math.degrees(math.atan2(float(r[1, 0]), float(r[0, 0])))
-        return None
+    def _yaw_deg(s: State, name: str) -> float | None:
+        yaw = s.robot(name, "yaw", s.extra.get("objects", {}).get(name, {}).get("yaw"))
+        return None if yaw is None else math.degrees(float(yaw))
 
     def _error_deg(self, s: State) -> float | None:
-        y = self._entity_yaw_deg(s, self.entity)
-        if y is None:
+        yaw = self._yaw_deg(s, self.entity)
+        to = self.yaw_deg if self.with_entity is None else self._yaw_deg(s, self.with_entity)
+        if yaw is None or to is None:
             return None
-        if self.with_entity is not None:
-            ref = self._entity_yaw_deg(s, self.with_entity)
-            if ref is None:
-                return None
-            target = ref + self.offset_deg
-        else:
-            target = float(self.yaw_deg) + self.offset_deg
-        period = self.symmetry_deg
-        diff = ((y - target + 0.5 * period) % period) - 0.5 * period
-        return abs(float(diff))
+        half = 0.5 * self.symmetry_deg
+        return abs((yaw - (to + self.offset_deg) + half) % self.symmetry_deg - half)
 
-    def _baseline(self, s: State) -> None:
-        self._start_err_deg = self._error_deg(s)
-
-    def _open(self, s: State) -> float:
+    def left(self, s: State) -> float | None:
         err = self._error_deg(s)
-        if err is None or self._start_err_deg is None:
-            return 0.0
-        before = max(0.0, self._start_err_deg - self.tol_deg)
-        if before <= 1e-3:
-            return 0.0
-        rem = max(0.0, err - self.tol_deg)
-        return float(min(1.0, max(0.0, 1.0 - rem / before)))
+        return None if err is None else max(0.0, err - self.tol_deg)
 
     def _eval(self, s: State) -> bool:
         err = self._error_deg(s)
@@ -336,15 +285,25 @@ class _Aligned(Check):
 
     def margin(self, s: State) -> float:
         err = self._error_deg(s)
-        if err is None:
-            return -1.0
-        return float(math.radians(self.tol_deg - err))
+        return -1.0 if err is None else math.radians(self.tol_deg - err)
+
+    def label(self):
+        to = self.with_entity if self.with_entity is not None else f"{self.yaw_deg:g}deg"
+        return f"aligned({self.entity}~{to}+/-{self.tol_deg:g}deg)"
+
+    def need(self):
+        to = f"{self.with_entity}'s heading" if self.with_entity else f"a heading of {self.yaw_deg:g} degrees"
+        return f"{self.entity} within {self.tol_deg:g} degrees of {to}"
+
+    def reached(self, margin):
+        return f"{self.tol_deg - math.degrees(margin):.0f} degrees off"
 
 
-class _JointState(Check):
-    """True while `entity`'s articulated joint `joint` sits within `[min, max]` or `target +/- tol`."""
+class _JointState(_Nearing):
+    op = "joint_state"
+    names = ("entity",)
 
-    def __init__(self, world, entity, joint, target=None, tol=0.05, min=None, max=None):  # noqa: A002
+    def __init__(self, world, entity, joint, target=None, tol=0.05, min=None, max=None, ctx=None):  # noqa: A002
         self.entity, self.joint = entity, str(joint)
         if target is not None:
             self.lo = float(target) - float(tol)
@@ -356,60 +315,39 @@ class _JointState(Check):
             raise ValueError("joint_state: give `target` (with optional `tol`) or `min`/`max` bounds")
         if self.lo > self.hi:
             raise ValueError(f"joint_state: min {self.lo} > max {self.hi}")
-        self._start_val: float | None = None
 
-    def _remaining_val(self, val: float) -> float:
-        if val < self.lo:
-            return float(self.lo - val)
-        if val > self.hi:
-            return float(val - self.hi)
-        return 0.0
-
-    def _baseline(self, s: State) -> None:
-        self._start_val = self._value(s)
-
-    def _open(self, s: State) -> float:
-        val = self._value(s)
-        if val is None or self._start_val is None:
-            return 0.0
-        before = self._remaining_val(self._start_val)
-        if before <= 1e-4:
-            return 0.0
-        rem = self._remaining_val(val)
-        return float(min(1.0, max(0.0, 1.0 - rem / before)))
+    def left(self, s: State) -> float | None:
+        at = self._value(s)
+        return None if at is None else max(0.0, self.lo - at, at - self.hi)
 
     def _value(self, s: State) -> float | None:
-        rjoints = s.robot(self.entity, "joints")
-        if isinstance(rjoints, dict) and self.joint in rjoints:
-            return float(rjoints[self.joint])
-        ojoints = (s.extra.get("objects", {}).get(self.entity) or {}).get("joints")
-        if isinstance(ojoints, dict) and self.joint in ojoints:
-            return float(ojoints[self.joint])
-        all_j = s.extra.get("joints", {})
-        if isinstance(all_j, dict):
-            key = f"{self.entity}/{self.joint}"
-            if key in all_j:
-                return float(all_j[key])
-            # Only fall back to unqualified joint names for the default lone robot or single-entity scenes
-            if (self.entity == "robot" or not any("/" in k for k in all_j)) and self.joint in all_j:
-                return float(all_j[self.joint])
-        return None
+        thing = s.extra.get("objects", {}).get(self.entity, {}).get("joints", {})
+        return {**thing, **s.robot(self.entity, "joints", {})}.get(self.joint)
 
     def _eval(self, s: State) -> bool:
-        val = self._value(s)
-        return val is not None and self.lo - 1e-9 <= val <= self.hi + 1e-9
+        at = self._value(s)
+        return at is not None and self.lo - 1e-9 <= at <= self.hi + 1e-9
 
     def margin(self, s: State) -> float:
-        val = self._value(s)
-        if val is None:
-            return -1.0
-        lo_m = math.inf if math.isinf(self.lo) else val - self.lo
-        hi_m = math.inf if math.isinf(self.hi) else self.hi - val
-        return float(min(lo_m, hi_m))
+        at = self._value(s)
+        return -1.0 if at is None else min(at - self.lo, self.hi - at)
+
+    def label(self):
+        return f"joint_state({self.entity}.{self.joint})"
+
+    def need(self):
+        within = (f"at least {self.lo:g}" if math.isinf(self.hi) else f"at most {self.hi:g}" if math.isinf(self.lo)
+                  else f"between {self.lo:g} and {self.hi:g}")
+        return f"{self.entity} {self.joint} {within}"
+
+    def reached(self, margin):
+        if math.isinf(self.lo) or math.isinf(self.hi):
+            return f"{self.lo + margin if math.isinf(self.hi) else self.hi - margin:.4g}"
+        return f"off by {-margin:.3g}"
 
 
 def _at_least(parts, s, n):
-    """Always sample every child, even when another one already determines the answer."""
+    """Samples every child, even once the answer is known, so that their timers stay current."""
     values = [part.sample(s) for part in parts]
     yes = values.count(True)
     if yes >= n:
@@ -417,86 +355,77 @@ def _at_least(parts, s, n):
     return False if yes + values.count(None) < n else None
 
 
-class _All(Check):
-    """All of its parts: the mean of the progress of those that earn."""
-
-    composed = True
+class _Several(Check):
+    """Its progress is made of its parts' own, for as long as it runs."""
 
     def __init__(self, parts):
         self.parts = parts
+
+    def _earned(self, s) -> list[float]:
+        return [p for p in (part.progress(s) for part in self.parts) if p is not None]
+
+    def _held(self, s):
+        return self._open(s)
+
+
+class _All(_Several):
+    """Its progress is the mean of the parts that earn."""
 
     def _eval(self, s):
         return _at_least(self.parts, s, len(self.parts))
 
     def _open(self, s):
-        earned = [p for p in (part.progress(s) for part in self.parts) if p is not None]
+        earned = self._earned(s)
         return sum(earned) / len(earned) if earned else None
-
-    _held = _open
 
     def margin(self, s: State) -> float:
         return min((p.margin(s) for p in self.parts), default=1.0)
 
 
-class _Any(Check):
-    """Any of its parts: the best progress of those that earn."""
-
-    composed = True
-
-    def __init__(self, parts):
-        self.parts = parts
+class _Any(_Several):
+    """Its progress is the best of the parts that earn."""
 
     def _eval(self, s):
         return _at_least(self.parts, s, 1)
 
     def _open(self, s):
-        earned = [p for p in (part.progress(s) for part in self.parts) if p is not None]
-        return max(earned) if earned else None
-
-    _held = _open
+        return max(self._earned(s), default=None)
 
     def margin(self, s: State) -> float:
         return max((p.margin(s) for p in self.parts), default=-1.0)
 
 
-class _Count(Check):
-    """True when at least `at_least` of `parts` hold; STL margin is the `at_least`-th largest child margin."""
-
-    composed = True
+class _Count(_Several):
+    """True when at least `at_least` parts hold; its margin is the `at_least`-th largest."""
 
     def __init__(self, parts, at_least: int):
-        self.parts = parts
-        self.at_least = int(at_least)
-        if self.at_least < 0:
+        super().__init__(parts)
+        self.at_least = at_least
+        if at_least < 0:
             raise ValueError(f"count: at_least must be >= 0, got {at_least!r}")
 
     def _eval(self, s):
         return _at_least(self.parts, s, self.at_least)
 
     def _open(self, s):
-        if self.at_least == 0:
-            return 1.0
-        vals = sorted(((p.progress(s) or 0.0) for p in self.parts), reverse=True)
-        top = vals[:self.at_least]
-        return sum(top) / self.at_least if top else 0.0
-
-    _held = _open
+        best = sorted(self._earned(s), reverse=True)[:self.at_least]
+        return sum(best) / self.at_least if self.at_least else 1.0
 
     def margin(self, s: State) -> float:
         if self.at_least == 0:
             return 1.0
         if len(self.parts) < self.at_least:
             return -1.0
-        margins = sorted((p.margin(s) for p in self.parts), reverse=True)
-        return float(margins[self.at_least - 1])
+        return sorted((p.margin(s) for p in self.parts), reverse=True)[self.at_least - 1]
 
 
 class _Not(Check):
-    """The part not holding. It is kept (left out) or broken (0) and is never open: an absence is the world's to give,
-    and a robot that makes it true (a flyer's `not motors_stopped`, by taking off where it spawned) has earned nothing."""
+    """Never open: an absence is the world's to give, and a robot that brings it about has earned nothing."""
+
+    turns = True
 
     def __init__(self, part):
-        self.part = part
+        self.part, self.parts = part, [part]
 
     def _eval(self, s):
         val = self.part.sample(s)

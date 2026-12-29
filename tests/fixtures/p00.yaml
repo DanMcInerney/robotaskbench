@@ -1,4 +1,4 @@
-# The smallest served case: the fake plant's point, a metre along a strip. The suite's tests of a world's serving use it.
+# The smallest case: the fake plant's point, a metre along a strip.
 id: p00
 engine: fake
 world: tests/fixtures/strip.yaml

@@ -1,11 +1,10 @@
 id: task-07-home-cup-delivery
-engine: mujoco
-physics: calibrated
 world: house
-say: You are operating a LeKiwi omni-wheel mobile manipulator starting in the hall.
-  Locate the red cup (placed in either the living room or dining room), pick it up,
-  carry it across the hardwood, rug, and tile floors into the kitchen, release it
-  cleanly, and stop.
+say: >-
+  You are operating a LeKiwi omni-wheel mobile manipulator starting in the hall. A red cup is standing on the
+  floor of either the living room or the dining room: find it, pick it up, carry it into the kitchen, set it
+  down there, let go of it, and stop. Straight ahead from the hall comes the living room, then the
+  dining room, and a door on the dining room's left leads into the kitchen.
 category:
 - carry
 limit_s: 320.0
@@ -16,10 +15,10 @@ robot:
   yaw: 0.0
 objects:
 - name: red_cup
-  shape: cylinder
+  shape: cup
   size:
-  - 0.032
-  - 0.045
+  - 0.05
+  - 0.07
   colour:
   - 0.85
   - 0.16
@@ -49,15 +48,8 @@ success:
   - parked:
       entity: robot
 milestones:
-- name: leave_hall
-  weight: 0.12
-  check:
-    not:
-      inside:
-        entity: robot
-        region: hall
 - name: approach_cup
-  weight: 0.18
+  weight: 0.2
   check:
     near:
       a: robot
@@ -65,14 +57,14 @@ milestones:
       d: 0.75
       xy: true
 - name: grasp_cup
-  weight: 0.25
+  weight: 0.3
   latch: true
   check:
     held:
       by: robot
       entity: red_cup
 - name: deliver_cup_kitchen
-  weight: 0.3
+  weight: 0.35
   check:
     inside:
       entity: red_cup

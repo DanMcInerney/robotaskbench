@@ -13,10 +13,9 @@ edges:
   - [corridor, living]
   - [living, kitchen]
   - [corridor, bedroom]
-# What a task can name in the flat (rtb/core/vocabulary.py), for the composer's tests (tests/test_compose.py). The ball
-# is a mover, as the house's is, and the cup a loose object an arm can take from the bedroom, coming from the corridor,
-# and not from the living room; nothing says the cup can be found or pushed. The resident stands in the living room, or in the bedroom when a way passes the living
-# room; the cat's haunts are both on the way from the hall to the kitchen.
+# What a task can name in the flat. The cup can be picked up in the bedroom, coming from the corridor, and not in the
+# living room; nothing says that it can be found or pushed. The resident stands in the living room, or in the bedroom
+# when a way passes the living room; both the cat's haunts are on the way from the hall to the kitchen.
 vocabulary:
   places:
     kitchen: {say: the kitchen}

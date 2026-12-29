@@ -1,4 +1,4 @@
-/* The device layer of the real-time host: a library in /etc/ld.so.preload of a robot's
+/* The device layer of the real-time host (research/2026-11-05/realtime.md §3): a library in /etc/ld.so.preload of a robot's
  * container, so a maker's program, or a solver's in a login, opens a bus node as on the robot and reaches the world's model
  * of the chip. Nothing else of a program is touched: no clock, no scheduling. With no table it does nothing, so a robot's
  * image can run anything else with it loaded or not.

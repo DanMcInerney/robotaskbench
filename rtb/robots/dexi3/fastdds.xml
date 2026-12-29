@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!--
+  The Pi's ROS 2 as Fast DDS has it, with one change: no message over 1,400 bytes, so that a picture never crosses the
+  trial's network in IP fragments, which wait in one pool of the host's kernel with every other trial's.
+
+  The second profile is PX4's: the micro-ROS agent makes PX4's participant from PX4's own XML, which drops the first one's
+  properties, unless PX4 asks for this one by its name (UXRCE_DDS_PTCFG in traits.yaml).
+-->
+<profiles xmlns="http://www.eprosima.com/XMLSchemas/fastRTPS_Profiles">
+    <participant profile_name="dexi" is_default_profile="true">
+        <rtps>
+            <propertiesPolicy>
+                <properties>
+                    <property>
+                        <name>fastdds.max_message_size</name>
+                        <value>1400</value>
+                    </property>
+                </properties>
+            </propertiesPolicy>
+        </rtps>
+    </participant>
+    <participant profile_name="px4_participant">
+        <rtps>
+            <propertiesPolicy>
+                <properties>
+                    <property>
+                        <name>fastdds.max_message_size</name>
+                        <value>1400</value>
+                    </property>
+                </properties>
+            </propertiesPolicy>
+            <name>px4_micro_xrce_dds</name>
+        </rtps>
+    </participant>
+</profiles>

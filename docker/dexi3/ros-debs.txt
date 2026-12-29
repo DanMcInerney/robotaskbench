@@ -1,0 +1,18 @@
+# The ROS packages the DEXI 3's computer has beside its base's: architecture, SHA-256, and path in ROS's own dated
+# snapshot, http://snapshots.ros.org/jazzy/2026-10-05/ubuntu/ (the date docker/ros2/jazzy-pins.txt gives the world's).
+amd64 850ce5b87f6573bdb4517ebe5eac9a5930843ad92901e199a4494f73e51213c7 pool/main/r/ros-jazzy-micro-ros-msgs/ros-jazzy-micro-ros-msgs_1.0.0-5noble.20260911.094151_amd64.deb
+amd64 f38dd2f24beb2c52232b372ad41929c5ae8bc7e1ac5bf3a7e7494efcb55dfd9e pool/main/r/ros-jazzy-rosapi/ros-jazzy-rosapi_2.7.1-1noble.20261006.034805_amd64.deb
+amd64 918cfbfee51c9699da200d8190071e6221ad5d7bc5ca15b3aeeb69233b2f0c55 pool/main/r/ros-jazzy-rosapi-msgs/ros-jazzy-rosapi-msgs_2.7.1-1noble.20260911.100007_amd64.deb
+amd64 f8c816ecb027f2f4804774798be1510cff5dbbe6a941d052e302266fa0fc9c2f pool/main/r/ros-jazzy-rosbridge-library/ros-jazzy-rosbridge-library_2.7.1-1noble.20260912.164625_amd64.deb
+amd64 8b843124fa1ca1e3e5f3e26c7996e578c6b827a2e9966c0112cdcaa3e2739fbc pool/main/r/ros-jazzy-rosbridge-msgs/ros-jazzy-rosbridge-msgs_2.7.1-1noble.20260911.094344_amd64.deb
+amd64 c4ec737cccddc9139ea89a4568c3ee2377143e43d2e885db00d4efcbfaa9c19b pool/main/r/ros-jazzy-rosbridge-server/ros-jazzy-rosbridge-server_2.7.1-1noble.20261006.035306_amd64.deb
+amd64 c8c60da7a4068e03b04b00b697970a6e6799a35020db3427916f734d21ded4ca pool/main/r/ros-jazzy-topic-tools/ros-jazzy-topic-tools_1.3.4-1noble.20261006.034505_amd64.deb
+amd64 91968d3cdbd76ab92b66d06a4084dfcc96baed07ceb1a64f82fa8c80a9458183 pool/main/r/ros-jazzy-topic-tools-interfaces/ros-jazzy-topic-tools-interfaces_1.3.4-1noble.20260911.052810_amd64.deb
+arm64 325d97e12ae4d4559673689d7ca0050197057a55c97eabd6ad6eb5b6dc8bf967 pool/main/r/ros-jazzy-micro-ros-msgs/ros-jazzy-micro-ros-msgs_1.0.0-5noble.20260911.053412_arm64.deb
+arm64 ded8752ecd0f2bcbf5a25965a91d3d8174063f7f57b43448c0f2b2a6644c0e7b pool/main/r/ros-jazzy-rosapi/ros-jazzy-rosapi_2.7.1-1noble.20261006.040514_arm64.deb
+arm64 6d72ddc1f0f3457a5d98f2a14723642a3903de423bd707153c5296e5e6b39213 pool/main/r/ros-jazzy-rosapi-msgs/ros-jazzy-rosapi-msgs_2.7.1-1noble.20260911.054725_arm64.deb
+arm64 3b62fd285fdb486c6f1cae23285d4f8327c3c2e05e33b68543755a69c14229b3 pool/main/r/ros-jazzy-rosbridge-library/ros-jazzy-rosbridge-library_2.7.1-1noble.20260911.112833_arm64.deb
+arm64 a6f48ab49c94feba04b2e00ec7a92d8b9095191eea72b473ac5e40ae63477f7f pool/main/r/ros-jazzy-rosbridge-msgs/ros-jazzy-rosbridge-msgs_2.7.1-1noble.20260911.053730_arm64.deb
+arm64 c699a3282c7187958065e6ea1dc8955b9f621caeb303f11edb5d9ecc73c156ab pool/main/r/ros-jazzy-rosbridge-server/ros-jazzy-rosbridge-server_2.7.1-1noble.20261006.040859_arm64.deb
+arm64 dd433dba8957612adfc4a73d75a92f7b1238c521372424174065c889724389ed pool/main/r/ros-jazzy-topic-tools/ros-jazzy-topic-tools_1.3.4-1noble.20261006.040239_arm64.deb
+arm64 d873d10d1652d0cdd2fd155c0929f3f09e84ec08fd4bae978fa96c078f30227a pool/main/r/ros-jazzy-topic-tools-interfaces/ros-jazzy-topic-tools-interfaces_1.3.4-1noble.20260911.054953_arm64.deb

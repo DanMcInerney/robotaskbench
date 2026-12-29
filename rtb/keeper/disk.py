@@ -1,31 +1,23 @@
-"""A look at Docker's disk for one trial: what each of its containers
-wrote of its own, and what is free.
+"""A look at Docker's disk for one trial, whose owner stops a solver that writes past its cap: what each of its
+containers wrote, and what is free. The keeper is a container, so its own root is on Docker's disk.
 
-A trial's owner holds each solver to what it may write and Docker's disk to what it must keep (rtb/trial/trial.py's
-`Watch`). Until the keeper each look started `docker` clients, and since 29 November 2026 one process on the machine
-looked for all the others through lock files in the cache. Now the keeper looks, when a trial's owner asks
-(wire.py's `disk`), with two calls to the engine on its socket and one read of its own root, and starts no process.
-
-- **What a container wrote** is the engine's count (`SizeRw`), which walks the container's files: a solver's
-  millions of empty ones take it past `COUNT_S`, and such a container is `uncounted`, for its owner to hold to its
-  files. Unless the trial's world, which no solver writes to, takes as long: then the engine or the disk is why, and
-  the look raises, as one the engine would not answer does.
-- **What is free** is the keeper's own root's, since the keeper is a container and its root is on Docker's disk.
-- Only the trial's own containers are looked at: those that carry the keeper's label and the trial's.
-"""
+Counting a container's writes walks its files, and a solver's millions of empty ones can take that past `COUNT_S`: it is
+then `uncounted`. If the world's take as long, which no solver writes to, the engine or the disk is why, and the look
+fails."""
 
 from __future__ import annotations
 
 import os
-import time
+import re
+from pathlib import Path
 
 from ..hosts.realtime import cgsample
 from .engine import Engine, EngineError
 from .wire import KEEPER, PART, TRIAL, WORLD
 
-COUNT_S = 30.0  # the engine's count of one container's writes, at the most
-CGROUP_EXACT_SHARE = 0.5  # run exact SizeRw walk once cgroup write bound reaches half of the container's cap
-SLAB_EXACT_BYTES = 128 * 1024 * 1024  # run exact SizeRw walk if kernel dentry/inode slab grows (many-empty-files bomb)
+COUNT_S = 30.0  # for the engine's count of one container
+CGROUP_EXACT_SHARE = 0.5  # of a container's cap: the kernel's cheap upper bound is enough below it
+SLAB_EXACT_BYTES = 128 * 1024 * 1024  # of the kernel's inodes: more means many empty files, which that bound misses
 
 
 def free_bytes() -> int | None:
@@ -37,83 +29,50 @@ def free_bytes() -> int | None:
 
 
 def cgroup_write_bound(cid: str) -> tuple[int, int] | None:
-    """Fast O(1) kernel cgroup v2 upper bound on a container's writes without walking overlayfs (`SizeRw`).
-
-    Returns `(wrote_bound_bytes, slab_reclaimable_bytes)` where `wrote_bound = io.stat wbytes + memory.stat
-    (file_dirty + file_writeback)`, or `None` if cgroup v2 `io` accounting is unavailable for `cid` (so callers
-    fall back to exact `engine.wrote()`).
-    """
+    """The kernel's upper bound on what a container wrote, in bytes, and the memory its inodes take, without a walk of
+    its files. None where cgroup v2 doesn't count its I/O."""
     cg = cgsample.find(cid)
     if cg is None:
         return None
     try:
-        parent_ctrl = os.path.join(os.path.dirname(cg), "cgroup.subtree_control")
-        with open(parent_ctrl, encoding="ascii") as f:
-            if "io" not in f.read().split():
-                return None
-        wbytes = 0
-        with open(os.path.join(cg, "io.stat"), encoding="ascii") as f:
-            for line in f:
-                for token in line.split()[1:]:
-                    if token.startswith("wbytes="):
-                        wbytes += int(token[7:])
-        dirty = writeback = slab = 0
-        with open(os.path.join(cg, "memory.stat"), encoding="ascii") as f:
-            for line in f:
-                parts = line.split()
-                if len(parts) != 2:
-                    continue
-                if parts[0] == "file_dirty":
-                    dirty = int(parts[1])
-                elif parts[0] == "file_writeback":
-                    writeback = int(parts[1])
-                elif parts[0] == "slab_reclaimable":
-                    slab = int(parts[1])
-        return wbytes + dirty + writeback, slab
+        if "io" not in Path(cg).parent.joinpath("cgroup.subtree_control").read_text(encoding="ascii").split():
+            return None
+        written = re.findall(r"\bwbytes=(\d+)", Path(cg, "io.stat").read_text(encoding="ascii"))
+        memory = dict(line.split() for line in Path(cg, "memory.stat").read_text(encoding="ascii").splitlines())
     except (OSError, ValueError):
         return None
+    held = int(memory.get("file_dirty", 0)) + int(memory.get("file_writeback", 0))
+    return sum(map(int, written)) + held, int(memory.get("slab_reclaimable", 0))
 
 
-def look(engine: Engine, keeper: str, trial: str, names: list[str], count_s: float = COUNT_S, *,
-         caps: dict[str, int] | None = None, exact: bool = False) -> dict:
-    """One look (the module's text): `{"began": the machine's monotonic clock, "took": s, "sizes": {name: bytes},
-    "uncounted": [names], "free": bytes or None}`. A name with no container has no size: it has gone.
-
-    When `caps` is given and `exact` is False, each container whose cgroup v2 write bound (`io.stat wbytes +
-    file_dirty + file_writeback`) is well under its cap and whose inode/dentry slab is small skips the expensive
-    `SizeRw` overlayfs tree walk completely.
-    """
-    began = time.monotonic()
+def look(engine: Engine, keeper: str, trial: str, caps: dict[str, int], exact: bool) -> dict:
+    """What each container of `caps` wrote, in bytes (none for one that has gone), those uncounted, and the bytes free.
+    One far under its cap by the kernel's bound isn't walked, unless `exact`."""
     listed = engine.containers({KEEPER: keeper, TRIAL: trial})
-    by_name = {row["Names"][0].lstrip("/"): row for row in listed if row.get("Names")}
+    ids = {row["Names"][0].lstrip("/"): row["Id"] for row in listed if row.get("Names")}
     sizes: dict[str, int] = {}
     uncounted: list[str] = []
-    fast_skipped = 0
-    for name in names:
-        if name not in by_name:
+    for name, cap in caps.items():
+        if name not in ids:
             continue
-        cid = by_name[name]["Id"]
-        cap = (caps or {}).get(name)
-        if not exact and cap is not None and (bound := cgroup_write_bound(cid)) is not None:
-            wrote_bound, slab = bound
-            if wrote_bound < int(cap * CGROUP_EXACT_SHARE) and slab < SLAB_EXACT_BYTES:
-                sizes[name] = wrote_bound
-                fast_skipped += 1
+        if not exact and (bound := cgroup_write_bound(ids[name])) is not None:
+            wrote, slab = bound
+            if wrote < cap * CGROUP_EXACT_SHARE and slab < SLAB_EXACT_BYTES:
+                sizes[name] = wrote
                 continue
         try:
-            wrote = engine.wrote(cid, count_s)
+            wrote = engine.wrote(ids[name], COUNT_S)
         except TimeoutError:
             uncounted.append(name)
             continue
         if wrote is not None:
             sizes[name] = wrote
-    if uncounted:  # the engine's fault or the container's? The world's is one no solver writes to
+    if uncounted:
         world = next((row["Id"] for row in listed if (row.get("Labels") or {}).get(PART) == WORLD), None)
         try:
             if world is not None:
-                engine.wrote(world, count_s)
+                engine.wrote(world, COUNT_S)
         except TimeoutError:
-            raise EngineError(504, f"it counted no container's writes in {count_s:g} s, the world's among them",
+            raise EngineError(504, f"it counted no container's writes in {COUNT_S:g} s, the world's among them",
                               "a look at the trial's disk") from None
-    return {"began": began, "took": round(time.monotonic() - began, 3), "sizes": sizes, "uncounted": uncounted,
-            "free": free_bytes(), "fast_skipped": fast_skipped}
+    return {"sizes": sizes, "uncounted": uncounted, "free": free_bytes()}

@@ -1,11 +1,10 @@
-# The street's own assets (worlds/street.yaml), merged with worlds/assets.yaml; same format and licence (Poly Haven,
-# CC0). The street also places models from the house's list (benches, potted plants).
+# The street's own models, in worlds/assets.yaml's format (Poly Haven, CC0).
 
 models:
   street_lamp_01: {res: 1k, collision: hulls}
-  covered_car: {res: 1k, collision: box}
+  covered_car: {res: 1k, collision: hulls}
   standing_chalkboard_01: {res: 1k, collision: box}
-  fire_hydrant: {res: 1k, collision: box}
+  fire_hydrant: {res: 1k, collision: hulls}
   utility_box_01: {res: 1k, collision: box}
   metal_trash_can: {res: 1k, collision: box}
   outdoor_table_chair_set_01: {res: 2k, collision: hulls}

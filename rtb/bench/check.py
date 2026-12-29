@@ -1,28 +1,12 @@
-"""`rtb check FILE`: whether a bench file is sound, and with `--play` whether the house does every trial of it.
+"""`rtb check FILE [--play]`: whether a bench file is sound: each entry's trials by place and id, and the N/A.
 
-    rtb check house-errands.yaml            # what the file comes to: each entry's trials on each robot, by place
-                                            # and id (as `rtb up FILE --trial` takes them), and the N/A
-    rtb check house-errands.yaml --play     # and the house plays every trial of it, on this machine or --on others
-
-**Sound** is a file that reads, whose every entry is a case, a chain or a match RTB has, on robots RTB has, and whose
-solver's fields are a solver's (rtb/bench/bench.py's `plan`; a seed is any number, or the case's own `dev` or
-`test`): what it is not is refused by name, before anything runs, and nothing is written. A trial whose robot cannot
-attempt its case is said as N/A, with why: it is planned, and runs nowhere.
-
-**With `--play`** each trial is played as `rtb run` plays it (rtb/bench/run.py), with the house at its reference level
-in every solver's place: a lone trial the house did not do is a task the file asks that its robot may not be able to
-do, and is named. So is one it did by standing still, whose goal held as a task was given (rtb/core/runner.py's
-`held_when_given`): a judgment of no robot, whatever plays it. Its code is 0 where the house did every lone trial and
-every match was judged, 1 where it did not do one or one was no task, 2 where one could not be judged (a void every
-time, a trial no machine could hold), and 130 where Ctrl-C drained or stopped the run, as `rtb run`'s. Whether doing
-nothing fails a case is `rtb dev gates`'s, which plays the house idle as well, case by case.
-
-Not built yet: `--write`, which would write each task's time limit, from what the house took, into the file.
-"""
+With `--play` the house plays every trial of it, and a trial it did not do, or whose goal already held when the task was
+given, is named. The exit code is 0, 1 for either of these, 2 where a trial could not be judged, or 130 after a
+Ctrl-C."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 
 from ..exits import Exit
@@ -32,8 +16,6 @@ from .report import plural as _n
 
 @dataclass(frozen=True)
 class Checked:
-    """A bench file checked (the module's text): the file, its trials, and with `--play` the run that played them."""
-
     bench: B.Bench
     trials: tuple[B.Planned, ...]
     run: object | None = None
@@ -56,7 +38,7 @@ class Checked:
 
     @property
     def no_task(self) -> list[str]:
-        """With `--play`, flag each pre-satisfied goal once, even if every teammate saw it."""
+        """The trials whose goal already held when the task was given."""
         from ..core.runner import held_when_given
 
         out = []
@@ -70,7 +52,6 @@ class Checked:
         return out
 
     def said(self) -> str:
-        """What the check found, in words."""
         matches = sum(t.match and not t.roster for t in self.trials)
         teams = sum(bool(t.roster) for t in self.trials)
         lone = len(self.trials) - matches - teams
@@ -81,7 +62,7 @@ class Checked:
         by: dict[tuple[int, str], list[tuple[int, B.Planned]]] = {}
         for place, t in enumerate(self.trials):  # its place from 0 and its id, as `rtb up FILE --trial` takes either
             by.setdefault((t.entry, t.robot), []).append((place, t))
-        for (entry, robot), trials in by.items():  # the entry's case by its id, a chain's made for it, where it has one
+        for (entry, robot), trials in by.items():
             labels = {t.label for _, t in trials}
             named = f" ({labels.pop()})" if len(labels) == 1 else f" ({len(labels)} chains)"
             out.append(f"  entry {entry}{named}, {robot}: {_n(len(trials), 'trial')}")
@@ -105,14 +86,13 @@ class Checked:
         return "\n".join(out)
 
 
-def check(file: str | Path | dict | B.Bench, *, play: bool = False, on=None, out: str | Path | None = None,
-          limit_s: float | None = None, time_scale: float | None = None) -> Checked:
-    """`rtb check FILE` (the module's text): the file checked, and with `play` its trials played by the house.
-    `rtb.Refused` names what is wrong with it."""
-    bench = B.requested(file, limit_s, time_scale)
+def check(file: str | Path | dict | B.Bench, *, play: bool = False, out: str | Path | None = None,
+          limit_s: float | None = None, time_scale: float | None = None,
+          robot: str | None = None, seed: int | None = None) -> Checked:
+    bench = B.requested(file, limit_s, time_scale, robot=robot, seed=seed)
     planned = tuple(B.plan(bench, solver=B.REFERENCE if play else None))
     if not play:
         return Checked(bench, planned)
     from .run import run
 
-    return Checked(bench, planned, run(bench, solver=f"{B.HOUSE}:{B.REFERENCE}", on=on, out=out))
+    return Checked(bench, planned, run(bench, solver=f"{B.HOUSE}:{B.REFERENCE}", out=out))

@@ -489,7 +489,7 @@ wheels = [
 ]
 
 [[package]]
-name = "rtb-b601-pc"
+name = "lerobot-pc"
 version = "0.0.1"
 source = { virtual = "." }
 dependencies = [

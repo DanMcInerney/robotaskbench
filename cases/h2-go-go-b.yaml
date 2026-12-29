@@ -1,14 +1,10 @@
 id: h2-go-go-b
-engine: mujoco
 world: house
-# Tier 2, two Go tasks in one stay, the second to a room the robot went through on its way to the first: from the
-# dining room the study is reached through the kitchen and the corridor (h1-go's way, 7.7 m), and the kitchen is then
-# two doorways back. What the robot kept of the way out is what the second task asks for.
+# Two tasks in one stay, the second to a room the robot went through on its way to the first.
 robot: {name: lekiwi, spawn: dining, yaw: 3.1416, options: {camera: {hz: 5, width: 640, height: 480}}}
 movers:
-  # The house goes on through both tasks. The resident leaves the kitchen for the bathroom at 4 s, ahead of every
-  # robot, and comes back to the galley, by the stove, at 45 s (h1-go's walk). The guest and the dog keep to the living
-  # room, in view across the open wall.
+  # The resident leaves the kitchen ahead of every robot and comes back at 45 s. The guest and the dog keep to the
+  # living room, in view.
   - {name: resident, kind: person, speed: 1.0, start: kitchen, schedule: [[4, bathroom], [45, k_walk_s]]}
   - {name: guest, kind: person, speed: 0.8, wander: [living_w, living, living_e], dwell_s: [3, 8]}
   - {name: dog, kind: pet, speed: 0.5, wander: [living, living_e, living_rug], dwell_s: [2, 6]}

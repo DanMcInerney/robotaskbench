@@ -1,9 +1,6 @@
-# The reBot B601-DM's PC on the real-time host: the computer the arm's USB-CAN bridge and wrist camera are plugged into, with LeRobot
-# 0.7.0 installed for the arm as an owner installs it. A robot image of its own, run as the robot's container beside the
-# world's, so LeRobot's follower runs on the real clock against the bus the world answers. This file is the image's base
-# (rtb/install/images.py), built with the repository as its context and the world's base, built first, as the build
-# context `world`; the tree's layer (docker/tree.Dockerfile's `b601`) brings RTB's own files, and `seal.build("b601")`
-# makes both (rtb/live/seal.py's ROBOT_IMAGES).
+# The reBot B601-DM's PC (rtb/robots/b601): the computer the arm's USB-CAN bridge and wrist camera are plugged into, with
+# LeRobot 0.7.0 as an owner installs it. It runs beside the world, so LeRobot's follower runs on the real clock against the
+# bus the world answers. This is the image's base; docker/tree.Dockerfile lays RTB's own files over it.
 #
 # - The operating system is the world's, Ubuntu 24.04 with its Python 3.12, from the same pinned base as every robot
 #   computer's (its ROS isn't used here).
@@ -13,10 +10,8 @@
 #   kit's `docker_args`). Seeed names no PC: RTB's assumption.
 # - The calibration file LeRobot's `calibrate` would have written, where the follower reads it for `id=rebot_b601`
 #   (docker/b601/calibration.json, the kit's `calibration()`; tests/test_b601_realtime.py holds the two together).
-# - The login, as an owner's PC has one: the distribution's sshd and `rebot` with `sudo`, the Pupper's packages and
-#   settings (docker/pupper.Dockerfile's login), and docker/b601/sshd.sh to start it with this episode's keys.
-# - The camera's feed, rtb/kits/b601_feed.py, is /opt/rtb/b601/feed.py beside rtb/kits/picture_ring.py, and the host's
-#   launcher /opt/rtb/realtime/launcher.py: the tree's layer's.
+# - The login, as an owner's PC has one: the distribution's sshd and `rebot` with `sudo`, and
+#   docker/b601/sshd.sh to start it with this trial's keys.
 # - The host's device layer, compiled here from rtb/hosts/realtime/rtdev.c, last: it is one of this base's inputs, so
 #   a change to it makes a new base.
 ARG ROS_BASE=ros:jazzy-ros-base@sha256:103b6c417973394659af6804d4917cd489b91e5ed22eb7bef263025a3bed2410
@@ -28,7 +23,7 @@ COPY rtb/hosts/realtime/rtdev.c /src/rtdev.c
 RUN gcc -O2 -Wall -Wextra -shared -fPIC -o /src/rtdev.so /src/rtdev.c -ldl -lpthread
 
 FROM ${ROS_BASE} AS lerobot
-COPY --from=world /usr/local/bin/uv /usr/local/bin/uv
+COPY --from=ghcr.io/astral-sh/uv:0.9.10 /uv /usr/local/bin/uv
 ENV UV_LINK_MODE=copy UV_COMPILE_BYTECODE=1 UV_PYTHON_DOWNLOADS=never UV_PYTHON=/usr/bin/python3.12
 COPY docker/b601/pyproject.toml docker/b601/uv.lock /opt/rtb/b601/env/
 RUN UV_PROJECT_ENVIRONMENT=/home/rebot/lerobot/.venv uv sync --frozen --no-cache --project /opt/rtb/b601/env

@@ -1,21 +1,7 @@
-"""LeKiwi's cameras on the real-time host, as LeRobot's zmq camera reads them: a unit in the robot's container, in hosts/lekiwi's
-environment (pyzmq, OpenCV), so the robot's image holds none of RTB's world but this file and picture_ring.py beside it.
-It publishes on loopback at `lekiwi.realtime.FEED_PORT`, one message each 1/30 s of the wall, as LeRobot's own image
-server sends its cameras' frames (lerobot/cameras/zmq/image_server.py): `{"timestamps": {name: t}, "images": {name:
-base64 JPEG}}` with both of LeKiwi's cameras, `front` and `wrist`, where each zmq camera takes its own by name, and `t`
-the wall's time (`time.time()`) at which the pair shows, which LeRobot 0.6.1's zmq camera doesn't read.
-
-**The pictures** are the newest pair that shows at least the cameras' delay ago, the sheet's 0.1 s, which the ring keeps
-(rtb/kits/picture_ring.py: its layout, its reader and the delay's rule), already JPEG with red and blue swapped
-(rtb/robots/lekiwi/realtime.py has the reason). So a pair reaches LeRobot's host no sooner than the datasheet says,
-however fast the world drew it. A pair is read with `pread`, never mapped, and kept only if it wasn't torn. Until the
-first, and on a run that doesn't render, each camera's picture is a still mid-grey JPEG of its size: LeRobot's zmq
-camera waits for a frame as it connects, and the host reads the newest it has each loop, so a camera must send. A camera
-that falls behind has its newest pair sent again, as a camera whose frames stall still streams.
-
-A late wake skips the periods it missed, so the rate on the wall stays at 30 or under. A line a minute in its log says what it
-sent and how old the pairs were when first sent.
-"""
+"""LeKiwi's cameras as LeRobot's zmq camera reads them: a unit in the robot's container that publishes a message each
+1/30 s on loopback, as LeRobot's image server does (lerobot/cameras/zmq/image_server.py): `{"timestamps": {name: t},
+"images": {name: base64 JPEG}}`. The pair is the newest from at least the sheet's 0.1 s ago, and mid-grey until the
+first or in a run that doesn't render: LeRobot's camera waits for a frame as it connects."""
 
 import base64
 import json
@@ -53,7 +39,7 @@ def message(shown_wall: float, pictures: dict[str, bytes]) -> str:
 
 
 class Feed:
-    """What each period sends: the module's text. `still` is each camera's picture until the first pair."""
+    """`still` is each camera's picture until the first pair."""
 
     def __init__(self, ring_path: str, still: dict[str, bytes]):
         self.ring = Ring(ring_path, PARTS)

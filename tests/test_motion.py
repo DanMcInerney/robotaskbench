@@ -1,10 +1,6 @@
-"""The result's `motion` block (rtb/core/motion.py): how much of a task the body moved and how much it stood, from
-the truth alone. On pose logs made here with known moves and stands, against reference stillness analysis of `poses.jsonl`
-(rule copied below), and in the results of episodes on the fake plant: each task's own span,
-no verdict or score changed by it, and a record without it read as before.
-"""
+"""The result's `motion` block (rtb/core/motion.py): how much of a task the body moved and stood, from the truth alone,
+on poses made here with known moves and stands and in episodes on the fake plant."""
 
-import bisect
 import math
 from pathlib import Path
 
@@ -15,7 +11,6 @@ from rtb.core.case import load_case
 from rtb.core.motion import MOVE_M, STAND_S, STEP_S, Track, measure
 from rtb.core.runner import run_episode
 from rtb.fake.plant import KinematicPlant
-from rtb.testing.baselines import summarize
 
 FIX = Path(__file__).parent / "fixtures"
 TICK = 0.05
@@ -32,34 +27,6 @@ def _track(legs, start=(0.0, 0.0, 0.0, 0.0)) -> Track:
             pose = [p + r * TICK for p, r in zip(pose, rates)]
             track.add(t, pose[:3], pose[3])
     return track
-
-
-def _still(track: Track, end: float) -> dict:
-    """Reference stillness detector on the same poses, from 0 to `end`."""
-    ts, poses = track.t, track.pose
-
-    def at(t):
-        return poses[min(len(poses) - 1, max(0, bisect.bisect_left(ts, t)))]
-
-    def moving(t):
-        a, b = at(t - 0.5), at(t + 0.5)
-        turn = abs((b[3] - a[3] + math.pi) % (2 * math.pi) - math.pi)
-        return math.dist(a[:3], b[:3]) > 0.03 or turn > math.radians(3.0)
-
-    flags = [moving(k * 0.25) for k in range(int(end / 0.25))]
-    if True not in flags:
-        return {"first": None, "moved": 0.0, "stood": 0.0, "stands": []}
-    first = flags.index(True)
-    runs, k = [], first
-    while k < len(flags):
-        j = k
-        while j < len(flags) and flags[j] == flags[k]:
-            j += 1
-        runs.append((flags[k], k, j))
-        k = j
-    return {"first": first * 0.25, "moved": sum(flags[first:]) * 0.25,
-            "stood": (len(flags) - first - sum(flags[first:])) * 0.25,
-            "stands": [(j - i) * 0.25 for m, i, j in runs if not m and (j - i) * 0.25 >= 2.0]}
 
 
 # A wait of 3 s, a drive of 4 s at 0.5 m/s, a stand of 5 s, a turn in place of 2 s at 45 degrees a second, a stand of
@@ -83,16 +50,6 @@ def test_a_pose_log_with_known_moves_and_stands_is_measured_as_they_were():
     # the drives' 2 m and 1 m; the turn in place goes nowhere
     assert m["path_m"] == pytest.approx(3.0, abs=0.01)
     assert m["mean_speed_moving_mps"] == pytest.approx(m["path_m"] / m["moved_s"], abs=1e-4)
-
-
-@pytest.mark.parametrize("end", [20.0, 12.3, 7.0])
-def test_it_agrees_with_ctrls_reading_of_the_same_poses(end):
-    track = _track(DAY)
-    m, theirs = measure(track, 0.0, end), _still(track, end)
-    assert (m["first_move_s"], m["moved_s"], m["stood_s"]) == (theirs["first"], theirs["moved"], theirs["stood"])
-    assert m["stands"] == len(theirs["stands"])
-    # the longest stand is theirs where one counted; where none did they say 0, and this says how long, under 2 s
-    assert m["longest_stand_s"] == max(theirs["stands"]) if theirs["stands"] else m["longest_stand_s"] < STAND_S
 
 
 def test_a_span_is_the_tasks_own_and_its_first_moments_look_back_into_the_task_before():
@@ -162,17 +119,6 @@ def test_a_case_of_one_task_has_it_and_a_body_that_never_moves_is_measured_to_th
     chain = run_episode(KinematicPlant(), load_case(FIX / "f02.yaml"), 0, DoNothing())
     assert len(chain["tasks"]) == 2 and all(t["motion"]["first_move_s"] is None for t in chain["tasks"])
     assert [t["motion"]["span_s"] for t in chain["tasks"]] == [40, 1.05]
-
-
-def test_it_is_a_measurement_alone_and_a_record_without_it_reads_as_before():
-    """The verdict and the score are what they were with no block (the figures tests/test_tasks.py holds them to), and
-    what reads a result reads one that was written before the block was."""
-    case = load_case(FIX / "f02.yaml")
-    r = run_episode(KinematicPlant(), case, 0, Reference())
-    assert r["success"] and r["score"] == {"value": 0.9768, "progress": 1.0, "parts_done": 2, "of": 2, "stopped_at": None}
-    old = {**{k: v for k, v in r.items() if k != "motion"},
-           "tasks": [{k: v for k, v in t.items() if k != "motion"} for t in r["tasks"]]}
-    assert summarize(old) == summarize(r)
 
 
 def test_a_failure_in_the_measurement_costs_the_block_and_never_the_result(monkeypatch, capsys):

@@ -1,0 +1,88 @@
+id: task-19-yard-ramp-climb
+world: suites/standard/worlds/construction_yard.yaml
+say: >-
+  You are operating a Unitree Go2 quadruped inspection robot with a wide-angle front camera and an IMU (its
+  LiDAR is off). You start on the base pad, facing up the yard, with its west fence on your left. Walk up along
+  that fence to the foot of the concrete ramp, climb the ramp (not the stairs at the other end) onto the raised
+  loading deck, and stop there, standing upright.
+category:
+- go
+limit_s: 260.0
+hold_s: 2.0
+robot:
+  name: unitree_go2
+  spawn: base_pad
+  yaw: 1.5708
+  options:
+    lidar: false
+realism:
+  profile: lab
+  falls_fail: true
+success:
+  all:
+  - ever:
+      inside:
+        entity: robot
+        region: ramp_approach
+  - inside:
+      entity: robot
+      region: loading_deck
+  - upright:
+      entity: robot
+      max_deg: 30.0
+  - parked:
+      entity: robot
+milestones:
+- name: walk_up_the_west_lane
+  weight: 0.15
+  check:
+    all:
+    - inside:
+        entity: robot
+        region: north_yard
+    - never:
+        inside:
+          entity: robot
+          region: gravel_zone
+- name: approach_ramp_foot
+  weight: 0.25
+  check:
+    inside:
+      entity: robot
+      region: ramp_approach
+- name: climb_loading_deck
+  weight: 0.4
+  check:
+    all:
+    - ever:
+        inside:
+          entity: robot
+          region: ramp_approach
+    - inside:
+        entity: robot
+        region: loading_deck
+- name: stabilize_upright
+  weight: 0.2
+  check:
+    all:
+    - ever:
+        inside:
+          entity: robot
+          region: ramp_approach
+    - inside:
+        entity: robot
+        region: loading_deck
+    - upright:
+        entity: robot
+        max_deg: 30.0
+    - parked:
+        entity: robot
+seeds:
+  dev:
+  - 0
+  - 1
+  - 2
+  test:
+  - 10
+  - 11
+  - 12

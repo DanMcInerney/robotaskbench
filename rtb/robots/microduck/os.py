@@ -1,63 +1,32 @@
-"""The Microduck's operating system's stand-in: what systemd and the
-board's kernel give the daemons on the robot, the world's, beside the kit. On the real-time host
-(rtb/robots/microduck/kit.py) the units and the system bus are taken from here.
+"""The Microduck's operating system's stand-in: the units its daemons run as, and the system bus that `configd` asks.
 
-**The units**: each with its `ExecStart` argv and its `Environment`, and
-whether RTB runs it. All start at the robot's power-on, in the units' order. systemd's sandboxing and its restarts are
-not reproduced.
-A unit RTB does not support yet is listed and not run (`runs` False): the voice bank needs exec (`robotd` greets through
-`aplay` once a bank exists). `mediad`'s argv has the one stated change, `--sim-camera`
-(rtb/robots/microduck/camera.py is what it reads).
-
-**`mediad` starts last, with no delay of RTB's, and its producer had no name.** Its unit is `After=configd.service
-updaterd.service`, `updaterd`'s is `After=network-online.target`, and with `Type=exec` a unit counts as started once its
-exec is done. RTB's launcher starts the units one after another, each once the exec before it is done
-(rtb/hosts/realtime/launcher.py's `start`), but has no network to wait for, which on a robot holds `updaterd`, and so
-`mediad`, back. Nothing waits for `configd`'s socket. `mediad` asks `configd` for the robot's name once, at its start,
-and a socket not there yet means a producer with no name until its next restart (read: `mediad/src/producer.rs`). In
-h1-go's reference run of 30 November `mediad` asked 48 ms before `configd` had made its socket, and produced as
-`unknown`: one run, and under another load the order may differ. A delay that never reached the launcher was said here
-to keep the name. Nothing RTB's client does needs it: it takes the producer by its id. Whether to keep the name, and by
-what rule, is open.
-
-**The system bus** (`SystemBus`): what `configd` asks of systemd and logind (zbus, `Connection::system()`).
-The class is the bus's peers and calls; the real-time host's `RealtimeBus` (rtb/robots/microduck/devices.py) gives it a
-socket and accepts the connections. The wire is jeepney's. Of the bus's own calls it speaks `Hello`, the one a session
-asks, and it owns two names: `org.freedesktop.systemd1`, whose `LoadUnit` and `Properties.Get` of `ActiveState` and
-`SubState` answer for the nine units `configd` watches (`MANAGED`) with what runs here, and `org.freedesktop.login1`,
-whose `Reboot` and `PowerOff` it refuses with `NotSupported`, since neither is modelled (`POWER`). NetworkManager and BlueZ
-are absent, as on a board without them: a call to any other name gets the bus's `ServiceUnknown`, which `net.status`
-answers with (measured). A call the stand-in does not model on a name it owns ends the run by name.
-
-**The CPUs**: `CPUS` 4, the RK3566's four Cortex-A55 cores (the
-maker's own fixture of a beta's `/proc/cpuinfo` ends at `processor : 3`, read: `robotd-params/src/serial.rs`'s tests).
-On the real-time host the robot's container shows the host's CPUs.
-"""
+The bus owns two names: org.freedesktop.systemd1, which answers for `MANAGED`, and org.freedesktop.login1, which refuses
+a reboot or power-off (`POWER`). NetworkManager and BlueZ are absent, as on a board without them."""
 
 from __future__ import annotations
 
+import itertools
 import socket
+from collections.abc import Iterable
 from dataclasses import dataclass
-from enum import Enum, auto
 from pathlib import Path
 
-from .camera import PORT as CAMERA_PORT
+from .feed import PORT as CAMERA_PORT
 
 BIN = Path("/opt/robot/daemon/current/bin")  # every unit's ExecStart directory
-CPUS = 4  # the RK3566's cores (the module's text)
+CPUS = 4  # the RK3566's Cortex-A55 cores
 PATH = "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 BUS_SOCKET = Path("/run/dbus/system_bus_socket")
 MANAGED = ("updaterd", "robotd", "configd", "btd", "padd", "netpadd", "mediad", "tofd", "nfcd")  # configd/src/units.rs
 UNIT_PATH = "/org/freedesktop/systemd1/unit/"
-# the names the stand-in owns and the unique names their owners have on the bus, as a message's sender must be
+# the names the stand-in owns, and their owners' unique names, which a message's sender must be
 OWNERS = {"org.freedesktop.systemd1": ":1.0", "org.freedesktop.login1": ":1.1"}
-POWER = ("Reboot", "PowerOff", "RebootWithFlags", "PowerOffWithFlags")  # logind's, refused (`SystemBus._logind`)
+POWER = ("Reboot", "PowerOff", "RebootWithFlags", "PowerOffWithFlags")  # logind's, refused
 
 
 @dataclass(frozen=True)
 class UnitSpec:
-    """One unit: its program, argv and environment as its unit file gives them, and whether RTB runs it yet (the
-    module's text)."""
+    """As its unit file gives it, and whether RTB runs it."""
 
     name: str
     argv: tuple[str, ...]
@@ -65,7 +34,9 @@ class UnitSpec:
     runs: bool
 
 
-UNITS = (  # In start order (the units' After= and Before=)
+# From the tag's `*/systemd/*.service` and the image's `microduck-voice-bank.service`, in start order. RTB's one change
+# is mediad's `--sim-camera`. The voice bank isn't built, so the robot has no voice
+UNITS = (
     UnitSpec("configd", (str(BIN / "configd"), "--allow-user", "btd,nfcd"), (("RUST_LOG", "info"),), True),
     UnitSpec("updaterd", (str(BIN / "updaterd"), "--config", "/etc/robot/updater.toml", "--socket",
                           "/run/updaterd.sock"), (("RUST_LOG", "info"),), True),
@@ -78,7 +49,6 @@ UNITS = (  # In start order (the units' After= and Before=)
 )
 
 
-# ---------------------------------------------------------------- the system bus
 class _BusError(Exception):
     """A D-Bus error reply: its name and its message."""
 
@@ -87,73 +57,67 @@ class _BusError(Exception):
         self.name, self.text = name, text
 
 
-class Sasl(Enum):
-    """Where a peer's SASL exchange is: the D-Bus specification's server states, after the NUL byte it begins with."""
-
-    WAITING_FOR_NUL = auto()
-    WAITING_FOR_AUTH = auto()
-    WAITING_FOR_DATA = auto()
-    WAITING_FOR_BEGIN = auto()
-    AUTHENTICATED = auto()  # BEGIN came: what follows is messages
-
-
 GUID = "72746220737973746d20627573000000"  # the server's GUID in SASL's OK: any 32 hex digits, the same every run
 _OK = f"OK {GUID}\r\n".encode()
-# (state, the client's line) -> (the answer, the next state); any other pair ends the connection by name
-_SASL: dict[tuple[Sasl, str | None], tuple[bytes, Sasl]] = {
-    (Sasl.WAITING_FOR_AUTH, "AUTH EXTERNAL <identity>"): (_OK, Sasl.WAITING_FOR_BEGIN),
-    (Sasl.WAITING_FOR_AUTH, "AUTH EXTERNAL"): (b"DATA\r\n", Sasl.WAITING_FOR_DATA),
-    (Sasl.WAITING_FOR_DATA, "DATA"): (_OK, Sasl.WAITING_FOR_BEGIN),
-    (Sasl.WAITING_FOR_BEGIN, "NEGOTIATE_UNIX_FD"): (b"AGREE_UNIX_FD\r\n", Sasl.WAITING_FOR_BEGIN),
-    (Sasl.WAITING_FOR_BEGIN, "BEGIN"): (b"", Sasl.AUTHENTICATED),
-}
-
-
-def _sasl_line(words: list[bytes]) -> str | None:
-    """A client's auth line as `_SASL` names it, or None for one the stand-in does not speak."""
-    if words[:2] == [b"AUTH", b"EXTERNAL"]:
-        return {2: "AUTH EXTERNAL", 3: "AUTH EXTERNAL <identity>"}.get(len(words))
-    if words[:1] == [b"DATA"]:
-        return "DATA"
-    if words in ([b"NEGOTIATE_UNIX_FD"], [b"BEGIN"]):
-        return words[0].decode()
-    return None
 
 
 class _BusPeer:
-    """One connection to the bus: its SASL exchange (`sasl`, which `SystemBus._sasl` moves on), then its messages."""
-
-    def __init__(self, sock: socket.socket, participant: int, unique: str):
+    def __init__(self, sock: socket.socket, unique: str):
         from jeepney.low_level import Parser
 
-        self.sock, self.participant, self.unique = sock, participant, unique
+        self.sock, self.unique = sock, unique
         self.lines = b""  # the SASL exchange's bytes, until BEGIN
-        self.sasl = Sasl.WAITING_FOR_NUL
+        self.known = self.begun = False  # its identity taken; BEGIN come, so what follows is messages
         self.parser = Parser()
         self.out = b""
 
 
 class SystemBus:
-    """The system bus's stand-in (the module's text). `units`: the kit's, by which systemd's name answers; `group`, whose
-    `participants` name the peers a call was asked by; `peers`, `listener`, `serial`, `asked`, `calls` and `connections`
-    are the subclass's to make."""
+    """The bus on a socket in the volume. The robot's container is hostile input: a call the stand-in can't parse or
+    answer closes that peer, and the process goes on. `exits` gives each ended unit's exit code, by name."""
 
-    # ---------------------------------------------------------------- what the peers are sent
-    def feed(self, tau: int) -> list[int]:
-        named = []
+    def __init__(self, path: Path, units: Iterable[str], exits: dict[str, int]):
+        self.units, self.exits = frozenset(units), exits
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.unlink(missing_ok=True)
+        self.listener = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        self.listener.bind(str(path))
+        path.chmod(0o666)
+        self.listener.listen(64)
+        self.listener.setblocking(False)
+        self.path = path
+        self.peers: list[_BusPeer] = []
+        self.connections = self.dropped = self.logind = 0
+        self.serial = itertools.count(1)
+
+    def turn(self) -> None:
         for peer in list(self.peers):
-            if peer.out:
-                try:
+            try:
+                self._read(peer)
+                if peer.out:
                     peer.out = peer.out[peer.sock.send(peer.out):]
-                except BlockingIOError:
-                    continue
-                except OSError:
-                    self._gone(peer)
-                    continue
-                named.append(peer.participant)
-        return named
+            except BlockingIOError:
+                pass
+            except OSError:
+                self._gone(peer)
+            except Exception:
+                self.dropped += 1
+                self._gone(peer)
+        while True:
+            try:
+                sock, _ = self.listener.accept()
+            except OSError:  # none is waiting, or it left as it was taken
+                return
+            sock.setblocking(False)
+            self.connections += 1
+            self.peers.append(_BusPeer(sock, f":1.{self.connections + len(OWNERS) - 1}"))
 
-    # ---------------------------------------------------------------- the connections
+    def close(self) -> None:
+        for peer in self.peers:
+            peer.sock.close()
+        self.listener.close()
+        self.path.unlink(missing_ok=True)
+
     def _gone(self, peer: _BusPeer) -> None:
         peer.sock.close()
         self.peers.remove(peer)
@@ -164,51 +128,44 @@ class SystemBus:
                 data = peer.sock.recv(65536)
             except BlockingIOError:
                 return
-            except OSError:
-                data = b""
             if not data:
-                self._gone(peer)
-                return
-            if peer.sasl is not Sasl.AUTHENTICATED:
+                raise ConnectionResetError
+            if not peer.begun:
                 data = self._sasl(peer, data)
-            if peer.sasl is Sasl.AUTHENTICATED and data:
+            if data:
                 for message in peer.parser.feed(data):
                     self._call(peer, message)
 
     def _sasl(self, peer: _BusPeer, data: bytes) -> bytes:
-        """The client's auth lines (a NUL first, then CRLF lines; zbus may send them all at once), answered as
-        dbus-daemon answers them, in the order the specification's server states take them (`_SASL`); what follows
-        BEGIN is messages."""
+        """Answers the auth lines (a NUL byte before the first), which zbus may send all at once. Returns what follows
+        BEGIN: messages."""
         peer.lines += data
-        if peer.sasl is Sasl.WAITING_FOR_NUL:
-            if peer.lines[:1] != b"\0":
-                raise RuntimeError(f"a system bus client began with {peer.lines[:16]!r}, not the NUL byte")
-            peer.lines, peer.sasl = peer.lines[1:], Sasl.WAITING_FOR_AUTH
         while b"\r\n" in peer.lines:
             line, peer.lines = peer.lines.split(b"\r\n", 1)
-            move = _SASL.get((peer.sasl, _sasl_line(line.split())))
-            if move is None:
-                raise RuntimeError(f"the system bus's stand-in does not speak this auth line in {peer.sasl.name}: "
-                                   f"{line!r}")
-            answer, peer.sasl = move
-            peer.out += answer
-            if peer.sasl is Sasl.AUTHENTICATED:
-                rest, peer.lines = peer.lines, b""
-                return rest
+            match line.lstrip(b"\0").split():
+                case [b"AUTH", b"EXTERNAL"]:
+                    peer.out += b"DATA\r\n"
+                case [b"AUTH", b"EXTERNAL", _] | [b"DATA", *_]:
+                    peer.known, peer.out = True, peer.out + _OK
+                case [b"NEGOTIATE_UNIX_FD"] if peer.known:
+                    peer.out += b"AGREE_UNIX_FD\r\n"
+                case [b"BEGIN"] if peer.known:
+                    peer.begun = True
+                    return peer.lines
+                case _:
+                    raise RuntimeError(f"the system bus's stand-in does not speak this auth line: {line!r}")
         return b""
 
-    # ---------------------------------------------------------------- the calls
     def _call(self, peer: _BusPeer, message) -> None:
         from jeepney import HeaderFields, MessageFlag, MessageType, new_error, new_method_return
 
         if message.header.message_type != MessageType.method_call:
             return
-        self.calls += 1
         fields = message.header.fields
         destination = fields.get(HeaderFields.destination)
         call = (fields.get(HeaderFields.path), fields.get(HeaderFields.interface), fields.get(HeaderFields.member),
                 message.body)
-        self.asked.append(f"{self.group.participants[peer.participant].name} {destination} {call}")
+        self.logind += destination == "org.freedesktop.login1"
         owner = {"org.freedesktop.DBus": self._bus, "org.freedesktop.systemd1": self._systemd,
                  "org.freedesktop.login1": self._logind}.get(destination)
         try:
@@ -234,15 +191,15 @@ class SystemBus:
             return "o", (f"{UNIT_PATH}{body[0].removesuffix('.service')}_2eservice",)
         if (interface == "org.freedesktop.DBus.Properties" and member == "Get"
                 and body[1] in ("ActiveState", "SubState")):
-            unit = self.units.get(path.removeprefix(UNIT_PATH).removesuffix("_2eservice"))
-            state = unit.state() if unit is not None else ("inactive", "dead")
+            unit = path.removeprefix(UNIT_PATH).removesuffix("_2eservice")
+            code = self.exits.get(unit, "running") if unit in self.units else 0
+            state = {"running": ("active", "running"), 0: ("inactive", "dead")}.get(code, ("failed", "failed"))
             return "v", (("s", state[body[1] == "SubState"]),)
         raise RuntimeError(f"the system bus's stand-in does not model systemd's {interface}.{member} {list(body)}")
 
     def _logind(self, peer: _BusPeer, path: str, interface: str, member: str, body: tuple) -> tuple:
-        """A reboot or a power-off is refused with an error, as logind refuses what it can't do: no reboot is modelled,
-        and a call the stand-in can't answer drops its peer, `configd`'s connection, which a solver's
-        `system.reboot` or `robot.shutdown` must not be able to do."""
+        """Refuses with an error, as logind does. Without an answer `configd` would lose its connection, which a
+        solver's `system.reboot` must not be able to cause."""
         if member in POWER:
             raise _BusError("org.freedesktop.DBus.Error.NotSupported", f"{member} is not supported on this machine")
         raise RuntimeError(f"logind's {interface}.{member} {list(body)} was called: the stand-in models only {POWER}")

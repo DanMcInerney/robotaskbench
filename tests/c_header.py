@@ -1,7 +1,5 @@
-"""A firmware's C header as C sees it, for the contract tests between the world's Python mirrors (rtb/hosts/firmware.py's
-`Record`s) and the headers they mirror: the Crazyflie's bsp/exchange.h and rtb_transport.h now, the next firmware's own
-headers next. It reads a header's numeric `RTB_` defines and enum values, its typedef'd structs' fields and its static
-asserts, and checks a set of mirrors against them field by field and offset by offset."""
+"""A firmware's C header, read for its numeric `RTB_` defines and enum values, its structs' fields and its static asserts, and
+compared with the world's Python mirrors of it (rtb/hosts/firmware.py's `Record`s)."""
 
 from __future__ import annotations
 
@@ -46,9 +44,8 @@ def read(path: Path, records: dict[str, Record]) -> Header:
 
 
 def mirror_differences(header: Header, records: dict[str, Record]) -> list[str]:
-    """Where the mirrors are not the header's: each record's fields (name, C type, count) against its struct's, and
-    every static assert's sizeof and offsetof against the mirror's. Empty: they are the header's. A header that pins
-    no offsets is a difference too."""
+    """Where the mirrors are not the header's: their fields (name, C type, count), or a size or an offset that it asserts. A
+    header that pins no offsets is a difference too."""
     out = []
     for cname, record in records.items():
         if cname not in header.structs:

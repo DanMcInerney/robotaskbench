@@ -72,7 +72,7 @@ trials:
   seeds:
   - 0
   - 1
-- case: ./cases/task-19-yard-fisheye-ramp.yaml
+- case: ./cases/task-19-yard-ramp-climb.yaml
   seeds:
   - 0
   - 1
@@ -80,7 +80,7 @@ trials:
   seeds:
   - 0
   - 1
-- case: ./cases/task-21-trail-fisheye-forage.yaml
+- case: ./cases/task-21-trail-beacon-search.yaml
   seeds:
   - 0
   - 1
@@ -92,7 +92,7 @@ trials:
   seeds:
   - 0
   - 1
-- case: ./cases/task-24-trail-go2-gps-patrol.yaml
+- case: ./cases/task-24-trail-canopy-patrol.yaml
   seeds:
   - 0
   - 1

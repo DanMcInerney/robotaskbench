@@ -1,0 +1,10 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>dexi_led</name>
+  <version>0.0.1</version>
+  <description>RoboTaskBench's stand-in for dexi_led: the drone's LED strip is not simulated, and nothing starts.</description>
+  <maintainer email="robotaskbench@example.com">RoboTaskBench</maintainer>
+  <license>MIT</license>
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <export><build_type>ament_cmake</build_type></export>
+</package>

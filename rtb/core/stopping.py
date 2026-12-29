@@ -1,15 +1,7 @@
-"""An operator's stop of the runs under way: what a run's second Ctrl-C asks (rtb/bench/run.py). A signal's
-KeyboardInterrupt reaches the main thread alone, and a run's trials run in threads of their own, so nothing could
-end one before its limit.
+"""An operator's stop of the runs under way: a signal reaches only the main thread, and trials run in others.
 
-A `Stop` is asked once and never taken back. A run is under one (`under`, a context variable, so a thread that plays a
-part of the run is started in a copy of its context), and then:
-- what waits, waits in `sleep`, which raises `Stopped` once the stop is asked (a trial's wait for room, a busy GPU, the
-  world's result);
-- what runs a program registers how it is ended (`Stop.ending`), which the stop calls at once (the agent's harness).
-A run under none, such as a test's, is never stopped, and its `sleep` is `time.sleep`.
-
-The standard library only, and nothing of RTB.
+A run is under a `Stop` through a context variable (`under`), so a thread that plays part of it must be started in a
+copy of its context. Whatever waits uses `sleep`, and whatever runs a program registers how to end it (`Stop.ending`).
 """
 
 from __future__ import annotations
@@ -22,8 +14,7 @@ from contextvars import ContextVar
 
 
 class Stopped(RuntimeError):
-    """The operator stopped the run: neither its solver's failure nor the machine's, so it is not scored and not run
-    again."""
+    """The operator stopped the run: it is neither scored nor run again."""
 
     def __init__(self) -> None:
         super().__init__("the operator stopped the run")
@@ -33,7 +24,7 @@ class Stop:
     def __init__(self) -> None:
         self._asked = threading.Event()
         self._lock = threading.Lock()
-        self._ends: dict[int, Callable[[], None]] = {}  # how each program running under it is ended
+        self._ends: dict[int, Callable[[], None]] = {}  # each program's
         self._next = 0
 
     @property
@@ -41,7 +32,6 @@ class Stop:
         return self._asked.is_set()
 
     def ask(self) -> None:
-        """End every run under it. Asked again, it does nothing more."""
         with self._lock:
             self._asked.set()
             ends, self._ends = list(self._ends.values()), {}
@@ -61,7 +51,7 @@ class Stop:
 
     @contextmanager
     def ending(self, end: Callable[[], None]) -> Iterator[None]:
-        """For the block, a stop calls `end`, once and from another thread. Asked already, it raises `Stopped`."""
+        """Within the block, a stop calls `end`, once and from another thread."""
         with self._lock:
             self.check()
             self._next += 1
@@ -74,7 +64,7 @@ class Stop:
                 self._ends.pop(mine, None)
 
 
-_NEVER = Stop()  # a run under none: never asked
+_NEVER = Stop()  # for a run under none
 _UNDER: ContextVar[Stop] = ContextVar("rtb_stop", default=_NEVER)
 
 
@@ -84,7 +74,6 @@ def current() -> Stop:
 
 @contextmanager
 def under(stop: Stop) -> Iterator[None]:
-    """The block's run is ended by `stop`."""
     token = _UNDER.set(stop)
     try:
         yield
@@ -93,7 +82,7 @@ def under(stop: Stop) -> Iterator[None]:
 
 
 def sleep(seconds: float) -> None:
-    """`time.sleep` for a wait that an operator's stop ends: `Stopped`, at once. Under no stop it is `time.sleep`."""
+    """`time.sleep`, which an operator's stop ends at once with `Stopped`."""
     stop = current()
     if stop is _NEVER:
         time.sleep(seconds)

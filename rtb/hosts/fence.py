@@ -1,12 +1,7 @@
-"""A full memory barrier, for the records two processes share through memory and the counters that say a record is whole:
-the tables (realtime/tables.py), the mailboxes (realtime/mailbox.py) and the firmware's exchange (firmware.py). A writer
-writes its record, `fence()`, then the counter; a reader reads the counter, `fence()`, the record, `fence()`, and the
-counter again.
-
-On x86-64 a word's stores reach another processor in program order, and its loads aren't reordered with each other,
-which is all those counters ask, so `fence` does nothing there. ARM64 reorders both: there it is C11's
-`atomic_thread_fence(memory_order_seq_cst)` (a `dmb ish`), from libatomic, which Ubuntu's ROS base and its desktop have.
-It imports nothing until the first call, so any host can import the modules that call it.
+"""A full memory barrier, for the records two processes share through memory and the counters that say a record is
+whole. A writer writes its record, `fence()`, then the counter; a reader reads the counter, `fence()`, the record,
+`fence()`, and the counter again. x86-64 keeps the order of stores and of loads, so `fence` does nothing there. ARM64
+reorders both. Nothing is loaded until the first call, so any host can import this.
 """
 
 from __future__ import annotations
@@ -42,7 +37,6 @@ _fence = None
 
 
 def fence() -> None:
-    """Every load and store before it is done, for every processor, before any after it."""
     global _fence
     if _fence is None:
         _fence = _load()

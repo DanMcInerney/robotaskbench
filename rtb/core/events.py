@@ -1,29 +1,13 @@
-"""What happened in the world and when, from the truth alone: the result's `events`.
+"""What happened in the world and when: the result's `events`, for measuring how soon a body answers. No check reads it,
+it moves no score, and the agent never sees it.
 
-A measurement, as the result's `motion` is: no check reads it, and it moves no verdict and no score. It is for whoever
-measures how long a body took to answer what the world did (reaction-time analysis): the time from an event here
-to the body's first fitting move, read from the run's poses. A case whose difficulty is the delay between seeing and
-acting is read by it. The agent never sees it: it is in the result, with the rest of the truth.
-
-The referee feeds it every tick (`Events.update`), whatever is being evaluated, and it logs for what the task's own
-checks name and nothing else, so a case that names no mover and sets nothing going has no events:
-
-- **a mover a check names** (the person followed, the thing sought, whoever crosses the way): `set_off` when it starts
-  to move and `stopped` when it stands, moving being faster than MOVING_MPS between two ticks (a crossing begins at
-  its mover's `set_off`); and `turned` when its way has turned TURN_DEG or more from the way it was on, with the new
-  heading (`heading_deg`, counter-clockwise from the map's x axis) and how far it turned (`by_deg`, left positive).
-  Its way is read over stretches of CHORD_M, not tick by tick, so a centimetre's wobble is no turn, and a turn is
-  timed at the start of the first stretch on the new way: up to one stretch's walking late (0.15 s at 1 m/s, 0.75 s
-  for a dog at 0.2). A mover that steps aside for the robot (up to 0.6 m off its line, rtb/actors/yielding.py) has
-  turned its way as far as the truth goes, and is logged so.
-- **what the task has the robot keep in view** (an `in_view` check's entity, and whoever a `follows` names, looked for
-  as far as VIEW_M): `seen` when one of the robot's cameras first sees it, `left_view` when none has for LOST_S (at the
-  time it was last seen, so a blink is no event), and `seen` again. A robot with no camera has neither.
-- **a `follows` check's band:** `in_band` when the robot comes into the band of the one it follows, `left_band` when it
-  has been out of it for LOST_S (at the time it left), `in_band` when it is back.
-- **an object that is set going** (`ObjectSpec.velocity`): `released`, when the engine says it was.
-
-Each event is `{"t", "event", "entity"}` with its own further keys, in the order they happened.
+It logs only what the task's own checks name, each as `{"t", "event", "entity", ...}`:
+- a mover: `set_off`, `stopped`, and `turned` with its new `heading_deg` (counter-clockwise from the map's x axis) and
+  `by_deg` (left positive), read over stretches of CHORD_M, so timed up to one stretch late;
+- what the robot is to keep in view, and whoever it follows: `seen`, and `left_view` once no camera has seen it for
+  LOST_S, timed when it was last seen;
+- a `follows` check's band: `in_band`, and `left_band` in the same way;
+- an object that is set going: `released`.
 """
 
 from __future__ import annotations
@@ -35,23 +19,22 @@ import numpy as np
 from .checks.state import State
 from .checks.trackers import SightTracker
 
-MOVING_MPS = 0.05  # a mover moves when faster than this between two ticks (a pet's slow walk is 0.2)
-TURN_DEG = 30.0  # its way has turned when its heading is this far from the one it was on
-CHORD_M = 0.15  # a mover's way is read over stretches this long
-LOST_S = 0.5  # out of view, or out of the band, once it has been for this long
-VIEW_M = 15.0  # how far the cameras are asked to look for whoever is followed (a person there is 50 pixels tall)
+MOVING_MPS = 0.05  # a pet's slow walk is 0.2
+TURN_DEG = 30.0
+CHORD_M = 0.15
+LOST_S = 0.5  # out of view or of the band for this long
+VIEW_M = 15.0  # how far at least the cameras look for whoever is followed: a person there is 50 pixels tall
 
 
 class _Kept:
-    """A fact that holds or does not, read each tick, with its last change debounced: it is lost only once it has
-    failed for LOST_S, at the time it last held."""
+    """A fact that comes and goes. It is lost only once it has failed for LOST_S, at the time it last held."""
 
     def __init__(self):
         self.held = False
-        self.last_t: float | None = None  # when it last held
+        self.last_t: float | None = None
 
     def update(self, t: float, holds: bool) -> tuple[str, float] | None:
-        """("got", t) the tick it comes to hold, ("lost", when it last held) once it has failed for LOST_S."""
+        """("got", t) as it comes to hold, ("lost", when it last held) once it is lost."""
         if holds:
             got, self.held, self.last_t = not self.held, True, t
             return ("got", t) if got else None
@@ -63,16 +46,15 @@ class _Kept:
 
 class Events:
     def __init__(self, movers: list[str], released: list[str], ctx: dict):
-        """`movers`: the case's movers the task's checks name; `released`: its objects that are set going; `ctx`: the
-        referee's shared check state, whose follow and sight trackers say what is followed and looked for. Whoever is
-        followed is looked for too, by a sight tracker put in `ctx` here, so the engine traces the lines of sight to
-        them (`Referee.sighted`)."""
+        """`released`: the objects that are set going. `ctx`: the referee's shared check state, which gets a sight
+        tracker for whoever is followed, so that the engine traces the lines of sight to them."""
         self.rows: list[dict] = []
         self.follows = [(t.a, t.b, t.lo, t.hi) for t in ctx.get("follow", {}).values()]
         for _, b, _, _ in self.follows:
             if not any(t.entity == b for t in ctx.get("sight", {}).values()):
-                ctx.setdefault("sight", {})[(b, VIEW_M, None)] = SightTracker(b, VIEW_M)
-        self.sight = {}  # per entity, the tracker that looks farthest
+                far = max([VIEW_M] + [t.look_m for t in ctx["follow"].values() if t.b == b and t.look_m is not None])
+                ctx.setdefault("sight", {})[(b, far, None)] = SightTracker(b, far)
+        self.sight = {}  # each entity's tracker that looks farthest
         for tracker in ctx.get("sight", {}).values():
             if tracker.camera is None and not getattr(tracker, "full", False):
                 if tracker.entity not in self.sight or tracker.max_m > self.sight[tracker.entity].max_m:
@@ -83,7 +65,7 @@ class Events:
         self.movers, self.released = list(movers), {name: False for name in released}
         self.last: dict[str, tuple[float, np.ndarray]] = {}
         self.moving: dict[str, bool] = {}
-        self.heading: dict[str, float | None] = {}  # the way each mover is on (radians); None: just set off
+        self.heading: dict[str, float | None] = {}  # in radians; None: it has just set off
         self.anchor: dict[str, tuple[float, np.ndarray]] = {}  # where and when its current stretch began
         self.seen = {entity: _Kept() for entity in self.sight}
         self.band = {key: _Kept() for key in self.follows}
@@ -138,7 +120,7 @@ class Events:
         heading, was = math.atan2(chord[1], chord[0]), self.heading[name]
         self.heading[name], self.anchor[name] = heading, (s.t, p.copy())
         if was is None:
-            return  # the first stretch after it set off: the way it is on
+            return  # the first stretch only gives the way it is on
         by = (heading - was + math.pi) % (2 * math.pi) - math.pi
         if abs(by) >= math.radians(TURN_DEG) - 1e-9:
             self._add(t0, "turned", name, heading_deg=round(math.degrees(heading), 1), by_deg=round(math.degrees(by), 1))

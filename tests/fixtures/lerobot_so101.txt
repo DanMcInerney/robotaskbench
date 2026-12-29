@@ -1,12 +1,11 @@
 # The bytes LeRobot 0.6.1's SO101Follower (lerobot.robots.so_follower, over feetech-servo-sdk 1.0.0 and pyserial 3.5)
 # wrote to the SO-101's serial bus adapter's tty, one line a read of the tty: the read's time (ns from the recorder's
-# start) and its bytes, in hex. Recorded on 2 December 2026 in
-# LeKiwi's image, whose LeRobot environment the SO-101's PC copies (docker/so101.Dockerfile), against
-# rtb/kits/sts3215.py's `Bus` behind a pty, its servos made from docker/so101/calibration.json and lying limp: connect()
-# (the handshake's pings and reads, the calibration's reads, then configure()'s writes: the first 123 lines), then
-# get_observation(), send_action() of what it read (RTB's relay's first action), send_action({'shoulder_pan.pos': 10.0,
-# 'gripper.pos': 50.0}), get_observation() and disconnect(). tests/test_so101_realtime.py holds tests/so101_follower.py
-# to it.
+# start) and its bytes, in hex. Recorded in LeKiwi's image, whose LeRobot environment the SO-101's PC copies
+# (docker/so101.Dockerfile), against rtb/kits/sts3215.py's `Bus` behind a pty, its servos made from
+# docker/so101/calibration.json and lying limp: connect() (the handshake's pings and reads, the calibration's reads,
+# then configure()'s writes: the first 123 lines), then get_observation(), send_action() of what it read (RTB's relay's
+# first action), send_action({'shoulder_pan.pos': 10.0, 'gripper.pos': 50.0}), get_observation() and disconnect().
+# tests/test_so101_realtime.py holds tests/so101_follower.py to it.
 535377198 ffff010201fb
 535508686 ffff0104020302f3
 535587726 ffff020201fa

@@ -1,28 +1,12 @@
-"""How much of a task the body moved and how much it stood, from the truth alone: the result's `motion` block.
+"""How much of a task the body moved and how much it stood: the result's `motion`. No check reads it.
 
-A measurement, read by people and by whoever compares runs: no check reads it, and it moves no verdict and no score.
-The episode keeps the robot's true pose at every tick (`Track`), and at the end each task's span, from when the task
-was given to when its success first held (or to the task's end, if it never did), is measured from it (`measure`).
-
-The definition of moving matches offline pose-log stillness analysis from `poses.jsonl`, so the two agree: every
-STEP_S (0.25 s) from the task being given, the body moves at that moment if, over the second about it (HALF_S either
-side), it goes more than MOVE_M (0.03 m, in 3-D: a flyer climbing moves, one landed or hovering in place stands) or
-turns more than TURN_DEG (3 degrees). The pose at a time is the first one kept at or after it, the last one for a time
-after them all and the first for a time before. The second about the first moments of a later task reaches back into
-the task before it: a body still rolling when it is given the next has not stood.
-
-The block (every time in seconds; `STEP_S` is the grain of each):
-- `span_s`: the span measured, from the task being given.
-- `first_move_s`: from the task being given to the body's first move; None when it never moved in the span.
-- `moved_s`, `stood_s`: the moments it moved and the moments it stood, from its first move to the span's end (the wait
-  before the first move is `first_move_s`, and is neither); both 0 when it never moved.
-- `stood_share`: `stood_s` over the two together; 0 when it never moved.
-- `stands`: how many times it stood for STAND_S (2 s) or more on end, from its first move.
-- `longest_stand_s`: the longest it stood on end, from its first move, however short (still.py reports only stands of
-  STAND_S or more, so it says 0 where this says under 2).
-- `path_m`: how far it went while moving: the 3-D distance between its poses STEP_S apart, summed over the moving
-  moments. What a body drifts while it stands (a hover's wander, a walker's sway) is no part of it.
-- `mean_speed_moving_mps`: `path_m` over `moved_s`; None when it never moved.
+A task's span is from when it was given to when its success first held, or to its end. Every STEP_S in it the body moves
+if, from HALF_S before to HALF_S after, it goes more than MOVE_M (in 3-D: a flyer hovering stands) or turns more than
+TURN_DEG. A later task's first second reaches back into the one before. All in seconds:
+- `first_move_s`: until the first move; None if it never moved. What follows counts from there on;
+- `moved_s`, `stood_s`, and `stood_share`, the second over both;
+- `stands`: how many times it stood for STAND_S or more; `longest_stand_s`: the longest stand of any length;
+- `path_m`: how far it went in the moments it moved; `mean_speed_moving_mps`: that over `moved_s`.
 """
 
 from __future__ import annotations
@@ -30,17 +14,16 @@ from __future__ import annotations
 import bisect
 import math
 
-STEP_S = 0.25  # a moment: the body's moving is asked this often
-HALF_S = 0.5  # either side of a moment: the second about it
-MOVE_M = 0.03  # it moves if it goes farther than this in that second
-TURN_DEG = 3.0  # or turns more than this
-STAND_S = 2.0  # a stand that counts as one (`stands`)
+STEP_S = 0.25
+HALF_S = 0.5
+MOVE_M = 0.03
+TURN_DEG = 3.0
+STAND_S = 2.0
 
 
 class Track:
-    """The robot's true pose at each tick of an episode: (t, x, y, z, yaw), each to three places, as the run's
-    poses.jsonl keeps its `robot` (rtb/record/poses.py), so what is measured here is what a reader of that file
-    measures. The yaw is None where the plant reports none, and then a turn is never read."""
+    """The robot's true pose at each tick, (t, x, y, z, yaw), rounded as poses.jsonl keeps it, so that a reader of that
+    file measures the same. Where the plant gives no yaw, no turn is seen."""
 
     def __init__(self):
         self.t: list[float] = []
@@ -52,7 +35,7 @@ class Track:
                           None if yaw is None else round(float(yaw), 3)))
 
     def at(self, t: float) -> tuple[float, float, float, float | None]:
-        """The pose at `t`: the first kept at or after it (still.py's `at`)."""
+        """The first pose at or after `t`, or the last."""
         return self.pose[min(len(self.pose) - 1, max(0, bisect.bisect_left(self.t, t - 1e-9)))]
 
     def moving(self, t: float) -> bool:
@@ -65,7 +48,6 @@ class Track:
 
 
 def measure(track: Track, t0: float, t1: float) -> dict | None:
-    """The `motion` block of the span from `t0` to `t1` (the module's text); None for a track with no pose."""
     if not track.pose:
         return None
     n = max(0, int((t1 - t0) / STEP_S + 1e-9))
@@ -77,7 +59,7 @@ def measure(track: Track, t0: float, t1: float) -> dict | None:
     first = flags.index(True)
     moved = sum(flags[first:])
     stood = len(flags) - first - moved
-    runs, k = [], first  # each stand from the first move, in moments
+    runs, k = [], first  # each stand, in moments
     while k < len(flags):
         j = k
         while j < len(flags) and flags[j] == flags[k]:

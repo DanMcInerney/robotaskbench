@@ -1,19 +1,12 @@
-"""Privileged authoring SDK for RoboTaskBench (`rtb.author`).
+"""The authoring SDK: a task's own reference, picture, audit and proof. It is privileged: solvers never have it."""
 
-Authors and coding agents use `rtb.author` to write ~10-line task-owned references (`AuthorReference`, `skills`),
-render Blender-free previews (`see`), and run automated fast-clock soundness proofs (`prove` -> `proof.json`).
-Solvers never have access to `rtb.author`.
-"""
-
-from .audit_scene import audit_scene
+from .audit import audit_scene
 from .prove import prove
 from .see import see
-from .skills import AuthorReference, AuthorScene, Skill, skills
+from .skills import AuthorReference, skills
 
 __all__ = [
     "AuthorReference",
-    "AuthorScene",
-    "Skill",
     "audit_scene",
     "prove",
     "see",

@@ -1,21 +1,19 @@
-"""Canonical Benchmark Suite Registry, Resolution & Live MuJoCo Soundness Auditor (`rtb/bench/suites.py`).
-
-Manages shipped canonical suites under `suites/` (starting with `standard` and its domain/tier subsets):
-- `list_suites()`: enumerate every canonical suite and subset with task counts, robots, worlds, and SHA-256 fingerprint
-- `resolve_suite_bench(name)`: resolve `"standard"` / `"standard-mini"` / `"standard-aerial"` to its Bench YAML path
-- `suite_info(name)`: structured metadata & per-task breakdown (tier, domain, robot, world, milestones, realism, brief)
-- `audit_suite(name, *, check_cameras=True)`: live MuJoCo soundness audit over every task in the suite — verifies
-  schema load, clean MuJoCo compile, 0 NaN stability, inaction `DoNothing` strictly scoring 0.0, weighted milestone
-  coverage, and non-blank GPU camera rendering!
-"""
+"""The suites shipped under `suites/` and their subsets: listed, resolved to bench files, described and audited."""
 
 from __future__ import annotations
 
+import hashlib
 import json
 import time
+from collections import Counter
+from collections.abc import Iterable
+from concurrent.futures import ProcessPoolExecutor
+from itertools import repeat
+from multiprocessing import get_context
 from pathlib import Path
 from typing import Any
 
+from ..core import yamlfile
 from ..core.case import load_case
 from ..core.root import REPO
 from ..exits import Refused
@@ -23,181 +21,120 @@ from ..exits import Refused
 SUITES_DIR = REPO / "suites"
 
 
-def _load_manifest(suite_dir: Path) -> dict[str, Any]:
-    mf = suite_dir / "manifest.json"
-    if not mf.is_file():
-        raise Refused(f"suite directory {suite_dir} has no manifest.json")
-    return json.loads(mf.read_text(encoding="utf-8"))
+def _manifests() -> list[tuple[Path, dict[str, Any]]]:
+    return [(file.parent, json.loads(file.read_text(encoding="utf-8")))
+            for file in sorted(SUITES_DIR.glob("*/manifest.json"))]
+
+
+def content_sha256(folder: Path) -> str:
+    """Of all that a suite's trials are made of, which a bench's own hash leaves out: its cases, worlds and benches."""
+    digest = hashlib.sha256()
+    for member in sorted([*folder.rglob("*.yaml"), *folder.rglob("*.xml")]):
+        digest.update(member.relative_to(folder).as_posix().encode() + b"\0" + hashlib.sha256(member.read_bytes()).digest())
+    return digest.hexdigest()
 
 
 def list_suites() -> list[dict[str, Any]]:
-    """Return every canonical suite & subset installed under `suites/`."""
-    out: list[dict[str, Any]] = []
-    if not SUITES_DIR.is_dir():
-        return out
-    for sdir in sorted(p for p in SUITES_DIR.iterdir() if p.is_dir() and (p / "manifest.json").is_file()):
-        mf = _load_manifest(sdir)
-        for sub_name, sub_info in (mf.get("subsets") or {}).items():
-            bench_path = (sdir / sub_info["file"]).resolve()
-            out.append({
-                "name": sub_name,
-                "parent": mf.get("name", sdir.name),
-                "tasks": int(sub_info.get("tasks", mf.get("total_tasks", 0))),
-                "description": str(sub_info.get("description", "")),
-                "bench_file": str(bench_path),
-                "suite_sha256": mf.get("suite_sha256", ""),
-            })
-    return out
+    return [{"name": name, "parent": suite["name"], "tasks": subset["tasks"], "description": subset["description"],
+             "bench_file": str(folder / subset["file"])}
+            for folder, suite in _manifests() for name, subset in suite["subsets"].items()]
 
 
 def resolve_suite_bench(name_or_path: str | Path) -> Path | None:
-    """If `name_or_path` names a canonical suite or subset (e.g. `standard`, `standard-mini`), return its bench YAML."""
-    raw = str(name_or_path).strip()
-    if not raw or Path(raw).exists():
+    """The bench file of the suite or subset of this name, if it is one's."""
+    if Path(name_or_path).exists():
         return None
-    for item in list_suites():
-        if item["name"] == raw:
-            p = Path(item["bench_file"])
-            if p.is_file():
-                return p
-    return None
+    return next((Path(s["bench_file"]) for s in list_suites() if s["name"] == str(name_or_path)), None)
+
+
+def _count(values: Iterable) -> dict[str, int]:
+    return {str(value): n for value, n in sorted(Counter(values).items())}
 
 
 def suite_info(name: str = "standard") -> dict[str, Any]:
-    """Return full structured metadata & task table for a canonical suite or subset."""
-    for sdir in sorted(p for p in SUITES_DIR.iterdir() if p.is_dir() and (p / "manifest.json").is_file()):
-        mf = _load_manifest(sdir)
-        subsets = mf.get("subsets") or {}
-        if name in subsets:
-            sub = subsets[name]
-            bench_path = (sdir / sub["file"]).resolve()
-            import yaml
-
-            bdoc = yaml.safe_load(bench_path.read_text(encoding="utf-8"))
-            wanted_files = {str(t["case"]).lstrip("./") for t in (bdoc.get("trials") or []) if isinstance(t, dict)}
-            tasks = [t for t in (mf.get("tasks") or []) if t["file"] in wanted_files]
-            return {
-                "name": name,
-                "description": sub.get("description", ""),
-                "bench_file": str(bench_path),
-                "suite_sha256": mf.get("suite_sha256", ""),
-                "total_tasks": len(tasks),
-                "robots": sorted({r for t in tasks for r in t["robots"]}),
-                "worlds": sorted({t["world"] for t in tasks}),
-                "tiers": {str(k): sum(1 for t in tasks if t["tier"] == k) for k in range(1, 6)},
-                "domains": {d: sum(1 for t in tasks if t["domain"] == d) for d in sorted({t["domain"] for t in tasks})},
-                "sensor_tiers": {
-                    s: sum(1 for t in tasks if t.get("sensor_tier") == s)
-                    for s in sorted({str(t["sensor_tier"]) for t in tasks if t.get("sensor_tier")})
-                },
-                "chain_lengths": {
-                    str(c): sum(1 for t in tasks if int(t.get("chain_length", 1)) == c)
-                    for c in sorted({int(t.get("chain_length", 1)) for t in tasks})
-                },
-                "tasks": tasks,
-            }
+    for folder, suite in _manifests():
+        if (subset := suite["subsets"].get(name)) is None:
+            continue
+        file = folder / subset["file"]
+        files = {trial["case"].removeprefix("./") for trial in yamlfile.load(file)["trials"]}
+        tasks = [task for task in suite["tasks"] if task["file"] in files]
+        return {"name": name, "description": subset["description"], "bench_file": str(file),
+                "suite_sha256": content_sha256(folder), "total_tasks": len(tasks),
+                "robots": sorted({robot for task in tasks for robot in task["robots"]}),
+                "worlds": sorted({task["world"] for task in tasks}),
+                "tiers": _count(task["tier"] for task in tasks), "domains": _count(task["domain"] for task in tasks),
+                "sensor_tiers": _count(task["sensor_tier"] for task in tasks if "sensor_tier" in task), "tasks": tasks}
     known = [s["name"] for s in list_suites()]
     raise Refused(f"unknown suite {name!r}; available: {', '.join(known)}", code="unknown_suite", choices=known)
 
 
-def audit_suite(
-    name: str = "standard",
-    *,
-    check_cameras: bool = True,
-    inaction_s: float = 1.0,
-) -> dict[str, Any]:
-    """Run live MuJoCo soundness checks on every task in `name`:
-    1. Schema & Case load
-    2. MuJoCo scene compile + zero NaN/divergence under `inaction_s` stepping
-    3. Ungameability: `DoNothing` strictly fails (`success=False`) with `score.value == 0.0`
-    4. Weighted milestone coverage (`>= 4` milestones with positive weights)
-    5. Optional GPU `FastMuJoCoCamera` render check (`std > 3.0`, non-blank image)
-    """
-    from ..core.episode import Episode
-    from ..mujoco.fast_camera import FastMuJoCoCamera
+def _audit_world(tasks: list[tuple[dict[str, Any], Path]], check_cameras: bool, inaction_s: float) -> list[dict[str, Any]]:
+    """In a process of its own, which loads its models once."""
+    from ..core.agents import DoNothing
+    from ..core.runner import run_roster
     from ..mujoco.plant import MujocoPlant
+    from ..mujoco.spectator import Spectator, framing, orbit
 
-    info = suite_info(name)
-    suite_root = Path(info["bench_file"]).parent
-    results: list[dict[str, Any]] = []
-    t0 = time.perf_counter()
+    def picture(entry, key, whose, rgb):
+        std = float(rgb.std())
+        entry[key] = round(std, 2)
+        if std < 3.0:
+            entry["errors"].append(f"blank {whose} picture (std={std:.2f})")
 
-    for tmeta in info["tasks"]:
-        cpath = (suite_root / tmeta["file"]).resolve()
-        entry: dict[str, Any] = {
-            "id": tmeta["id"],
-            "tier": tmeta["tier"],
-            "domain": tmeta["domain"],
-            "robots": tmeta["robots"],
-            "world": tmeta["world"],
-            "ok": False,
-            "errors": [],
-        }
+    results = []
+    for task, path in tasks:
+        entry: dict[str, Any] = {**{k: task[k] for k in ("id", "tier", "domain", "robots", "world")}, "errors": []}
         try:
-            case = load_case(cpath)
-            total_ms = len(case.milestones) + sum(len(t.milestones) for t in (case.tasks or []))
-            if total_ms < 4:
-                entry["errors"].append(f"only {total_ms} milestones (expected >= 4)")
-            capped = case.model_copy(update={"limit_s": max(inaction_s, 0.5)})
+            case = load_case(path)
+            entry["milestones"] = len(case.milestones) + sum(len(t.milestones) for t in (case.tasks or []))
+            if entry["milestones"] < 4:
+                entry["errors"].append(f"only {entry['milestones']} milestones (expected >= 4)")
             plant = MujocoPlant(render=False, direct_dev=True)
             try:
-                ep = Episode(plant, capped, 0, clock="fast", control_dt=0.1, label="audit")
-                try:
-                    n_steps = max(2, int(round(inaction_s / 0.1)))
-                    for _ in range(n_steps):
-                        if not ep.running:
-                            break
-                        ep.run_scripted()
-                        ep.tick()
-                    res = ep.result(*("audit" for _ in case.sides()))
-                    if case.is_multi_robot and isinstance(res.get("sides"), dict):
-                        sc_val = max(
-                            (float((sv.get("score") or {}).get("value", 0.0)) for sv in res["sides"].values()),
-                            default=0.0,
-                        )
-                        any_ok = any(bool(sv.get("success")) for sv in res["sides"].values())
-                    else:
-                        sc_val = float((res.get("score") or {}).get("value", 0.0))
-                        any_ok = bool(res.get("success"))
-                    if any_ok:
-                        entry["errors"].append("DoNothing succeeded (ungameability violation!)")
-                    if sc_val > 1e-6:
-                        entry["errors"].append(f"DoNothing earned non-zero score {sc_val}")
-                    entry["inaction_score"] = sc_val
-                    entry["milestones"] = total_ms
-                    entry["physics"] = case.physics
-                    if check_cameras:
-                        cam = FastMuJoCoCamera(plant, width=96, height=96, visual_dr=False)
-                        try:
-                            first_side = case.sides()[0]
-                            first_ent = first_side.robot.entity
-                            entry["camera_backend"] = cam.backend_name
-                            rgb = cam.render("third_person", entity=first_ent)
-                            std = float(rgb.std())
-                            entry["camera_std"] = round(std, 2)
-                            if std < 3.0:
-                                entry["errors"].append(f"blank third_person render (std={std:.2f})")
-                            # Also audit ego front camera whenever camera is not explicitly disabled (S0 blind)
-                            cam_opt = (first_side.robot.options or {}).get("camera")
-                            if cam_opt is not False:
-                                ego_rgb = cam.render("front", entity=first_ent)
-                                ego_std = float(ego_rgb.std())
-                                entry["ego_camera_std"] = round(ego_std, 2)
-                                if ego_std < 3.0:
-                                    entry["errors"].append(f"blank ego front render (std={ego_std:.2f})")
-                        finally:
-                            cam.close()
-                finally:
-                    ep.close()
+                res = run_roster(plant, case.model_copy(update={"limit_s": max(inaction_s, 0.5)}), 0,
+                                 {entity: DoNothing() for entity in case.solver_entities}, control_dt=0.1)
+                sides = list((res.get("sides") or {"": res}).values())
+                entry["inaction_score"] = max(float((side.get("score") or {}).get("value", 0.0)) for side in sides)
+                if any(side.get("success") for side in sides):
+                    entry["errors"].append("doing nothing succeeded")
+                if entry["inaction_score"] > 1e-6:
+                    entry["errors"].append(f"doing nothing scored {entry['inaction_score']}")
+                if check_cameras:
+                    robot = case.sides()[0].robot.entity
+                    focus, far, heading = framing(plant, case, robot)
+                    spectator = Spectator(plant)
+                    try:
+                        picture(entry, "camera_std", "spectator's", spectator.look(orbit(focus, far, heading - 42, -32), 96, 96))
+                    finally:
+                        spectator.close()
+                    if (eye := plant.eyes.get(robot)) is not None:
+                        picture(entry, "ego_camera_std", "robot's", next(iter(eye.look().values())))
             finally:
                 plant.close()
         except Exception as exc:
             entry["errors"].append(f"{type(exc).__name__}: {exc}")
-        entry["ok"] = len(entry["errors"]) == 0
-        results.append(entry)
+        results.append({**entry, "ok": not entry["errors"]})
+    return results
 
-    passed = sum(1 for r in results if r["ok"])
-    calibrated_count = sum(1 for r in results if r.get("physics") == "calibrated")
+
+def audit_suite(name: str = "standard", *, check_cameras: bool = True, inaction_s: float = 1.0,
+                workers: int = 4) -> dict[str, Any]:
+    """Whether every task of a suite is sound: it loads, doing nothing for `inaction_s` neither passes nor scores, it
+    has at least 4 milestones, and its pictures are not blank. `workers` worlds at once."""
+    info = suite_info(name)
+    suite_root = Path(info["bench_file"]).parent
+    t0 = time.perf_counter()
+    worlds: dict[str, list] = {}
+    for task in info["tasks"]:
+        worlds.setdefault(task["world"], []).append((task, (suite_root / task["file"]).resolve()))
+    biggest_first = sorted(worlds.values(), key=len, reverse=True)
+    with ProcessPoolExecutor(workers, mp_context=get_context("spawn")) as pool:
+        audited = pool.map(_audit_world, biggest_first, repeat(check_cameras), repeat(inaction_s))
+        results = [entry for of_a_world in audited for entry in of_a_world]
+    order = [task["id"] for task in info["tasks"]]
+    results.sort(key=lambda entry: order.index(entry["id"]))
+
+    passed = sum(r["ok"] for r in results)
     return {
         "suite": name,
         "suite_sha256": info["suite_sha256"],
@@ -205,58 +142,45 @@ def audit_suite(
         "passed": passed,
         "failed": len(results) - passed,
         "all_passed": passed == len(results),
-        "physics_calibrated_count": calibrated_count,
         "domains": info["domains"],
-        "sensor_tiers": info.get("sensor_tiers") or {},
+        "sensor_tiers": info["sensor_tiers"],
         "wall_s": round(time.perf_counter() - t0, 2),
         "results": results,
     }
 
 
+def render_audit(found: dict[str, Any]) -> str:
+    lines = [f"RTB Suite Audit ({found['suite']}): {found['passed']}/{found['total']} passed in {found['wall_s']}s"]
+    for r in found["results"]:
+        lines.append(f"  [{'PASS' if r['ok'] else 'FAIL'}] {r['id']:<38s} inaction={r.get('inaction_score', '?')} "
+                     f"ms={r.get('milestones', '?')} cam_std={r.get('camera_std', '-')}"
+                     + (f"  ERRORS={r['errors']}" if r["errors"] else ""))
+    return "\n".join(lines)
+
+
 def prefetch_suite(name: str = "standard") -> dict[str, Any]:
-    """Download and cache all MuJoCo Menagerie robot models required by `name` into `assets/cache/menagerie`."""
     from ..mujoco import assets as _sets_menagerie_cache  # noqa: F401
+    from .. import robots
+    from ..robots import is_imported_robot
     from ..robots.traits import traits_for
     import mujoco_menagerie
 
-    info = suite_info(name)
-    models: list[str] = []
-    for rname in info["robots"]:
-        try:
-            tr = traits_for(rname)
-            if tr.menagerie_model and tr.menagerie_model not in models:
-                models.append(tr.menagerie_model)
-        except KeyError:
-            pass
+    wanted = suite_info(name)["robots"]
+    models = [model for kit in robots.every() if kit.model.mounted and kit.name in wanted
+              for model in kit.model.menagerie]
+    models += [traits_for(robot).menagerie_model for robot in wanted if is_imported_robot(robot)]
+    models = [model for model in dict.fromkeys(models) if model]
     t0 = time.perf_counter()
     if models:
         mujoco_menagerie.prefetch(models)
-    return {
-        "suite": name,
-        "robots": info["robots"],
-        "menagerie_models": models,
-        "wall_s": round(time.perf_counter() - t0, 2),
-    }
+    return {"suite": name, "robots": wanted, "menagerie_models": models, "wall_s": round(time.perf_counter() - t0, 2)}
 
 
 def render_suite_info(info: dict[str, Any]) -> str:
-    sensor_line = f" | Sensors: {info['sensor_tiers']}" if info.get("sensor_tiers") else ""
-    chain_line = f" | Chains: {info['chain_lengths']}" if info.get("chain_lengths") else ""
-    lines = [
-        f"RTB Suite: {info['name']} ({info['total_tasks']} tasks) | sha256={info['suite_sha256'][:16]}",
-        f"  {info['description']}",
-        f"  Robots ({len(info['robots'])}): {', '.join(info['robots'])}",
-        f"  Worlds ({len(info['worlds'])}): {', '.join(info['worlds'])}",
-        f"  Tiers: {info['tiers']} | Domains: {info['domains']}{sensor_line}{chain_line}",
+    return "\n".join([
+        f"{info['name']}: {info['description']}",
+        f"  its cases and worlds: sha256 {info['suite_sha256'][:16]}",
         "",
-        "  ID                                    Tier  Chain  Sensor  Domain                Robots                     World              Milestones  Realism",
-        "  " + "-" * 141,
-    ]
-    for t in info["tasks"]:
-        rstr = "+".join(t["robots"])
-        st = str(t.get("sensor_tier") or "-")
-        cl = f"{int(t.get('chain_length', 1))}x"
-        lines.append(
-            f"  {t['id']:<38s} T{t['tier']}   {cl:<5s}  {st:<6s}  {t['domain']:<20s}  {rstr:<26s} {t['world']:<18s} {t['milestones']:<11d} {t['realism']}"
-        )
-    return "\n".join(lines)
+        f"  {'mission':<38} {'kind':<21} {'tier':<5} {'sensors':<8} {'world':<18} robots",
+        *(f"  {t['id']:<38} {t['domain']:<21} {t['tier']:<5} {t.get('sensor_tier', '-'):<8} {t['world']:<18} "
+          f"{', '.join(t['robots'])}" for t in info["tasks"])])

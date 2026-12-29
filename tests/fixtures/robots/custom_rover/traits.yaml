@@ -1,0 +1,13 @@
+name: custom_rover
+root_body: chassis
+footprint_radius_m: 0.48
+height_m: 0.52
+mass_kg: 26.8
+locomotion: {kind: ackermann, max_speed_mps: 3.8, max_yaw_rate_rad_s: 1.5, wheelbase_m: 0.54, track_m: 0.53, max_steer_rad: 0.52, wheel_radius_m: 0.09}
+sensors:
+- {name: front, kind: camera, hz: 10, body: chassis, extra: {pos: [0.4, 0, 0.285], pitch_deg: -9, fovy: 72}}
+- {name: imu, kind: imu, hz: 100, body: chassis}
+- {name: lidar, kind: lidar, hz: 10, body: chassis, extra: {pos: [0.14, 0, 0.34]}}
+- {name: gps, kind: gps, hz: 5, body: chassis, extra: {mode: field}}
+- {name: ultrasonic_ring, kind: rangefinder, hz: 15, body: chassis, extra: {min_range_m: 0.04, max_range_m: 2.5, fov_deg: 18, z_offset_m: 0.04}}
+- {name: bumper, kind: bumper, hz: 20, body: chassis}

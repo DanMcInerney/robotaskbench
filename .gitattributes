@@ -9,5 +9,4 @@ firmware/** text eol=lf
 third_party/robotis/*.cpp -text
 third_party/robotis/*.hpp -text
 third_party/robotis/*.model -text
-# The Pupper image copies RTB's launch capture and runs it inside Linux (docker/pupper.Dockerfile): keep LF across OSes.
-rtb/hosts/ros_launch.py text eol=lf
+third_party/robotis/dynamixel_sdk/*.py -text

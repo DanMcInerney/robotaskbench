@@ -1,0 +1,16 @@
+<mujoco model="surface_boat">
+  <option timestep="0.002" integrator="implicitfast" iterations="50"/>
+  <worldbody>
+    <body name="hull" pos="0 0 0.08">
+      <freejoint name="root"/>
+      <geom name="keel" type="box" size="0.28 0.13 0.05" mass="4.0" rgba="0.12 0.52 0.65 1"/>
+      <geom name="bow" type="sphere" pos="0.28 0 0" size="0.09" mass="0.4" rgba="0.95 0.95 0.97 1"/>
+      <site name="thruster_site" pos="-0.29 0 0" size="0.015"/>
+      <camera name="front" pos="0.25 0 0.08" xyaxes="0 -1 0 0 0 1" fovy="70"/>
+    </body>
+  </worldbody>
+  <actuator>
+    <motor name="propeller_thrust" site="thruster_site" gear="1 0 0 0 0 0" ctrlrange="-15 25"/>
+    <motor name="rudder_yaw" site="thruster_site" gear="0 0 0 0 0 1" ctrlrange="-6 6"/>
+  </actuator>
+</mujoco>

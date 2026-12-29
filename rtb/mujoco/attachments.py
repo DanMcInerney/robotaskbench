@@ -1,16 +1,7 @@
-"""Attachments: rigid things a kit carries, each an entity of its own.
-
-A case turns them on with the robot option `attach`, a list of the names its kit offers (`KitAdapter.ATTACHMENTS`):
-`options: {attach: [balloon, needle]}`. At build each becomes a rigid child body of the part of the kit it is fixed to
-(`Attachment.on`), with no joint, its mass and its look, under the robot's prefix: on side `a`, the body and the entity
-`a/balloon` (a lone solver's `robot/balloon`). What holds it on (a balloon's stalk, a needle's mast) is the robot's own:
-those geoms (`mount`) go in a rigid child body `<name>_mount` of the same part, under the robot's prefix and so among its
-bodies, and only the thing itself is the attachment's entity: a needle that meets the other's stalk has not met its
-balloon.
-
-The body's origin is the attachment's point (`at`: a balloon's centre, a needle's tip), which the truth reports as the
-entity's position. Every geom collides with everything, walls and furniture too (a robot minds its tail: the plan's
-E7). No shipped case gives `attach`, so no shipped pair carries one.
+"""Attachments: rigid things a kit carries, each an entity of its own (`a/balloon`), which a case turns on by name with
+the robot option `attach`. An attachment's origin is its point (a balloon's centre, a needle's tip), which the truth
+reports. What holds it on (a stalk, a mast) is a body of the robot's own, `<name>_mount`: a needle that meets the
+other's stalk has not met its balloon.
 """
 
 from __future__ import annotations
@@ -23,8 +14,7 @@ import numpy as np
 
 @dataclass(frozen=True)
 class Part:
-    """One geom: a sphere at `a` of radius `r`, or a capsule from `a` to `b` of radius `r`; `a` and `b` in the frame of
-    the body it goes on (a mount's: the part the attachment is fixed to; the attachment's own: its point)."""
+    """One geom: a sphere at `a` of radius `r`, or a capsule from `a` to `b`, in the frame of the body it goes on."""
 
     a: tuple[float, float, float]
     r: float
@@ -45,9 +35,8 @@ class Part:
 
 @dataclass(frozen=True)
 class Attachment:
-    """A thing fixed to the kit's body `on` (its unprefixed name) with its point at `at` in that body's frame: its own
-    `parts` (in its point's frame), and the `mount` that holds it on (in `on`'s frame, the robot's own). `radius` is its
-    footprint for the referee's gaps."""
+    """A thing fixed to the kit's body `on` with its point at `at` in that body's frame: its `parts` in its point's
+    frame, and the `mount` that holds it on in `on`'s. `radius` is its footprint for the referee's gaps."""
 
     on: str
     at: tuple[float, float, float]
@@ -60,18 +49,16 @@ class Attachment:
         return sum(p.mass_g for p in (*self.parts, *self.mount))
 
 
-BALLOON_D, BALLOON_G = 0.18, 3.0  # the duel's balloon: about 18 cm and 3 g
-STALK_R, STALK_G = 0.003, 2.0  # its stalk, a rod, the robot's own (the Microduck's probe's: duck_balloon.py)
+BALLOON_D, BALLOON_G = 0.18, 3.0  # assumed
+STALK_R, STALK_G = 0.003, 2.0  # the rod the Microduck was probed with
 NEEDLE_M, NEEDLE_R, NEEDLE_G = 0.05, 0.0006, 1.0  # a sewing needle, a thin 5 cm capsule
 MAST_R, MAST_G = 0.002, 2.0  # the mast and boom holding the needle at the balloon's height, the robot's own
 RED, WHITE, STEEL = (0.9, 0.1, 0.1, 1.0), (0.9, 0.9, 0.9, 1.0), (0.7, 0.7, 0.75, 1.0)
 
 
 def duel_kit(on: str, stalk_from, balloon_at, mast_from, needle_tip) -> dict[str, Attachment]:
-    """The balloon duel's two attachments on a kit's body `on` (its frame, in metres): a balloon on a stalk from
-    `stalk_from` to just under its centre `balloon_at`, and a needle pointing forward (+x) with its tip at `needle_tip`,
-    held by a mast up from `mast_from` to the needle's height and a boom forward to the needle's back. 8 g in all, the
-    mass the Microduck was probed with."""
+    """The balloon duel's two attachments on a kit's body `on`, in metres in its frame: a balloon on a stalk, and a
+    needle pointing forward (+x) on a mast and a boom. 8 g in all."""
     r = BALLOON_D / 2
     centre, tip = np.asarray(balloon_at, float), np.asarray(needle_tip, float)
     head = np.array([mast_from[0], mast_from[1], tip[2]])
@@ -86,8 +73,6 @@ def duel_kit(on: str, stalk_from, balloon_at, mast_from, needle_tip) -> dict[str
 
 
 def chosen(offered: dict[str, Attachment], option, kit: str) -> list[str]:
-    """The attachments a robot option `attach` asks for, checked against what the kit offers: a list of its names, each
-    once. None or absent: none."""
     if option is None:
         return []
     if not isinstance(option, list) or not all(isinstance(n, str) for n in option):
@@ -101,8 +86,6 @@ def chosen(offered: dict[str, Attachment], option, kit: str) -> list[str]:
 
 
 def fit(child: mujoco.MjSpec, offered: dict[str, Attachment], names: list[str]) -> mujoco.MjSpec:
-    """Add each named attachment to the kit's spec `child`, before it is attached into the scene: its body (named as
-    the attachment, so `<prefix><name>` once attached) and its mount's geoms on the part it is fixed to."""
     for name in names:
         att = offered[name]
         parent = child.body(att.on)

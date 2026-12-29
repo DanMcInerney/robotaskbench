@@ -1,0 +1,15 @@
+# The AgileX Hunter SE: AgileX's own ROS 2 driver, on the CAN bus of its chassis, with a lidar and a GPS receiver fitted to
+# it that run under ROS's own drivers.
+name: hunter_se
+link: {level: device}
+software: [hunter_ros2 2c932a8d, ugv_sdk f2704eac, rplidar_ros 2.1.0, ublox_gps 2.3.0]
+computer:
+  image: hunter_se
+  base:
+    inputs: [docker/hunter_se, rtb/hosts/realtime/rtdev.c]
+    build: {minutes: 3, gb: 1.4}
+  files:
+    /opt/rtb/ros/fastdds.xml: rtb/robots/hunter_se/fastdds.xml
+    /opt/rtb/ros/realsense_feed.py: rtb/kits/realsense_feed.py
+    /opt/rtb/ros/picture_ring.py: rtb/kits/picture_ring.py
+drive: {topic: /cmd_vel, message: Twist, max: [1.0, 0.6]}   # the house's top speeds (its pilot's text)

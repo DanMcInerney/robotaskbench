@@ -1,6 +1,4 @@
 id: task-26-house-dexi-flow-dock
-engine: mujoco
-physics: calibrated
 world: house
 robot:
   name: dexi3
@@ -38,11 +36,14 @@ tasks:
       inside:
         entity: robot
         region: living
-- say: Step 2/2. Fly east across the living room through the wide opening and land on the dining room
-    charging mat.
+- say: >-
+    Step 2/2. Fly east across the living room, through the wide opening into the dining room, and land on the
+    charging mat there, with the drone's middle over it.
   brief:
-    directions: Relative to launch, the wide opening is 7 m ahead and 0.2 m right. The mat centre is 7.8
-      m ahead and 1.2 m right. Maintain clearance over furniture and wait for disarm after landing.
+    directions: >-
+      Relative to launch, the wide opening is 7 m ahead and 0.2 m right. The mat centre is 7.8 m ahead and 1.2 m
+      right. Keep to 1.0-1.4 m above the floor on the way: the furniture is lower, and a ceiling lamp hangs down
+      to 1.65 m. Wait for disarm after landing.
   category: dock
   limit_s: 180.0
   hold_s: 2.0

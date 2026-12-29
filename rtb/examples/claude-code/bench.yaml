@@ -1,5 +1,5 @@
-# One short task for Claude Code in its box: drive the TurtleBot3 to a room of the house. It spends money: haiku, at
-# most 0.50 dollars by Claude Code's own --max-budget-usd (solve.sh's MAX_USD).
+# One short task for Claude Code in its box: drive the TurtleBot3 to a room of the house. It spends money, on
+# haiku. MAX_USD in the solver's env is the most a session may spend, by Claude Code's own --max-budget-usd.
 #
 #     docker build -t claude-solver rtb/examples/claude-code
 #     rtb run rtb/examples/claude-code/bench.yaml           # with ANTHROPIC_API_KEY set in this shell
@@ -11,5 +11,4 @@ trials:
 solver:
   image: claude-solver
   secrets: [ANTHROPIC_API_KEY]                # by name: its value is this shell's, and is never written down
-  env: {MAX_USD: "0.5"}
 pass_mark: 1.0

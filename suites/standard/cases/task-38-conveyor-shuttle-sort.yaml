@@ -1,12 +1,10 @@
 id: task-38-conveyor-shuttle-sort
-engine: mujoco
-physics: calibrated
 world: suites/standard/worlds/conveyor_bench.yaml
-say: You are operating a 6-DOF B601 arm with a wrist RealSense D405 RGB-D camera at
-  an industrial electronics QA bench. Intercept both the red sensor module and the
-  yellow relay module riding on the reciprocating linear shuttle conveyor and place
-  them cleanly at rest inside the static blue QA tray on your left, without ever tipping
-  the fragile glass calibration vial riding between them.
+say: >-
+  You are operating a 6-DOF B601 arm with a wrist RealSense D405 RGB-D camera at an industrial electronics QA
+  bench. Intercept both the red sensor module and the yellow relay module riding on the reciprocating linear
+  shuttle conveyor, set them down inside the static blue QA tray on your left, let go of them, and leave them
+  lying still. Never tip over the fragile glass calibration vial riding between them.
 category:
 - place
 needs_sight: true

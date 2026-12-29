@@ -1,4 +1,4 @@
-"""Angles: wrapping a heading into the half-open range [-pi, pi)."""
+"""Wrapping a heading into [-pi, pi)."""
 
 from __future__ import annotations
 

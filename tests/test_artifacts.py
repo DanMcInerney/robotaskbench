@@ -1,13 +1,5 @@
-"""What a run fetches that is neither code nor an image (rtb/install/artifacts.py): a folder packed for publishing
-and fetched again, from a folder and from an address, with nothing here but temporary folders and a file server on
-this machine's loopback.
-
-- A folder packs to the same bytes whenever and wherever it is packed, so its pin is its content's.
-- A fetched folder is the packed one, whole, a program still a program; one whose archive is not the pinned bytes is
-  refused before anything is unpacked, and leaves nothing behind.
-- What can't be fetched is built only where nothing is configured to fetch from, or when the caller asks; a machine
-  set up to fetch is told what is missing and the command, and builds nothing unasked.
-"""
+"""What a run fetches that is neither code nor an image (rtb/install/artifacts.py): a folder packed for publishing, and
+fetched again from a folder and from a file server on this machine's loopback."""
 
 from __future__ import annotations
 
@@ -21,11 +13,9 @@ import pytest
 
 from rtb.install import artifacts, images
 
-pytestmark = pytest.mark.contract
-
 
 def folder(root: Path) -> Path:
-    """A firmware build's folder in small: a program, a table, a file in a folder, and what its build left behind."""
+    """A firmware build's folder in small, with what its build left behind."""
     (root / "tables").mkdir(parents=True)
     (root / "program").write_bytes(bytes(range(256)) * 64)
     (root / "program").chmod(0o755)
@@ -115,7 +105,7 @@ def test_what_cannot_be_fetched_is_built_only_where_nothing_is_configured_or_whe
     artifacts.get(other)
     monkeypatch.delenv("RTB_BUILD")
     monkeypatch.delenv("RTB_ARTIFACTS")
-    artifacts.get(other)  # nothing configured to fetch from: built here, as it always was
+    artifacts.get(other)  # nothing configured to fetch from
     assert built == ["def456"] * 3
     with pytest.raises(images.Missing, match="not on this machine to pack"):
         artifacts.pack(other, tmp_path / "out2")

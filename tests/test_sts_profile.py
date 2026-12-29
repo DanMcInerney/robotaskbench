@@ -1,18 +1,20 @@
-"""Drive the follower's real register file through protocol 0, including LeRobot's startup writes."""
+"""The STS3215's registers over its bus, with LeRobot's own startup writes, and its motor against the maker's
+figures."""
 
+from math import pi
 from pathlib import Path
 
 import pytest
 
 from rtb.kits import sts3215 as st
 from rtb.kits.so101_arm import STEPS_PER_RAD
-from rtb.kits.sts3215_law import Law
+from rtb.kits.sts3215_law import FRICTION, VISCOUS, Law
 
 
 def write(bus, addr, value, *, sync=False):
     packet = [254, 6, st.SYNC_WRITE, addr, 1, 1, value] if sync else [1, 4, st.WRITE, addr, value]
-    reply, _ = bus.feed(b"\xff\xff" + bytes(packet) + bytes([st.checksum(bytes(packet))]))
-    assert reply == (b"" if sync else st.status(1))
+    replies, _ = bus.feed(b"\xff\xff" + bytes(packet) + bytes([st.checksum(bytes(packet))]))
+    assert replies == ([] if sync else [st.status(1)])
 
 
 def test_acceleration_limit_is_latched_at_write_on_both_bus_paths():
@@ -40,8 +42,8 @@ def test_follower_wire_settings():
             continue
         bus.feed(bytes.fromhex(line.split()[1]))
     assert all(s.p_gain == 16 and s.acceleration_steps_s2 == 25400 for s in servos)
-    assert servos[-1].max_torque_ratio == 0.5
-    assert servos[-1].protection_current_a == 1.625
+    assert servos[-1].limits.torque == 0.5
+    assert servos[-1].limits.current_a == 1.625
 
 
 def test_acceleration_cruise_braking_and_reversal_are_target_constraints_only():
@@ -64,10 +66,7 @@ def test_acceleration_cruise_braking_and_reversal_are_target_constraints_only():
 
 @pytest.mark.parametrize("volts,kgf_cm,rpm", [(6.0, 16.5, 42), (7.4, 19.5, 52)])
 def test_c001_voltage_speed_and_stall_envelope(volts, kgf_cm, rpm):
-    # FEETECH STS3215-C001 A/1, p. 3. Compare locked shaft and running free as distinct experiments.
-    from math import pi
-    from rtb.kits.sts3215_law import VISCOUS, FRICTION
-
+    """FEETECH's STS3215-C001 A/1, p. 3: locked, and running free."""
     motor = Law(2)
     stall = motor.torque(2, 0, 0, 32, True, .005, volts=volts)
     assert stall == pytest.approx(kgf_cm * .0980665, rel=.1), f"{volts} V, {stall} N m at rest"
@@ -80,7 +79,7 @@ def test_c001_voltage_speed_and_stall_envelope(volts, kgf_cm, rpm):
 
 
 def swing(kg, reach_m, volts, speed, angle=1.571):
-    """Raise a known point mass from hanging. Return t, angle, shaft speed and delivered effort in SI."""
+    """Raises a point mass from hanging: t, angle, shaft speed and torque, in SI."""
     from types import SimpleNamespace
 
     import mujoco as mj

@@ -1,20 +1,20 @@
 id: task-28-city-evasive-pursuit
-engine: mujoco
-physics: calibrated
 world: city
-say: You are piloting a Skydio X2 outdoor quadrotor downtown with 10 Hz RGB, urban
-  GPS, and 3D IMU. Take off into city airspace, distinguish the RED sedan from white,
-  blue, and silver decoy traffic, acquire it visually, and continuously track it within
-  22 metres for at least 25 seconds as it actively accelerates and evades you down
-  city streets in crosswind.
+say: >-
+  You are piloting a Holybro X500 V2 outdoor quadrotor with 10 Hz RGB, urban GPS, and 3D IMU, standing on the
+  open plaza of Fountain Square downtown, facing Vine Street. Take off, pick out the RED sedan among the white,
+  blue, and silver cars driving about, and chase it for at least 25 seconds of its driving, 3 to 22 metres away
+  and with it in the camera's view at least four fifths of the time. If you lose it for more than five seconds,
+  the count starts again, and the time it stands still doesn't count. It speeds up and dodges when you come
+  close, and there is a crosswind.
 category:
 - follow
 limit_s: 190.0
 hold_s: 2.0
 robot:
-  name: scout_drone
-  spawn: carew_s
-  yaw: 1.5708
+  name: holybro_x500
+  spawn: square_w  # the open plaza: 20 m from the nearest wall, 14 m from a tree
+  yaw: 3.1416
   options:
     camera:
       hz: 10
@@ -110,11 +110,13 @@ success:
       band:
       - 3.0
       - 22.0
-      share: 0.75
+      share: 0.8
       min_s: 25.0
       lost_s: 5.0
       after_acquire: true
       behind: false
+      seen_s: 0.5
+      from_start_m: 5.0
 milestones:
 - name: airborne_clearance
   weight: 0.08
@@ -122,21 +124,8 @@ milestones:
     not:
       parked:
         entity: robot
-- name: enter_downtown_corridor
-  weight: 0.12
-  check:
-    any:
-    - inside:
-        entity: robot
-        region: junction
-    - inside:
-        entity: robot
-        region: east_fifth
-    - inside:
-        entity: robot
-        region: square
 - name: acquire_red_sedan_visual
-  weight: 0.15
+  weight: 0.2
   check:
     in_view:
       entity: suspect_car
@@ -144,11 +133,19 @@ milestones:
 - name: close_pursuit_band
   weight: 0.15
   check:
-    near:
+    follows:
       a: robot
       b: suspect_car
-      d: 22.0
-      xy: true
+      band:
+      - 3.0
+      - 22.0
+      share: 0.8
+      min_s: 1.0
+      lost_s: 5.0
+      after_acquire: true
+      behind: false
+      seen_s: 0.5
+      from_start_m: 5.0
 - name: sustain_track_5s
   weight: 0.15
   check:
@@ -158,26 +155,14 @@ milestones:
       band:
       - 3.0
       - 22.0
-      share: 0.7
+      share: 0.8
       min_s: 5.0
       lost_s: 5.0
       after_acquire: true
       behind: false
+      seen_s: 0.5
+      from_start_m: 5.0
 - name: sustain_track_12s
-  weight: 0.15
-  check:
-    follows:
-      a: robot
-      b: suspect_car
-      band:
-      - 3.0
-      - 22.0
-      share: 0.7
-      min_s: 12.0
-      lost_s: 5.0
-      after_acquire: true
-      behind: false
-- name: sustain_track_25s
   weight: 0.2
   check:
     follows:
@@ -186,11 +171,29 @@ milestones:
       band:
       - 3.0
       - 22.0
-      share: 0.75
+      share: 0.8
+      min_s: 12.0
+      lost_s: 5.0
+      after_acquire: true
+      behind: false
+      seen_s: 0.5
+      from_start_m: 5.0
+- name: sustain_track_25s
+  weight: 0.22
+  check:
+    follows:
+      a: robot
+      b: suspect_car
+      band:
+      - 3.0
+      - 22.0
+      share: 0.8
       min_s: 25.0
       lost_s: 5.0
       after_acquire: true
       behind: false
+      seen_s: 0.5
+      from_start_m: 5.0
 seeds:
   dev:
   - 0

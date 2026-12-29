@@ -1,4 +1,4 @@
-"""LeKiwi calibrated through the Feetech wire, physical base and encoder. No host or renderer required."""
+"""LeKiwi's wheels and arm servos through the Feetech wire: motor, body and encoder, with no host and no renderer."""
 
 import math
 from contextlib import contextmanager
@@ -8,12 +8,13 @@ import numpy as np
 import pytest
 
 from rtb.kits import sts3215 as st, sts3215_law as motor
+from rtb.mujoco.friction import Underfoot
 from rtb.robots.lekiwi.kit import Kit
 
 
 def _write(bus, sid, address, *data):
     body = bytes([sid, len(data) + 3, st.WRITE, address, *data])
-    reply, _ = bus.feed(b"\xff\xff" + body + bytes([st.checksum(body)]))
+    (reply,), _ = bus.feed(b"\xff\xff" + body + bytes([st.checksum(body)]))
     assert reply == st.status(sid)
 
 
@@ -24,12 +25,13 @@ def _base(*, floor=True, wall=False, dt=0.005, limit=1000, speed=1800):
     if wall:
         spec.worldbody.add_geom(name="wall", type=mj.mjtGeom.mjGEOM_BOX, size=[.02, .5, .05], pos=[.25, 0, .05])
     kit = Kit({"camera": False})
-    kit.physics = "calibrated"
     kit.build(spec, "r/", (0, 0, 0), 0)
     spec.option.timestep = dt
     m = spec.compile()
     d = mj.MjData(m)
     kit.bind(m, d, "r/", np.random.default_rng(0))
+    if floor:
+        kit.underfoot = Underfoot(m, None, 1.0)
     mj.mj_forward(m, d)
     bus = st.Bus(list(kit.servos.values()))
     for sid, target in zip((7, 8, 9), (-speed, 0, speed)):
@@ -51,7 +53,6 @@ def _advance(kit, seconds):
 
 
 def test_airborne_velocity_needs_current_and_spinning_wheels_coast():
-    """The same signed goal with zero and normal effort. With power off, drag cannot reverse a wheel."""
     kit, bus = _base(floor=False, limit=0)
     for _ in range(40):
         _advance(kit, .005)
@@ -116,7 +117,7 @@ def test_a_wall_blocks_the_chassis_while_the_wheels_slip():
 
 
 def test_limited_airborne_acceleration_obeys_the_motor_impulse_bound():
-    """Even with no losses or wheel inertia, 20 current units cannot spin up the reflected rotor any faster."""
+    """With no losses or wheel inertia, 20 current units cannot spin the reflected rotor up any faster."""
     kit, bus = _base(floor=False)
     _write(bus, 9, st.PROTECTION_CURRENT, 20, 0)
     for _ in range(40):
@@ -231,19 +232,18 @@ def test_bus_status_and_payload_describe_the_same_stall(monkeypatch, sync):
 
     monkeypatch.setattr(type(memory), "__getitem__", trip)
     packet = bytes([254, 5, st.SYNC_READ, 65, 1, 9] if sync else [9, 4, st.READ, 65, 1])
-    reply, _ = bus.feed(b"\xff\xff" + packet + bytes([st.checksum(packet)]))
+    (reply,), _ = bus.feed(b"\xff\xff" + packet + bytes([st.checksum(packet)]))
     assert reply[4] == reply[5] == 0
     assert memory[st.STATUS] == st.ERR_OVERLOAD
 
 
 @pytest.mark.parametrize("arm_busy", [False, True])
 def test_direct_watchdog_stops_every_wheel_without_changing_acceleration(arm_busy):
-    from rtb.mujoco.robots.direct_relays import DirectLeKiwiRelay
+    from rtb.robots.lekiwi.quick import Host
 
     kit, bus = _base()
     try:
-        relay = DirectLeKiwiRelay(kit)
-        relay.connect()
+        relay = Host(kit)
         relay.send(b'{"theta.vel": 45}')
         relay.tick(0)
         for sid in (7, 8, 9):

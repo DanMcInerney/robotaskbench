@@ -1,20 +1,8 @@
-"""The Microduck's camera, as `mediad --sim-camera` reads it: a unit in the robot's container, the standard library
-only, so the robot's image holds none of RTB's world. It listens on loopback at `microduck.camera.PORT` and sends one
-frame each 1/30 s of the wall: a little-endian u32 of the frame's length, then the frame, UYVY at 1280x720, the maker's
-own format (rtb/robots/microduck/camera.py).
-
-**The picture** is the newest in the ring in the camera's volume, already UYVY (rtb/kits/picture_ring.py, which lies
-beside this file in the robot's image: its layout, its reader, and the camera's delay, of which this robot's sheet
-states none). It's read with `pread`, never mapped, into a spare buffer, and kept only if it wasn't torn. Until the
-first picture, and on a run with no camera, the frame is a still mid-grey: `webrtcsink` registers the robot as a producer only once it has a frame,
-and with no producer a solver has no session, so no `control` channel and no robot. A camera that falls behind has its
-newest picture sent again, as a stalled pipeline would.
-
-It never waits on `mediad`: a frame is sent without blocking, and a frame not yet gone when the next is due is
-finished first and the period it missed is skipped, as a camera that drops a frame does. A late wake skips the
-periods it missed too, so the rate on the wall stays at 30 or under. A line a minute in its log says what it sent and
-how old the pictures were when first sent.
-"""
+"""The Microduck's camera, as `mediad --sim-camera` reads it: a unit in the robot's container, standard library only. It
+sends the ring's newest picture each 1/30 s on loopback as `[u32 little-endian length][raw UYVY frame]`
+(mediad/src/pipeline.rs, `read_frames`), and mid-grey until the first or with no camera: `mediad` registers the robot
+only once it has a frame, and a solver can't reach one that isn't registered. A frame still going when the next is due
+is finished, and that one skipped."""
 
 import os
 import selectors
@@ -29,9 +17,9 @@ else:  # run as a file in the robot's image under `python3 -I`, which leaves the
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     from picture_ring import Ring, raw_parts
 
-WIDTH, HEIGHT, FPS = 1280, 720, 30  # microduck.camera's
-PORT = 7901
-PARTS = raw_parts("head", WIDTH, HEIGHT, 2)  # its PARTS
+WIDTH, HEIGHT, FPS = 1280, 720, 30  # `[media] quality`'s default rung, 720p30 (/etc/robot/robotd.toml)
+PORT = 7901  # the port `--sim-camera` names (the maker's own first frame port: scripts/duck-sim), on loopback only
+PARTS = raw_parts("head", WIDTH, HEIGHT, 2)  # UYVY's two bytes a pixel
 FRAME_BYTES = PARTS[0].room
 PERIOD_NS = 1_000_000_000 // FPS
 LENGTH = struct.pack("<I", FRAME_BYTES)

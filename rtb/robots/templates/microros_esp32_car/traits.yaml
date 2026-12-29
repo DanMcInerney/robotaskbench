@@ -1,0 +1,9 @@
+name: microros_esp32_car
+root_body: chassis
+footprint_radius_m: 0.145
+height_m: 0.165
+mass_kg: 1.45
+locomotion: {kind: diff, max_speed_mps: 0.55, max_yaw_rate_rad_s: 1.85, track_m: 0.196, wheel_radius_m: 0.032}
+sensors:
+- {name: front, kind: camera, hz: 5, body: chassis, extra: {pos: [0.055, 0, 0.082], pitch_deg: 17.5, fovy: 68, width: 640, height: 480}}
+- {name: lidar, kind: lidar, hz: 10, body: chassis, extra: {pos: [-0.015, 0, 0.095], num_rays: 360, range_max: 10}}

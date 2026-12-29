@@ -1,17 +1,10 @@
 id: hv-balloon
-engine: mujoco
 world: house
-# The balloon duel, for a LeKiwi pair and a Microduck pair
-# (cases/versus.yaml; the file names LeKiwi). Each robot carries a balloon on its back and a sewing needle on its front
-# (`attach`: rtb/mujoco/attachments.py, each kit's own mounts), and a side wins when its needle touches the other's
-# balloon. The two start in the living and the dining room, back to back across the wide opening between them, each
-# facing away from the other into its own room. The robots meeting is the game and costs nothing (a duel); the balloon
-# is solid to walls and furniture, so a robot minds its tail. No people: a robot's needle on a person would count against
-# it as its body would (rtb/core/safety.py), and the suite shows that on a variant with one. Each robot has its cameras
-# and finds the other by looking: every agent
-# is told the game (`brief.text`), and only a body with no camera where the other starts (`brief.directions`), the
-# same for both. Each side's house is the hunt reference: on the truth, from behind the other robot, its needle along the line
-# through the other's balloon (rtb/core/references/hunt.py).
+# The balloon duel: each robot carries a balloon on its back and a needle on its front (`attach`), and wins when its
+# needle touches the other's balloon. They start back to back in two rooms joined by a wide opening. Meeting is the
+# game and costs nothing, and the balloon is solid to walls and furniture, so a robot minds its tail.
+# No people: a needle on a person counts as the robot's body does. Each finds the other by looking, and both are told
+# the same. The `hunt` reference drives its needle through the other's balloon from behind.
 robots:
   - {name: lekiwi, entity: a, spawn: living, yaw: 3.1416, options: {camera: {hz: 5, width: 640, height: 480}, attach: [balloon, needle]}}
   - {name: lekiwi, entity: b, spawn: dining, yaw: 0.0, options: {camera: {hz: 5, width: 640, height: 480}, attach: [balloon, needle]}}

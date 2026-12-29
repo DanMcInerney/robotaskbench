@@ -1,18 +1,13 @@
-"""Synchronized physics capture: 1 Hz `mjState` keyframes & failure-triggered physics ring dump.
-
-- `KeyframeTape` writes full MuJoCo physics state checkpoints (`mj_getState(..., mjSTATE_FULLPHYSICS)`) at 1 Hz
-  to `world/keyframes.mjstate` so `rtb fork <trial>@<t>` can restore exact physics state at any second `t`.
-- `PhysicsRingBuffer` keeps a rolling 20 Hz circular buffer of active contacts (geom names, distance, normal
-  force), joint velocities, and actuator efforts/saturation ratios, dumping `world/physics.bin` (gzip-compressed
-  JSON frames) on episode failure (or always when requested) with negligible runtime overhead.
-"""
+"""What a trial keeps of its physics: a full MuJoCo state each second (`world/keyframes.mjstate`), from which `rtb fork`
+goes on, and the last seconds' contacts and efforts of a trial that failed (`world/physics.bin`)."""
 
 from __future__ import annotations
 
-import enum
 import gzip
 import json
+import queue
 import struct
+import threading
 from collections import deque
 from pathlib import Path
 from typing import Any
@@ -20,87 +15,75 @@ from typing import Any
 import mujoco
 import numpy as np
 
-from ..moves import no_move, refused
-
-KEYFRAME_MAGIC = b"RTBK1\x00\x00\x00"  # 8-byte header magic
+KEYFRAME_MAGIC = b"RTBK1\x00\x00\x00"
 KEYFRAME_SPEC = int(mujoco.mjtState.mjSTATE_FULLPHYSICS)
 
 
-class _TapePhase(enum.Enum):
-    OPEN = "open"
-    CLOSED = "closed"
-
-
-_TAPE_NEXT = {_TapePhase.OPEN: frozenset({_TapePhase.CLOSED}), _TapePhase.CLOSED: frozenset()}
-
-
 class KeyframeTape:
-    """Writes 1 Hz `mjSTATE_FULLPHYSICS` binary checkpoints into `world/keyframes.mjstate`."""
+    """Writes a full state each PERIOD_S, on a thread of its own: a slow disk would hold the step, and make a
+    real-time world late. A write that failed ends the tape, and the next call raises it."""
 
-    def __init__(self, path: str | Path, model: mujoco.MjModel, *, period_s: float = 1.0):
-        self.path = Path(path)
-        self.period_s = float(period_s)
-        self.state_size = int(mujoco.mj_stateSize(model, KEYFRAME_SPEC))
-        self._buf = np.zeros(self.state_size, dtype=np.float64)
-        self._next_t: float = 0.0
-        self.count: int = 0
-        self._phase = _TapePhase.OPEN
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        self._fh = self.path.open("wb")
+    PERIOD_S = 1.0
+
+    def __init__(self, path: Path, model: mujoco.MjModel):
+        self._buf = np.zeros(mujoco.mj_stateSize(model, KEYFRAME_SPEC))
+        self._next_t = 0.0
+        self._closed = False
+        path.parent.mkdir(parents=True, exist_ok=True)
+        self._fh = path.open("wb")
         # Header: 8-byte magic + uint32 state_size + uint32 spec_flags
-        self._fh.write(KEYFRAME_MAGIC)
-        self._fh.write(struct.pack("<II", self.state_size, KEYFRAME_SPEC))
+        self._fh.write(KEYFRAME_MAGIC + struct.pack("<II", len(self._buf), KEYFRAME_SPEC))
+        self._taken: queue.SimpleQueue[bytes | None] = queue.SimpleQueue()  # None ends the thread
+        self._error: OSError | None = None
+        self._writer = threading.Thread(target=self._write, name="rtb-keyframes", daemon=True)
+        self._writer.start()
 
-    def maybe_capture(self, model: mujoco.MjModel, data: mujoco.MjData, *, force: bool = False) -> bool:
-        if self._phase is not _TapePhase.OPEN:
-            raise refused("KeyframeTape", "maybe_capture", self._phase)
+    def _write(self) -> None:
+        with self._fh:
+            while (taken := self._taken.get()) is not None:
+                try:
+                    self._fh.write(taken)
+                    self._fh.flush()
+                except OSError as error:
+                    self._error = error
+                    return
+
+    def capture(self, model: mujoco.MjModel, data: mujoco.MjData, *, force: bool = False) -> None:
+        """Takes the state where one is due, or with `force` now."""
+        if self._closed:
+            raise RuntimeError("the keyframe tape is closed")
+        if self._error is not None:
+            raise self._error
         t = float(data.time)
         if not force and t + 1e-9 < self._next_t:
-            return False
+            return
         mujoco.mj_getState(model, data, self._buf, KEYFRAME_SPEC)
-        self._fh.write(struct.pack("<d", t))
-        self._fh.write(self._buf.tobytes())
-        self._fh.flush()
-        self.count += 1
+        self._taken.put(struct.pack("<d", t) + self._buf.tobytes())
         while self._next_t <= t + 1e-9:
-            self._next_t += self.period_s
-        return True
+            self._next_t += self.PERIOD_S
 
     def close(self) -> None:
-        if self._phase is _TapePhase.CLOSED:
+        """May come twice."""
+        if self._closed:
             return
-        if _TapePhase.CLOSED not in _TAPE_NEXT[self._phase]:
-            raise no_move("KeyframeTape", self._phase, _TapePhase.CLOSED)
-        self._phase = _TapePhase.CLOSED
-        if not self._fh.closed:
-            self._fh.close()
-
-    def __enter__(self) -> KeyframeTape:
-        return self
-
-    def __exit__(self, *_exc) -> None:
-        self.close()
+        self._closed = True
+        self._taken.put(None)
+        self._writer.join()
+        if self._error is not None:
+            raise self._error
 
 
 def read_keyframes(path: str | Path) -> list[tuple[float, np.ndarray]]:
-    """Read all `(sim_time_s, state_vector)` entries from a `world/keyframes.mjstate` file."""
     data = Path(path).read_bytes()
     if len(data) < 16 or data[:8] != KEYFRAME_MAGIC:
         raise ValueError(f"invalid keyframe file header: {path}")
-    state_size, _spec = struct.unpack_from("<II", data, 8)
-    rec_bytes = 8 + state_size * 8
-    out: list[tuple[float, np.ndarray]] = []
-    off = 16
-    while off + rec_bytes <= len(data):
-        (t,) = struct.unpack_from("<d", data, off)
-        vec = np.frombuffer(data, dtype=np.float64, count=state_size, offset=off + 8).copy()
-        out.append((float(t), vec))
-        off += rec_bytes
-    return out
+    row = 1 + struct.unpack_from("<I", data, 8)[0]  # the time, then the state
+    rows = np.frombuffer(data, offset=16, count=(len(data) - 16) // (8 * row) * row).reshape(-1, row)
+    return [(float(r[0]), r[1:].copy()) for r in rows]
 
 
 def load_keyframe_at(path: str | Path, target_t: float) -> tuple[float, np.ndarray]:
-    """Return the `(actual_t, state_vec)` checkpoint closest to (and preferring <=) `target_t`."""
+    """The last checkpoint at or before `target_t`, else the first."""
     frames = read_keyframes(path)
     if not frames:
         raise ValueError(f"keyframe tape {path} has zero snapshots")
@@ -109,7 +92,6 @@ def load_keyframe_at(path: str | Path, target_t: float) -> tuple[float, np.ndarr
 
 
 def restore_keyframe(model: mujoco.MjModel, data: mujoco.MjData, state_vec: np.ndarray) -> None:
-    """Restore `state_vec` into `(model, data)` via `mj_setState` and recompute derived kinematics/forces."""
     expected = int(mujoco.mj_stateSize(model, KEYFRAME_SPEC))
     if len(state_vec) != expected:
         raise ValueError(f"keyframe state length {len(state_vec)} != model mjSTATE_FULLPHYSICS size {expected}")
@@ -118,20 +100,16 @@ def restore_keyframe(model: mujoco.MjModel, data: mujoco.MjData, state_vec: np.n
 
 
 class PhysicsRingBuffer:
-    """Private 20 Hz tail plus the first device overload or sustained force limit.
+    """The last frames at 20 Hz, and up to a second round the first overload. It never writes on the step path."""
 
-    Pin up to one second around the first event even if it ages out of the tail. Frames
-    are immutable once appended. The recorder never writes or compresses on the step path.
-    """
+    PERIOD_S = 0.05
 
-    def __init__(self, model: mujoco.MjModel, *, capacity: int = 200, period_s: float = 0.05,
-                 motor_probes: dict | None = None):
+    def __init__(self, model: mujoco.MjModel, *, capacity: int = 200, motor_probes: dict | None = None):
         self._probes = motor_probes or {}
         self._event: list[dict] = []
         self._limited = [0] * model.nu
-        self.period_s = float(period_s)
-        self._next_t: float = 0.0
-        self._ring: deque[dict[str, Any]] = deque(maxlen=int(capacity))
+        self._next_t = 0.0
+        self._ring: deque[dict[str, Any]] = deque(maxlen=capacity)
         self._geom_names = [
             mujoco.mj_id2name(model, mujoco.mjtObj.mjOBJ_GEOM, g) or f"geom_{g}"
             for g in range(model.ngeom)
@@ -145,8 +123,7 @@ class PhysicsRingBuffer:
             if int(model.jnt_type[j]) != int(mujoco.mjtJoint.mjJNT_FREE):
                 name = mujoco.mj_id2name(model, mujoco.mjtObj.mjOBJ_JOINT, j) or f"joint_{j}"
                 self._jnt_meta.append((name, int(model.jnt_qposadr[j]), int(model.jnt_dofadr[j])))
-        # A scalar joint permits comparing the opposing constraint reaction with motor effort
-        # in the same units. No such conversion is assumed for tendons or site transmissions.
+        # Only a scalar joint's reaction is in the motor's own units.
         self._joint_drives = {}
         drives: list[set[str]] = [set() for _ in range(model.nbody)]
         for a, (kind, (joint, _)) in enumerate(zip(model.actuator_trntype, model.actuator_trnid)):
@@ -154,14 +131,13 @@ class PhysicsRingBuffer:
                     and int(model.jnt_type[joint]) in (int(mujoco.mjtJoint.mjJNT_HINGE), int(mujoco.mjtJoint.mjJNT_SLIDE))):
                 self._joint_drives[a] = (model.jnt_dofadr[joint], model.actuator_gear[a, 0])
                 drives[model.jnt_bodyid[joint]].add(self._act_names[a])
-        # A joint can change the separation of two geoms only if it moves one but not both.
-        # MuJoCo numbers parents before children. Resolve the tree once, outside the step loop.
+        # Which motors move each geom: a parent is numbered before its children.
         for body in range(1, model.nbody):
             drives[body].update(drives[model.body_parentid[body]])
         self._geom_drives = {name: drives[body] for name, body in zip(self._geom_names, model.geom_bodyid)}
         self._force_buf = np.zeros(6, dtype=np.float64)
 
-    def maybe_sample(self, model: mujoco.MjModel, data: mujoco.MjData, *, force: bool = False) -> None:
+    def sample(self, model: mujoco.MjModel, data: mujoco.MjData, *, force: bool = False) -> None:
         t = float(data.time)
         if not force and t + 1e-9 < self._next_t:
             return
@@ -191,8 +167,7 @@ class PhysicsRingBuffer:
             entry = {"ctrl": round(float(data.ctrl[a]), 4), "force": round(f, 3),
                      "velocity": round(float(data.actuator_velocity[a]), 4)}
             if model.actuator_forcelimited[a]:
-                # Respect asymmetric limits and dynamic mode/supply changes. A zero
-                # endpoint can mean disabled. An unbounded motor has no known fraction.
+                # Limits may differ by direction and change with the supply. 0 can mean disabled.
                 limit = abs(float(model.actuator_forcerange[a, int(f > 0)]))
                 entry["limit"] = round(limit, 4)
                 if limit:
@@ -227,10 +202,9 @@ class PhysicsRingBuffer:
             self._event.append(frame)
         self._ring.append(frame)
         while self._next_t <= t + 1e-9:
-            self._next_t += self.period_s
+            self._next_t += self.PERIOD_S
 
     def dump(self, path: str | Path) -> Path:
-        """Write buffered frames gzip-compressed to `world/physics.bin`."""
         out = Path(path)
         out.parent.mkdir(parents=True, exist_ok=True)
         frames = [frame for frame in self._event if frame["t"] < self._ring[0]["t"]] if self._ring else []
@@ -243,12 +217,30 @@ class PhysicsRingBuffer:
         return out
 
 
+class PhysicsTape:
+    """Both, for one trial, in its `folder`."""
+
+    def __init__(self, folder: Path, model: mujoco.MjModel, data: mujoco.MjData, motor_probes: dict):
+        self._now = model, data
+        self._keyframes = KeyframeTape(folder / "keyframes.mjstate", model)
+        self._ring, self._dump = PhysicsRingBuffer(model, motor_probes=motor_probes), folder / "physics.bin"
+        self.keyframe()
+        self._ring.sample(*self._now, force=True)
+
+    def look(self) -> None:
+        self._keyframes.capture(*self._now)
+        self._ring.sample(*self._now)
+
+    def keyframe(self) -> None:
+        self._keyframes.capture(*self._now, force=True)
+
+    def close(self) -> None:
+        try:
+            self._ring.sample(*self._now, force=True)
+            self._ring.dump(self._dump)
+        finally:
+            self._keyframes.close()
+
+
 def read_physics_dump(path: str | Path) -> list[dict[str, Any]]:
-    """Load frames from a gzipped (or plain JSONL) `world/physics.bin` physics ring dump."""
-    p = Path(path)
-    raw = p.read_bytes()
-    if raw[:2] == b"\x1f\x8b":
-        text = gzip.decompress(raw).decode("utf-8", errors="replace")
-    else:
-        text = raw.decode("utf-8", errors="replace")
-    return [json.loads(line) for line in text.splitlines() if line.strip()]
+    return [json.loads(line) for line in gzip.decompress(Path(path).read_bytes()).splitlines()]

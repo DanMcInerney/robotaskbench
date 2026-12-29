@@ -1,16 +1,13 @@
-"""A stand-in kit on the real-time host, for the seal's own test (tests/test_realtime_seal.py): no product, so neither the Pupper's
-kit nor the Microduck's is needed to test the seal's real-time path.
+"""A stand-in robot on the real-time host for the seal's tests (tests/test_realtime_seal.py): a box on the floor and a
+container of LeKiwi's image, with
+- a chip at 0x28 on `/dev/i2c-1` that answers `rtb!`, and a server on port 8765 that reads it for whoever connects;
+- a talker that sends to its network's broadcast address every 10 ms and dies on a send that fails, as a DDS
+  participant's announcements might;
+- a login's unit that leaves a key as a robot's `sshd` would. It fails the first time in each container, and the
+  launcher starts it once more.
 
-It's a box on the floor with a robot's container beside it: a chip at 0x28 on `/dev/i2c-1` that answers `rtb!`, a server on
-port 8765 that reads the chip through the device layer and sends what it read to whoever connects, a talker that sends a
-datagram to its network's broadcast address every 10 ms and dies on a send that fails, as a DDS participant's announcements
-might (so a cut that took the robot's own network down would kill it), and a login's unit that leaves a key where
-`Realtime.login` says, as a robot's `sshd` would. That unit fails the first time in each container, as a
-spawner whose timeout ran out under load, and the launcher starts it once more. A boot fails, once, when the run's folder
-has `FAIL_BOOT` in it. It isn't in `rtb.kits`: `register()` puts it there, in the host's test process and in the world's,
-which runs this file in place of `python -m rtb.trial` (`Trial`'s `world_main`). Its chip is the devices process's, in
-tests/fixtures/realtime_standin_devices.py, which the kit names by its path.
-"""
+A boot fails, once, when the run's folder has `FAIL_BOOT` in it. `register()` makes it a kit: in the host's process, and
+in the world's, which runs this file in place of `python -m rtb.trial`."""
 
 from __future__ import annotations
 
@@ -24,7 +21,7 @@ from rtb.hosts.realtime import WORLD_OUT, BootFailed, I2c, Realtime, Unit
 from rtb.hosts.realtime.kit import RealtimeKit, RealtimeWire
 from rtb.hosts.realtime.tables import Layout
 from rtb.kits.sheet import Sheet
-from rtb.kits.wire import WIFI, WIFI_TOLERANCE, KitLink
+from rtb.kits.wire import WIFI, KitLink
 from rtb.mujoco.assets import attach, copy_options
 
 NAME = "standin"
@@ -46,7 +43,7 @@ while True:
     with conn:
         conn.sendall(b"chip " + os.read(chip, 4) + b"\\n")
 """
-TALK_PORT = 7400  # DDS's discovery port, for the look of it
+TALK_PORT = 7400  # DDS's discovery port
 TALKER = f"""
 import socket, struct, time
 routes = [line.split() for line in open("/proc/net/route").readlines()[1:]]
@@ -66,12 +63,11 @@ LOGIN_UNIT = (f"test -e /tmp/started-once || {{ touch /tmp/started-once; exit {F
               f"set -e; mkdir -p -m 700 {LOGIN}; echo {KEY} > {LOGIN}/id_ed25519; echo '{HOST_KEY}' > {LOGIN}/host_key.pub; "
               f"touch {LOGIN}/ready")
 FAIL_BOOT = "fail-boot"  # in the run's folder: the next boot fails, and the file goes
-# In the run's folder before the stack starts: the world judges the stand-in as a robot no solver logs in to, whose server
-# a solver reaches all the same (`scored_deaths`), as the Burger's ROS programs. The
-# host's side keeps the login, which only hands the agent the key.
+# In the run's folder: the world judges the stand-in as a robot that no solver logs in to, whose programs one reaches over
+# the network (`scored_deaths`). The host's side keeps the login, which hands the agent the key.
 NO_LOGIN = "no-login"
 
-REALTIME = Realtime("pupper", cpus=1, memory="1g", nodes=(I2c("/dev/i2c-1", "i2c", bus_hz=100_000, nack_errno=121),),
+REALTIME = Realtime("lekiwi", cpus=1, memory="1g", nodes=(I2c("/dev/i2c-1", "dialout", bus_hz=100_000, nack_errno=121),),
                     units=(Unit("login", ("sh", "-c", LOGIN_UNIT), "root", ends=True),
                            Unit("server", ("python3", "-I", "-c", SERVER), "pi"),
                            Unit("talker", ("python3", "-I", "-c", TALKER), "pi")),
@@ -127,18 +123,17 @@ class Wire(RealtimeWire):
 
 
 KIT_LINK = KitLink(wire=Wire, about=lambda options, look: f"A stand-in robot: connect to ROBOT_HOST, port {PORT}.",
-                   realtime=REALTIME, radio=WIFI, camera_on_link=False, camera_stream=None, tolerance=WIFI_TOLERANCE,
-                   task_bands_s={}, port_of=None)
+                   realtime=REALTIME, radio=WIFI)
 
 
 def register() -> None:
     """This module as the kit `standin` and its wire module, dark."""
-    import rtb.kits as kits
+    from rtb import robots
 
     me = sys.modules[__name__]
     sys.modules[f"rtb.robots.{NAME}.kit"] = sys.modules[f"rtb.robots.{NAME}.wire"] = me
-    if NAME not in kits.DARK:
-        kits.DARK = (*kits.DARK, NAME)
+    if NAME not in robots.DARK:
+        robots.DARK = (*robots.DARK, NAME)
 
 
 if __name__ == "__main__":  # the world's program, with the stand-in in it

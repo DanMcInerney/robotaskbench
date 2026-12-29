@@ -1,10 +1,8 @@
 id: task-05-workshop-ft-kitting
-engine: mujoco
-physics: calibrated
 world: suites/standard/worlds/workshop_bench.yaml
 robot:
-  name: franka_panda
-  spawn: panda_mount
+  name: franka_fr3
+  spawn: fr3_mount
   yaw: 1.5708
   options:
     camera:
@@ -44,6 +42,7 @@ objects:
   - 25.0
 - name: fragile_vial
   shape: cylinder
+  material: ceramic_glossy
   size:
   - 0.018
   - 0.048
@@ -60,9 +59,10 @@ objects:
 realism:
   profile: field
 tasks:
-- say: 'Step 1/2 (Franka Panda, RGB-D + wrist F/T): Pull open the orange parts drawer on your
-    right and sort both the red and yellow components into the blue QA tray on your left without
-    ever tipping the fragile glass vial.'
+- say: >-
+    Step 1/2 (Franka Research 3, RGB-D + joint torque sensing): Pull the orange parts drawer on your right open
+    at least 7 cm and leave it open. Put both the red and the yellow component into the blue QA tray on your
+    left and let go of them, without ever tipping over the fragile glass vial.
   category: place
   limit_s: 270.0
   hold_s: 2.0
@@ -129,8 +129,9 @@ tasks:
       inside:
         entity: yellow_part
         region: qa_tray
-- say: 'Step 2/2: Press the green QA verification button while keeping the drawer open, both
-    components seated in the blue tray, and the fragile glass vial upright.'
+- say: >-
+    Step 2/2: Press the green QA verification button all the way down. Keep the drawer open, both components
+    lying in the blue tray, and the fragile glass vial upright.
   category: place
   limit_s: 180.0
   hold_s: 2.0
@@ -144,19 +145,27 @@ tasks:
     - *id006
     - *id007
     - *id008
-    - ever:
-        joint_state:
-          entity: qa_button
-          joint: press
-          min: 0.012
+    - ever:  # pressed while the rest holds: an arm that brushed the button on its way to the tray had not pressed it
+        all: &pressed
+        - joint_state:
+            entity: parts_drawer
+            joint: drawer
+            min: 0.07
+        - inside:
+            entity: red_part
+            region: qa_tray
+        - inside:
+            entity: yellow_part
+            region: qa_tray
+        - joint_state:
+            entity: qa_button
+            joint: press
+            min: 0.012
   milestones:
   - name: press_qa_button
     weight: 1.0
     check:
-      joint_state:
-        entity: qa_button
-        joint: press
-        min: 0.012
+      all: *pressed
 seeds:
   dev:
   - 0

@@ -1,14 +1,11 @@
-"""A loaded grasp through send_action, the calibrated register file, contacts and sensor delivery.
-
-The script knows the fixture dimensions. Only the observer reads simulated contact forces or the
-payload pose. The free block never has a constraint to the hand. All phases use the same command
-stream across loads and integrator settings, including two seconds without any solver commands.
-"""
+"""A loaded grasp by the STS3215 servos of the SO-101 and LeKiwi, through `send_action`. The script knows the bench's
+dimensions, and only the test reads the contacts' forces and the block's pose. Every phase sends the same commands
+whatever the load and the physics' step, with none for the two seconds of the hold."""
 
 import math
 from unittest.mock import patch
 from contextlib import closing
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 
 import mujoco as mj
 import numpy as np
@@ -17,14 +14,15 @@ import pytest
 from rtb.core.case import Case
 from rtb.kits import sts3215 as st
 from rtb.kits.so101_arm import GRIP_HI, GRIP_LO
-from rtb.mujoco import scene
+from rtb.mujoco import model_cache, scene
+from rtb.robots.so101 import kit as so101
 from rtb.mujoco.plant import MujocoPlant
 from rtb.mujoco.robots.arm_ik import ARM, REST
 from rtb.places.schema import PlaceDefinition, save_place_world
 
 
-def bench(tmp_path, robot, mass, material, width, pad):
-    # Same work surface relative to the arm mount. LeKiwi stands on its own wheels next to it.
+def bench(tmp_path, robot, mass, material, width):
+    # the surface is where it is from either arm's mount; LeKiwi stands on its wheels beside it
     mobile = robot == "lekiwi"
     h = .126 if mobile else .15
     world = PlaceDefinition(
@@ -34,8 +32,8 @@ def bench(tmp_path, robot, mass, material, width, pad):
     )
     return Case.model_validate(dict(
         id="pinch", engine="mujoco", world=str(save_place_world(world, tmp_path / "bench.yaml")),
-        say="Lift the block.", category=["place"], physics="calibrated", seeds={"dev": [0]}, limit_s=15,
-        robot=dict(name=robot, spawn="base", options={"camera": False, "jaw_material": pad}),
+        say="Lift the block.", category=["place"], seeds={"dev": [0]}, limit_s=15,
+        robot=dict(name=robot, spawn="base", options={"camera": False}),
         realism=dict(profile="lab", shocks=[dict(t_s=6.25 if mobile else 7.60, entity="block",
                                                  force_n=(.25, 0, 0), duration_s=.08)]),
         objects=[dict(name="block", at="pick", shape="box", size=(.04, width, .05),
@@ -61,9 +59,9 @@ class Sample:
 
 def sample(plant, block, bus):
     m, d, kit = plant.model, plant.data, plant.body()
-    # Motor 6 via a native protocol-0 read, including the packet error byte on overload.
+    # servo 6 by its bus, with the packet's error byte
     packet = bytes([6, 4, st.READ, st.PRESENT_POS, 15])
-    reply, _ = bus.feed(b"\xff\xff" + packet + bytes([st.checksum(packet)]))
+    (reply,), _ = bus.feed(b"\xff\xff" + packet + bytes([st.checksum(packet)]))
     assert len(reply) == 21 and st.checksum(reply[2:-1]) == reply[-1]
     current = int.from_bytes(reply[-3:-1], "little") * .0065
     opening = plant.observe()["state"]["arm_gripper.pos" if kit.name == "lekiwi" else "gripper.pos"]
@@ -94,8 +92,7 @@ def carry(plant, width, observe):
     prefix = "arm_" if kit.name == "lekiwi" else ""
 
     def at(x, z):
-        # Offline plan for the *unloaded* arm. Approximate compliance from the original
-        # bench calibration, held fixed across models. No reaction or payload feedback.
+        # planned for the arm with no load, and its servos' give of about 8.9 N m/rad
         target = base + [x, .0325 - width / 2, z]
         angles = arm.solve(target, math.pi / 2, REST, either_way=False)
         assert angles is not None, target
@@ -116,8 +113,7 @@ def carry(plant, width, observe):
                     cmd.update({"x.vel": 0., "y.vel": 0., "theta.vel": 0.})
                 ack = plant.command({"verb": "send_action", **cmd})
                 assert ack["ok"], (d.time, ack)
-            # Keep commands at 25 Hz. During the pause, observe foldback and contact
-            # loss at the 200 Hz servo cadence, even with a finer physics step.
+            # commands at 25 Hz, and the hold sampled at the servos' 200 Hz
             samples = 8 if phase == "hold" else 1
             for _ in range(samples):
                 plant.step(.04 / samples)
@@ -139,28 +135,27 @@ def carry(plant, width, observe):
     move("release", np.r_[q[:-1], .8], .56, .60)
 
 
-def trace(tmp_path, robot, mass, material, *, width=.036, pad="pla_plastic", fine=False, offset=0.,
-          limit_s=15, sag=0.):
-    case = bench(tmp_path, robot, mass, material, width, pad)
-    case.limit_s = limit_s
+def trace(tmp_path, robot, mass, material, *, width=.036, fine=False, offset=0., sag=0.):
+    """The block's and the hand's samples by phase. `fine` halves the physics' step, and `offset` moves the block's
+    centre of mass."""
+    case = bench(tmp_path, robot, mass, material, width)
     if sag:
         case.realism.battery_sag_pct = sag
     with closing(MujocoPlant(direct_dev=True)) as p:
         if offset:
-            # Two uniform 20 mm halves with unequal densities. Integrate each half about
-            # the common centre before compilation, leaving the single collision box intact.
-            def asymmetric(*args, **kwargs):
-                build = scene.assemble(*args, **kwargs)
-                box = build.spec.body("object/block")
+            # two uniform 20 mm halves of unequal densities, in one collision box
+            def asymmetric(*args):
+                spec = scene.assemble(*args)
+                box = spec.body("object/block")
                 box.explicitinertial = True
                 box.mass, box.ipos = mass, [offset, 0, 0]
                 xx, yy, zz = .04**2 / 12 - offset**2, width**2 / 12, .05**2 / 12
                 box.inertia = mass * np.array([yy + zz, xx + zz, xx + yy])
+                return spec
 
-                return build.spec.compile(), build.movers, build.adapters
-
-            # Do not let a test-only mass distribution enter the production model cache.
-            with patch("rtb.mujoco.plant.compile_scene", asymmetric):
+            # past the model cache, which must not keep it
+            with (patch.object(model_cache, "assemble", asymmetric), patch.object(model_cache, "_code", lambda: None),
+                  patch.object(model_cache, "model_key", lambda *a: f"halves {offset} {mass}")):
                 p.reset(case, 0)
         else:
             p.reset(case, 0)
@@ -171,9 +166,8 @@ def trace(tmp_path, robot, mass, material, *, width=.036, pad="pla_plastic", fin
             opt.timestep /= 2
             opt.iterations *= 2
             opt.tolerance = 1e-12
-            # Halve only the contact integration step. Preserve the original 200 Hz servo clock.
+            # only the contacts' step: the servos keep their 200 Hz
             p.body().step_divider = 2
-            p.schedule = replace(p.schedule, dt_base_s=opt.timestep, dividers={"robot": 2})
         bus = st.Bus(list(p.body().servos.values()))
         samples = {}
 
@@ -204,8 +198,8 @@ def test_loaded_arm_carries_wood_then_releases(tmp_path, kit_name, fine):
     assert released.z_m <= z0 + .003, released
 
 
-def test_loaded_arm_slips_after_foldback_and_material_changes_the_outcome(tmp_path):
-    # 40 x 36 x 50 mm of stainless steel weighs ~560 g. Both grasps lift before foldback.
+def test_loaded_arm_slips_after_foldback_and_material_changes_the_outcome(tmp_path, monkeypatch):
+    # 40 x 36 x 50 mm of stainless steel weighs about 560 g: it is lifted, and slips once the servo folds back
     drops = []
     for fine in (False, True):
         phases = trace(tmp_path, "so101", .56, "steel_smooth", fine=fine)
@@ -217,22 +211,19 @@ def test_loaded_arm_slips_after_foldback_and_material_changes_the_outcome(tmp_pa
         assert landing is not None, hold[-1]
         drops.append(landing.t_s)
     assert abs(drops[0] - drops[1]) < .04, drops
-    rubber = trace(tmp_path, "so101", .56, "steel_smooth", pad="rubber_grip")
+    monkeypatch.setattr(so101.Kit, "hand_material", "rubber_grip")
+    monkeypatch.setattr(model_cache, "model_key", lambda *a: "rubber-jaws")
+    monkeypatch.setattr(model_cache, "_code", lambda: None)  # nor on disk
+    rubber = trace(tmp_path, "so101", .56, "steel_smooth")
     for s in rubber["hold"]:
         assert s.z_m > rubber["approach"][-1].z_m + .025, s
 
 
-def test_deadline_does_not_change_a_grasp_but_an_explicit_supply_fault_does(tmp_path):
-    def steel(**settings):
-        return trace(tmp_path, "so101", .56, "steel_smooth", **settings)
-
-    nominal = steel()
-    assert steel(limit_s=150) == nominal
-    # Preserve the original lab fixture's supply curve as an explicit test.
-    low = steel(sag=1.6)
-    assert low["lift"][-1].z_m > low["approach"][-1].z_m + .035
-    assert low["hold"][-1].normal_n == 0
-    assert low["hold"] != nominal["hold"]
+def test_a_case_that_sags_the_supply_weakens_the_grip(tmp_path):
+    """The supply falls evenly to its sag at the case's limit, 15 s, and the stalled jaw's current with it."""
+    nominal, low = (trace(tmp_path, "so101", .055, "wood", sag=sag)["lift"][-1] for sag in (0., 30.))
+    assert low.current_a == pytest.approx(nominal.current_a * (1 - .30 * low.t_s / 15), rel=.02)
+    assert low.normal_n < nominal.normal_n
 
 
 def test_jaw_leverage_and_an_off_centre_load(tmp_path):
@@ -255,7 +246,7 @@ def test_jaw_leverage_and_an_off_centre_load(tmp_path):
 def test_recorder_keeps_first_overload_and_tail_without_moving_the_block(tmp_path):
     from rtb.record.capture import read_physics_dump
 
-    case = bench(tmp_path, "so101", .56, "steel_smooth", .036, "pla_plastic")
+    case = bench(tmp_path, "so101", .56, "steel_smooth", .036)
     with closing(MujocoPlant(direct_dev=True, record_dir=tmp_path)) as plant:
         plant.reset(case, 0)
         block = plant.model.body("object/block").id

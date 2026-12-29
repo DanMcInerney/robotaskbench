@@ -1,0 +1,2 @@
+# The owner's settings, as Hello Robot's installer leaves them
+robot: {use_collision_manager: 0}

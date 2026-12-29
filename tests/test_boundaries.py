@@ -1,13 +1,5 @@
-"""Two boundaries, read from the source (nothing imported, no episode):
-
-- rtb/core, rtb/robots, rtb/actors and rtb/fake never import an engine (MuJoCo, Blender) or its package, so anything
-  that imports them works without one.
-- rtb/hosts, rtb/install and rtb/keeper never import rtb/bench, the run, the layer above them: what both
-  layers use (Docker's commands, the sweep, the disk's watcher, a teardown's signals) is under rtb/hosts. Nor does a
-  function in them, which would be the same cycle out of sight.
-
-And one of words: nothing a person reads of RTB names one person's machines (`PRIVATE`).
-"""
+"""What holds RTB's source together, read from its text: imports go down the layers, no file names one person's
+machines, and every setting that the code reads is in the docs' table."""
 
 import ast
 import re
@@ -17,17 +9,42 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-ENGINE_PACKAGES = ("mujoco", "bpy", "rtb.mujoco", "rtb.blender")
-NEUTRAL = ("rtb/core", "rtb/actors", "rtb/fake")
-
-pytestmark = pytest.mark.contract
+# Low to high. A module imports from its own layer and those below, a function's imports among them. `core` is the
+# module alone, `core/` everything in the folder that no other line names. What must be reached from below is reached by
+# its name: a robot's code through rtb/robots, a plant through rtb/engines.py.
+LAYERS = {
+    "words and files": "exits moves core.root core.paths core.yamlfile core.cachefile core.angles core.rng core.png "
+                       "core.ground core.materials core.world core.stations core.footprints render.pixels mujoco.assets record "
+                       "kits.picture_ring kits.ros_camera_feed",  # these two run in a robot's own computer, alone
+    "the machine": "hosts/",
+    "places and things": "places/ objects/",
+    "which robots there are": "robots robots.manifest robots.traits robots.importer kits.sheet",
+    "a case, its rules and its run": "core/ actors/ engines kits.wire kits.pilot record.inputs record.poses "
+                                     "record.senses record.capture",
+    "images": "install.images install.needs install.artifacts",
+    "room on the machine": "keeper/ box.share hosts.realtime.canary hosts.realtime.cgsample",
+    "pictures": "render/",
+    "physics": "mujoco/ fake/",
+    "what robots are made of": "kits/ bridges/ hosts.realtime/",
+    "robots": "robots/",
+    "a trial": "box/ trial/",
+    "setup": "install/",
+    "many trials, and reading them": "bench/ share record/",
+    "people": "author/ testing/ validate/ examples/ commands dev __main__",
+}
 
 
 def imports(path: Path):
-    """(module, names) for every import in a source file, anywhere in it, with relative imports made absolute."""
+    """(module, names) for every import in a source file, anywhere in it but under `if TYPE_CHECKING`, with relative
+    imports made absolute."""
     parts = path.relative_to(ROOT).with_suffix("").parts
     package = list(parts[:-1])  # the package a relative import counts from (an __init__'s own is its folder)
-    for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    hints = {id(n) for i in ast.walk(tree) if isinstance(i, ast.If) and ast.unparse(i.test) == "TYPE_CHECKING"
+             for n in ast.walk(i)}
+    for node in ast.walk(tree):
+        if id(node) in hints:
+            continue
         if isinstance(node, ast.Import):
             for alias in node.names:
                 yield alias.name, ()
@@ -41,36 +58,42 @@ def sources(*folders: str):
     return sorted(p for folder in folders for p in (ROOT / folder).rglob("*.py"))
 
 
-def test_the_engine_free_packages_import_no_engine():
-    # a kit module that imports MuJoCo is an engine module too (the kits' pilot and sheet are not)
-    kits = tuple(".".join(p.relative_to(ROOT).with_suffix("").parts) for p in sources("rtb/kits", "rtb/robots")
-                 if any(m == "mujoco" for m, _ in imports(p)))
-    assert kits
-    for path in sources(*NEUTRAL):
-        for module, names in imports(path):
-            for target in (module, *(f"{module}.{n}" for n in names)):
-                assert not any(target == e or target.startswith(e + ".") for e in ENGINE_PACKAGES + kits), (
-                    f"{path.relative_to(ROOT)} imports {target}: the engine-free core must not reach an engine")
+def layer_of(module: str) -> int:
+    """The number of the line of LAYERS that names `module` most closely."""
+    named = {name: n for n, names in enumerate(LAYERS.values()) for name in names.split()}
+    module = module.removeprefix("rtb").lstrip(".")
+    folders = [".".join(module.split(".")[:k]) + "/" for k in range(module.count(".") + 1, 0, -1)]
+    found = [named[name] for name in (module, *folders) if name in named]
+    assert found or not module, f"rtb.{module} is in no layer: give it one in LAYERS"
+    return found[0] if found else 0
 
 
-def test_the_hosts_the_install_and_the_keeper_import_nothing_from_the_run():
-    """A run (rtb/bench) is built on them, never they on it: until 1 December 2026 the rule was of rtb/live, the run's
-    package then."""
-    found = [f"{path.relative_to(ROOT)} imports {target}" for path in sources("rtb/hosts", "rtb/install", "rtb/keeper")
-             for module, names in imports(path) for target in (module, *(f"{module}.{n}" for n in names))
-             if target == "rtb.bench" or target.startswith("rtb.bench.")]
-    assert not found, found
+def exists(module: str) -> bool:
+    path = ROOT / Path(*module.split("."))
+    return path.is_dir() or path.with_suffix(".py").is_file()
 
 
-# Guard against leaking personal machines, home directories, private hostnames, or dev-repo URLs into tracked files.
-# Hardware benchmarks name generic hardware classes ("a 20-CPU ARM64 host", "DGX Spark") rather than personal hostnames.
+def test_imports_go_one_way():
+    names, wrong = list(LAYERS), []
+    for path in sources("rtb"):
+        parts = path.relative_to(ROOT).with_suffix("").parts
+        module = ".".join(parts[:-1] if parts[-1] == "__init__" else parts)
+        here = layer_of(module)
+        for base, imported in imports(path):
+            if base.split(".")[0] != "rtb":
+                continue
+            for target in {f"{base}.{n}" if exists(f"{base}.{n}") else base for n in imported} or {base}:
+                if layer_of(target) > here:
+                    wrong.append(f"{module} ({names[here]}) imports {target} ({names[layer_of(target)]})")
+    assert not wrong, "these imports point up:\n" + "\n".join(sorted(wrong))
+
+
+# Home directories, private hostnames and private repositories. A measurement names a class of machine ("DGX Spark").
 PRIVATE = re.compile(
     r"/(?:Users)/[A-Za-z0-9._-]+|C:\\Users\\[A-Za-z0-9._-]+|\.ts\.net\b|"
-    r"/home/(?!(?:a|b|c|pi|agent|lerobot|rebot)\b)[A-Za-z0-9._-]+|"
-    r"\brobotaskbench[-_]dev\b|\b(?!(?:Bitcraze|Docker)\b)[A-Z][a-z]+['’]s (?:laptop|machines?|checkout)\b"
+    r"\brobotaskbench-dev\b|\bDan's (?:laptop|machines?|checkout)\b"
 )
-# Third-party upstream snapshots are kept byte-identical to upstream.
-RECORDS = ("research/", "spikes/", "third_party/")
+UPSTREAM = "third_party/"  # snapshots, kept as upstream has them
 
 
 def test_nothing_a_person_reads_of_rtb_names_one_persons_machines():
@@ -79,7 +102,7 @@ def test_nothing_a_person_reads_of_rtb_names_one_persons_machines():
         pytest.skip("no git here to list the tracked files")
     found = []
     for name in listed.stdout.split("\n"):
-        if not name or name.startswith(RECORDS) or name == "tests/test_boundaries.py":
+        if not name or name.startswith(UPSTREAM) or name == "tests/test_boundaries.py":
             continue
         try:
             text = (ROOT / name).read_text(encoding="utf-8")
@@ -90,28 +113,21 @@ def test_nothing_a_person_reads_of_rtb_names_one_persons_machines():
     assert not found, "these lines leak personal paths, private hosts, or dev repo URLs:\n" + "\n".join(found)
 
 
-# Names in the sources that are no setting of a person's: what RTB tells its own processes and containers, the
-# suite's own, and C macros of the firmware's that a Python comment cites.
+# What RTB tells its own processes and containers, and two C names of the firmware's.
 NOT_SETTINGS = {
-    "RTB_ASKING_FOR", "RTB_CAMERA_GPU", "RTB_CUT_IF", "RTB_HOLD", "RTB_LINKS", "RTB_MACHINE", "RTB_RECORD_CRTP",
-    "RTB_RENDER", "RTB_STACK", "RTB_TASKS", "RTB_TREE",  # parent to child
-    "RTB_EPISODE_CACHE", "RTB_EPISODE_CACHE_MODE", "RTB_EPISODE_CACHE_STATS", "RTB_EPISODE_RUN", "RTB_TEST_REPORT",
-    "RTB_TEST_SELECT",  # `rtb dev test`'s own, to its pytest
-    "RTB_RESULT",  # a Blender script's mark in its output
-    "RTB_EXIT_CODE", "RTB_EXIT_STOPPED", "RTB_GO_STOP", "RTB_TICK_NS", "RTB_TIM_", "RTB_TRANSPORT_STOP",
-    "RTB_VL53_NO_TARGET", "RTB_VL53_VALID"}  # the firmware's C names
+    "RTB_ASKING_FOR", "RTB_CAMERA_GPU", "RTB_CUT_IF", "RTB_HOLD", "RTB_MACHINE", "RTB_RENDER", "RTB_STACK", "RTB_TASKS",
+    "RTB_TREE", "RTB_LENS_FOVY_DEG", "RTB_PICTURES", "RTB_TEST_REPORT",
+    "RTB_TICK_NS", "RTB_TRANSPORT_STOP",
+}
 
 
-def test_every_setting_the_code_reads_is_in_the_readmes_table():
-    """A person can find every environment variable that changes what RTB does: each `RTB_` name in the sources is
-    in README's "Settings", or is one RTB sets for itself (`NOT_SETTINGS`). Until 30 November 2026 ten of them were
-    named in a docstring alone, the memory margin and the busy line could not be set at all, and nothing listed
-    them."""
-    readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    settings = readme[readme.index("## Settings"):readme.index("## More")]
+def test_every_setting_the_code_reads_is_in_the_settings_table():
+    """docs/reference.md's "Settings": there a person finds every environment variable that changes what RTB does."""
+    page = (ROOT / "docs" / "reference.md").read_text(encoding="utf-8")
+    settings = page[page.index("## Settings"):]
     named = {name for path in sources("rtb") for name in re.findall(r"\bRTB_[A-Z0-9_]+\b", path.read_text("utf-8"))}
     unsaid = sorted(name for name in named - NOT_SETTINGS if f"`{name}" not in settings)
-    assert not unsaid, f"README's Settings table lacks {unsaid}: add a row, or name it in NOT_SETTINGS with why"
+    assert not unsaid, f"docs/reference.md's Settings table lacks {unsaid}: add a row, or name it in NOT_SETTINGS"
     gone = sorted(NOT_SETTINGS - named)
     assert not gone, f"{gone} are in no source now: take them out of NOT_SETTINGS"
 

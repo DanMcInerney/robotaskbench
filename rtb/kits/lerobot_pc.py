@@ -1,12 +1,8 @@
-"""An arm's PC that a sealed solver logs in to, where LeRobot drives the arm and LeRobot's zmq camera reads the wrist
-camera RTB feeds (rtb/kits/zmq_feed.py): the reBot B601-DM's wire and the SO-101's (rtb/robots/b601/wire.py,
-rtb/robots/so101/wire.py). The robot's container joins the episode's network with its own address, and the wire is only
-the address (`Wire`): what answers is the PC's sshd, and behind it LeRobot's follower over the emulated bus, on the real
-clock (rtb/hosts/realtime/). At the episode's end the host's cutter takes the agent's container off the robot's network
-(`RealtimeWire.cut`): a program the solver started on the PC runs on, as on a PC whose owner has walked away from it.
+"""An arm's PC that a sealed solver logs in to: the wire of the reBot B601-DM and of the SO-101. The robot's container
+is on the episode's network, so the wire is only its address: the PC's sshd answers, and LeRobot's follower behind it.
+After the episode a program the solver started there runs on, as on a PC whose owner has walked away.
 
-What a solver is told of the camera (`camera_text`) and how it takes one picture from its own computer (`snapshot`) are
-here too, said once for both. Nothing here imports LeRobot or Linux, so `has_wire` and `about` work on any host.
+Nothing here imports LeRobot or Linux, so `has_wire` and `about` work on any host.
 """
 
 from __future__ import annotations
@@ -18,21 +14,24 @@ NO_CAMERA = ("The wrist camera is switched off in this run: its server on the PC
              "nothing else.")
 
 
-def snapshot(user: str, lerobot: str, port: int, camera: str) -> str:
-    """One picture, from the solver's own computer: the next the wrist camera sends, as a JPEG, on its standard output.
-    Each arm's stack test runs it as told (tests/test_b601_stack.py, tests/test_so101_stack.py)."""
+def snapshot(user: str, lerobot: str, opened: str) -> str:
+    """How a solver takes one picture from its own computer. `opened` is the Python that makes LeRobot's `camera`."""
     return f"""ssh {user}@$ROBOT_HOST '{lerobot} -c "
 import sys, cv2
-from lerobot.cameras.zmq import ZMQCamera, ZMQCameraConfig
-camera = ZMQCamera(ZMQCameraConfig(server_address=\\"127.0.0.1\\", port={port}, camera_name=\\"{camera}\\"))
+{opened}
 camera.connect()
 sys.stdout.buffer.write(cv2.imencode(\\".jpg\\", camera.read()[..., ::-1])[1].tobytes())"' > frame.jpg"""
 
 
+def zmq_camera(port: int, camera: str) -> str:
+    """LeRobot's zmq camera on RTB's feed (rtb/kits/zmq_feed.py), for `snapshot`."""
+    return f"""from lerobot.cameras.zmq import ZMQCamera, ZMQCameraConfig
+camera = ZMQCamera(ZMQCameraConfig(server_address=\\"127.0.0.1\\", port={port}, camera_name=\\"{camera}\\"))"""
+
+
 def camera_text(real: str, device: str, port: int, camera: str, size: tuple[int, int], fps: int, shot: str) -> str:
-    """What a solver is told of the wrist camera: `real`, what it is on the real arm, and `device`, the USB device its
-    server stands in for; LeRobot's zmq camera at the PC's `port` as `camera`, `size` (width, height) at `fps`; and
-    `shot`, its `snapshot`."""
+    """What a solver is told of a wrist camera on RTB's feed. `real` is what it is on the real arm, `device` the USB
+    device its server stands in for, `shot` its `snapshot`."""
     w, h = size
     return (f"The wrist camera, {real}, is LeRobot's zmq camera here: in the follower's config, "
             f"`cameras={{'{camera}': ZMQCameraConfig(server_address='127.0.0.1', port={port}, camera_name='{camera}', "
@@ -46,7 +45,5 @@ def camera_text(real: str, device: str, port: int, camera: str, size: tuple[int,
 
 
 class Wire(RealtimeWire):
-    """The PC's address (the module's text)."""
-
     def address(self) -> dict:
         return {"ssh": f"{self.host}:{SSH_PORT}"}

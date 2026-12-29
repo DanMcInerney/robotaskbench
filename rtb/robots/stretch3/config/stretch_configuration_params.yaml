@@ -1,0 +1,51 @@
+# This robot's own calibration, as Hello Robot's factory and its owner's tools write it: stretch_body's template for a Stretch 3
+# (robot_params_SE3.py) with this simulated robot's lift feedforward, which is the current that holds its lift, arm and wrist up.
+arm:
+  contact_models:
+    effort_pct:
+      contact_thresh_default: [-55.0, 55.0]
+      contact_thresh_homing: [-55.0, 55.0]
+  range_m: [0.0, 0.52]
+base:
+  wheel_separation_m: 0.3153
+head_pan:
+  range_t: [0, 3827]
+  zero_t: 1250
+head_tilt:
+  range_t: [1775, 3150]
+  zero_t: 2048
+hello-motor-arm: {serial_no: NA}
+hello-motor-left-wheel: {serial_no: NA}
+hello-motor-lift:
+  gains: {i_safety_feedforward: 1.0}
+  serial_no: NA
+hello-motor-right-wheel: {serial_no: NA}
+lift:
+  contact_models:
+    effort_pct:
+      contact_thresh_default: [-15.0, 70.0]
+      contact_thresh_homing: [-15.0, 80.0]
+  i_feedforward: 1.0
+  range_m: [0.0, 1.10]
+pimu:
+  config:
+    cliff_zero: [0.0, 0.0, 0.0, 0.0]
+    gravity_vector_scale: 1.0
+    gyro_zero_offsets: [0.0, 0.0, 0.0]
+    mag_offsets: [0.0, 0.0, 0.0]
+    mag_softiron_matrix: [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0]
+    rate_gyro_vector_scale: 1.0
+robot:
+  batch_name: NA
+  d405: {serial_no: NA}
+  d435i: {serial_no: NA}
+  model_name: SE3
+  serial_no: NA
+stretch_gripper:
+  range_t: [0, 9102]
+  zero_t: 3279
+wacc:
+  config: {accel_gravity_scale: 1.0}
+wrist_yaw:
+  range_t: [0, 9340]
+  zero_t: 7136

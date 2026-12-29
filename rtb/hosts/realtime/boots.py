@@ -1,9 +1,5 @@
-"""A real-time robot's boot, tried again (kit.py's `BootFailed`): the one rule the seal (rtb/trial/trial.py's
-`_enter_realtime`) and the world lane (lane.py's `_in_stacks`) both follow. A boot that fails, before
-any solver has seen the robot and before anything was judged on it, is tried once more with new containers, BOOT_TRIES
-in all: a boot under another project's load can run out of time, and nothing about the robot is known yet. What the
-failed boot wrote in the run's folder is kept there, in `boot-<n>` (rtb/record/poses.py's `keep_failed_boot`), out of
-the next boot's way: what it told of its ending too (rtb/core/ending.py), which each boot starts without."""
+"""A real-time robot's boot, tried again with new containers. A boot that fails before any solver has seen the robot
+says nothing of it: another program's load may have made it run out of time."""
 
 from __future__ import annotations
 
@@ -20,9 +16,8 @@ T = TypeVar("T")
 
 
 def boot_tries(folder: Path, boot: Callable[[int], T], tear_down: Callable[[BootFailed], None]) -> T:
-    """`boot(n)`'s result for the first boot `n` that doesn't raise `BootFailed`. After a failed one but the last,
-    `tear_down(failed)` removes its containers and its files go to `boot-<n>` in `folder`; the last one's `BootFailed`
-    is raised."""
+    """`boot(n)`'s result for the first boot that doesn't raise `BootFailed`. After a failed one but the last,
+    `tear_down` removes its containers, and what it wrote goes to `boot-<n>` in `folder`, out of the next one's way."""
     from ...record.poses import boot_files, keep_failed_boot
 
     clear(folder)  # another run's, before `before` is read: what is there then is kept through every boot

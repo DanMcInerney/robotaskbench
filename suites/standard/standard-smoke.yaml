@@ -9,7 +9,7 @@ trials:
 - case: ./cases/task-14-lot-ackermann-parking.yaml
   seeds:
   - 0
-- case: ./cases/task-19-yard-fisheye-ramp.yaml
+- case: ./cases/task-19-yard-ramp-climb.yaml
   seeds:
   - 0
 - case: ./cases/task-28-city-evasive-pursuit.yaml

@@ -1,14 +1,17 @@
 id: task-08-office-desk-tidy
-engine: mujoco
-physics: calibrated
 world: office
-say: You are running a LeKiwi office tidy robot with a noisy, low-resolution 320x240
-  front camera. Navigate around moving coworkers to carry the red cup from the open-plan
-  desks to the kitchen, push the shipping carton into the print area, and stop safely
-  without bumping anyone.
+say: >-
+  You are running a LeKiwi office tidy robot with a noisy, low-resolution 320x240 front camera. You start in
+  the lift lobby, facing the doorway into reception. Go through it, and leave reception by the wide opening on its
+  left side: the corridor there leads, to your right, straight to the open-plan desk area, and the kitchen opens
+  off that on the right, 5 m on, through a 4 m wide gap in the wall. A red cup is
+  standing on the floor of the open-plan desk area, and a shipping carton is on the floor as well. Carry the cup
+  to the kitchen, set it down and let go of it. Push the carton into the alcove off the corridor: it is at the
+  desk end of the corridor, opposite the door of Meeting Room C, and has an orange mat on its floor. When both
+  are in place, back off from the carton and stop. Coworkers are walking about: don't bump into anyone.
 category:
 - carry
-limit_s: 420.0
+limit_s: 600.0
 hold_s: 2.0
 robot:
   name: lekiwi
@@ -24,10 +27,10 @@ robot:
       hz: 5
 objects:
 - name: red_cup
-  shape: cylinder
+  shape: cup
   size:
-  - 0.032
-  - 0.045
+  - 0.05
+  - 0.07
   colour:
   - 0.85
   - 0.16
@@ -36,12 +39,16 @@ objects:
   at:
   - op_e
   - op_c
+  offset:  # beside where the coworkers walk
+    op_e: [0, 0]
+    op_c: [-0.8, 0]
   jitter:
   - 0.08
   - 0.08
   - 25.0
 - name: carton
   shape: box
+  material: cardboard
   size:
   - 0.16
   - 0.16
@@ -54,6 +61,9 @@ objects:
   at:
   - op_sw
   - op_w
+  offset:  # beside where the coworkers walk
+    op_sw: [0, 0]
+    op_w: [0, 0.8]
   jitter:
   - 0.08
   - 0.08
@@ -103,12 +113,14 @@ success:
   - parked:
       entity: robot
 milestones:
-- name: enter_open_plan
+- name: reach_cup
   weight: 0.15
   check:
-    inside:
-      entity: robot
-      region: open_plan
+    near:
+      a: robot
+      b: red_cup
+      d: 1.0
+      xy: true
 - name: grasp_cup
   weight: 0.2
   latch: true

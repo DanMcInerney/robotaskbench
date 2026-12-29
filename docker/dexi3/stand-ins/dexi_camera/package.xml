@@ -1,0 +1,10 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>dexi_camera</name>
+  <version>0.0.1</version>
+  <description>DroneBlocks' calibration of the drone's camera, out of their dexi_camera. Its programs are for other cameras and are not here.</description>
+  <maintainer email="robotaskbench@example.com">RoboTaskBench</maintainer>
+  <license>MIT</license>
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <export><build_type>ament_cmake</build_type></export>
+</package>
