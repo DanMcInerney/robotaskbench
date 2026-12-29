@@ -13,4 +13,4 @@ description: Make a new RTB world and task from photos, a video or a description
 4. **Write `world.yaml` and `case.yaml`.** For a tabletop, start from `suites/standard/worlds/dining_desk.yaml` and the cases of `suites/dexterity/`.
 5. **Compare it with the photo.** `rtb see case.yaml -o look.png --azimuth A --elevation E --distance D --lookat X,Y,Z` draws it from where the photo was taken, `--view sheet` from all sides, `--view camera --pose X,Y,YAW --eval-checks` as the robot sees it from a place, with what the judge says there. Nothing floats, sinks in or flickers.
 6. **Check it.** `rtb scene audit case.yaml` says what is in the way: things stuck in one another, no way through, out of reach, out of sight. `rtb prove case.yaml --soundness-only` shows that doing nothing earns nothing. With a reference in the case, `rtb prove case.yaml` shows that it can be done.
-7. **Add it.** `rtb tasks add case.yaml`. From then on `rtb run ID` plays it. `rtb export bench.yaml -o task.rtb` packs it for someone else.
+7. **Add it.** `rtb tasks add case.yaml`. From then on `rtb run ID` plays it. `rtb export case.yaml -o task.rtb` packs it for someone else.

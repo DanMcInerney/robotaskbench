@@ -24,6 +24,12 @@ None of this proves that a skill learned in RTB transfers to a real robot. RTB h
 | `franka_fr3` | libfranka 0.21.3, franka_description 2.9.0 | Franka's examples pass: joint and Cartesian motions, a torque control, the hand, and the Python binding's asynchronous control | No | The controller behind Franka's interface, and the cameras: [what is RTB's](#the-fr3s-software) |
 | `dexi3` | PX4 v1.16.1, dexi_bringup ce6fc4cb, dexi_offboard c4227f68, micro-ROS agent 81c801d9 | DroneBlocks' `simple_flight.py` passes: arm, take off, hold, land. A refused command, lost setpoints and MAVLink are checked beside it | No | [What is RTB's](#the-dexi-3s-software) |
 
+## Position and heading
+
+Treat the robot's readings as estimates. On the Stretch 3 and Microduck, heading comes from a gyro and drifts over time.
+Wheel odometry can count travel while the chassis is stuck. [Sensor tests](../tests/test_solver_senses.py) check these
+effects and verify that the drone's reported position and speed can differ from its actual motion.
+
 ## The arms' wrist cameras
 
 On a real SO-101 the wrist camera is a USB camera on the arm's PC. RTB's comes over the network on that PC, so this
@@ -95,6 +101,8 @@ real robot that has it.
 
 - **The mode is 506, not 801.** 801 is the closed controller's walking mode. RTB doesn't have that controller, so what
   only it offers isn't here: `rt/arm_sdk`, the motion switcher, the arm gestures and modes 500 and 801.
+- **Odometry.** The G1 estimates position and heading from its legs and IMU since power-on. The velocity in
+  `rt/odommodestate` uses the same axes as position, even when the body turns.
 - **RTB wrote** the motor board, the service that answers `g1_loco_client`, the position in `rt/odommodestate`, and the
   camera node that stands in for Intel's. Unitree publishes no source for its own.
 
@@ -213,6 +221,9 @@ PX4's topics under `/fmu`, telemetry, rosbridge on port 9090 and the camera's to
 over two serial ports at the real speeds, one for ROS 2 and one for MAVLink. A ROS 2 or MAVLink program that flies a
 DEXI 3 from a computer beside it needs only the drone's address changed.
 
+- **Local position.** The DEXI 3 reports `/fmu/out/vehicle_local_position` and `/fmu/out/sensor_combined` at 100 Hz.
+  Its local north follows the heading at power-on. The position estimate uses optical flow and the heading uses the gyro.
+  Both can drift.
 - **PX4 is 1.16.1 in its simulator's build.** DroneBlocks' newest build for this drone is 1.16.2, and its shop says 1.17.
   The messages are the same. What it costs: 1.16.2 can take the height from the range sensor while it navigates by optical
   flow, as DroneBlocks sets it, and 1.16.1 can't. Here the barometer gives the height.

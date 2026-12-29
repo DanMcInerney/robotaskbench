@@ -59,8 +59,9 @@ What a lower layer needs of a higher one it asks for by name: a robot's code thr
 **A solver senses only what the real robot would tell it.**
 - `Plant.observe` is built from sensors, each value stamped when it was taken. `Plant.truth` is for the referee and the
   scripted reference. Nothing passes from one to the other.
-- A box has no RTB file, no capability and one network, where it reaches its own robot and what `reach` lists. The world and
-  the other solvers are out of reach. A proxy lets it out to the public internet, never to a private address.
+- A box has the robot interface and task channel. RTB keeps world files, grading and other solvers outside it.
+  By default a proxy allows public web research. The [prompt](../rtb/box/task.py) asks solvers to leave RTB, its tasks,
+  maps and code alone. A solver definition can turn off internet access or list extra destinations under `reach`.
 - The task channel (`rtb/trial/channel.py`) says the time, the task and the limit. It never says how the solver is doing.
 
 **A result is about the solver, or it is void.**
@@ -74,7 +75,7 @@ What a lower layer needs of a higher one it asks for by name: a robot's code thr
 those: `fast` for scripts, and `step_locked` for developing without Docker and for policy servers.
 
 **The machine decides how much runs at once.** The keeper measures what each kind of trial uses and admits the next when it
-fits. Nothing else caps it.
+fits. Provider refusals can temporarily slow admission, and the operator can set `RTB_MOST_TRIALS`.
 
 **Friction belongs to two materials** (`rtb/core/materials.yaml`, `rtb/mujoco/friction.py`). Whoever makes a shape says what
 it is made of, and a robot says what it grips with and stands on.
@@ -84,16 +85,13 @@ steps is a generator. There is a table of states only where a device's own manua
 
 ## The score
 
-The referee (`rtb/core/referee.py`) alone gives it, from 0 to 1. Reports show it out of 100.
-- **A task that is done** earns `1 - 0.05 × elapsed / limit`: 0.95, and up to 0.05 for speed. The clock starts when the task is
-  given, so thinking counts, and stops when the solver says it is done. The goal must still hold a moment later, once the
-  robot has come to rest.
-- **One that is not** earns 0.90 times the milestones of its case that the robot reached. One stays earned though it is undone
-  later, unless the case says otherwise. Doing nothing earns nothing. `rtb dev gates` proves that for each case, and that its
-  reference passes.
-- **A chain** earns the mean of its tasks. One that already held when it was given, after an earlier one failed, earns nothing.
-- **Safety** multiplies it. Hurting someone makes the whole run 0.
-- **A team** earns one score together. **A race** credits its winner, and a simultaneous finish is a draw.
+RTB records scores from 0 to 1. The leaderboard multiplies them by 100. Read the verdict and score separately. A robot can complete the task and lose points for a collision.
+
+- **Completion.** The [referee](../rtb/core/referee.py) awards `1 - 0.05 × elapsed / limit`. Thinking time counts. The referee checks the goal at the claim or deadline and through the judging window.
+- **Partial credit.** An unfinished task earns `0.90 × final progress`. [Progress](../rtb/core/partial.py) uses the weighted milestones, or the goal check itself if there are none. A latched milestone keeps its credit once achieved. A robot that never moves earns nothing.
+- **Chains.** [Every assignment](../rtb/core/side.py) has equal weight, including those never reached. After a failed step, a later goal already true when assigned earns zero. The robot can still earn credit for other steps.
+- **Safety.** Multiply the score by `1 / (1 + sum of penalties)`. For example, a single counted wall bump divides the score by 1.1. [Safety](../rtb/core/safety.py) records who caused each contact. Causing contact with a person or pet, falling onto one, or falling with `realism.falls_fail: true` disqualifies the robot and zeros the entire trial. The record still shows progress.
+- **Teams and races.** A [cooperative team](../rtb/core/episode.py) shares one score. It uses the lowest safety factor among its robots, and a disqualification zeros the team score. An unfinished team earns partial credit on mean progress. In a race the first robot to meet its goal wins. A simultaneous finish is a draw.
 
 ## The real-time host
 

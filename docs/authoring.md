@@ -90,8 +90,8 @@ tasks:
 
 **A score that can't be had by accident:**
 - End the goal in `held_for`, with the thing at rest and out of the robot's hand.
-- Give 4 to 7 milestones whose weights sum to 1, the last of them the goal's own check. They are what an unfinished task
-  earns.
+- Use `milestones` to reward meaningful intermediate results. RTB normalizes their weights. Set `latch: false` when a
+  condition must still hold at the end. Without milestones, the goal check supplies [progress](architecture.md#the-score).
 - Give what stands about a `jitter`, so that no two seeds are alike, and keep the `test` seeds for the final score.
 
 **Before any trial:**
@@ -100,7 +100,7 @@ tasks:
 rtb scene audit case.yaml                                  # what is in the way: overlaps, no way through, out of reach or sight
 rtb see case.yaml -o look.png --view sheet                 # the scene from four sides
 rtb see case.yaml -o eye.png --view camera --pose X,Y,YAW --eval-checks   # what the robot sees there, and what the judge says
-rtb prove case.yaml --soundness-only                       # doing nothing, or anything at random, earns nothing
+rtb prove case.yaml --soundness-only                       # inaction earns zero and random commands fail
 rtb tasks add case.yaml                                    # prove it and put it with RTB's own: then `rtb run ID`
 ```
 
@@ -145,8 +145,7 @@ link, as the case sets it.
 
 ## Suites and sharing
 
-`rtb suite list` names the suites and their parts, and `rtb suite info NAME` lists a suite's missions. The missions of
-`standard` are graded by what the robot can sense:
+`rtb suite list` names the suites and their parts, and `rtb suite info NAME` lists a suite's missions. The `standard` suite groups missions by sensor setup. These labels describe the inputs. The referee uses the same scoring formula across tiers.
 
 | | |
 | --- | --- |
@@ -158,10 +157,21 @@ link, as the case sets it.
 | S5 | several cameras with depth, or a force sensor at the wrist |
 | S6 | outdoors, by GPS that buildings and trees disturb |
 
-`rtb suite audit NAME` checks a suite's missions: that doing nothing earns nothing, that the cameras draw and that nothing
-moves on its own. `rtb suite prefetch NAME` downloads its robots' models.
+`rtb suite audit NAME` checks that each mission has at least four milestones across its assignments, that doing nothing
+earns zero in a short trial and that the sampled images are nonblank. `rtb suite prefetch NAME` downloads robot models.
 
-`rtb export bench.yaml -o task.rtb` packs a bench or case file with every file of your own that it names, for someone else to run.
+To run multiple cases or seeds, write a [bench file](../rtb/bench/bench.py). For example, save the red-block case above as `case.yaml` and this file beside it as `bench.yaml`.
+
+```yaml
+name: red-block-practice
+trials:
+  - case: ./case.yaml
+    seeds: [0, 1, 2]
+```
+
+Check the three trials with `rtb check bench.yaml --require-runnable`. Run them with `rtb run bench.yaml --solver my-solver` after building a [solver image](reference.md#bring-your-own-solver).
+
+`rtb export bench.yaml -o task.rtb` bundles the bench and its inputs. To share only the case, run `rtb export case.yaml -o red-block.rtb`.
 Name your files from the file that names them (`./world.yaml`), never by their place on your machine. A bench can also be
 run from the web at one revision: `rtb run gh:owner/repo@REV:bench.yaml`.
 

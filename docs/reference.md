@@ -23,23 +23,45 @@ uv run rtb suite prefetch standard  # robot models, about 25 MB
 
 ## Run solvers
 
+Check the plan before starting a real-time run. `check` reads definitions and exits 2 with `--require-runnable` if a planned trial cannot run. It doesn't test devices, credentials or host capacity. [Check the live sensors](physical-validation.md#before-a-live-solver-run) or [measure concurrency without inference](qualification.md) separately.
+
 ```bash
-uv run rtb check standard --require-runnable --json                      # exits 2 if a planned trial can't run here
-uv run rtb run standard-smoke --solver codex --login codex
-docker build -t my-solver rtb/examples/turtlebot3
-uv run rtb run rtb/examples/turtlebot3/bench.yaml --solver my-solver --junit report.xml
-uv run rtb run standard --solver my-solver
+uv run rtb check standard --require-runnable --json
+uv run rtb run standard-smoke --solver codex --login codex --out runs/smoke
 ```
 
-- `rtb check` reads definitions. It doesn't test devices, credentials or capacity. Before a paid run: `uv run rtb dev test --manual -n 1 -k test_qualification` ([what it covers](physical-validation.md#before-a-live-solver-run)).
-- `codex` and `claude-code` take `MODEL` and `EFFORT` from the shell. Without `EFFORT`, Codex asks for `xhigh` and Claude Code uses its own default. Claude Code also takes `MAX_USD`, the most a session may spend (no limit without it). Neither brings its account's connectors, plugins or synced skills into the box.
-- Antigravity (Gemini) is an image to build, [`rtb/examples/antigravity`](../rtb/examples/antigravity/bench.yaml), which says how to sign in for it.
-- `--solver house` plays a case's own reference. The `standard` missions have none.
-- `--stop-on-void` ends a run at its first testbed fault. Without it a void trial is played again, up to three tries in all.
-- `rtb run` plays on this machine, as many trials at once as it holds. A program that spreads trials over machines gives them to `rtb play` on each: that says when a trial fits, plays it when told to, and answers with its record ([the words it uses](../rtb/bench/playing.py)).
-- A solver whose model is refused a call (429) must call again, as `codex` and `claude-code` do until the trial ends. The world doesn't wait. The report says how long each solver waited, and the run plays fewer trials at once. One whose credit is spent (402) or whose login is refused prints the error on stderr, where RTB hears it: the run starts no more trials and can be resumed, and a trial whose robot had not moved is void.
-- Usage in a report is the solver's own estimate, and a missing one stays unknown. A custom solver sends `rtb-task usage` before it closes the task.
-- A solver's box has `ROBOT_HOST`, `RTB_TASKS`, `HTTPS_PROXY`, `HTTP_PROXY`, `NO_PROXY` and any `--secret` variables.
+The second command uses the signed-in account’s plan. `standard-smoke` runs seven missions once each. `standard` runs all 40 missions on both seeds.
+
+| Solver | How to run it |
+| --- | --- |
+| [Codex](../rtb/examples/codex/solve.sh) | Use `--solver codex --login codex` or `--solver codex --secret OPENAI_API_KEY`. The defaults are `gpt-6.2-sol` and `xhigh`. |
+| [Claude Code](../rtb/examples/claude-code/solve.sh) | Use `--solver claude-code --login claude-code` or `--solver claude-code --secret ANTHROPIC_API_KEY`. The defaults are `haiku` and Claude Code's own effort. Set `MAX_USD` for a per-session cap. |
+| [Antigravity](../rtb/examples/antigravity/bench.yaml) | Follow the example's build and separate sign-in steps. Use `--solver antigravity-solver --login antigravity`. The image defaults to `gemini-4-neon-xhigh`. |
+| Case reference | Use `--solver house` when the case supplies a reference. The standard missions have none. |
+
+Codex and Claude Code read `MODEL` and `EFFORT` from the shell. To match a [leaderboard run](leaderboard/README.md), check its model, effort, session cap and software version first. For Antigravity the model name includes the effort. Set `MODEL` under `solver.env` in its bench file to change it.
+
+### Bring your own solver
+
+Start with a [ROS 2 example](../rtb/examples/turtlebot3/solve.py) that drives one TurtleBot3 straight ahead. Run `rtb setup` first to build the base image.
+
+```bash
+docker build -t my-solver rtb/examples/turtlebot3
+uv run rtb run rtb/examples/turtlebot3/bench.yaml --solver my-solver --junit report.xml
+```
+
+Each solver gets the first assignment on standard input and controls its own robot through the robot's native interface. Read `ROBOT_HOST` for its address. Use [`rtb-task`](../rtb/box/rtb_task.py) or send newline-delimited JSON to the Unix socket at `RTB_TASKS`. Use `rtb-task status` to check the clock and assignment, `rtb-task report ANSWER` for questions and `rtb-task close N` to finish assignment N. In a chain, wait for the next assignment in the same process. Send usage estimates with `rtb-task usage` before closing.
+
+By default, the box has internet access through `HTTPS_PROXY` and `HTTP_PROXY`. Solvers may research the robot and its software. The instructions ask them to leave RTB's tasks, maps and source alone. Pass credentials by name with `--secret` or `--login`. The record keeps ordinary `env` values.
+
+### Results and recovery
+
+Read `report.md` or `report.json` in the run folder. The pass mark uses the fraction of successful goal trials. The mean score also includes partial credit and safety penalties. Exit 0 means the run passed, 1 means it failed and 2 means no verdict. Inspect individual [trial folders](architecture.md#a-trials-folder) with `rtb autopsy`.
+
+- RTB retries a void trial up to three attempts in all. `--stop-on-void` stops at the first testbed fault. Earlier attempts go under `voids/`.
+- A provider rate limit slows admission while the world keeps moving. Custom solvers can notify RTB with `rtb-task signal rate_limit` and retry the call. An exhausted quota or rejected login stops new trials. A trial interrupted by that refusal before the robot moved is void.
+- Press Ctrl-C once to let active trials finish. To resume, repeat the original command with the same `--out`, solver, credentials and time settings, adding `--resume`. RTB keeps valid trials and checks that the build, plan and inputs still match. Even a documentation edit changes the [tree fingerprint](../rtb/core/provenance.py).
+- `rtb run` schedules trials on this machine. An external scheduler can use [`rtb play`](../rtb/bench/playing.py) on each host. It waits for room, reports `fits`, starts on `go` and returns the trial record when it ends.
 
 ## Time limits
 
@@ -74,6 +96,10 @@ uv run rtb studio runs/chase --compare runs/chase_fork
 uv run rtb video runs/chase -o chase.mp4 --storyboard sb.png
 uv run rtb export suites/standard/standard-mini.yaml -o standard-mini.rtb
 ```
+
+The [chase demo](../README.md#run-it) produces `runs/chase`. For a real-time run, point these tools at an individual trial folder within the run.
+
+`rtb fork` is for diagnosis with one robot. It starts at the last checkpoint at or before the requested time. A step-locked recording can replay earlier commands. A real-time recording with no command history restores physics alone, so it cannot resume a chain partway through. The original solver session stays in the original record.
 
 Keep a `.rtb` bundle beside the recordings made from it: `rtb video --bundle` checks the recording's inputs against it.
 

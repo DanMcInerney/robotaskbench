@@ -47,7 +47,7 @@ The single test worker starts overlapping worlds itself. No model login is neede
 - A 640×480 RGB-D client decodes JPEG and lossless millimetre depth at matching exposure times. Raw depth alone needs 49.15 Mbit/s at 10 Hz before transport overhead. On the modeled 50 Mbit/s link prefer the [ROS compressedDepth transport](https://github.com/ros-perception/image_transport_plugins/tree/rolling/compressed_depth_image_transport) alongside compressed RGB. Both depth topics carry the same exposure.
 - Measure two simultaneous worlds, or as many as `RTB_QUALIFY_WORLDS` says. Lose and reconnect a client. Inject a camera timeout in one world, then a motor power fault in another run. Require a specific void in the affected trial and intact time, sensors and grading in its neighbor.
 
-This catches launch and isolation regressions. It does not establish a host's maximum concurrency. Recheck capacity at the intended workload before publishing scores.
+This catches launch and isolation regressions. It does not establish a host's maximum concurrency. [Measure capacity](qualification.md) at the intended workload before publishing scores.
 
 ## Why these models
 

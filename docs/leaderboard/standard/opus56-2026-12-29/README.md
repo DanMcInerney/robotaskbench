@@ -6,7 +6,7 @@
 
 ## Conditions
 
-Claude Code 2.1.318 · `claude-opus-5-6` · `xhigh` · $10 estimated usage cap per session. Real clock, standard deadlines, each solver sealed in its box. BenchRunner played it on one Spark, up to 11 trials at once, in 80 minutes.
+Claude Code 2.1.318 · `claude-opus-5-6` · `xhigh` · $10 estimated usage cap per session. Real clock, standard deadlines, one solver container per robot. BenchRunner played it on one Spark, up to 11 trials at once, in 80 minutes.
 
 [Public release `3a0af59f`](https://github.com/DanMcInerney/robotaskbench/commit/3a0af59f26fbcc5b1223ed5261aa22126522591f) holds the same missions, robots and scoring · tree `72239a3dd442c47a930e` · seeds 0 and 1.
 

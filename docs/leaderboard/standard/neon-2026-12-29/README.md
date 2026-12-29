@@ -6,7 +6,7 @@
 
 ## Conditions
 
-Antigravity 1.6.5 · `gemini-4-neon-xhigh` · no usage cap. Real clock, standard deadlines, each solver sealed in its box. BenchRunner played it on one Spark, up to 11 trials at once, in 126 minutes.
+Antigravity 1.6.5 · `gemini-4-neon-xhigh` · no usage cap. Real clock, standard deadlines, one solver container per robot. BenchRunner played it on one Spark, up to 11 trials at once, in 126 minutes.
 
 [Public release `3a0af59f`](https://github.com/DanMcInerney/robotaskbench/commit/3a0af59f26fbcc5b1223ed5261aa22126522591f) holds the same missions, robots and scoring · tree `3605c98ac5666b455a76` · seeds 0 and 1.
 

@@ -6,7 +6,7 @@
 
 ## Conditions
 
-Codex 0.177.1 · `gpt-6.3-astra` · `xhigh` · no usage cap. Real clock, standard deadlines, each solver sealed in its box. BenchRunner played it on three Sparks, up to 38 trials at once, in 26 minutes.
+Codex 0.177.1 · `gpt-6.3-astra` · `xhigh` · no usage cap. Real clock, standard deadlines, one solver container per robot. BenchRunner played it on three Sparks, up to 38 trials at once, in 26 minutes.
 
 [Public release `3a0af59f`](https://github.com/DanMcInerney/robotaskbench/commit/3a0af59f26fbcc5b1223ed5261aa22126522591f) holds the same missions, robots and scoring · tree `72239a3dd442c47a930e` · seeds 0 and 1.
 

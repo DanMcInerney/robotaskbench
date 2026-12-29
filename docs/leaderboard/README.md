@@ -8,7 +8,13 @@
 | Claude Opus 5.6 | Claude Code 2.1.318 | xhigh | $10 | **85.24** | 60/80 | [29 Dec 2026](standard/opus56-2026-12-29/README.md) |
 | Gemini 4 Neon | Antigravity 1.6.5 | xhigh | none | **47.51** | 17/80 | [29 Dec 2026](standard/neon-2026-12-29/README.md) |
 
-Runs from before are not comparable: since then missions were added, several robots were replaced by ones that run their maker's own software, and safety counts in every score.
+Each run covers 40 missions on seeds 0 and 1. The four team missions use two solver sessions per trial, giving 88 sessions and 80 equally weighted scores. Each team earns one shared score. The mean includes partial credit and safety penalties. A disqualification earns zero. If RTB voids an attempt, only a valid replacement counts.
+
+[Download the run index](leaderboard.csv) · [Scoring rules](../architecture.md#the-score)
+
+## Earlier suite
+
+The 17 December run covered 36 missions. Four missions were added, several robots changed and safety penalties now affect every score. Keep this run separate from the 80-trial results.
 
 | Model | Solver | Effort | Session cap | Mean / 100 | Full successes | Run |
 | --- | --- | --- | ---: | ---: | ---: | --- |
@@ -16,23 +22,15 @@ Runs from before are not comparable: since then missions were added, several rob
 
 The partial scores of missions 10, 16 and 22 in the run of 17 December (6 of its 72 trials) were measured straight through the hospital's walls, not by its doorways. No success or failure was affected, and the scores stand as they were recorded.
 
-[Download the run index](leaderboard.csv) · [Scoring rules](../architecture.md#the-score)
-
-The run of 17 December played the suite's first 36 missions. Four missions have been added since and several robots replaced or rebuilt, so its scores don't compare with a run of today's suite. Each mission runs on two seeds. The mean gives every trial equal weight, including one shared score per team trial. Partial progress counts toward the mean. A safety disqualification scores zero. If the testbed fails, only the valid replacement attempt counts.
-
-The Opus baseline used [public release `14ac27e4`](https://github.com/DanMcInerney/robotaskbench/commit/14ac27e40881c463d0079c1dd3c4977c31d8d4c6). All 36 case digests match that release. Identical mission YAML alone does not guarantee a match because the digest also covers the robot package and world inputs.
+The Opus 5.5 baseline used [public release `14ac27e4`](https://github.com/DanMcInerney/robotaskbench/commit/14ac27e40881c463d0079c1dd3c4977c31d8d4c6). All 36 case digests match that release. Identical mission YAML alone does not guarantee a match because the digest also covers the robot package and world inputs.
 
 ## Using the data
 
-The [index](leaderboard.csv) has one row per run. Its `suite` and `run` columns identify the folder containing the records. Compare runs with matching suite and case digests, scoring rules, sensors, clocks, deadlines and session budgets. The tree identifies the exact build that was played. For the runs of 29 December, the commit is the public release with the same missions, robots and scoring.
+The [index](leaderboard.csv) has one row per run. Follow `<suite>/<run>/` to its files. For 29 December, `commit` points to the public release with the same missions, robots and scoring. The tree identifies the build used for the run. Check clocks, deadlines, sensor configurations, case digests, scoring rules and session budgets before comparing results.
 
-| File | Contents |
-| --- | --- |
-| [summary.json](standard/249ec383/summary.json) | Run settings, suite fingerprint, aggregate scores, retries and usage coverage |
-| [trials.csv](standard/249ec383/trials.csv) | One judged result per mission and seed, with normalized and 100-point scores, case digest, assignment deadlines in seconds and referee result hash |
-| [sessions.csv](standard/249ec383/sessions.csv) | One row per scored solver seat. Join on `task` and `seed` within a run. Team trials have two seats. |
+For the **29 December** runs, [summary.json](standard/astra63-2026-12-29/summary.json) gives the aggregate, void attempts and timing. [trials.csv](standard/astra63-2026-12-29/trials.csv) has one row per mission and seed. Multiply `score` by 100 for points. Use `success` to count completions. A low score can reflect a safety penalty on a completed task. The files also record attempts, provider refusals and the case digest used by the runner.
 
-The file links above open the Opus 5.5 run. Blank usage fields mean the estimate was unavailable. Trial estimates come from RTB and session estimates come from Claude Code. They overlap and cannot be added.
+The **17 December** [summary](standard/249ec383/summary.json) and [trials](standard/249ec383/trials.csv) use an earlier format that includes `score_100`, assignment deadlines and referee result hashes. Join [sessions.csv](standard/249ec383/sessions.csv) on `task` and `seed`. Trial and session cost estimates overlap. Blank fields mean no estimate was available.
 
 ## Adding a run
 

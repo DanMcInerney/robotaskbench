@@ -2,7 +2,7 @@
 
 **A testbed and benchmark for AI that operates robots.** Your AI gets the real robot's controls and sensors, and the world keeps moving while it thinks.
 
-[Why it exists](#why-it-exists) · [The benchmark](#the-v1-benchmark) · [Speed](#fast-enough-to-learn-from) · [Chains](#chains-one-job-after-another) · [Real2Sim](#real2sim-test-on-your-own-setup) · [Customize](#customizable) · [Teams](#multi-robot-teams) · [Run it](#run-it) · [Leaderboard](docs/leaderboard/README.md)
+[Why it exists](#why-it-exists) · [The benchmark](#the-standard-benchmark) · [Speed](#fast-enough-to-learn-from) · [Chains](#chains-one-job-after-another) · [Real2Sim](#real2sim-test-on-your-own-setup) · [Customize](#customizable) · [Teams](#multi-robot-teams) · [Run it](#run-it) · [Leaderboard](docs/leaderboard/README.md)
 
 <a href="docs/media/pursuit.mp4"><img src="docs/media/pursuit.webp" width="100%" alt="A drone follows a red car through city traffic. The drone's own camera view is inset."></a>
 
@@ -17,12 +17,12 @@ Robot benchmarks usually [freeze the world while the model thinks](https://arxiv
 | Time passes while you think | Physics runs on a wall clock. Cars drive off, people walk past and grasps slip. |
 | You use the robot's own software | LeRobot drives the SO-101, AgileX's driver the Hunter SE, and PX4 flies the drones. A program written for the real robot should need only its connection settings changed. Some makers publish no source, and [this page](docs/robots.md) says what RoboTaskBench had to write instead. |
 | Sensors are limited | Seven sensor setups, from lidar with no camera to GPS that wanders between tall buildings. |
-| Nobody hands you the answer | The AI can't see the simulator's state, the grading or its next task. |
-| A fall ends the job | Falling, or running into a person or pet, scores zero for the whole trial. |
+| Nobody hands you the answer | RTB gives the solver its current assignment and sensor readings. The simulator state, grading and future assignments stay private. |
+| Safety matters | Causing a collision with a person or pet disqualifies the robot. A case can also disqualify it for falling. |
 
-## The v1 benchmark
+## The standard benchmark
 
-40 missions with 13 robots in 16 worlds. Each mission runs from two different starting setups, which makes 80 trials. In the code, v1 is the `standard` suite.
+The [`standard` suite](suites/standard/) has 40 missions, 13 robots and 16 worlds. Two starting setups per mission give 80 trials. Four missions need two robots, so a full run uses 88 solver sessions.
 
 <table>
 <tr><th align="left">Kind of mission</th><th align="left">What it tests</th><th align="left">Robots</th><th align="left">Worlds</th><th>Missions</th></tr>
@@ -127,9 +127,19 @@ Robot benchmarks usually [freeze the world while the model thinks](https://arxiv
 
 ### Scoring
 
-Finishing a task earns 95 points, plus up to 5 for speed. An unfinished task can earn up to 90 for the parts that were done. Doing nothing earns 0. In a chain, every step counts equally. The full rules are in [scoring](docs/architecture.md#the-score).
+Before safety penalties, a completed task earns 95 points plus up to 5 for speed. An unfinished task earns up to 90 for progress. Doing nothing earns 0. Each step of a chain counts equally. A collision can lower the score even on success, and a disqualification zeros the whole trial. See [how RTB scores a trial](docs/architecture.md#the-score).
 
-In the first published run, Claude Opus 5.5 averaged **34.4 out of 100** and fully completed 4 of 72 trials. The [leaderboard](docs/leaderboard/README.md) has the score for every trial. Since then the suite has grown from 36 missions to 40 and several robots have been replaced or rebuilt, so new scores can't be compared with that one.
+### Real-time results
+
+Each solver ran all 80 trials on 29 December 2026. The mean includes partial credit. A full success requires completing the mission.
+
+| Model | Solver | Mean / 100 | Full successes |
+| --- | --- | ---: | ---: |
+| [GPT-6.3 Astra](docs/leaderboard/standard/astra63-2026-12-29/README.md) | Codex | 91.20 | 73/80 |
+| [Claude Opus 5.6](docs/leaderboard/standard/opus56-2026-12-29/README.md) | Claude Code | 85.24 | 60/80 |
+| [Gemini 4 Neon](docs/leaderboard/standard/neon-2026-12-29/README.md) | Antigravity | 47.51 | 17/80 |
+
+Only Claude Code had a session spending cap ($10). The [leaderboard](docs/leaderboard/README.md) gives the run conditions, trial data and earlier 72-trial results under different rules.
 
 ## Fast enough to learn from
 
@@ -143,18 +153,18 @@ We drove a TurtleBot3 through the same house 192 times on one 20-core desktop. R
 
 <sub>Median of three runs on an NVIDIA DGX Spark, and one run with one worker. No cameras: camera tasks take longer. Try it with `uv run rtb sweep h1-go --robot turtlebot3 --count 192 --workers 16`.</sub>
 
-### Test: 6.2 hours of robot time in 1 hour
+### Test in real time
 
-Real time can't be sped up, so RoboTaskBench runs trials side by side. The 72-trial Opus run [finished in 61 minutes](docs/leaderboard/standard/249ec383/README.md) on four of these desktops, with up to 12 trials going at once and every one on a real-time clock. In a later test with a script in place of the AI, [one desktop ran up to 21 at once](docs/qualification.md#one-dgx-spark-27-december-2026).
+The [Codex run](docs/leaderboard/standard/astra63-2026-12-29/README.md) finished 80 trials in 26 minutes on three NVIDIA DGX Sparks, with up to 38 trials running at once. Each trial kept its own real-time clock. To measure capacity without a model, [run a scripted qualification](docs/qualification.md).
 
 ### When a trial fails, rewind it
 
-Find out what went wrong, go back to just before the mistake and try a fix from there.
+Inspect a trial with `autopsy`. For a [single robot with checkpoints](docs/reference.md#look-at-a-trial-and-change-it), try a different controller from just before the mistake.
 
 ```bash
 uv run rtb sweep h1-go --robot turtlebot3 --count 1000 --tune    # practice on 1,000 seeds
-uv run rtb autopsy runs/attempt                                  # see why a trial failed
-uv run rtb fork runs/attempt@39 --solver auto --out runs/retry   # try again from second 39
+uv run rtb autopsy runs/chase                                    # inspect the demo in “Run it”
+uv run rtb fork runs/chase@39 --solver auto --out runs/retry     # restart from a checkpoint
 ```
 
 ## Chains: one job after another
@@ -223,7 +233,7 @@ Four of the 40 missions are for teams of two. To build your own, use the [`rtb-n
 
 ## Run it
 
-You need [uv](https://docs.astral.sh/uv/getting-started/installation/) and Python 3.12. This runs the car chase with a scripted controller and saves a 3D replay you can open in a browser. It doesn't need Docker or a model account. The first run downloads about 100 MB of 3D models and textures.
+You need [uv](https://docs.astral.sh/uv/getting-started/installation/) and Python 3.12. The car chase demo saves a 3D replay you can open in a browser. It uses a simulation clock and a script that knows the world state. This practice run needs no Docker or model account and earns no leaderboard score. The first run downloads about 100 MB of 3D models and textures.
 
 ```bash
 git clone https://github.com/DanMcInerney/robotaskbench.git
@@ -233,15 +243,17 @@ uv run rtb run suites/standard/cases/task-28-city-evasive-pursuit.yaml \
 uv run rtb studio runs/chase
 ```
 
-To test an AI in real time, you need [Linux, Docker and preferably a GPU](docs/reference.md#set-up-a-machine).
+To test an AI in real time, use [Linux, Docker and preferably a GPU](docs/reference.md#set-up-a-machine). The seven-mission smoke run below uses a signed-in Claude Code account. [Other solver options](docs/reference.md#run-solvers) include Codex, Antigravity and your own image.
 
 ```bash
 uv run rtb setup
 uv run rtb doctor --timing
-uv run rtb run standard-smoke --solver claude-code --login claude-code   # 7 missions; uses your Claude plan
+uv run rtb run standard-smoke --solver claude-code --login claude-code --out runs/smoke
 ```
 
-To look at one trial while you work on it, `uv run rtb up task-14-lot-ackermann-parking` starts its world and leaves it running for you to connect to.
+Read `runs/smoke/report.md` for the results. To run all 80 trials, replace `standard-smoke` with `standard` and choose a fresh output folder.
+
+For an interactive trial, `uv run rtb up task-14-lot-ackermann-parking` starts the parking lot and leaves the robot running for you to connect to.
 
 ## More
 
