@@ -1,0 +1,119 @@
+{
+  "suite": "standard",
+  "model": "gpt-6.3-astra",
+  "solver": "Codex 0.177.1",
+  "effort": "xhigh",
+  "trials": 80,
+  "unmeasured": [],
+  "mean_score_100": 91.2,
+  "successes": 73,
+  "zero": 2,
+  "disqualified": 2,
+  "peak_overlapping_trials": 38,
+  "wall_minutes": 25.9,
+  "voids": [
+    [
+      "task-34-team-depot-relay-s1",
+      "answer_missed: side sweeper: 1 of a tty's answers in a row took more than 32.1 ms to go out, on a robot no solver can log in to"
+    ]
+  ],
+  "provider_refused_trials": 3,
+  "trees": [
+    "72239a3dd442c47a930e"
+  ],
+  "models": {},
+  "versions": {},
+  "cost_usd": 0.0,
+  "max_lag_s": 0.043,
+  "by_robot": {
+    "aloha": {
+      "trials": 4,
+      "mean": 96.1,
+      "successes": 4
+    },
+    "b601": {
+      "trials": 6,
+      "mean": 95.9,
+      "successes": 6
+    },
+    "dexi3": {
+      "trials": 6,
+      "mean": 93.5,
+      "successes": 5
+    },
+    "dexi3+lekiwi": {
+      "trials": 2,
+      "mean": 88.1,
+      "successes": 2
+    },
+    "franka_fr3": {
+      "trials": 4,
+      "mean": 96.5,
+      "successes": 4
+    },
+    "holybro_x500": {
+      "trials": 6,
+      "mean": 97.0,
+      "successes": 6
+    },
+    "holybro_x500+hunter_se": {
+      "trials": 2,
+      "mean": 92.0,
+      "successes": 2
+    },
+    "holybro_x500+unitree_go2": {
+      "trials": 2,
+      "mean": 98.0,
+      "successes": 2
+    },
+    "hunter_se": {
+      "trials": 8,
+      "mean": 96.5,
+      "successes": 8
+    },
+    "lekiwi": {
+      "trials": 6,
+      "mean": 96.4,
+      "successes": 6
+    },
+    "microduck": {
+      "trials": 4,
+      "mean": 86.9,
+      "successes": 2
+    },
+    "so101": {
+      "trials": 6,
+      "mean": 95.4,
+      "successes": 6
+    },
+    "stretch3": {
+      "trials": 4,
+      "mean": 93.5,
+      "successes": 4
+    },
+    "turtlebot3": {
+      "trials": 6,
+      "mean": 96.9,
+      "successes": 6
+    },
+    "unitree_g1": {
+      "trials": 4,
+      "mean": 13.1,
+      "successes": 0
+    },
+    "unitree_g1+turtlebot3": {
+      "trials": 2,
+      "mean": 95.3,
+      "successes": 2
+    },
+    "unitree_go2": {
+      "trials": 8,
+      "mean": 97.8,
+      "successes": 8
+    }
+  },
+  "date": "2026-12-29",
+  "commit": "3a0af59f",
+  "budget_per_session_usd": null,
+  "played_on": "three Sparks"
+}

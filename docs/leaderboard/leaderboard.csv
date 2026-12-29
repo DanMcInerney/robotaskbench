@@ -1,0 +1,5 @@
+status,suite,commit,tree,bench,suite_sha256,model,effort,solver,budget_per_session_usd,clock,workers,peak_overlapping_trials,trials,sessions,successes,success_rate_pct,partial_only,zero,mean_score_100,disqualified,solver_faults,void_attempts,run,wall_seconds,claude_code_version
+audited,standard,14ac27e40881c463d0079c1dd3c4977c31d8d4c6,7431b6145963152dcdff,b843180cd5b8d229,859052203b25192b2d0cc748029c602b7583e3ac945331746a1ec8594f048659,claude-opus-5-5,xhigh,Claude Code,10,realtime,4,12,72,80,4,5.5556,49,19,34.42319,16,0,3,249ec383,3645.0,2.1.318
+checked,standard,3a0af59f26fbcc5b1223ed5261aa22126522591f,72239a3dd442c47a930e,,,gpt-6.3-astra,xhigh,Codex,,realtime,,38,80,88,73,91.25,5,2,91.2,2,0,1,astra63-2026-12-29,1554,
+checked,standard,3a0af59f26fbcc5b1223ed5261aa22126522591f,72239a3dd442c47a930e,,,claude-opus-5-6,xhigh,Claude Code,10,realtime,,11,80,88,60,75.0,19,1,85.24,1,0,3,opus56-2026-12-29,4806,2.1.318
+checked,standard,3a0af59f26fbcc5b1223ed5261aa22126522591f,3605c98ac5666b455a76,,,gemini-4-neon,xhigh,Antigravity,,realtime,,11,80,88,17,21.25,57,6,47.51,1,0,10,neon-2026-12-29,7590,

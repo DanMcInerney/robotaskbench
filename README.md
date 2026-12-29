@@ -2,7 +2,7 @@
 
 **A testbed and benchmark for AI that operates robots.** Your AI gets the real robot's controls and sensors, and the world keeps moving while it thinks.
 
-[Why it exists](#why-it-exists) · [The benchmark](#the-v1-benchmark) · [Speed](#fast-enough-to-learn-from) · [Chains](#chains-one-job-after-another) · [Real2Sim](#real2sim-test-on-your-own-setup) · [Customize](#customizable) · [Teams](#multi-robot-teams) · [Run it](#run-it)
+[Why it exists](#why-it-exists) · [The benchmark](#the-v1-benchmark) · [Speed](#fast-enough-to-learn-from) · [Chains](#chains-one-job-after-another) · [Real2Sim](#real2sim-test-on-your-own-setup) · [Customize](#customizable) · [Teams](#multi-robot-teams) · [Run it](#run-it) · [Leaderboard](docs/leaderboard/README.md)
 
 <a href="docs/media/pursuit.mp4"><img src="docs/media/pursuit.webp" width="100%" alt="A drone follows a red car through city traffic. The drone's own camera view is inset."></a>
 
@@ -129,6 +129,8 @@ Robot benchmarks usually [freeze the world while the model thinks](https://arxiv
 
 Finishing a task earns 95 points, plus up to 5 for speed. An unfinished task can earn up to 90 for the parts that were done. Doing nothing earns 0. In a chain, every step counts equally. The full rules are in [scoring](docs/architecture.md#the-score).
 
+In the first published run, Claude Opus 5.5 averaged **34.4 out of 100** and fully completed 4 of 72 trials. The [leaderboard](docs/leaderboard/README.md) has the score for every trial. Since then the suite has grown from 36 missions to 40 and several robots have been replaced or rebuilt, so new scores can't be compared with that one.
+
 ## Fast enough to learn from
 
 An AI that improves itself has to try something, see what went wrong and try again. The number of tries it gets depends on how long each one takes. RoboTaskBench has a fast mode for practice and a real-time mode for the test.
@@ -143,7 +145,7 @@ We drove a TurtleBot3 through the same house 192 times on one 20-core desktop. R
 
 ### Test: 6.2 hours of robot time in 1 hour
 
-Real time can't be sped up, so RoboTaskBench runs trials side by side. A 72-trial run with an AI agent finished in 61 minutes on four of these desktops, with up to 12 trials going at once and every one on a real-time clock. In a later test with a script in place of the AI, [one desktop ran up to 21 at once](docs/qualification.md#one-dgx-spark-27-december-2026).
+Real time can't be sped up, so RoboTaskBench runs trials side by side. The 72-trial Opus run [finished in 61 minutes](docs/leaderboard/standard/249ec383/README.md) on four of these desktops, with up to 12 trials going at once and every one on a real-time clock. In a later test with a script in place of the AI, [one desktop ran up to 21 at once](docs/qualification.md#one-dgx-spark-27-december-2026).
 
 ### When a trial fails, rewind it
 

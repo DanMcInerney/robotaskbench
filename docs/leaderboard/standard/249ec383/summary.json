@@ -1,0 +1,81 @@
+{
+  "status": "audited",
+  "suite": "standard",
+  "commit": "14ac27e40881c463d0079c1dd3c4977c31d8d4c6",
+  "tree": "7431b6145963152dcdff",
+  "bench": "b843180cd5b8d229",
+  "suite_sha256": "859052203b25192b2d0cc748029c602b7583e3ac945331746a1ec8594f048659",
+  "model": "claude-opus-5-5",
+  "effort": "xhigh",
+  "solver": "Claude Code",
+  "versions": {
+    "2.1.318": 80
+  },
+  "budget_per_session_usd": 10,
+  "clock": "realtime",
+  "workers": 4,
+  "per_host_ceiling": 3,
+  "peak_overlapping_trials": 12,
+  "trials": 72,
+  "sessions": 80,
+  "model_confirmed_sessions": 80,
+  "successes": 4,
+  "success_rate_pct": 5.5556,
+  "partial_only": 49,
+  "zero": 19,
+  "mean_score_100": 34.42319,
+  "disqualified": 16,
+  "solver_faults": 0,
+  "void_attempts": 3,
+  "void_seats": 4,
+  "retries": [
+    {
+      "task": 17,
+      "seed": 0,
+      "attempt": 1,
+      "failure": "answer_missed",
+      "at_s": 866.773,
+      "seats": 1,
+      "replacement_score_100": 61.1,
+      "different_worker": true
+    },
+    {
+      "task": 24,
+      "seed": 1,
+      "attempt": 1,
+      "failure": "camera_failed",
+      "at_s": 502.3,
+      "seats": 1,
+      "replacement_score_100": 0.0,
+      "different_worker": true
+    },
+    {
+      "task": 36,
+      "seed": 0,
+      "attempt": 1,
+      "failure": "camera_failed",
+      "at_s": 145.1,
+      "seats": 2,
+      "replacement_score_100": 85.42,
+      "different_worker": true
+    }
+  ],
+  "rtf_range": [
+    1.0,
+    1.0
+  ],
+  "worst_lag_s": 0.044,
+  "flagged": 0,
+  "reported_usage_usd": 34.5864,
+  "usage_known_sessions": 41,
+  "budget_stops": 0,
+  "started_utc": "2026-12-17T20:33:47+0000",
+  "run": "249ec383",
+  "wall_seconds": 3645.0,
+  "rtb_reported_partial_usd": 40.024,
+  "rtb_trials_without_cost": 16,
+  "claude_sessions_without_final_usage": 39,
+  "cost_complete": false,
+  "fall_disqualifications": 15,
+  "contact_disqualifications": 1
+}

@@ -1,0 +1,155 @@
+{
+  "suite": "standard",
+  "model": "gemini-4-neon",
+  "solver": "Antigravity 1.6.5",
+  "effort": "xhigh",
+  "trials": 80,
+  "unmeasured": [],
+  "mean_score_100": 47.51,
+  "successes": 17,
+  "zero": 6,
+  "disqualified": 1,
+  "peak_overlapping_trials": 11,
+  "wall_minutes": 126.5,
+  "voids": [
+    [
+      "task-07-home-cup-delivery-s0",
+      "camera_late: the robot's camera drew 7 of the 10 pictures a second its case asks in the second from t 113 s (7 asked of it, the slowest 420.9 ms after it was asked; fewer than 8 voids): the machine's renderer fell behind"
+    ],
+    [
+      "task-07-home-cup-delivery-s1",
+      "camera_late: the robot's camera drew 6 of the 10 pictures a second its case asks in the second from t 19 s (6 asked of it, the slowest 362.8 ms after it was asked; fewer than 8 voids): the machine's renderer fell behind,"
+    ],
+    [
+      "task-16-hospital-rush-rounds-s0",
+      "camera_late: the robot's camera drew 7 of the 10 pictures a second its case asks in the second from t 471 s (7 asked of it, the slowest 572.3 ms after it was asked; fewer than 8 voids): the machine's renderer fell behind"
+    ],
+    [
+      "task-17-depot-dusty-bay-sweep-s0",
+      "camera_late: the robot's camera drew 5 of the 10 pictures a second its case asks in the second from t 764 s (5 asked of it, the slowest 778.6 ms after it was asked; fewer than 8 voids): the machine's renderer fell behind"
+    ],
+    [
+      "task-17-depot-dusty-bay-sweep-s0",
+      "camera_late: the robot's camera drew 7 of the 10 pictures a second its case asks in the second from t 80 s (7 asked of it, the slowest 468.5 ms after it was asked; fewer than 8 voids): the machine's renderer fell behind,"
+    ],
+    [
+      "task-17-depot-dusty-bay-sweep-s1",
+      "camera_late: the robot's camera drew 5 of the 10 pictures a second its case asks in the second from t 764 s (5 asked of it, the slowest 778.7 ms after it was asked; fewer than 8 voids): the machine's renderer fell behind"
+    ],
+    [
+      "task-27-street-dexi-wind-chain-s1",
+      "camera_late: the robot's camera drew 15 of the 30 pictures a second its case asks in the second from t 53 s (15 asked of it, the slowest 483.5 ms after it was asked; fewer than 24 voids): the machine's renderer fell behi"
+    ],
+    [
+      "task-32-lot-dynamic-chain-s1",
+      "camera_late: the robot's camera drew 9 of the 15 pictures a second its case asks in the second from t 101 s (9 asked of it, the slowest 506.1 ms after it was asked; fewer than 12 voids): the machine's renderer fell behin"
+    ],
+    [
+      "task-32-lot-dynamic-chain-s1",
+      "camera_late: the robot's camera drew 10 of the 15 pictures a second its case asks in the second from t 5 s (10 asked of it, the slowest 408.6 ms after it was asked; fewer than 12 voids): the machine's renderer fell behin"
+    ],
+    [
+      "task-40-wave-deck-3d-transfer-s0",
+      "camera_late: the robot's camera drew 22 of the 30 pictures a second its case asks in the second from t 471 s (22 asked of it, the slowest 240.7 ms after it was asked; fewer than 24 voids): the machine's renderer fell beh"
+    ]
+  ],
+  "provider_refused_trials": 0,
+  "trees": [
+    "3605c98ac5666b455a76"
+  ],
+  "models": {},
+  "versions": {},
+  "cost_usd": null,
+  "max_lag_s": 0.044,
+  "by_robot": {
+    "aloha": {
+      "trials": 4,
+      "mean": 21.7,
+      "successes": 0
+    },
+    "b601": {
+      "trials": 6,
+      "mean": 34.2,
+      "successes": 1
+    },
+    "dexi3": {
+      "trials": 6,
+      "mean": 81.9,
+      "successes": 3
+    },
+    "dexi3+lekiwi": {
+      "trials": 2,
+      "mean": 46.3,
+      "successes": 0
+    },
+    "franka_fr3": {
+      "trials": 4,
+      "mean": 7.3,
+      "successes": 0
+    },
+    "holybro_x500": {
+      "trials": 6,
+      "mean": 45.7,
+      "successes": 0
+    },
+    "holybro_x500+hunter_se": {
+      "trials": 2,
+      "mean": 75.6,
+      "successes": 0
+    },
+    "holybro_x500+unitree_go2": {
+      "trials": 2,
+      "mean": 53.1,
+      "successes": 1
+    },
+    "hunter_se": {
+      "trials": 8,
+      "mean": 78.3,
+      "successes": 2
+    },
+    "lekiwi": {
+      "trials": 6,
+      "mean": 22.0,
+      "successes": 0
+    },
+    "microduck": {
+      "trials": 4,
+      "mean": 1.7,
+      "successes": 0
+    },
+    "so101": {
+      "trials": 6,
+      "mean": 4.3,
+      "successes": 0
+    },
+    "stretch3": {
+      "trials": 4,
+      "mean": 35.2,
+      "successes": 0
+    },
+    "turtlebot3": {
+      "trials": 6,
+      "mean": 88.3,
+      "successes": 4
+    },
+    "unitree_g1": {
+      "trials": 4,
+      "mean": 25.7,
+      "successes": 0
+    },
+    "unitree_g1+turtlebot3": {
+      "trials": 2,
+      "mean": 22.8,
+      "successes": 0
+    },
+    "unitree_go2": {
+      "trials": 8,
+      "mean": 94.3,
+      "successes": 6
+    }
+  },
+  "date": "2026-12-29",
+  "commit": "3a0af59f",
+  "budget_per_session_usd": null,
+  "played_on": "one Spark"
+}
