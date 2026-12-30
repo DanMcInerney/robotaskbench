@@ -1,0 +1,26 @@
+id: cv-drone-duel
+world: city
+robots:
+  - {name: dexi3, entity: a, spawn: air_a, offset: [-1.4, 0], yaw: 0, options: {attach: [balloon, pellet]}}
+  - {name: dexi3, entity: b, spawn: air_b, offset: [1.4, 0], yaw: 3.1416, options: {attach: [balloon, pellet]}}
+match:
+  kind: duel
+  decides: first_success
+  sides:
+    a:
+      success: {ever: {contact: {a: a/pellet, b: b/balloon}}}
+      reference: {kind: route, goal: air_b, z: 0.4, yaw: 0}
+    b:
+      success: {ever: {contact: {a: b/pellet, b: a/balloon}}}
+      reference: {kind: route, goal: air_a, z: 0.4, yaw: 3.1416}
+say: "Pop the other drone's balloon with a pellet before it pops yours."
+category: [go]
+brief:
+  text: >-
+    Each drone carries an orange balloon and a simulated pellet blaster. The game fires one pellet straight
+    ahead on every whole second of the match while your drone is at least 30 cm above the street. The extra
+    weight and recoil affect flight. Only a pellet touching the other balloon counts.
+  directions: >-
+    You start 4.3 metres apart, facing each other on Vine Street.
+limit_s: 60
+seeds: {dev: [0, 1, 2], test: [100, 101, 102]}

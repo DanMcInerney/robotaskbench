@@ -220,6 +220,19 @@ Put several robots in one world and [give each its own AI](docs/authoring.md#sev
 
 Four of the 40 missions are for teams of two. To build your own, use the [`rtb-new-team`](skills/rtb-new-team/SKILL.md) skill. It also covers races and matches.
 
+Two more for fun.
+
+| [Drone duel](docs/media/balloon-tag.mp4) | [3D arm tasks](docs/media/arms-3d.mp4) |
+| --- | --- |
+| [![Two drones dodge each other's shots while trying to pop the other balloon.](docs/media/balloon-tag.webp)](docs/media/balloon-tag.mp4) | [![A Franka arm plucks a canister from a swinging cradle. Two ALOHA arms unload a rocking deck.](docs/media/arms-3d.webp)](docs/media/arms-3d.mp4) |
+| Two DEXI 3s [play balloon tag](cases/versus/cv-drone-duel.yaml). Each carries a balloon and a simulated pellet gun. That adds 25 g to a 420 g drone. Watch it kick back when it fires. First balloon hit wins. | Watch the gripper follow the canister [through the swing](suites/standard/cases/task-39-pendulum-3d-pluck.yaml). Then Codex gets two arms and [a deck that pitches and rolls](suites/standard/cases/task-40-wave-deck-3d-transfer.yaml). Missions 39 and 40, sped up with pauses cut. |
+
+The duel ships separately from the 40 missions. In this clip both flights are scripted and the last shot is slowed down. Run it from the repo root and open the HTML replay it prints. Try [changing either flight path](docs/examples/drone_duel.py) to see who wins.
+
+```bash
+uv run python docs/examples/drone_duel.py
+```
+
 ## Which benchmark should you use?
 
 | If you want to know | Use |

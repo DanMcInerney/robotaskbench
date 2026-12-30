@@ -2,12 +2,11 @@
 
 from __future__ import annotations
 
-from rtb.mujoco.robots.px4 import Px4Quad
-
+from .game import Quad
 from .kit import HERE
 
 
-class Quick(Px4Quad):
+class Quick(Quad):
     quick = True
 
     def __init__(self, options=None):

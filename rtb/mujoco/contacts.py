@@ -39,7 +39,10 @@ class Contacts:
         self.handed = [name for name, own in hands.items() if own]  # the robots whose hands alone hold a thing
         # whose each entity is, as an index: a robot or a thing its own, an attachment its robot's
         self.owner = np.arange(len(self.names))
-        self.owner[len(robots):len(robots) + len(attached)] = [i for i, _ in attached.values()]
+        # A released part (a free body) can hit a wall without its robot bumping into it.
+        for i, (owner, body) in enumerate(attached.values(), start=len(robots)):
+            if model.body_parentid[body] != 0:
+                self.owner[i] = owner
         # the static geoms whose touch is no robot's bump
         self.unbumped = np.zeros(model.ngeom, dtype=bool)
         floor = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_GEOM, "floor")  # -1 when the world has none

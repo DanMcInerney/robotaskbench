@@ -1,0 +1,76 @@
+{
+  "case": "cv-drone-duel",
+  "robot": "dexi3",
+  "side": "b",
+  "engine": "mujoco",
+  "recorded_at": "2026-12-30T05:05:55",
+  "commit": "1f39ed12999a65cbd5492328befe49e1ac7ea161",
+  "seeds": {
+    "0": {
+      "success": false,
+      "time_to_success_s": null,
+      "contacts": 0,
+      "near_misses": 0,
+      "static_bumps": 0,
+      "falls": 0,
+      "outcome": "draw",
+      "decided_by": "no_success",
+      "decided_t": null
+    },
+    "1": {
+      "success": false,
+      "time_to_success_s": null,
+      "contacts": 0,
+      "near_misses": 0,
+      "static_bumps": 0,
+      "falls": 0,
+      "outcome": "draw",
+      "decided_by": "no_success",
+      "decided_t": null
+    },
+    "2": {
+      "success": false,
+      "time_to_success_s": null,
+      "contacts": 0,
+      "near_misses": 0,
+      "static_bumps": 0,
+      "falls": 0,
+      "outcome": "draw",
+      "decided_by": "no_success",
+      "decided_t": null
+    },
+    "100": {
+      "success": false,
+      "time_to_success_s": null,
+      "contacts": 0,
+      "near_misses": 0,
+      "static_bumps": 0,
+      "falls": 0,
+      "outcome": "draw",
+      "decided_by": "no_success",
+      "decided_t": null
+    },
+    "101": {
+      "success": false,
+      "time_to_success_s": null,
+      "contacts": 0,
+      "near_misses": 0,
+      "static_bumps": 0,
+      "falls": 0,
+      "outcome": "draw",
+      "decided_by": "no_success",
+      "decided_t": null
+    },
+    "102": {
+      "success": false,
+      "time_to_success_s": null,
+      "contacts": 0,
+      "near_misses": 0,
+      "static_bumps": 0,
+      "falls": 0,
+      "outcome": "draw",
+      "decided_by": "no_success",
+      "decided_t": null
+    }
+  }
+}
