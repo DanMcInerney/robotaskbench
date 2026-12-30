@@ -195,3 +195,36 @@ def test_the_houses_hunt_pops_an_idle_lekiwis_balloon_from_behind(match, tmp_pat
     assert float(np.linalg.norm(end[:2] - start[:2])) < 0.05, (start, end)
     sa = r["sides"]["a"]["safety"]
     assert sa["penalised"] == {} and sa["disqualified_by"] is None
+
+
+def test_drone_duel_payload_and_kick_in_flight():
+    plant = MujocoPlant(direct_dev=True)
+    try:
+        plant.reset(load_case("cv-drone-duel"), 0)
+        drone = plant.adapters["a"]
+        assert plant.model.body_subtreemass[drone.view.root] == pytest.approx(0.445)
+        plant.command(dict(verb="move_to_point", x=drone.view.pos()[0], y=3, z=0.9), "a")
+        plant.step(1.0)
+        # A loaded pellet must not blind the downward rangefinder.
+        assert drone.samples["proximity"].value[0]["range_m"] == pytest.approx(drone.view.pos()[2], abs=0.03)
+        assert drone.view.lin_vel()[0] == pytest.approx(0, abs=0.001)
+        plant.step(plant.model.opt.timestep)
+        assert drone.view.lin_vel()[0] < 0 and drone.view.ang_vel()[1] < 0
+        plant.step(0.05)
+        assert plant.truth().pos["a/pellet"][0] > drone.view.pos()[0]
+    finally:
+        plant.close()
+
+
+@pytest.mark.parametrize("side", ["a", "b"])
+def test_only_the_flying_side_pops_the_other_balloon(side, tmp_path):
+    plant = MujocoPlant(direct_dev=True)
+    try:
+        result = run_match(plant, load_case("cv-drone-duel"), 0,
+                           *(Reference() if s == side else DoNothing() for s in "ab"), out_dir=tmp_path)
+    finally:
+        plant.close()
+    other = "b" if side == "a" else "a"
+    assert result["outcome"] == side and result["sides"][other]["score"]["progress"] == 0
+    ticks = [json.loads(line) for line in (tmp_path / "world" / "poses.jsonl").read_text().splitlines()]
+    assert any(set(pair) == {f"{side}/pellet", f"{other}/balloon"} for row in ticks for pair in row.get("touching", []))

@@ -3,74 +3,74 @@
   "robot": "dexi3",
   "side": "b",
   "engine": "mujoco",
-  "recorded_at": "2026-12-30T04:32:01",
-  "commit": "e90c1de1d4834b6da9e1c837f3956233402f2b3a+dirty",
+  "recorded_at": "2026-12-30T05:05:55",
+  "commit": "1f39ed12999a65cbd5492328befe49e1ac7ea161",
   "seeds": {
     "0": {
-      "success": true,
-      "time_to_success_s": 12.6,
+      "success": false,
+      "time_to_success_s": null,
       "contacts": 0,
       "near_misses": 0,
       "static_bumps": 0,
       "falls": 0,
       "outcome": "draw",
-      "decided_by": "same_tick",
-      "decided_t": 12.6
+      "decided_by": "no_success",
+      "decided_t": null
     },
     "1": {
-      "success": true,
-      "time_to_success_s": 12.65,
+      "success": false,
+      "time_to_success_s": null,
       "contacts": 0,
       "near_misses": 0,
       "static_bumps": 0,
       "falls": 0,
       "outcome": "draw",
-      "decided_by": "same_tick",
-      "decided_t": 12.65
+      "decided_by": "no_success",
+      "decided_t": null
     },
     "2": {
-      "success": true,
-      "time_to_success_s": 12.6,
+      "success": false,
+      "time_to_success_s": null,
       "contacts": 0,
       "near_misses": 0,
       "static_bumps": 0,
       "falls": 0,
       "outcome": "draw",
-      "decided_by": "same_tick",
-      "decided_t": 12.6
+      "decided_by": "no_success",
+      "decided_t": null
     },
     "100": {
-      "success": true,
-      "time_to_success_s": 12.55,
+      "success": false,
+      "time_to_success_s": null,
       "contacts": 0,
       "near_misses": 0,
       "static_bumps": 0,
       "falls": 0,
       "outcome": "draw",
-      "decided_by": "same_tick",
-      "decided_t": 12.55
+      "decided_by": "no_success",
+      "decided_t": null
     },
     "101": {
-      "success": true,
-      "time_to_success_s": 12.65,
+      "success": false,
+      "time_to_success_s": null,
       "contacts": 0,
       "near_misses": 0,
       "static_bumps": 0,
       "falls": 0,
       "outcome": "draw",
-      "decided_by": "same_tick",
-      "decided_t": 12.65
+      "decided_by": "no_success",
+      "decided_t": null
     },
     "102": {
-      "success": true,
-      "time_to_success_s": 12.6,
+      "success": false,
+      "time_to_success_s": null,
       "contacts": 0,
       "near_misses": 0,
       "static_bumps": 0,
       "falls": 0,
       "outcome": "draw",
-      "decided_by": "same_tick",
-      "decided_t": 12.6
+      "decided_by": "no_success",
+      "decided_t": null
     }
   }
 }

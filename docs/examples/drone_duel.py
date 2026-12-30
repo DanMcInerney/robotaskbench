@@ -1,6 +1,9 @@
-"""The two scripted flights in the balloon duel. Edit either route and replay the match with rtb watch."""
+"""The two scripted flights in the balloon duel. Edit either route and run again to save a new replay."""
 
 from rtb.core.agents import Agent
+from rtb.core.case import load_case
+from rtb.core.runner import episode_dir
+from rtb.record.watch import write_watch
 from rtb.trial.step_locked import run_step_locked
 
 # Seconds from takeoff, x, y, height (metres), heading (radians). Each drone turns as it flies.
@@ -26,5 +29,9 @@ class Flight(Agent):
 
 
 if __name__ == "__main__":
-    result = run_step_locked("cv-drone-duel", agent={"a": Flight(), "b": Flight()}, camera=True, out_dir="runs/duel")
-    print(result["outcome"], result["decided_t"])
+    case = load_case("cv-drone-duel")
+    folder = episode_dir(case, 0, "scripted")
+    result = run_step_locked(case, agent={"a": Flight(), "b": Flight()}, camera=True, out_dir=folder)
+    winner = result["outcome"]
+    print(f"Drone {winner.upper()} wins at {result['decided_t']:.2f} s" if winner in ("a", "b") else winner)
+    print(write_watch(folder))
