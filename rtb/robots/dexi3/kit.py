@@ -16,9 +16,10 @@ from rtb.kits.pilot import Arrived
 from rtb.kits.pilot import Pilot as _Pilot
 from rtb.kits.ros_camera_feed import CAMERA
 from rtb.kits.sheet import Arg, Camera, Command, Sensor, Sheet, StateField
-from rtb.mujoco.robots.px4 import Airframe, Px4Quad
+from rtb.mujoco.robots.px4 import Airframe
 
 from . import realtime, uarts
+from .game import Quad
 from .realtime import HEIGHT, HERE, TRAITS, WIDTH
 
 PX4 = Airframe.model_validate(TRAITS.extra["px4"])
@@ -132,6 +133,7 @@ def _fly(command: str, **args) -> dict:
 
 
 class Kit(RealtimeKit):
+    ATTACHMENTS = Quad.ATTACHMENTS
     sheet = SHEET
     REALTIME = realtime.REALTIME
     DEVICES = "rtb.robots.dexi3.devices"
@@ -142,7 +144,7 @@ class Kit(RealtimeKit):
 
     def __init__(self, options=None):
         super().__init__(options)
-        self.quad = Px4Quad(HERE)
+        self.quad = Quad(HERE, options)
 
     def build(self, scene, prefix, pos, yaw):
         self.quad.build(scene, prefix, pos, yaw)
