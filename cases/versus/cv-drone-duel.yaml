@@ -23,7 +23,7 @@ say: "Play camera tag. Fly within three metres and keep the other drone in the m
 category: [find]
 brief:
   text: >-
-    The middle is the central 80% of the picture in both directions. A glimpse of the other drone counts
+    The middle is the central 90% of the picture in both directions. A glimpse of the other drone counts
     only after a second of tracking, allowing brief gaps of up to half a second. Fly between 0.5 and 3 metres
     above the south end of Vine Street to score.
   directions: >-
